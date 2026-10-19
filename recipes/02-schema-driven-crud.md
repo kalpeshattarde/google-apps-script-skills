@@ -1,0 +1,98 @@
+# 02 · Schema-driven CRUD (create, read, update, delete, bulk)
+
+**Problem.** Every project re-implements the same table logic, each with its own bugs: unvalidated input, formula injection, lost formulas, races between users, row numbers that shift.
+
+**Recommended solution.** Declare tables once in `SCHEMAS`; use `Db.gs` for every read/write and expose it through the single `api()` dispatcher. Validation, access rules, soft delete, optimistic concurrency and batching come for free.
+
+**Prerequisites.** Copy into your project (clasp or the editor): `templates/backend/{Config,Utils,Validate,Auth,Log,Db,Api}.gs` and `templates/data/Schemas.gs`. Run `setupDatabase()` once.
+
+## 1. Declare the table — `Schemas.gs`
+
+```javascript
+const SCHEMAS = {
+  Members: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['name', 'email', 'city'],
+    fields: {
+      id: { type: 'id' },
+      name: { type: 'string', required: true, max: 120 },
+      email: { type: 'email', unique: true },
+      phone: { type: 'phone' },
+      plan: { type: 'enum', values: ['Monthly', 'Quarterly', 'Annual'], default: 'Monthly' },
+      fee: { type: 'money', min: 0 },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' },
+      archivedAt: { type: 'datetime', readOnly: true } // presence enables soft delete
+    }
+  }
+};
+```
+
+## 2. Call it from the page — `Members.html` (inside `<script>`, after `<?!= include('UiKit'); ?>`)
+
+```javascript
+const TABLE = 'Members';
+async function loadMembers(search) {
+  const res = await gasRun('records.list', { table: TABLE, query: { search, sort: { field: 'name', dir: 'asc' }, page: 1, pageSize: 25 } });
+  renderRows(res.rows); // build rows with UI.h(...) — never innerHTML with data
+}
+async function saveMember(form, existing) {
+  UI.clearFieldErrors(form);
+  try {
+    const data = UI.formData(form);
+    const saved = existing
+      ? await gasRun('records.update', { table: TABLE, id: existing.id, patch: data, expectedUpdatedAt: existing.updatedAt })
+      : await gasRun('records.create', { table: TABLE, record: data });
+    UI.toast('Saved ' + saved.name, { type: 'success' });
+  } catch (err) {
+    if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details);
+    else if (err.code === 'CONFLICT') UI.toast('Someone else changed this record — reloaded.', { type: 'warning' });
+    else UI.toast(err.message, { type: 'danger' });
+  }
+}
+async function archiveSelected(ids) {
+  if (!(await UI.confirm({ title: 'Archive ' + ids.length + ' members?', confirmText: 'Archive', danger: true }))) return;
+  const res = await gasRun('records.bulkDelete', { table: TABLE, ids });
+  UI.toast('Archived ' + res.removed, { type: 'success' });
+}
+```
+
+## 3. Server-side use (jobs, triggers) — no `ctx` means trusted
+
+```javascript
+function renewQuarterlyFees_() {
+  return Db.updateWhere('Members', m => {
+    if (m.plan !== 'Quarterly') return false;
+    m.fee = 12999;
+  }); // one lock, one block write per contiguous column run, formulas restored
+}
+```
+
+## Routes available (Api.gs)
+`records.list · records.get · records.create · records.update · records.delete · records.bulkUpdate · records.bulkDelete · records.import · records.export`
+
+## Scopes
+Spreadsheets (+ `userinfo.email` for roles). See `templates/backend/appsscript.json`.
+
+## Example
+`api('records.create', { table: 'Members', record: { name: 'Asha', email: 'ASHA@example.com', phone: '98765 43210', role: 'admin' } })`
+→ `{ ok: true, data: { id: '…uuid…', name: 'Asha', email: 'asha@example.com', phone: '919876543210', plan: 'Monthly', fee: null, createdAt: '2026-…Z', … } }`
+(`role` is dropped: unknown fields are never written.)
+
+## Test
+- `node --test tests/backend.test.mjs` (create/update/bulk/unique/row-level tests on fakes).
+- In Apps Script: run `setupDatabase()`, then from the browser console of the deployed page: `gasRun('records.list', { table: 'Members' }).then(console.log)`.
+
+## Common failures
+| Error code | Meaning | Fix |
+|---|---|---|
+| `CONFIG` "Column x is missing" | Sheet headers don't match SCHEMAS | Run `setupDatabase()` (adds missing columns, never deletes) |
+| `FORBIDDEN` | Role below `access.*` | Add the user to `_Users` with a role |
+| `BUSY` | Lock not acquired within 20 s | Retry; look for long-running code holding the script lock |
+| `CONFLICT` | `expectedUpdatedAt` stale | Reload the record and re-apply |
+
+## Performance & security
+- One table read per call; writes touch only changed cells.
+- Access rules are enforced in `Db.access_`, not the UI. Row-level rules: recipe 24.
+- Never call `LockService` directly inside `Db.withLock_` — its `releaseLock()` would end the outer critical section.

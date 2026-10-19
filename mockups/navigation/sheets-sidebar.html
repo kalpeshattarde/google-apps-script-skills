@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Sheets sidebar, menu & dialog — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  body { background: var(--bg); }
+  .editor { display: grid; grid-template-rows: auto auto 1fr; height: calc(100vh - 38px); min-height: 520px; border: 1px solid var(--border); background: #fff; color: #202124; font-family: Arial, sans-serif; position: relative; overflow: hidden; }
+  .editor .titlebar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+  .editor .doc-icon { width: 28px; height: 28px; border-radius: 4px; background: #0f9d58; display: grid; place-items: center; color: #fff; font-weight: 700; }
+  .editor .menus { display: flex; gap: 2px; font-size: 14px; flex-wrap: wrap; }
+  .editor .menus button { border: 0; background: none; padding: 4px 8px; border-radius: 4px; font: 14px Arial, sans-serif; color: #202124; cursor: pointer; }
+  .editor .menus button:hover, .editor .menus button[aria-expanded="true"] { background: #f1f3f4; }
+  .editor .menus .custom { font-weight: 700; color: #0f766e; }
+  .editor .toolbar { height: 36px; background: #edf2fa; margin: 0 8px; border-radius: 18px; }
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 0; margin-top: 6px; }
+  .work.no-sidebar { grid-template-columns: minmax(0, 1fr); }
+  .grid-wrap { overflow: auto; border-top: 1px solid #e0e0e0; }
+  .sheet { border-collapse: collapse; font-size: 13px; }
+  .sheet th, .sheet td { border: 1px solid #e2e3e3; padding: 3px 6px; white-space: nowrap; height: 22px; min-width: 70px; }
+  .sheet thead th { background: #f8f9fa; color: #5f6368; font-weight: normal; position: sticky; top: 0; }
+  .sheet tbody th { background: #f8f9fa; color: #5f6368; font-weight: normal; width: 40px; min-width: 40px; text-align: center; }
+  .sheet tr.header-row td { font-weight: 700; }
+  .sheet tr.sel td { background: #e8f0fe; } .sheet tr.sel th { background: #d3e3fd; }
+  .sheet td.active { outline: 2px solid #1a73e8; outline-offset: -2px; }
+  .sb { border-left: 1px solid #dadce0; display: flex; flex-direction: column; min-height: 0; background: #fff; color: #202124; }
+  .sb-title { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font: 16px Arial, sans-serif; border-bottom: 1px solid #e0e0e0; }
+  .sb-frame { flex: 1; overflow: auto; padding: 12px; background: var(--bg); color: var(--text); font-family: var(--font); }
+  .gmenu { position: absolute; z-index: 40; background: #fff; border-radius: 4px; box-shadow: 0 2px 6px rgba(60,64,67,.3), 0 1px 2px rgba(60,64,67,.15); padding: 6px 0; min-width: 230px; }
+  .gmenu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 18px; font: 14px Arial, sans-serif; color: #202124; cursor: pointer; }
+  .gmenu button:hover, .gmenu button:focus { background: #f1f3f4; outline: none; }
+  .gmenu hr { border: 0; border-top: 1px solid #e0e0e0; margin: 6px 0; }
+  .gdialog-back { position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 50; }
+  .gdialog { background: #fff; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,.3); display: flex; flex-direction: column; max-width: calc(100% - 24px); max-height: calc(100% - 24px); }
+  .gdialog .gd-title { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 8px; font: 18px Arial, sans-serif; color: #202124; }
+  .gdialog .gd-body { flex: 1; overflow: auto; padding: 8px 20px 20px; background: var(--bg); color: var(--text); }
+  .gtoast { position: absolute; right: 16px; bottom: 16px; z-index: 45; background: #fff; color: #202124; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); padding: 12px 16px; width: 300px; font: 13px Arial, sans-serif; }
+  .gtoast strong { display: block; margin-bottom: 2px; }
+  .mini-label { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+  @media (max-width: 760px) { .work { grid-template-columns: minmax(0, 1fr); } .sb { border-left: 0; border-top: 1px solid #dadce0; min-height: 420px; } .editor { height: auto; } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="editor" id="editor" aria-label="Simulated Google Sheets editor">
+    <div class="titlebar">
+      <span class="doc-icon" aria-hidden="true">▦</span>
+      <div><div style="font-size:18px">Clients 2026</div>
+        <div class="menus" id="menus">
+          <button type="button">File</button><button type="button">Edit</button><button type="button">View</button><button type="button">Insert</button><button type="button">Format</button><button type="button">Data</button><button type="button">Tools</button><button type="button">Extensions</button><button type="button">Help</button>
+          <button type="button" class="custom" id="custom-menu" aria-haspopup="menu" aria-expanded="false">Kit Studio</button>
+        </div></div>
+    </div>
+    <div class="toolbar" aria-hidden="true"></div>
+    <div class="work" id="work">
+      <div class="grid-wrap"><table class="sheet" id="sheet" aria-label="Customers sheet (click a row)"></table></div>
+      <aside class="sb" id="sidebar" aria-label="Add-on sidebar">
+        <div class="sb-title"><span>Kit Studio</span><button type="button" class="btn btn-ghost btn-icon btn-sm" id="sb-close" aria-label="Close sidebar (google.script.host.close)">✕</button></div>
+        <div class="sb-frame" id="sb-frame"></div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Sheets sidebar, custom menu & dialog — implementation",
+  "catalogId": "sheets-sidebar",
+  "summary": "A container-bound add-on experience: onOpen adds a custom menu; the sidebar (fixed ~300 px wide) works on the user's selected row; dialogs have a configurable size; Spreadsheet.toast gives non-blocking feedback.",
+  "contexts": ["Sidebar: Ui.showSidebar(HtmlOutput) — width fixed by Google; setWidth is documented for dialogs only", "Modal / modeless dialog: Ui.showModalDialog(html.setWidth(600).setHeight(420), title)", "Ui.alert / Ui.prompt pause the server script; custom dialogs and sidebars do not"],
+  "services": ["SpreadsheetApp.getUi().createMenu(...).addItem(...).addToUi() inside onOpen (simple trigger: 30 s, no authorization-requiring services)", "SpreadsheetApp.getActiveRange() / getActiveSheet() from google.script.run — reflects the user's current selection", "Spreadsheet.toast(message, title, seconds)", "google.script.host.close() / editor.focus() from the client"],
+  "server": ["function showSidebar() { SpreadsheetApp.getUi().showSidebar(HtmlService.createTemplateFromFile('Sidebar').evaluate().setTitle('Kit Studio')); }", "api('sheet.selection') → { row, record } using getActiveRange().getRow()", "api('payments.remind', { id }) etc. — same Api.gs routes as the web app"],
+  "client": ["Compact single-column layout for 300 px", "Refresh selection on a button or light polling (every 2 s while visible) — the sidebar receives no selection events", "google.script.host.close() for a Close button; editor.focus() to return focus to the grid"],
+  "files": ["WebApp.gs (onOpen, showSidebar, showDialog)", "Sidebar.html", "Dialog.html", "Api.gs"],
+  "production": ["onOpen is a simple trigger: keep it fast and authorization-free (only build the menu)", "Use @OnlyCurrentDoc / spreadsheets.currentonly scope for bound scripts that only touch this file", "Make every menu function safe to run twice"],
+  "limits": ["Sidebars and dialogs need the desktop editor; Sheets mobile apps do not show them", "Selection changes cannot be pushed to the sidebar (onSelectionChange cannot talk to it) — poll or refresh", "Simple onEdit/onOpen cannot send email or call UrlFetchApp — use installable triggers"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES ---------------- */
+(function () {
+  const r = MockData.rng(12);
+  const people = MockData.people(24, 41).map(function (p, i) { return Object.assign(p, { status: MockData.pick(r, ['Active', 'Lead', 'Overdue']), due: [0, 4999, 12999, 2499][i % 4] }); });
+  window.__sheetRows = people;
+  window.__activeRow = 3;
+  MockServer.routes({
+    'sheet.selection': function () {
+      const i = window.__activeRow - 2;
+      if (i < 0 || i >= people.length) return { row: window.__activeRow, record: null };
+      return { row: window.__activeRow, record: people[i] };
+    },
+    'payments.remind': function (p) { if (!p.id) throw MockServer.error('VALIDATION', 'Select a customer row first.'); return { channel: 'WHATSAPP', status: 'accepted' }; },
+    'records.update': function (p) { const x = people.find(function (y) { return y.id === p.id; }); Object.assign(x, p.patch); return x; }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  const $ = UI.$, h = UI.h;
+  const rows = window.__sheetRows;
+  const COLS = ['id', 'name', 'email', 'city', 'status', 'due'];
+
+  function renderSheet() {
+    const t = $('#sheet');
+    UI.clear(t);
+    t.appendChild(h('thead', null, h('tr', null, h('th', { 'aria-hidden': 'true' }, ''), COLS.map(function (_, i) { return h('th', null, String.fromCharCode(65 + i)); }))));
+    const tb = h('tbody', null, h('tr', { class: 'header-row' }, h('th', null, '1'), COLS.map(function (c) { return h('td', null, c); })));
+    rows.forEach(function (p, i) {
+      const rowNum = i + 2;
+      const tr = h('tr', { class: rowNum === window.__activeRow ? 'sel' : '', tabindex: '0', 'aria-selected': String(rowNum === window.__activeRow), on: {
+        click: function () { window.__activeRow = rowNum; renderSheet(); },
+        keydown: function (e) { if (e.key === 'ArrowDown' && rowNum < rows.length + 1) { window.__activeRow = rowNum + 1; renderSheet(); tb.querySelector('tr.sel').focus(); } if (e.key === 'ArrowUp' && rowNum > 2) { window.__activeRow = rowNum - 1; renderSheet(); tb.querySelector('tr.sel').focus(); } }
+      } }, h('th', null, String(rowNum)), COLS.map(function (c, k) { return h('td', { class: rowNum === window.__activeRow && k === 1 ? 'active' : '' }, c === 'due' ? (p.due ? '₹' + p.due : '') : p[c]); }));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+  }
+
+  // ---------- sidebar UI (production: Sidebar.html)
+  let last = null;
+  function sidebar() {
+    const frame = $('#sb-frame');
+    const card = h('div', { class: 'card card-body stack-sm', 'aria-live': 'polite' }, h('span', { class: 'skeleton', style: { height: '60px' } }));
+    const refresh = h('button', { type: 'button', class: 'btn btn-sm btn-block' }, UI.icon('refresh'), 'Use selected row');
+    UI.mount(frame, h('div', { class: 'stack' },
+      h('div', null, h('div', { class: 'mini-label' }, 'Selected row'), h('p', { class: 'muted small', style: { margin: '2px 0 0' } }, 'Click a row in the sheet, then refresh. Sidebars get no selection events.')),
+      card, refresh,
+      h('div', { class: 'card card-body stack-sm' }, h('div', { class: 'mini-label' }, 'Quick note'),
+        h('label', { class: 'sr-only', for: 'sb-note' }, 'Note'), h('textarea', { class: 'textarea', id: 'sb-note', rows: 2, placeholder: 'Add a note to this customer…' }),
+        h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'sb-save' }, 'Save note')),
+      h('p', { class: 'muted small' }, 'This panel is 300 px wide like a real Sheets sidebar.')));
+    function load() {
+      gasRun('sheet.selection').then(function (res) {
+        last = res.record;
+        if (!res.record) { UI.mount(card, h('p', { class: 'muted small', style: { margin: 0 } }, 'Row ' + res.row + ' is not a customer row.')); return; }
+        const c = res.record;
+        UI.mount(card, h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, UI.avatar(c.name), h('div', { style: { minWidth: 0 } }, h('strong', { class: 'truncate', style: { display: 'block' } }, c.name), h('span', { class: 'muted small' }, 'Row ' + res.row + ' · ' + c.city))),
+          h('div', { class: 'row-between small' }, h('span', null, 'Status'), UI.badge(c.status, c.status === 'Overdue' ? 'danger' : c.status === 'Active' ? 'success' : 'info')),
+          h('div', { class: 'row-between small' }, h('span', null, 'Amount due'), h('strong', null, c.due ? UI.format.money(c.due) : '—')),
+          c.due ? h('button', { type: 'button', class: 'btn btn-sm btn-block', on: { click: function (e) {
+            UI.busy(e.currentTarget, gasRun('payments.remind', { id: c.id }), 'Sending…').then(function () { gToast('Reminder sent to ' + c.name.split(' ')[0], 'Kit Studio'); }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+          } } }, UI.icon('bell'), 'Send payment reminder') : null);
+      }).catch(function (err) { UI.mount(card, UI.errorState(err, load)); });
+    }
+    refresh.addEventListener('click', load);
+    $('#sb-save').addEventListener('click', function () {
+      if (!last) return UI.toast('Select a customer row first', { type: 'warning' });
+      const note = $('#sb-note').value.trim();
+      if (!note) return UI.toast('Write a note first', { type: 'warning' });
+      UI.busy($('#sb-save'), gasRun('records.update', { table: 'Customers', id: last.id, patch: { notes: note } }), 'Saving…').then(function () { $('#sb-note').value = ''; gToast('Note saved on row ' + window.__activeRow, 'Kit Studio'); });
+    });
+    load();
+  }
+
+  // ---------- Spreadsheet.toast & dialogs (simulated)
+  function gToast(msg, title) {
+    const old = $('.gtoast'); if (old) old.remove();
+    const t = h('div', { class: 'gtoast', role: 'status' }, h('strong', null, title || ''), msg);
+    $('#editor').appendChild(t);
+    setTimeout(function () { t.remove(); }, 4000);
+  }
+  function gDialog(title, width, height, body) {
+    const back = h('div', { class: 'gdialog-back' }, h('div', { class: 'gdialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, style: { width: width + 'px', height: height + 'px' } },
+      h('div', { class: 'gd-title' }, title, h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Close', on: { click: function () { back.remove(); } } }, '✕')),
+      h('div', { class: 'gd-body' }, body)));
+    $('#editor').appendChild(back);
+    const f = back.querySelector('button, input'); if (f) f.focus();
+  }
+
+  // ---------- custom menu (production: onOpen)
+  $('#custom-menu').addEventListener('click', function (e) {
+    const btn = e.currentTarget;
+    if ($('.gmenu')) { $('.gmenu').remove(); btn.setAttribute('aria-expanded', 'false'); return; }
+    btn.setAttribute('aria-expanded', 'true');
+    const rect = btn.getBoundingClientRect(), host = $('#editor').getBoundingClientRect();
+    const close = function () { menu.remove(); btn.setAttribute('aria-expanded', 'false'); };
+    const menu = h('div', { class: 'gmenu', role: 'menu', style: { left: (rect.left - host.left) + 'px', top: (rect.bottom - host.top + 4) + 'px' } },
+      h('button', { role: 'menuitem', on: { click: function () { close(); $('#work').classList.remove('no-sidebar'); $('#sidebar').hidden = false; sidebar(); } } }, 'Open app sidebar'),
+      h('button', { role: 'menuitem', on: { click: function () { close(); gDialog('Kit Studio', 600, 420, h('div', { class: 'stack-sm' }, h('p', null, 'A modal dialog created with ', h('code', null, 'showModalDialog(html.setWidth(600).setHeight(420), title)'), '. It does not pause the server script, and it closes itself with ', h('code', null, 'google.script.host.close()'), '.'), h('button', { type: 'button', class: 'btn btn-primary', on: { click: function () { $('.gdialog-back').remove(); gToast('Dialog closed', 'Kit Studio'); } } }, 'Done'))); } } }, 'Open app in dialog'),
+      h('hr'),
+      h('button', { role: 'menuitem', on: { click: function () { close(); gToast('Created 3 sheets and 2 columns', 'setupDatabase()'); } } }, 'Set up database sheets'),
+      h('button', { role: 'menuitem', on: { click: function () { close(); gDialog('Install triggers?', 420, 220, h('div', { class: 'stack-sm' }, h('p', { style: { margin: 0 } }, 'Ui.alert(…, ButtonSet.YES_NO) pauses the script until the user answers.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', on: { click: function () { $('.gdialog-back').remove(); gToast('3 triggers installed', 'installTriggers()'); } } }, 'Yes'), h('button', { type: 'button', class: 'btn', on: { click: function () { $('.gdialog-back').remove(); } } }, 'No')))); } } }, 'Install triggers'));
+    $('#editor').appendChild(menu);
+    menu.querySelector('button').focus();
+    menu.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { close(); btn.focus(); } });
+    setTimeout(function () { document.addEventListener('mousedown', function off(ev) { if (!menu.contains(ev.target) && ev.target !== btn) { close(); document.removeEventListener('mousedown', off); } }); }, 0);
+  });
+  $('#sb-close').addEventListener('click', function () { $('#sidebar').hidden = true; $('#work').classList.add('no-sidebar'); gToast('google.script.host.close() closed the sidebar', 'Kit Studio'); });
+  document.addEventListener('mock:reload', sidebar);
+  renderSheet(); sidebar();
+})();
+</script>
+</body>
+</html>

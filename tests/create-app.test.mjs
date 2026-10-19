@@ -1,0 +1,105 @@
+// tools/create-app.mjs: every blueprint produces a project that loads, sets up and serves its
+// pages on the in-memory fakes, with only the files, tables and OAuth scopes its pages need.
+// Run: node --test tests/create-app.test.mjs
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { ROOT, loadGs } from './lib/load-gs.mjs';
+import { BLUEPRINTS, planApp, writeApp, normalize } from '../tools/lib/create-app.mjs';
+import { pageActions } from '../tools/lib/kit-graph.mjs';
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-apps-'));
+after(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* Windows locks */ } });
+const SCOPE = (s) => 'https://www.googleapis.com/auth/' + s;
+
+/** The generated project's .gs files, in a given order, loaded like Apps Script does. */
+function loadApp(dir, order = (a) => a) {
+  const files = fs.readdirSync(path.join(dir, 'src')).filter(f => f.endsWith('.gs')).map(f => path.join(dir, 'src', f));
+  return loadGs(order(files), { activeUser: () => 'owner@example.com' });
+}
+
+for (const bp of BLUEPRINTS) {
+  test(`blueprint ${bp.id}: generated project loads in any order, sets up, and serves every page with its branding`, () => {
+    const plan = planApp({ blueprint: bp.id, name: 'Demo ' + bp.id, company: 'Demo Example Ltd', color: '#7c3aed', locale: 'en-US', currency: 'USD', timeZone: 'America/New_York' });
+    const dir = path.join(tmp, bp.id);
+    const written = writeApp(plan, dir, { date: '2026-10-19' });
+    assert.ok(written.includes('src/appsscript.json') && written.includes('README.md') && written.includes('tests/app.test.mjs'));
+
+    const reversed = loadApp(dir, (f) => [...f].reverse());
+    assert.ok(reversed, 'no top-level cross-file references');
+    const { run, state } = loadApp(dir, (f) => [...f].sort((a, b) => (a.length * 31 % 7) - (b.length * 31 % 7)));
+    run('setupDatabase()');
+
+    // Exactly the chosen pages, each answering, each action resolving to a route.
+    assert.deepEqual(JSON.parse(JSON.stringify(run('Object.keys(KIT_PAGES)'))), bp.pages);
+    state.htmlFiles = new Set(bp.pages.map(p => 'Page' + p));
+    for (const spec of plan.specs) {
+      for (const action of pageActions(spec)) assert.equal(run(`!!getRoute_(${JSON.stringify(action)})`), true, `${spec.name}: ${action} has a route`);
+      const out = run(`doGet({ parameter: { page: ${JSON.stringify(spec.name)} } })`);
+      assert.equal(state.lastTemplate.name, 'Page' + spec.name);
+      assert.equal(out.title, spec.title + ' · Demo ' + bp.id);
+      const boot = JSON.parse(state.lastTemplate.bootJson);
+      assert.deepEqual([boot.brand.companyName, boot.brand.color, boot.brand.currency, boot.auth.mode], ['Demo Example Ltd', '#7c3aed', 'USD', bp.auth]);
+    }
+    run('doGet({ parameter: {} })');
+    assert.equal(state.lastTemplate.name, 'Page' + bp.home, 'APP.HOME_PAGE opens without ?page=');
+
+    // Every module's tables exist; only the planned tables do.
+    assert.equal(run('kitModules_().every(m => (m.tables || []).every(t => !!SCHEMAS[t]))'), true);
+    assert.deepEqual(JSON.parse(JSON.stringify(run('Object.keys(SCHEMAS)'))), plan.tables);
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'src/appsscript.json'), 'utf8'));
+    assert.equal(manifest.timeZone, 'America/New_York');
+    assert.deepEqual(manifest.oauthScopes, plan.scopes);
+    assert.equal(manifest.webapp.executeAs, 'USER_DEPLOYING');
+    assert.equal(manifest.webapp.access, bp.auth === 'google' ? 'DOMAIN' : 'ANYONE_ANONYMOUS');
+    const app = JSON.parse(fs.readFileSync(path.join(dir, 'app.json'), 'utf8'));
+    assert.equal(app.blueprint, bp.id);
+  });
+}
+
+test('scopes follow the pages: no Calendar, Drive or URL Fetch unless a page needs them', () => {
+  const starter = planApp({ blueprint: 'starter', name: 'S' }).scopes;
+  for (const s of ['calendar', 'drive', 'script.external_request']) assert.ok(!starter.includes(SCOPE(s)), 'starter has no ' + s);
+  assert.ok(planApp({ blueprint: 'crm', name: 'C' }).scopes.includes(SCOPE('calendar')), 'CRM books appointments');
+  assert.ok(planApp({ blueprint: 'approvals', name: 'A' }).scopes.includes(SCOPE('drive')), 'file uploads');
+  const custom = planApp({ blueprint: 'starter', name: 'S', pages: ['Customers', 'Users', 'Settings'], standalone: true });
+  assert.ok(custom.scopes.includes(SCOPE('spreadsheets')) && !custom.scopes.includes(SCOPE('spreadsheets.currentonly')), 'standalone uses openById');
+  assert.ok(custom.properties.optional.includes('SPREADSHEET_ID'));
+  assert.equal(custom.options.home, 'Customers');
+});
+
+test('options are validated and the target folder is protected', () => {
+  const bad = (o, re) => assert.throws(() => normalize(Object.assign({ blueprint: 'starter', name: 'App' }, o)), re);
+  bad({ name: '' }, /--name is required/);
+  bad({ name: '<script>' }, /no < >/);
+  bad({ color: 'red' }, /#rrggbb/);
+  bad({ logo: 'http://example.com/logo.png' }, /https/);
+  bad({ locale: 'english' }, /language tag/);
+  bad({ currency: 'rupees' }, /ISO 4217/);
+  bad({ timeZone: 'Mars/Base' }, /IANA/);
+  bad({ auth: 'password', access: 'DOMAIN' }, /ANYONE_ANONYMOUS/);
+  bad({ pages: ['Nope'] }, /Unknown page/);
+  bad({ blueprint: 'nope' }, /Unknown blueprint/);
+  const plan = planApp({ blueprint: 'starter', name: 'Folder Test' });
+  const dir = path.join(tmp, 'occupied');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'notes.txt'), 'keep me');
+  assert.throws(() => writeApp(plan, dir), /not empty/);
+  writeApp(plan, dir, { force: true });
+  assert.equal(fs.readFileSync(path.join(dir, 'notes.txt'), 'utf8'), 'keep me', '--force never deletes other files');
+  assert.throws(() => writeApp(plan, path.join(ROOT, 'generated-app')), /outside the kit folder/);
+});
+
+test('a generated app runs its own tests (tests/app.test.mjs + copied tests/lib)', () => {
+  const dir = path.join(tmp, 'own-tests');
+  writeApp(planApp({ blueprint: 'portal', name: 'Own Tests Portal', auth: 'both' }), dir);
+  const env = Object.assign({}, process.env);
+  delete env.NODE_TEST_CONTEXT; // otherwise the nested runner reports to this one instead of printing
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/app.test.mjs'], { cwd: dir, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /pass 4/);
+});

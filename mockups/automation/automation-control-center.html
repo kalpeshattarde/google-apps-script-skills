@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Automation control center — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .jobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+  .job-card { display: flex; flex-direction: column; gap: 10px; }
+  .job-card .desc { color: var(--text-3); font-size: var(--fs-sm); flex: 1; }
+  .meter { display: flex; flex-direction: column; gap: 6px; }
+  .meter .row-between span:last-child { font-variant-numeric: tabular-nums; }
+  @media (max-width: 1000px) { .jobs { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Operations</a></li><li>Automations</li></ol>
+      <h1>Automation control center</h1>
+      <p>Scheduled triggers, background jobs and quota headroom for this Apps Script project.</p>
+    </div>
+    <button type="button" class="btn" id="reinstall">Reinstall triggers</button>
+  </div>
+
+  <section class="grid grid-3" aria-label="Quota headroom" id="quota"></section>
+
+  <h2 style="margin-top:24px">Run a job</h2>
+  <section class="jobs" id="jobs"></section>
+
+  <section class="split" style="margin-top:24px">
+    <article class="card">
+      <div class="card-header"><h2>Recent jobs</h2><button type="button" class="btn btn-ghost btn-sm" id="refresh-jobs">Refresh</button></div>
+      <div class="table-wrap"><table class="table table-stack"><thead><tr><th>Job</th><th>Status</th><th>Progress</th><th>Started</th><th>Duration</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead><tbody id="history"></tbody></table></div>
+    </article>
+    <article class="card">
+      <div class="card-header"><h2>Triggers</h2><span class="muted small" id="trig-count"></span></div>
+      <ul class="list card-body" id="triggers" style="padding-top:4px;padding-bottom:4px"></ul>
+      <div class="card-footer"><span class="muted small">Only triggers created by <strong>your</strong> account are visible here (an Apps Script rule). Max 20 per user per script.</span></div>
+    </article>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Automation control center — implementation",
+  "catalogId": "background-job-progress",
+  "summary": "Admin view of triggers and background jobs: start a job, watch progress by polling, cancel it, see history and quota headroom.",
+  "contexts": ["Web app or modal dialog for admins only (route role 'admin')"],
+  "services": ["ScriptApp.getProjectTriggers / newTrigger (Triggers.gs)", "Jobs.gs (_Jobs sheet + leases + checkpoints)", "MailApp.getRemainingDailyQuota() — the only quota Apps Script exposes directly", "usageAdd_ (Utils.gs): the kit's trigger handlers record their own runtime per day", "Log.gs for run history"],
+  "server": ["api('triggers.list') / api('triggers.install')", "api('jobs.start', { type }) → job (QUEUED)", "api('jobs.get', { id }) / api('jobs.list') / api('jobs.cancel', { id })", "api('ops.quota') → { emailsLeft, emailsTotal, account, accountGuessed, triggerMinutes (kit triggers, measured), urlFetch: null } — templates/modules/Ops.gs", "api('ops.jobTypes') → [{ type, label }] for job types with clientCanStart"],
+  "client": ["Polling with back-off (1.5 s → 5 s) while a job runs; stops when DONE/FAILED/CANCELLED", "Indeterminate progress while QUEUED (the trigger can take a minute to fire)", "Confirm dialog before reinstalling triggers"],
+  "files": ["Triggers.gs", "Jobs.gs", "Log.gs", "Api.gs (triggers.*, jobs.*)", "modules/Ops.gs (ops.*)", "Ops.html"],
+  "production": ["Install triggers from ONE service account; other editors cannot see or delete them", "Give every job an idempotent step function and a maxAttempts", "Alert on failures: the trigger owner gets Google's failure emails; also log to _Logs"],
+  "limits": ["Trigger total runtime: 90 min/day (consumer), 6 h/day (Workspace)", "Each poll is an execution; poll gently and only while the page is visible", "There is no API to read trigger runtime or URL Fetch usage; the kit measures only its own trigger handlers and shows the rest as 'Not measured'"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: Api.gs triggers.* jobs.*) ---------------- */
+(function () {
+  const TYPES = {
+    sendOverdueReminders: { label: 'Overdue reminders', total: 42, rate: 5 },
+    syncCalendar: { label: 'Sync calendar → sheet', total: 120, rate: 18 },
+    auditMissingEmails: { label: 'Audit missing emails', total: 1370, rate: 260 },
+    failingDemo: { label: 'Broken API sync (demo)', total: 30, rate: 6, failAt: 12 }
+  };
+  const jobs = [
+    { id: 'job_a1', type: 'sendOverdueReminders', status: 'DONE', processed: 38, total: 38, message: '38 reminders sent', startedAt: MockData.day(-1, 9), finishedAt: MockData.day(-1, 9) },
+    { id: 'job_a2', type: 'failingDemo', status: 'FAILED', processed: 12, total: 30, message: 'Failed: HTTP 503 from api.example.com (3 attempts)', startedAt: MockData.day(-1, 3), finishedAt: MockData.day(-1, 3) }
+  ];
+  jobs[0].finishedAt = new Date(new Date(jobs[0].startedAt).getTime() + 95000).toISOString();
+  jobs[1].finishedAt = new Date(new Date(jobs[1].startedAt).getTime() + 241000).toISOString();
+  const live = {};
+  let triggers = [
+    { id: 't1', handler: 'runJobs', eventType: 'CLOCK', schedule: 'Every 5 min' },
+    { id: 't2', handler: 'processInbox', eventType: 'CLOCK', schedule: 'Every 5 min' },
+    { id: 't3', handler: 'dailyMaintenance', eventType: 'CLOCK', schedule: 'Daily, 3:00–3:59 (Asia/Kolkata)' },
+    { id: 't4', handler: 'onFormSubmitInstalled', eventType: 'ON_FORM_SUBMIT', schedule: 'On form submit' }
+  ];
+  function tick(j) {
+    const t = live[j.id];
+    if (!t || j.status === 'DONE' || j.status === 'FAILED' || j.status === 'CANCELLED') return j;
+    const s = (Date.now() - t) / 1000;
+    if (s < 2.5) { j.status = 'QUEUED'; j.message = 'Waiting for the trigger (can take up to a minute)'; return j; }
+    j.status = 'RUNNING'; j.startedAt = j.startedAt || new Date().toISOString();
+    const def = TYPES[j.type];
+    j.processed = Math.min(j.total, Math.floor((s - 2.5) * def.rate));
+    j.message = j.processed + ' of ' + j.total + ' processed';
+    if (def.failAt && j.processed >= def.failAt) { j.processed = def.failAt; j.status = 'FAILED'; j.message = 'Failed: HTTP 503 from api.example.com after 3 attempts'; j.finishedAt = new Date().toISOString(); }
+    else if (j.processed >= j.total) { j.status = 'DONE'; j.message = 'Completed ' + j.total + ' items'; j.finishedAt = new Date().toISOString(); }
+    return j;
+  }
+  const view = function (j) { const x = Object.assign({}, tick(j)); x.label = TYPES[x.type].label; x.percent = x.total ? Math.round(x.processed / x.total * 100) : null; return x; };
+  MockServer.routes({
+    'ops.quota': function () { return { emailsLeft: 1287, emailsTotal: 1500, triggerMinutes: 41.5, triggerMinutesTotal: 360, triggerMinutesScope: 'kit trigger handlers only', urlFetch: null, urlFetchTotal: 100000, account: 'Workspace', accountGuessed: false }; },
+    'ops.jobTypes': function () { return Object.keys(TYPES).map(function (k) { return { type: k, label: TYPES[k].label }; }); },
+    'triggers.list': function (p, flags) { return flags.empty ? [] : triggers; },
+    'triggers.install': function () { triggers = triggers.map(function (t, i) { return Object.assign({}, t, { id: 't' + (i + 10) + Math.floor(Math.random() * 99) }); }); return triggers; },
+    'jobs.start': function (p) {
+      if (!TYPES[p.type]) throw MockServer.error('NOT_FOUND', 'Unknown job type.');
+      if (jobs.some(function (j) { return j.type === p.type && (tick(j).status === 'RUNNING' || j.status === 'QUEUED'); })) throw MockServer.error('CONFLICT', 'This job is already running.');
+      const j = { id: 'job_' + Math.random().toString(36).slice(2, 8), type: p.type, status: 'QUEUED', processed: 0, total: TYPES[p.type].total, message: 'Queued', startedAt: null, finishedAt: null };
+      jobs.unshift(j); live[j.id] = Date.now();
+      return view(j);
+    },
+    'jobs.get': function (p) { const j = jobs.find(function (x) { return x.id === p.id; }); if (!j) throw MockServer.error('NOT_FOUND', 'Job not found.'); return view(j); },
+    'jobs.list': function (p, flags) { return flags.empty ? [] : jobs.slice(0, 15).map(view); },
+    'jobs.cancel': function (p) { const j = jobs.find(function (x) { return x.id === p.id; }); if (!j) throw MockServer.error('NOT_FOUND', 'Job not found.'); tick(j); if (j.status === 'RUNNING' || j.status === 'QUEUED') { j.status = 'CANCELLED'; j.message = 'Cancelled after ' + j.processed + ' items'; j.finishedAt = new Date().toISOString(); } return view(j); }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'automation-control-center', title: 'Automations' });
+  const $ = UI.$, h = UI.h;
+  const DESCRIPTIONS = {
+    sendOverdueReminders: 'WhatsApp first, email fallback. One reminder per invoice per day.',
+    syncCalendar: 'Copies the next 30 days of calendar events into the Appointments sheet.',
+    auditMissingEmails: 'Scans Customers in chunks of 200 and reports rows without an email.',
+    failingDemo: 'Calls a flaky external API to show retries and a failed job.'
+  };
+  const polling = {};
+  const badge = function (s) { return UI.badge(s, { DONE: 'success', FAILED: 'danger', RUNNING: 'info', QUEUED: 'warning', CANCELLED: '' }[s]); };
+  const dur = function (j) { if (!j.startedAt) return '—'; const ms = new Date(j.finishedAt || Date.now()) - new Date(j.startedAt); const s = Math.round(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
+
+  function quota() {
+    gasRun('ops.quota').then(function (q) {
+      const meter = function (label, used, total, note) {
+        if (used === null || used === undefined) {
+          return h('article', { class: 'card card-body meter' }, h('div', { class: 'row-between' }, h('span', { class: 'kpi-label' }, label), h('span', { class: 'muted' }, 'Not measured')),
+            h('span', { class: 'muted small' }, note));
+        }
+        const pct = Math.min(100, Math.round(used / total * 100));
+        return h('article', { class: 'card card-body meter' }, h('div', { class: 'row-between' }, h('span', { class: 'kpi-label' }, label), h('span', null, used.toLocaleString(UI.format.locale()) + ' / ' + total.toLocaleString(UI.format.locale()))),
+          h('div', { class: 'progress', role: 'progressbar', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: { width: pct + '%', background: pct > 85 ? 'var(--danger)' : pct > 60 ? 'var(--warning)' : '' } })),
+          h('span', { class: 'muted small' }, note));
+      };
+      UI.mount($('#quota'),
+        meter('Email recipients today', q.emailsTotal - q.emailsLeft, q.emailsTotal, 'Exact: MailApp.getRemainingDailyQuota() · ' + q.account + (q.accountGuessed ? ' (guessed — set ACCOUNT_TYPE)' : '')),
+        meter('Trigger runtime today (min)', q.triggerMinutes, q.triggerMinutesTotal, 'Measured for ' + (q.triggerMinutesScope || 'kit trigger handlers') + '; Apps Script has no API for the total'),
+        meter('URL Fetch calls today', q.urlFetch, q.urlFetchTotal, 'Limit ' + q.urlFetchTotal.toLocaleString(UI.format.locale()) + '/day. Apps Script has no API for usage.'));
+    }).catch(function (err) { UI.mount($('#quota'), h('div', { class: 'alert alert-danger' }, err.message)); });
+  }
+
+  function jobCards() {
+    gasRun('ops.jobTypes').then(function (types) {
+      UI.mount($('#jobs'), types.map(function (t) {
+        const status = h('div', { class: 'stack-sm', 'aria-live': 'polite' });
+        const run = h('button', { type: 'button', class: 'btn btn-primary btn-sm' }, UI.icon('play'), 'Run now');
+        run.addEventListener('click', function () {
+          UI.busy(run, gasRun('jobs.start', { type: t.type }), 'Starting…').then(function (job) { follow(job, status); history(); })
+            .catch(function (err) { UI.toast(err.message, { type: err.code === 'CONFLICT' ? 'warning' : 'danger' }); });
+        });
+        return h('article', { class: 'card card-body job-card' }, h('strong', null, t.label), h('div', { class: 'desc' }, DESCRIPTIONS[t.type] || ''), status, h('div', null, run));
+      }));
+    });
+  }
+
+  function follow(job, host) {
+    let delay = 1500;
+    const cancel = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', on: { click: function () { gasRun('jobs.cancel', { id: job.id }).then(function (j) { draw(j); history(); }); } } }, 'Cancel');
+    function draw(j) {
+      UI.mount(host, h('div', { class: 'row-between' }, badge(j.status), j.status === 'RUNNING' || j.status === 'QUEUED' ? cancel : null),
+        h('div', { class: 'progress' + (j.status === 'QUEUED' ? ' is-indeterminate' : ''), role: 'progressbar', 'aria-label': (j.label || j.type) + ' progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(j.percent || 0) }, h('span', { style: { width: (j.status === 'QUEUED' ? 35 : j.percent || 0) + '%', background: j.status === 'FAILED' ? 'var(--danger)' : '' } })),
+        h('span', { class: 'muted small' }, j.message));
+    }
+    draw(job);
+    polling[job.id] = true;
+    (function poll() {
+      if (document.hidden) { setTimeout(poll, 3000); return; } // do not burn executions in background tabs
+      gasRun('jobs.get', { id: job.id }).then(function (j) {
+        draw(j);
+        if (['DONE', 'FAILED', 'CANCELLED'].indexOf(j.status) !== -1) { delete polling[job.id]; history(); UI.toast((j.label || j.type) + ': ' + j.message, { type: j.status === 'DONE' ? 'success' : j.status === 'FAILED' ? 'danger' : 'info' }); return; }
+        delay = Math.min(delay * 1.25, 5000); setTimeout(poll, delay);
+      }).catch(function () { delay = Math.min(delay * 2, 20000); setTimeout(poll, delay); });
+    })();
+  }
+
+  function history() {
+    gasRun('jobs.list', { limit: 15 }).then(function (list) {
+      const tb = UI.clear($('#history'));
+      if (!list.length) { tb.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState('No jobs yet', 'Run a job above to see it here.')))); return; }
+      list.forEach(function (j) {
+        tb.appendChild(h('tr', null, h('td', { 'data-label': 'Job' }, h('strong', null, (j.label || j.type)), h('div', { class: 'muted small truncate', style: { maxWidth: '260px' } }, j.message)),
+          h('td', { 'data-label': 'Status' }, badge(j.status)),
+          h('td', { 'data-label': 'Progress', class: 'num' }, j.processed + '/' + j.total),
+          h('td', { 'data-label': 'Started', class: 'nowrap' }, j.startedAt ? UI.format.relative(j.startedAt) : '—'),
+          h('td', { 'data-label': 'Duration', class: 'num' }, dur(j)),
+          h('td', { class: 'col-actions', 'data-label': '' }, j.status === 'FAILED' ? h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { gasRun('jobs.start', { type: j.type }).then(function () { history(); UI.toast('Retry queued', { type: 'success' }); }).catch(function (e) { UI.toast(e.message, { type: 'danger' }); }); } } }, 'Retry') : null)));
+      });
+    }).catch(function (err) { UI.clear($('#history')).appendChild(h('tr', null, h('td', { colspan: 6 }, UI.errorState(err, history)))); });
+  }
+
+  function triggers() {
+    gasRun('triggers.list').then(function (list) {
+      UI.mount($('#trig-count'), list.length + ' / 20');
+      UI.mount($('#triggers'), list.length ? list.map(function (t) {
+        return h('li', null, UI.icon(t.eventType === 'CLOCK' ? 'clock' : 'bolt'), h('div', { style: { minWidth: 0 } }, h('code', null, t.handler + '()'), h('div', { class: 'muted small' }, t.schedule)), h('span', { style: { marginLeft: 'auto' } }, UI.badge('Active', 'success')));
+      }) : h('li', null, UI.emptyState('No triggers installed', 'Click "Reinstall triggers" to create them from TRIGGER_SPECS.')));
+    });
+  }
+
+  $('#reinstall').addEventListener('click', function () {
+    UI.confirm({ title: 'Reinstall all triggers?', message: 'Deletes this account\'s triggers for the handlers in TRIGGER_SPECS and recreates them. Safe to run repeatedly; other accounts\' triggers are untouched.', confirmText: 'Reinstall' })
+      .then(function (yes) { if (yes) UI.busy($('#reinstall'), gasRun('triggers.install'), 'Reinstalling…').then(function () { triggers(); UI.toast('Triggers reinstalled', { type: 'success' }); }).catch(function (e) { UI.toast(e.message, { type: 'danger' }); }); });
+  });
+  $('#refresh-jobs').addEventListener('click', history);
+  document.addEventListener('mock:reload', function () { history(); triggers(); });
+  quota(); jobCards(); history(); triggers();
+})();
+</script>
+</body>
+</html>

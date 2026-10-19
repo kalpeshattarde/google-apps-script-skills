@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Inventory — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .stock { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+  .stock .bar { flex: 1; height: 6px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
+  .stock .bar span { display: block; height: 100%; background: var(--success); border-radius: inherit; }
+  .stock.low .bar span { background: var(--warning); } .stock.out .bar span { background: var(--danger); }
+  .adj-type { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Records</a></li><li>Inventory</li></ol>
+      <h1>Inventory</h1>
+      <p>Products and stock levels. Every adjustment writes a movement row and updates stock in one locked step.</p>
+    </div>
+    <div class="row"><a class="btn" href="../forms/file-upload-manager.html">Import CSV</a><button type="button" class="btn btn-primary" id="new">New product</button></div>
+  </div>
+  <section class="grid grid-3" aria-label="Inventory metrics">
+    <article class="card kpi"><span class="kpi-label">Active SKUs</span><span class="kpi-value num" id="k-skus">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Stock value</span><span class="kpi-value num" id="k-value">—</span><span class="kpi-foot">price × units (computed column)</span></article>
+    <article class="card kpi"><span class="kpi-label">Needs reorder</span><span class="kpi-value num" id="k-low">—</span><span class="kpi-foot" id="k-low-foot"></span></article>
+  </section>
+  <section class="card" style="margin-top:16px">
+    <div class="row" style="padding:12px 16px;border-bottom:1px solid var(--border)">
+      <label class="search" style="flex:1 1 240px;max-width:360px"><span class="sr-only">Search products</span><input class="input" id="q" type="search" placeholder="Search SKU, name, category…"></label>
+      <div class="segmented" role="group" aria-label="Stock filter" id="filter">
+        <button type="button" aria-pressed="true" data-f="all">All</button><button type="button" aria-pressed="false" data-f="low">Low stock</button><button type="button" aria-pressed="false" data-f="out">Out of stock</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table table-stack" id="table">
+        <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th class="num">Price</th><th>Stock</th><th class="num">Value</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Inventory & stock movements — implementation",
+  "catalogId": "inventory-orders",
+  "summary": "Products with stock levels and reorder alerts. Stock changes go through one server function that writes a movement row and the new stock inside a lock, refusing negative stock.",
+  "contexts": ["Web app or modal dialog", "Sidebar version: a quick 'adjust stock for the selected row' tool"],
+  "services": ["Db (Products, StockMovements) inside Db.withLock_", "Computed column (stockValue = price × stock) as a per-row formula written by Db", "Optional daily trigger: email a low-stock digest"],
+  "server": ["api('records.list', { table: 'Products', query })", "api('inventory.adjust', { productId, type: 'in'|'out'|'set', quantity, reason }) → { product, movement }", "api('inventory.movements', { productId }) → recent movements"],
+  "client": ["Stock bar coloured by level with a text label (never colour alone)", "Segmented filter for low / out of stock", "Adjustment form previews the resulting stock before saving"],
+  "files": ["Schemas.gs (Products, StockMovements)", "modules/Inventory.gs (inventory.*; low-stock alerts via modules/Notifications.gs)", "Inventory.html"],
+  "production": ["Never let the client send the new stock number; send the delta and compute server-side under the lock", "Keep movements append-only for auditability", "Reconcile with a periodic count (type 'set') and log the difference"],
+  "limits": ["A spreadsheet is not a transactional database: very high-frequency stock updates (e.g. busy e-commerce) need a real database", "LockService serializes all writes — fine for a small team, a bottleneck for hundreds of writes/minute"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES ---------------- */
+(function () {
+  const r = MockData.rng(8);
+  const catalog = [
+    ['MAT-PRO', 'Yoga mat (pro, 6 mm)', 'Equipment', 2499], ['MAT-LITE', 'Yoga mat (travel)', 'Equipment', 1299], ['BLK-CORK', 'Cork block', 'Equipment', 699],
+    ['STR-COT', 'Cotton strap', 'Equipment', 349], ['BTL-STEEL', 'Steel bottle 750 ml', 'Merch', 899], ['TEE-ORG-M', 'Organic tee (M)', 'Merch', 999],
+    ['TEE-ORG-L', 'Organic tee (L)', 'Merch', 999], ['TEA-CALM', 'Calm herbal tea (50 g)', 'Nutrition', 449], ['PRO-PLANT', 'Plant protein 1 kg', 'Nutrition', 2199],
+    ['JRN-90', '90-day wellness journal', 'Books', 599], ['BOOK-BRTH', 'Breathwork handbook', 'Books', 499], ['ROLL-FOAM', 'Foam roller', 'Equipment', 1499]
+  ];
+  const products = catalog.map(function (c, i) {
+    const stock = [0, 3, 18, 42, 7, 25, 2, 60, 9, 31, 4, 15][i];
+    return { id: 'prod' + i, sku: c[0], name: c[1], category: c[2], price: c[3], stock: stock, reorderLevel: [5, 5, 10, 10, 8, 10, 10, 20, 10, 10, 5, 5][i], status: 'Active', updatedAt: MockData.day(-3) };
+  });
+  const movements = [];
+  MockServer.table('Products', { searchable: ['sku', 'name', 'category'], fields: {
+    sku: { type: 'string', required: true, unique: true, max: 40 }, name: { type: 'string', required: true }, category: { type: 'string' },
+    price: { type: 'money', min: 0, required: true }, stock: { type: 'integer', min: 0, default: 0 }, reorderLevel: { type: 'integer', min: 0, default: 5 }, status: { type: 'enum', values: ['Active', 'Discontinued'], default: 'Active' }
+  }, rows: products });
+  MockServer.routes({
+    'inventory.adjust': function (p) {
+      const prod = MockServer.tableRows('Products').find(function (x) { return x.id === p.productId; });
+      if (!prod) throw MockServer.error('NOT_FOUND', 'Product not found.');
+      const q = Number(p.quantity);
+      const errors = {};
+      if (!Number.isInteger(q) || q < 0 || (p.type !== 'set' && q === 0)) errors.quantity = 'Enter a whole number' + (p.type === 'set' ? ' (0 or more).' : ' greater than 0.');
+      if (!String(p.reason || '').trim()) errors.reason = 'Say why (e.g. "Supplier delivery #4411").';
+      if (Object.keys(errors).length) throw MockServer.error('VALIDATION', 'Please fix the highlighted fields.', errors);
+      const next = p.type === 'in' ? prod.stock + q : p.type === 'out' ? prod.stock - q : q;
+      if (next < 0) throw MockServer.error('VALIDATION', 'Only ' + prod.stock + ' in stock.', { quantity: 'Only ' + prod.stock + ' in stock.' });
+      const m = { productId: prod.id, type: p.type, quantity: q, before: prod.stock, after: next, reason: String(p.reason).trim(), by: 'asha@example.com', at: new Date().toISOString() };
+      movements.unshift(m);
+      prod.stock = next; prod.updatedAt = m.at;
+      return { product: prod, movement: m };
+    },
+    'inventory.movements': function (p) {
+      const list = movements.filter(function (m) { return m.productId === p.productId; });
+      return list.length ? list : [{ type: 'in', quantity: 20, before: 0, after: 20, reason: 'Opening stock', by: 'system', at: MockData.day(-40) }];
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'inventory-management', title: 'Inventory' });
+  const $ = UI.$, h = UI.h;
+  let all = [], filter = 'all', search = '';
+  const money = function (n) { return UI.format.money(n); };
+  const level = function (p) { return p.stock === 0 ? 'out' : p.stock <= p.reorderLevel ? 'low' : 'ok'; };
+
+  function render() {
+    const rows = all.filter(function (p) { return filter === 'all' || level(p) === filter; });
+    UI.mount($('#k-skus'), String(all.length));
+    UI.mount($('#k-value'), money(all.reduce(function (s, p) { return s + p.price * p.stock; }, 0)));
+    const low = all.filter(function (p) { return level(p) !== 'ok'; });
+    UI.mount($('#k-low'), String(low.length));
+    UI.mount($('#k-low-foot'), all.filter(function (p) { return p.stock === 0; }).length + ' out of stock');
+    const tb = UI.clear($('#body'));
+    if (!rows.length) { tb.appendChild(h('tr', null, h('td', { colspan: 7 }, UI.emptyState(filter === 'all' ? 'No products' : 'Nothing ' + (filter === 'low' ? 'low' : 'out of stock'), filter === 'all' ? 'Add products or import a CSV.' : 'Stock levels look healthy.')))); return; }
+    rows.forEach(function (p) {
+      const lv = level(p);
+      const max = Math.max(p.reorderLevel * 4, p.stock, 1);
+      tb.appendChild(h('tr', null,
+        h('td', { 'data-label': 'SKU' }, h('code', null, p.sku)),
+        h('td', { 'data-label': 'Product' }, h('strong', null, p.name)),
+        h('td', { 'data-label': 'Category' }, p.category),
+        h('td', { class: 'num', 'data-label': 'Price' }, money(p.price)),
+        h('td', { 'data-label': 'Stock' }, h('div', { class: 'stock ' + lv }, h('div', { class: 'bar', 'aria-hidden': 'true' }, h('span', { style: { width: Math.round(p.stock / max * 100) + '%' } })),
+          h('span', { class: 'num', style: { minWidth: '72px' } }, p.stock + ' ' + (lv === 'out' ? '· out' : lv === 'low' ? '· low' : '')))),
+        h('td', { class: 'num', 'data-label': 'Value' }, money(p.price * p.stock)),
+        h('td', { class: 'col-actions', 'data-label': '' },
+          h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { adjust(p); } } }, 'Adjust'),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', on: { click: function () { history(p); } } }, 'History'))));
+    });
+  }
+
+  function adjust(p) {
+    let type = 'in';
+    const qty = h('input', { class: 'input', id: 'a-qty', name: 'quantity', type: 'number', min: '0', step: '1', value: '1', inputmode: 'numeric' });
+    const reason = h('input', { class: 'input', id: 'a-reason', name: 'reason', placeholder: 'e.g. Supplier delivery #4411' });
+    const preview = h('p', { class: 'muted small', 'aria-live': 'polite', style: { margin: 0 } });
+    const types = h('div', { class: 'adj-type segmented', role: 'group', 'aria-label': 'Adjustment type' }, [['in', 'Stock in'], ['out', 'Stock out'], ['set', 'Set count']].map(function (t) {
+      return h('button', { type: 'button', 'aria-pressed': String(t[0] === type), on: { click: function (e) { type = t[0]; UI.$$('button', types).forEach(function (b) { b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); update(); } } }, t[1]);
+    }));
+    function update() {
+      const q = Number(qty.value) || 0;
+      const next = type === 'in' ? p.stock + q : type === 'out' ? p.stock - q : q;
+      UI.mount(preview, 'Stock will change from ', h('strong', null, String(p.stock)), ' to ', h('strong', { style: { color: next < 0 ? 'var(--danger)' : '' } }, String(next)), next < 0 ? ' — not allowed' : '');
+    }
+    qty.addEventListener('input', update);
+    const form = h('form', { class: 'stack', novalidate: true }, types,
+      h('div', { class: 'form-grid' }, h('div', { class: 'field' }, h('label', { class: 'label', for: 'a-qty' }, 'Quantity'), qty), h('div', { class: 'field' }, h('label', { class: 'label', for: 'a-reason' }, 'Reason'), reason)), preview);
+    update();
+    UI.modal({ title: 'Adjust stock · ' + p.name, body: form, actions: [{ label: 'Cancel' }, { label: 'Save adjustment', variant: 'primary', onClick: function (close) {
+      UI.clearFieldErrors(form);
+      gasRun('inventory.adjust', { productId: p.id, type: type, quantity: qty.value, reason: reason.value }).then(function (res) {
+        Object.assign(p, res.product); close(); render();
+        UI.toast(p.name + ': ' + res.movement.before + ' → ' + res.movement.after, { type: 'success' });
+      }).catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details || {}); if (!err.details) UI.toast(err.message, { type: 'danger' }); });
+    } }] });
+  }
+
+  function history(p) {
+    const list = h('ul', { class: 'timeline' }, h('li', { class: 'muted' }, 'Loading…'));
+    UI.drawer({ title: p.name + ' · movements', body: list, width: 440 });
+    gasRun('inventory.movements', { productId: p.id }).then(function (ms) {
+      UI.mount(list, ms.map(function (m) {
+        return h('li', { class: m.type === 'out' ? 'is-danger' : '' }, h('div', { style: { fontWeight: 600 } }, { in: '+', out: '−', set: '=' }[m.type] + m.quantity + ' · ' + m.before + ' → ' + m.after),
+          h('div', { class: 'text-2' }, m.reason), h('div', { class: 'muted small' }, m.by + ' · ' + UI.format.relative(m.at)));
+      }));
+    }).catch(function (err) { UI.mount(list, h('li', { class: 'is-danger' }, err.message)); });
+  }
+
+  function load() {
+    if (!all.length) UI.skeletonRows($('#body'), 8, 7);
+    gasRun('records.list', { table: 'Products', query: { search: search, pageSize: 500, sort: { field: 'name', dir: 'asc' } } })
+      .then(function (res) { all = res.rows; render(); })
+      .catch(function (err) { UI.clear($('#body')).appendChild(h('tr', null, h('td', { colspan: 7 }, UI.errorState(err, load)))); });
+  }
+  UI.$$('#filter button').forEach(function (b) { b.addEventListener('click', function () { filter = b.dataset.f; UI.$$('#filter button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); }); });
+  $('#q').addEventListener('input', UI.debounce(function () { search = $('#q').value; load(); }, 300));
+  $('#new').addEventListener('click', function () {
+    const form = h('form', { class: 'form-grid', novalidate: true },
+      ['sku|SKU|text', 'name|Product name|text', 'category|Category|text', 'price|Price (' + UI.format.currency() + ')|number', 'stock|Opening stock|number', 'reorderLevel|Reorder level|number'].map(function (s) {
+        const f = s.split('|');
+        return h('div', { class: 'field' }, h('label', { class: 'label', for: 'n-' + f[0] }, f[1]), h('input', { class: 'input', id: 'n-' + f[0], name: f[0], type: f[2], min: f[2] === 'number' ? '0' : null }));
+      }));
+    UI.modal({ title: 'New product', body: form, actions: [{ label: 'Cancel' }, { label: 'Create', variant: 'primary', onClick: function (close) {
+      UI.clearFieldErrors(form);
+      gasRun('records.create', { table: 'Products', record: UI.formData(form) }).then(function () { close(); load(); UI.toast('Product created', { type: 'success' }); })
+        .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
+    } }] });
+  });
+  document.addEventListener('mock:reload', load);
+  load();
+})();
+</script>
+</body>
+</html>

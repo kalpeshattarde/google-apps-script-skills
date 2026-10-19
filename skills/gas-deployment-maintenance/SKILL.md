@@ -1,0 +1,59 @@
+---
+name: gas-deployment-maintenance
+description: Ship and maintain Apps Script projects - clasp v3 workflow with git, versions vs deployments (keep one /exec URL), execute-as/access settings, Script Properties and trigger setup per environment, rollback, ownership and trigger-owner hand-over, monitoring and a maintenance calendar. Use for clasp, deploying, releasing, rollback or long-term upkeep.
+---
+
+# Deploy & maintain
+
+Kit root: `${CLAUDE_SKILL_DIR}/../..`. Recipe 21 (full release steps). Release notes and quotas: links in `research/sources.md`.
+
+## Tooling
+- `npm install -g @google/clasp` (v3, Node ≥ 22); enable the Apps Script API at script.google.com/home/usersettings; `clasp login`.
+- Start: `clasp clone-script <SCRIPT_ID>` or `clasp create-script --type sheets --title "My App"`.
+- `.clasp.json` (`scriptId`, `rootDir`, optional `filePushOrder`) and `appsscript.json` are committed; `.clasprc.json` (credentials) never is.
+- Commands differ between clasp versions — run `clasp --help` and use the names it prints (v3 renamed several, e.g. `create-version`, `update-deployment`, `list-deployments`).
+
+## Release flow
+```
+git commit → clasp push (updates HEAD = /dev) → test /dev + smoke test
+→ clasp create-version "vX.Y description"
+→ update the EXISTING deployment to that version (same /exec URL)
+→ log it: date, version, deployment id, changes, Script Properties/trigger changes
+```
+- **Never create a new deployment for a release** of a web app or webhook receiver — a new deployment has a new URL; providers and bookmarks break.
+- Deployment settings: see decision table in recipe 21 (Me + Domain for internal tools; User accessing for per-user identity; Me + Anyone for public forms/webhooks).
+- Libraries: consumers pin a version; publish a new library version for changes; avoid HEAD/dev mode for production consumers.
+
+## Environments
+Separate script projects (or copies) for dev and prod, each with its own spreadsheet id, Script Properties and webhook keys. Never point dev at production data or production webhooks. A `ENV` Script Property can switch behaviour (e.g. send messages only in prod).
+
+## After deploy
+1. Script Properties present (`getSecret_` throws CONFIG if not).
+2. Triggers installed from the **service/owner account** (`installTriggers()`), verified on the Triggers page.
+3. Webhook providers point at the `/exec` URL with the correct key.
+4. Smoke test; watch Executions for an hour (or the next trigger cycle).
+
+## Rollback
+Manage deployments → Edit → select the previous version → Deploy (or the clasp equivalent). Data migrations must be backward compatible (add columns, don't rename/delete) so rolling back code is safe. If a schema change is unavoidable, export a copy of the sheet first.
+
+## Ownership & people changes
+- Installable triggers run as their creator and stop working when that account is removed — reinstall from the service account.
+- Transfer script and spreadsheet ownership to a shared/service account in the same domain; scripts deployed in one domain stop working when ownership moves to another domain until redeployed there.
+- Web app "Execute as me" uses the deploying owner's identity and quotas.
+
+## Maintenance calendar
+| When | Do |
+|---|---|
+| Weekly | Executions failures, `_Logs` errors, job queue health (`_Jobs` FAILED), inbox backlog (`_Inbox` RETRY) |
+| Monthly | Quota headroom (mail, UrlFetch), sheet sizes, log pruning, unused triggers |
+| Quarterly | Third-party API version expiry (WhatsApp Graph version, payment APIs), Apps Script release notes, scope review, secret rotation, delete old versions (200 max) |
+| On staff change | Roles in `_Users`, trigger owners, file ownership, rotate keys they knew |
+
+## Release README template
+```
+App: … | Script id: … | Spreadsheet: …
+Deployment id: … | /exec URL: … | Execute as / Access: …
+Script Properties: NAME (purpose) …
+Triggers (owner …): runJobs every 5 min; processInbox every 5 min; dailyMaintenance 03:00
+Releases: 2026-10-17 v12 "…" (rollback to v11)
+```

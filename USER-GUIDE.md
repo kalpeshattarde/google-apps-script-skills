@@ -1,0 +1,198 @@
+# User guide
+
+For people who build Google Apps Script tools with Claude Code and want to start from "I want a screen like this" rather than from code. You don't need to know Apps Script well; you do need a Google account, a spreadsheet to work with, and Claude Code.
+
+If you only want to install the kit, see [README.md](README.md#install-in-claude-code). For how to phrase requests (and use other AI tools), see [PROMPT-GUIDE.md](PROMPT-GUIDE.md); for how to lay out each app's folder, see [PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md).
+
+---
+
+## 1. The idea in one picture
+
+```
+ Visual catalog            Component page                 Claude Code                 Your Apps Script project
+ (previews/index.html) →   demo + 10 answers + prompt  →  inspects, plans, builds  →  tested, deployed
+      pick a screen            understand it                 using the kit's templates      new version
+```
+
+Three things make this work:
+
+- **The catalog is honest.** Every component says whether it works in a Sheets sidebar, a dialog, a web app, or an external website — and what to do instead when it doesn't.
+- **The mockups talk to a fake server** that uses the same action names as the real server code (`records.list`, `jobs.start`, …). Ready-made production pages (`templates/frontend/pages/Page<Name>.html`) are compiled directly from the mockups, dropping mock fixtures and wiring navigation automatically.
+- **The prompt tells Claude Code to look at your project first,** so it reuses what you have instead of pasting a new framework over it.
+
+---
+
+## 2. Browse the catalog
+
+Open `previews/index.html` by double-clicking it. (Prefer one file you can email or keep on a USB stick? Open `dist/gas-kit-standalone.html` — same catalog, all mockups and the docs in one file.)
+
+**Search** understands plain words: try `approval`, `upload`, `overdue`, `sidebar`, `chart`, `whatsapp`. Results are ranked by name first, then keywords, then descriptions.
+
+**Filters** (left side; a **Filters** button on phones):
+
+| Filter | Use it when |
+|---|---|
+| Category | You know the kind of screen (tables, forms, dashboards, business apps…) |
+| Complexity | You want something you can ship this week (Basic) |
+| Implementation | You want to avoid external libraries or extra services |
+| Apps Script compatibility | It **must** run in a specific place, e.g. inside the Sheets sidebar |
+| Only with interactive demo | You want to click around first |
+
+**Reading a card:**
+
+- Badge: **Native** (built into Google), **Custom HTML** (the kit builds it), **Library** (needs an external JS library), **Backend** (needs another service), **Unsupported** (Apps Script can't do it; the page explains the alternative).
+- Letters **S D W E** = Sidebar, Dialog, Web app, External site. Green = works, amber = works with limits, struck-through = not supported.
+- **Quick look** opens the mockup in a popup.
+
+The other tabs:
+
+- **UI → Apps Script** — for each requirement ("paginate a large table", "send a WhatsApp reminder") the preferred implementation, the alternative, and when to choose a different architecture.
+- **Capabilities** — what each Apps Script service can do, with a minimal code example to copy.
+- **Integrations** — libraries, services and alternatives (AppSheet, Looker Studio, Supabase…) with licence and security notes.
+- **Skills & workflow** — the Claude Code commands.
+
+---
+
+## 3. Read a component page
+
+Every component page answers the same ten questions, in order:
+
+1. What am I looking at?
+2. What business problem does it solve?
+3. When should I use it (and when not)?
+4. What will the user experience look like?
+5. Which Apps Script services and functions are involved?
+6. Which HTML/CSS/JavaScript techniques are involved?
+7. What files do I need? (a suggested project tree: ✓ = ready in the kit, + = you write it)
+8. How do I connect it to Google Sheets or another Google service? (steps + starter code)
+9. What changes make the mockup production-ready?
+10. What are the limitations, security risks and performance implications?
+
+**The demo** at the top is the real mockup in a frame. Switch **Sidebar 300 / Phone 390 / Tablet 768 / Desktop 1280** to see how it behaves at each width. The dark bar at the bottom of every mockup is a developer bar:
+
+| Control | What it shows you |
+|---|---|
+| Latency | How the screen behaves on a slow connection (skeletons, disabled buttons) |
+| Fail next call | What users see when the server fails — every screen should recover gracefully |
+| Empty data | The first-run experience |
+| Theme | Light / dark / follow the system |
+| Implementation notes | The Apps Script services, server routes, files and limits for that screen |
+
+Nothing in the demo is saved anywhere; reloading resets it.
+
+---
+
+## 4. Generate the prompt
+
+At the bottom of a component page, **Use in my project**:
+
+| Field | What to write | Example |
+|---|---|---|
+| Project folder or script | Where your Apps Script code lives on your computer (after `clasp clone-script`), or the script id | `D:\Projects\studio-payments` |
+| Where it runs | Sidebar, dialog, web app or external — only supported options are listed | Apps Script web app |
+| Data source | Sheet name and main columns | Sheet "Payments": customer, phone, amount, due date, status |
+| Users and identity | Who uses it | Staff in our Google Workspace domain |
+| Extra requirements | Anything else | Works on phones; reminders in English and Hindi |
+
+Press **Copy prompt**. Nothing is sent anywhere — the prompt is built in your browser.
+
+**Copy implementation notes** gives you the same information as Markdown, handy for a ticket or a teammate.
+
+---
+
+## 5. Build it with Claude Code
+
+1. Get your project locally if it isn't yet: install clasp (`npm install -g @google/clasp`), run `clasp login`, then `clasp clone-script <SCRIPT_ID>` in an empty folder. (Script id: Apps Script editor → Project Settings.)
+2. Open Claude Code in that folder and paste the prompt.
+3. Claude Code will:
+   - **inspect** your `appsscript.json`, files, existing helpers and sheets;
+   - **propose** screens and states, server routes with roles, the sheet columns, and any scope or deployment change — *read this carefully and answer its questions*;
+   - **implement** the smallest complete version;
+   - **test** what it can locally;
+   - **report** files changed, Script Properties to set, triggers to install, deployment and rollback steps, and what it could not verify.
+4. Push and try it: `clasp push`, then open the **test deployment** (`/dev` URL: Deploy → Test deployments) and click through every state.
+5. Release: Deploy → Manage deployments → Edit → Version: **New version** → Deploy. This keeps the same `/exec` URL. Never create a brand-new deployment for a release — webhooks and bookmarks would break.
+
+**Say no when something looks wrong.** If the plan sends emails or WhatsApp messages, changes sharing, deletes columns, or needs broad Google permissions, ask why first.
+
+---
+
+## 6. Other ways to use the kit
+
+### Start a whole branded app from a blueprint
+
+Want a working app, not one screen? `/gas:gas-app-blueprints` (or "build me a CRM / booking / inventory / approvals / client-portal app"). Claude Code runs `node tools/create-app.mjs`, which assembles a clasp-ready project with only the pages, modules, tables and Google permissions that app needs. It will ask for your **app name, company name, brand colour, locale, currency** and **who signs in**, show you a dry-run plan (especially the permissions), then write the folder and run its tests before any Google step. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md).
+
+### Make it yours: name, logo and colours
+
+The app is white-label — nothing says "Kit Wellness". In the running app, open **Settings → Branding** and set the app and company name, logo (upload a small PNG/JPEG or paste an image URL), brand colour, address and tax id, and **Settings → General** for locale and currency. The colour is adjusted automatically so text stays readable in light and dark. Ask Claude Code `/gas:gas-app-branding` if any company detail is still hard-coded anywhere. See [skills/gas-app-branding/SKILL.md](skills/gas-app-branding/SKILL.md).
+
+### Add users and choose how they sign in
+
+Two ways people get in: **Google sign-in** (best for staff in your Google Workspace) or **app accounts** — a login ID and password for customers or staff who don't have a Google account the app can see. Open **Users** to add a person and set their role; to turn on app accounts give someone an app password there, then switch `AUTH_MODE` to `both`. Passwords are stored hashed (salted, peppered PBKDF2) with lockout and emailed reset codes; this is a small-portal auth, not a replacement for an identity provider with 2-step verification. Ask `/gas:gas-user-accounts`. See [skills/gas-user-accounts/SKILL.md](skills/gas-user-accounts/SKILL.md).
+
+### Fix or extend an existing project
+
+Ask Claude Code: `/gas:gas-project-audit` (plugin install) or "audit this Apps Script project" (personal-skill install). It reads everything, ranks problems (critical → low) with file and line, and proposes the smallest fix. Typical finds: slow cell-by-cell loops, formulas wiped by bulk writes, duplicate triggers, webhook events lost when busy, missing error handlers in the UI, secrets in code.
+
+### Start a new project
+
+`/gas:gas-project-scaffolding` with a one-line description. It asks up to five questions, picks the architecture (sidebar vs web app vs AppSheet vs external backend — and explains why), designs the sheets, copies the templates and gets a first version deployed.
+
+### Ask for a component by description
+
+`/gas:gas-visual-component-selector a page where clients see their sessions and pay dues` returns a short brief: the component, why, where it works, its mockup, server routes, files, and the top two things to watch out for.
+
+### Quick questions
+
+Just ask: "why does my sidebar get null from google.script.run?", "how do I run something every morning at 9?", "my script stops after 6 minutes". The master skill routes the question to the right specialist.
+
+---
+
+## 7. Worked example: overdue payment reminders
+
+Goal: staff see overdue payments and send WhatsApp reminders, with email as a fallback.
+
+1. Catalog → search `payment` → **Payment & installment tracker**. Works in dialog and web app; sidebar is limited.
+2. Demo → **Fail next call** → send a reminder for an overdue row → see the error message and that nothing is marked as reminded. That's the behaviour you want in production. **Remind all overdue** shows the background-job version with progress.
+3. The page shows the pieces: the `Payments` schema, `Jobs.gs` for bulk sends, `Messaging.gs` (WhatsApp first, email fallback), `Razorpay.gs` for payment links, and a daily trigger that marks Due → Overdue.
+4. Prompt: web app, sheet "Payments", staff in our domain, "WhatsApp first, email fallback; never send twice the same day".
+5. Claude Code's plan should mention: Script Properties `WABA_TOKEN`, `WABA_PHONE_ID`, `GRAPH_API_VERSION`; an approved WhatsApp template name; a `remindedOn` column so a retry never double-sends; the bulk send as a background job; scope `script.external_request`.
+6. You set the Script Properties (Project Settings → Script properties), run `setupDatabase()` once, run `installTriggers()` from the account that should own the automation, deploy a new version.
+
+Every action the mockups call has a real server route in the kit's feature modules (`templates/modules/` — this example uses `Payments.gs`), tested on simulated Google services. The only exception is `projects.list`, which just feeds the app-shell navigation demo. Claude Code copies the module you need and the production page (`PagePayments.html`) into your project and adapts it.
+
+---
+
+## 8. Troubleshooting
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| Catalog page is blank | `previews/catalog-data.js` missing | Run `node tools/build-catalog.mjs` in the kit folder |
+| A demo frame is blank | Mockup file moved or blocked by the browser | Open the mockup file directly from `mockups/` |
+| `/google-apps-script` not found | Skill folder not linked, or named differently | Check `%USERPROFILE%\.claude\skills\google-apps-script\SKILL.md` exists; restart Claude Code |
+| `/gas:…` not found | Claude Code not started with `--plugin-dir` | See [README](README.md#option-b--plugin) |
+| Page works in `/dev` but not for users | Old version on the deployment | Deploy → Manage deployments → Edit → New version |
+| Server call returns `null` in the UI | A `Date` in the returned data | Return ISO strings (the kit's `toClientSafe_` does this) |
+| "Exceeded maximum execution time" | Work longer than 6 minutes | Background job with checkpoints (recipe 10) |
+| Automation stopped after a colleague left | Their triggers died with their access | Reinstall triggers from a shared account |
+| Phone numbers show as `9.19E+11` | Sheet column formatted as number | Format the column as plain text; the kit stores phones as text |
+
+More: [skills/gas-testing-debugging/SKILL.md](skills/gas-testing-debugging/SKILL.md).
+
+---
+
+## 9. Words you'll see
+
+| Term | Meaning |
+|---|---|
+| Bound script | A script attached to one spreadsheet (Extensions → Apps Script) |
+| Sidebar / dialog | HTML panels opened inside Sheets from a menu |
+| Web app | A page served at a `script.google.com/.../exec` URL |
+| Deployment / version | A deployment is the URL; a version is a frozen copy of your code. Releases = new version on the same deployment |
+| Trigger | Something that runs a function automatically: on a schedule, on edit, on form submit |
+| Script Properties | Per-project settings store; where secrets go |
+| Scope | A permission the script asks users for (e.g. "send email as you") |
+| Route | A named server action in the kit, e.g. `records.list`, called from pages with `gasRun('records.list', {...})` |
+| Mock server | The fake server inside the mockups (`mockups/shared/mock.js`) |
+| clasp | Google's command-line tool for Apps Script projects |

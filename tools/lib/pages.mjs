@@ -1,0 +1,140 @@
+// Turns mockups into production Apps Script page templates (templates/frontend/pages/).
+// Used by tools/build-catalog.mjs, so `build-catalog --check` fails when a page is stale.
+//
+// A page keeps the mockup's page CSS, its visible markup and its PAGE LOGIC block, and
+// drops everything that only exists for the demo: the implementation notes JSON, the
+// shared/mock.js + shared/shell.js scripts and the MOCK block. The production shell
+// (templates/frontend/AppShell.html) provides the same KitShell.mount() the page logic
+// calls; templates/frontend/UiKit.html provides UI, gasRun and Charts.
+
+/** Mockups that become pages. name = ?page=Name and the file Page<Name>.html. */
+export const PAGE_SPECS = [
+  { mockup: 'dashboards/dashboard-kpi.html', name: 'Dashboard', title: 'Dashboard', section: 'Dashboards', icon: 'home', minRole: 'viewer' },
+  { mockup: 'dashboards/dashboard-analytics.html', name: 'Analytics', title: 'Analytics', section: 'Dashboards', icon: 'chart', minRole: 'viewer' },
+  { mockup: 'tables/crud-data-table.html', name: 'Customers', title: 'Customers', section: 'Records', icon: 'users', minRole: 'viewer' },
+  { mockup: 'tables/advanced-search-filter.html', name: 'Search', title: 'Advanced search', section: 'Records', icon: 'filter', minRole: 'viewer' },
+  { mockup: 'business/inventory-management.html', name: 'Inventory', title: 'Inventory', section: 'Records', icon: 'box', minRole: 'viewer' },
+  { mockup: 'business/payment-tracker.html', name: 'Payments', title: 'Payments', section: 'Records', icon: 'card', minRole: 'viewer' },
+  { mockup: 'kanban/kanban-board.html', name: 'Tasks', title: 'Tasks board', section: 'Work', icon: 'list', minRole: 'viewer' },
+  { mockup: 'crm/crm-pipeline.html', name: 'Pipeline', title: 'Sales pipeline', section: 'Work', icon: 'chart', minRole: 'viewer' },
+  { mockup: 'calendars/calendar-scheduler.html', name: 'Calendar', title: 'Calendar', section: 'Work', icon: 'calendar', minRole: 'viewer' },
+  { mockup: 'business/approval-workflow.html', name: 'Approvals', title: 'Approvals', section: 'Work', icon: 'check', minRole: 'viewer' },
+  { mockup: 'forms/multi-step-form.html', name: 'Register', title: 'Registration', section: 'Forms & files', icon: 'file', minRole: 'none' },
+  { mockup: 'forms/dynamic-form-builder.html', name: 'FormBuilder', title: 'Form builder', section: 'Forms & files', icon: 'edit', minRole: 'admin' },
+  { mockup: 'forms/file-upload-manager.html', name: 'Files', title: 'File uploads', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },
+  { mockup: 'automation/automation-control-center.html', name: 'Automations', title: 'Automations', section: 'Operations', icon: 'bolt', minRole: 'admin' },
+  { mockup: 'automation/campaign-manager.html', name: 'Campaigns', title: 'Campaigns', section: 'Operations', icon: 'mail', minRole: 'editor' },
+  { mockup: 'automation/execution-logs-monitor.html', name: 'Logs', title: 'Execution logs', section: 'Operations', icon: 'clock', minRole: 'admin' },
+  { mockup: 'navigation/notification-center.html', name: 'Notifications', title: 'Notifications', section: 'Operations', icon: 'bell', minRole: 'customer' },
+  { mockup: 'reports/report-builder.html', name: 'Reports', title: 'Report builder', section: 'Operations', icon: 'download', minRole: 'viewer' },
+  { mockup: 'admin/user-management.html', name: 'Users', title: 'Users & roles', section: 'Admin', icon: 'users', minRole: 'admin' },
+  { mockup: 'admin/settings-configuration.html', name: 'Settings', title: 'Settings', section: 'Admin', icon: 'settings', minRole: 'admin' },
+  { mockup: 'portals/customer-portal.html', name: 'Portal', title: 'Customer portal', section: 'Portal', icon: 'users', minRole: 'customer' }
+];
+
+/** Demo-only mockups that intentionally have no page (see templates/README.md). */
+export const NOT_PAGES = ['admin/sign-in.html', 'charts/chart-gallery.html', 'design-system/design-system.html', 'navigation/app-shell.html', 'navigation/sheets-sidebar.html'];
+
+const fileName = (spec) => 'Page' + spec.name;
+
+/**
+ * @param {object} spec one of PAGE_SPECS
+ * @param {string} html the mockup source
+ * @return {string} the page template
+ */
+export function buildPage(spec, html) {
+  const fail = (msg) => { throw new Error(spec.mockup + ': ' + msg); };
+  const byMockup = Object.fromEntries(PAGE_SPECS.map(s => [s.mockup, s]));
+  const pageFor = (href) => {
+    const target = byMockup[href.replace(/^\.\.\//, '')];
+    if (!target) fail('links to ' + href + ', which is not a page (add it to PAGE_SPECS or remove the link)');
+    return target;
+  };
+
+  // Page CSS from <head>.
+  const head = html.slice(0, html.indexOf('</head>'));
+  const css = [...head.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1].replace(/^\n|\s+$/g, '')).join('\n');
+
+  // Visible markup: everything in <body> before the first <script> (the notes JSON).
+  const bodyOpen = html.indexOf('<body');
+  const bodyStart = html.indexOf('>', bodyOpen) + 1;
+  const firstScript = html.indexOf('<script', bodyStart);
+  if (bodyOpen < 0 || firstScript < 0) fail('no <body> or no <script>');
+  let markup = html.slice(bodyStart, firstScript).replace(/^\s*\n|\s+$/g, '');
+  if ((markup.match(/<main[\s>]/g) || []).length !== 1) fail('needs exactly one <main>');
+  markup = markup.replace(/href="(\.\.\/[a-z-]+\/[a-z-]+\.html)"/g, (m, href) => 'href="<?= baseUrl ?>?page=' + pageFor(href).name + '" target="_top"');
+
+  // PAGE LOGIC: from its marker comment to the end of that script.
+  const marker = html.search(/\/\* -{5,} PAGE LOGIC/);
+  if (marker < 0) fail('no "/* ---- PAGE LOGIC" marker');
+  if (html.search(/\/\* -{5,} MOCK/) < 0) fail('no "/* ---- MOCK …" marker');
+  let logic = html.slice(marker, html.indexOf('</script>', marker)).replace(/\s+$/, '');
+  logic = logic.replace(/^\/\* -{5,} PAGE LOGIC[^\n]*\*\//, '/* ---------------- PAGE LOGIC (generated from mockups/' + spec.mockup + ') ---------------- */');
+  logic = logic.replace(/MockServer\.navigate\('(\.\.\/[a-z-]+\/[a-z-]+\.html)'\)/g, (m, href) => "KitShell.go('" + pageFor(href).name + "')");
+  logic = logic.replace(/location\.href = '(\.\.\/[a-z-]+\/[a-z-]+\.html)'/g, (m, href) => "KitShell.go('" + pageFor(href).name + "')");
+  logic = logic.replace(/href: '(\.\.\/[a-z-]+\/[a-z-]+\.html)'/g, (m, href) => "href: KitShell.url('" + pageFor(href).name + "'), target: '_top'");
+
+  for (const [what, text] of [['CSS', css], ['markup', markup], ['page logic', logic]]) {
+    if (/\bMock(Server|Data)\b/.test(text)) fail(what + ' still uses MockServer/MockData — move that code into the MOCK block or the server');
+    if (/\.\.\/[a-z-]+\/[a-z-]+\.html/.test(text)) fail(what + ' still links to another mockup file');
+  }
+  if (/<\?/.test(css + logic) || /<\?(?!= baseUrl \?>)/.test(markup)) fail('contains "<?", which Apps Script templates would evaluate');
+  if (/<\/script/i.test(logic) || /<\/style/i.test(css)) fail('contains a closing tag inside inline code');
+
+  return [
+    '<!DOCTYPE html>',
+    '<!--',
+    '  GENERATED by tools/build-catalog.mjs from mockups/' + spec.mockup + ' — edit the mockup, then rebuild.',
+    '  Web app page "' + spec.name + '" (KIT_PAGES in KitPages.gs): open it with the /exec URL plus ?page=' + spec.name + '.',
+    '  The server routes it calls are listed in the mockup\'s implementation notes.',
+    '-->',
+    '<html lang="en">',
+    '<head>',
+    '<base target="_top">',
+    "<?!= include('UiKit'); ?>",
+    "<?!= include('AppShell'); ?>",
+    '<style>',
+    css,
+    '</style>',
+    '</head>',
+    '<body data-boot="<?= bootJson ?>">',
+    markup,
+    '<script>',
+    logic,
+    '</script>',
+    '</body>',
+    '</html>',
+    ''
+  ].join('\n');
+}
+
+/** templates/frontend/pages/KitPages.gs: the page registry WebApp.gs reads. */
+/**
+ * @param {object[]=} specs pages to register (default: all of PAGE_SPECS)
+ * @param {string=} by the tool named in the header comment
+ */
+export function buildRegistry(specs = PAGE_SPECS, by = 'tools/build-catalog.mjs from tools/lib/pages.mjs') {
+  const lines = specs.map(s => '  ' + s.name + ": { file: '" + fileName(s) + "', title: '" + s.title.replace(/'/g, "\\'") + "', section: '" + s.section + "', icon: '" + s.icon + "', minRole: '" + s.minRole + "' }");
+  return [
+    '/**',
+    ' * KitPages.gs — GENERATED by ' + by + '. Do not edit here.',
+    ' *',
+    ' * The pages in templates/frontend/pages/, one per mockup. WebApp.gs looks a',
+    ' * ?page=Name up in PAGES (your own pages) first, then in KIT_PAGES. In a',
+    ' * project, copy this file with the Page*.html files you use and delete the',
+    ' * entries you did not copy (they would show in the navigation and answer',
+    ' * "not installed"). minRole only hides pages; every route checks roles again.',
+    ' */',
+    'const KIT_PAGES = {',
+    lines.join(',\n'),
+    '};',
+    ''
+  ].join('\n');
+}
+
+export function pageOutputs(read) {
+  const out = {};
+  for (const spec of PAGE_SPECS) out['templates/frontend/pages/' + fileName(spec) + '.html'] = buildPage(spec, read('mockups/' + spec.mockup));
+  out['templates/frontend/pages/KitPages.gs'] = buildRegistry();
+  return out;
+}

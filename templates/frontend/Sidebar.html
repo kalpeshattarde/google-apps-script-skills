@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!--
+  Sidebar.html — Sheets sidebar (WebApp.gs showSidebar). Fixed ~300 px wide:
+  single column, no tables. Works on the user's selected row via
+  api('sheet.selection') (AppRoutes.gs). Sidebars get no selection events,
+  so the user refreshes on demand (or light polling while the panel is used).
+  Local preview of this pattern: mockups/navigation/sheets-sidebar.html.
+-->
+<html lang="en">
+<head>
+  <base target="_top">
+  <?!= include('UiKit'); ?>
+  <style>
+    body { padding: 12px; }
+    .mini-label { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+    .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .who > div { min-width: 0; }
+  </style>
+</head>
+<body data-boot="<?= bootJson ?>">
+  <main class="stack" id="main">
+    <div>
+      <div class="mini-label">Selected row</div>
+      <p class="muted small" style="margin:2px 0 0">Click a row in a data sheet, then press Refresh.</p>
+    </div>
+    <section class="card card-body stack-sm" id="record" aria-live="polite"></section>
+    <button type="button" class="btn btn-sm btn-block" id="refresh">Refresh selection</button>
+
+    <form class="card card-body stack-sm" id="note-form" novalidate>
+      <label class="mini-label" for="note">Replace notes</label>
+      <textarea class="textarea" id="note" name="notes" rows="3" placeholder="Write a note for this record…"></textarea>
+      <button type="submit" class="btn btn-sm btn-primary" id="save">Save note</button>
+    </form>
+
+    <div class="row">
+      <button type="button" class="btn btn-sm" id="open-dialog">Open full app</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="close">Close</button>
+    </div>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+  const $ = UI.$, h = UI.h;
+  UI.brand.apply(UI.brand.current()); // company colour and formats (boot.brand from showSidebar)
+  const REASONS = {
+    no_selection: 'Nothing is selected.',
+    other_spreadsheet: 'This app reads a different spreadsheet (APP.SPREADSHEET_ID).',
+    not_a_table: 'This sheet is not one of the app\'s tables.',
+    header_row: 'That is the header row. Select a data row.',
+    empty_row: 'That row is empty.',
+    not_visible: 'You cannot see that record.',
+    forbidden: 'You do not have access to this table.'
+  };
+  let current = null; // { table, row, record }
+
+  function load() {
+    UI.mount($('#record'), h('span', { class: 'skeleton', style: { height: '56px' } }));
+    return gasRun('sheet.selection').then(function (sel) {
+      current = sel;
+      const r = sel.record;
+      if (!r) {
+        UI.mount($('#record'), h('p', { class: 'muted small', style: { margin: 0 } },
+          (sel.sheet ? sel.sheet + (sel.row ? ' · row ' + sel.row : '') + ': ' : '') + (REASONS[sel.reason] || 'No record.')));
+        $('#save').disabled = true;
+        return;
+      }
+      const title = r.name || r.title || r.fullName || r.customerName || r.id;
+      UI.mount($('#record'),
+        h('div', { class: 'who' }, UI.avatar(String(title)), h('div', null, h('strong', { class: 'truncate', style: { display: 'block' } }, String(title)), h('span', { class: 'muted small' }, sel.table + ' · row ' + sel.row))),
+        r.status ? h('div', { class: 'row-between small' }, h('span', null, 'Status'), UI.badge(String(r.status), 'info')) : null,
+        r.email ? h('div', { class: 'row-between small' }, h('span', null, 'Email'), h('span', { class: 'truncate', style: { maxWidth: '170px' } }, r.email)) : null,
+        r.updatedAt ? h('div', { class: 'row-between small' }, h('span', null, 'Updated'), h('span', null, UI.format.relative(r.updatedAt))) : null);
+      $('#save').disabled = !Object.prototype.hasOwnProperty.call(r, 'notes');
+      $('#note').value = r.notes || '';
+    }).catch(function (err) {
+      UI.mount($('#record'), UI.errorState(err, load));
+    });
+  }
+
+  $('#refresh').addEventListener('click', function (e) { UI.busy(e.currentTarget, load(), 'Refreshing…'); });
+
+  $('#note-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!current || !current.record) return UI.toast('Select a record row first', { type: 'warning' });
+    const r = current.record;
+    UI.busy($('#save'), gasRun('records.update', { table: current.table, id: r.id, patch: { notes: $('#note').value.trim() }, expectedUpdatedAt: r.updatedAt }), 'Saving…')
+      .then(function (saved) {
+        current.record = saved;
+        UI.toast('Saved on row ' + current.row, { type: 'success' });
+        google.script.host.editor.focus(); // hand focus back to the grid
+      })
+      .catch(function (err) {
+        if (err.code === 'CONFLICT') { UI.toast('The row changed since you loaded it. Refreshed.', { type: 'warning' }); load(); }
+        else UI.toast((err.details && err.details.notes) || err.message, { type: 'danger' });
+      });
+  });
+
+  // showDialog is a public server function (menu item); calling it directly is fine.
+  $('#open-dialog').addEventListener('click', function () {
+    google.script.run.withFailureHandler(function (err) { UI.toast(err.message, { type: 'danger' }); }).showDialog();
+  });
+  $('#close').addEventListener('click', function () { google.script.host.close(); });
+
+  load();
+})();
+</script>
+</body>
+</html>

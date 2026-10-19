@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Users, roles & attendance — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .perm td, .perm th { text-align: center; } .perm td:first-child, .perm th:first-child { text-align: left; }
+  .yes { color: var(--success); font-weight: 700; } .own { color: var(--info); font-weight: 600; } .no { color: var(--text-3); }
+  .att-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Admin</a></li><li>Users</li></ol>
+      <h1>Users & roles</h1>
+      <p>Rows in the <code>_Users</code> sheet decide who can do what. Identity comes from the signed-in Google account, never from the browser.</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="invite">Add user</button>
+  </div>
+  <div class="tabs" role="tablist" style="margin-bottom:16px">
+    <button class="tab" role="tab" aria-selected="true" data-tab="users">Users</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="perms">Permissions</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="attendance">Team attendance</button>
+  </div>
+  <div id="panel"></div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Users, roles & attendance — implementation",
+  "catalogId": "user-roles-permissions",
+  "summary": "Admin screen for the _Users table (email, role, active), a permission matrix generated from SCHEMAS access rules, and a simple attendance log with server timestamps.",
+  "contexts": ["Admin-only web app page (PAGES.Admin minRole 'admin') or modal dialog"],
+  "services": ["Db (Users schema → _Users sheet) + Auth.invalidate() after changes (5-minute role cache)", "Session.getActiveUser() for check-in identity; server clock for timestamps", "Optional: Admin SDK Directory advanced service to list Workspace users (admin scope)"],
+  "server": ["api('users.list') / api('users.save', { email, name, role, active, isNew }) — admin; never removes or demotes the last active admin (CONFLICT); lastSeen is not tracked (null)", "api('permissions.matrix') — built from SCHEMAS[*].access, so it always matches what Db enforces", "api('attendance.today') / api('attendance.checkIn') — times from new Date() on the server; one check-in per person per day", "api('accounts.setPassword', { email, password? }) → { tempPassword } shown once; the user must replace it at first sign-in (modules/Accounts.gs)", "api('accounts.unlock' | 'accounts.revokeSessions' | 'accounts.removePassword', { email }) — admin; removing the last admin password in password mode is refused", "users.list adds account { hasPassword, username, locked, mustChange } and lastSeen = last app-password sign-in"],
+  "client": ["Inline role select and active switch with optimistic update + rollback", "Permission matrix rendered from data, not hand-written", "Mobile: stacked rows"],
+  "files": ["Auth.gs", "modules/Accounts.gs (app passwords)", "Schemas.gs (Users, Attendance)", "modules/People.gs (users.*, permissions.matrix, attendance.*)", "Admin.html"],
+  "production": ["Roles are only as reliable as the identity: deploy as 'User accessing' or same-domain 'Execute as me'", "Log every role change (who, when, from → to)", "Share the spreadsheet itself with as few people as possible — sheet editors can bypass the app"],
+  "limits": ["Anyone with edit access to the sheet can edit _Users directly; protect the range (Protection API) or keep users in a separate locked spreadsheet", "Session.getActiveUser() is blank for consumer-account visitors of 'Execute as me' apps"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES ---------------- */
+(function () {
+  // account = app password (modules/Accounts.gs) or null (signs in with Google); lastSeen = last password sign-in.
+  const pw = function (o) { return Object.assign({ hasPassword: true, username: '', locked: false, mustChange: false }, o || {}); };
+  const users = [
+    { id: 'asha@example.com', email: 'asha@example.com', name: 'Asha Rao', role: 'admin', active: true, lastSeen: null, account: null },
+    { id: 'ravi@example.com', email: 'ravi@example.com', name: 'Ravi Menon', role: 'editor', active: true, lastSeen: MockData.day(-1, 17), account: pw({ username: 'ravi' }) },
+    { id: 'meera@example.com', email: 'meera@example.com', name: 'Meera Iyer', role: 'editor', active: true, lastSeen: null, account: null },
+    { id: 'kabir@example.com', email: 'kabir@example.com', name: 'Kabir Shah', role: 'viewer', active: true, lastSeen: null, account: pw({ mustChange: true }) },
+    { id: 'intern@example.com', email: 'intern@example.com', name: 'Summer Intern', role: 'viewer', active: false, lastSeen: MockData.day(-40, 11), account: pw() },
+    { id: 'client.demo@example.com', email: 'client.demo@example.com', name: 'Portal Demo Client', role: 'customer', active: true, lastSeen: MockData.day(-2, 20), account: pw({ locked: true }) }
+  ];
+  const byEmail = function (email) {
+    const u = users.find(function (x) { return x.email === String(email || '').toLowerCase(); });
+    if (!u) throw MockServer.error('NOT_FOUND', 'Add this person on the Users screen first.');
+    return u;
+  };
+  const temporary = function () { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; let s = ''; while (s.length < 16) s += a[Math.floor(Math.random() * a.length)]; return s; };
+  const att = [
+    { email: 'meera@example.com', name: 'Meera Iyer', inAt: MockData.day(0, 8), outAt: null },
+    { email: 'ravi@example.com', name: 'Ravi Menon', inAt: new Date(new Date().setHours(9, 12, 0, 0)).toISOString(), outAt: null },
+    { email: 'kabir@example.com', name: 'Kabir Shah', inAt: null, outAt: null },
+    { email: 'asha@example.com', name: 'Asha Rao', inAt: null, outAt: null }
+  ];
+  MockServer.routes({
+    'users.list': function (p, flags) { return flags.empty ? [] : users; },
+    'users.save': function (p) {
+      const errors = {};
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(p.email || '')) errors.email = 'Enter a valid email address.';
+      if (['none', 'customer', 'viewer', 'editor', 'admin'].indexOf(p.role) === -1) errors.role = 'Choose a role.';
+      if (Object.keys(errors).length) throw MockServer.error('VALIDATION', 'Please fix the highlighted fields.', errors);
+      let u = users.find(function (x) { return x.email === p.email.toLowerCase(); });
+      const admins = users.filter(function (x) { return x.role === 'admin' && x.active; });
+      if (u && u.role === 'admin' && u.active && admins.length === 1 && (p.role !== 'admin' || p.active === false)) throw MockServer.error('CONFLICT', 'You cannot remove the last active admin.');
+      if (!u && p.isNew === false) throw MockServer.error('NOT_FOUND', 'User not found.');
+      if (u && p.isNew) throw MockServer.error('VALIDATION', 'User already exists.', { email: 'Already exists.' });
+      if (!u) { u = { id: p.email.toLowerCase(), email: p.email.toLowerCase(), name: p.name || '', lastSeen: null, account: null }; users.push(u); }
+      Object.assign(u, { role: p.role, active: p.active !== false, name: p.name !== undefined ? p.name : u.name });
+      return u;
+    },
+    'accounts.setPassword': function (p) {
+      const u = byEmail(p.email);
+      if (p.password && String(p.password).length < 15) throw MockServer.error('VALIDATION', 'Use at least 15 characters.', { password: 'Use at least 15 characters.' });
+      u.account = pw({ username: u.account ? u.account.username : '', mustChange: true });
+      return { email: u.email, username: u.account.username, mustChange: true, tempPassword: p.password ? null : temporary() };
+    },
+    'accounts.unlock': function (p) { const u = byEmail(p.email); u.account.locked = false; return { email: u.email, locked: false }; },
+    'accounts.revokeSessions': function (p) { byEmail(p.email); return { revoked: 1 }; },
+    'accounts.removePassword': function (p) { const u = byEmail(p.email); u.account = null; return { email: u.email, removed: true, sessionsEnded: 1 }; },
+    'permissions.matrix': function () {
+      return { roles: ['customer', 'viewer', 'editor', 'admin'], tables: [
+        { table: 'Customers', read: 'viewer', write: 'editor', delete: 'admin' },
+        { table: 'Payments', read: 'viewer', write: 'editor', delete: 'admin', own: { role: 'customer', ops: ['read'] } },
+        { table: 'Appointments', read: 'viewer', write: 'editor', delete: 'admin', own: { role: 'customer', ops: ['read', 'write'] } },
+        { table: 'Requests', read: 'editor', write: 'editor', delete: 'admin', own: { role: 'viewer', ops: ['read', 'write'] } },
+        { table: 'Users', read: 'admin', write: 'admin', delete: 'admin' }
+      ] };
+    },
+    'attendance.today': function (p, flags) { return flags.empty ? [] : att; },
+    'attendance.checkIn': function () {
+      const me = att.find(function (a) { return a.email === KitShell.user().email; }); // the signed-in user (mock shell: Asha Rao)
+      if (me.inAt) throw MockServer.error('CONFLICT', 'Already checked in at ' + new Date(me.inAt).toLocaleTimeString(UI.format.locale(), { hour: 'numeric', minute: '2-digit' }) + '.');
+      me.inAt = new Date().toISOString();
+      return me;
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'user-management', title: 'Users & roles' });
+  const $ = UI.$, h = UI.h;
+  const ROLES = ['none', 'customer', 'viewer', 'editor', 'admin'];
+  const RANK = function (r) { return ROLES.indexOf(r); };
+  let tab = 'users';
+
+  // ---- Sign-in method: Google account, or an app password (modules/Accounts.gs; used when AUTH_MODE is password or both)
+  function signInBadges(u) {
+    if (!u.account) return UI.badge('Google', '');
+    return [UI.badge('Password', 'info'), u.account.locked ? [' ', UI.badge('Locked', 'danger')] : null, u.account.mustChange ? [' ', UI.badge('Temporary', 'warning')] : null];
+  }
+  function showTemporary(res) {
+    const code = h('code', { class: 'mono', style: { fontSize: '1.1rem', letterSpacing: '1px' } }, res.tempPassword);
+    const copy = h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () {
+      (navigator.clipboard ? navigator.clipboard.writeText(res.tempPassword) : Promise.reject()).then(function () { UI.toast('Copied', { type: 'success', timeout: 1500 }); }, function () { UI.toast('Copy blocked by the browser; select the text instead.', { type: 'warning' }); });
+    } } }, UI.icon('copy'), 'Copy');
+    UI.modal({ title: 'Temporary password', body: [
+      h('p', { style: { marginTop: 0 } }, 'Give this to ', h('strong', null, res.email), ' in person or by a different channel than their email. It is shown only once; they choose their own password when they first sign in.'),
+      h('div', { class: 'row', style: { flexWrap: 'wrap' } }, code, copy)
+    ], actions: [{ label: 'Done', variant: 'primary' }] });
+  }
+  function setPassword(u) {
+    gasRun('accounts.setPassword', { email: u.email }).then(function (res) { render(); showTemporary(res); }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+  }
+  function accountActions(u) {
+    const run = function (action, label) {
+      return function () { gasRun(action, { email: u.email }).then(function () { UI.toast(label + ': ' + u.email, { type: 'success' }); render(); }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); }); };
+    };
+    const items = [{ label: u.account ? 'Reset with a temporary password' : 'Give an app password', icon: 'settings', onClick: function () { setPassword(u); } }];
+    if (u.account && u.account.locked) items.push({ label: 'Unlock', icon: 'check', onClick: run('accounts.unlock', 'Unlocked') });
+    if (u.account) {
+      items.push({ label: 'Sign out everywhere', icon: 'x', onClick: run('accounts.revokeSessions', 'Signed out everywhere') });
+      items.push({ label: 'Remove app password', icon: 'trash', onClick: function () {
+        UI.confirm({ title: 'Remove app password?', message: u.email + ' will only be able to sign in with a Google account.', confirmText: 'Remove', danger: true })
+          .then(function (yes) { if (yes) run('accounts.removePassword', 'App password removed')(); });
+      } });
+    }
+    return items;
+  }
+
+  const VIEWS = {
+    users: function () {
+      return gasRun('users.list').then(function (users) {
+        if (!users.length) return UI.emptyState('No users', 'Add the first admin with “Add user”, or run setupDatabase() which adds you automatically.');
+        return h('section', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', { class: 'table table-stack' },
+          h('thead', null, h('tr', null, h('th', null, 'User'), h('th', null, 'Role'), h('th', null, 'Active'), h('th', null, 'Sign-in'), h('th', null, 'Last sign-in'), h('th', { class: 'col-actions' }, h('span', { class: 'sr-only' }, 'Actions')))),
+          h('tbody', null, users.map(function (u) {
+            const sel = h('select', { class: 'select', style: { width: 'auto', height: '32px' }, 'aria-label': 'Role for ' + u.email }, ROLES.map(function (r) { return h('option', { value: r, selected: r === u.role }, r); }));
+            const active = h('input', { type: 'checkbox', checked: u.active });
+            const save = function (patch, rollback) {
+              gasRun('users.save', Object.assign({ email: u.email, role: u.role, active: u.active, isNew: false }, patch)).then(function (saved) {
+                Object.assign(u, saved); UI.toast('Updated ' + u.email + ' (takes effect within 5 minutes — role cache)', { type: 'success' });
+              }).catch(function (err) { rollback(); UI.toast(err.message, { type: err.code === 'CONFLICT' ? 'warning' : 'danger' }); });
+            };
+            sel.addEventListener('change', function () { const prev = u.role; save({ role: sel.value }, function () { sel.value = prev; }); });
+            active.addEventListener('change', function () { const prev = u.active; save({ active: active.checked }, function () { active.checked = prev; }); });
+            return h('tr', { style: { opacity: u.active ? 1 : 0.6 } },
+              h('td', { 'data-label': 'User' }, h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, UI.avatar(u.name || u.email), h('div', null, h('strong', null, u.name || '—'), h('div', { class: 'muted small' }, u.email)))),
+              h('td', { 'data-label': 'Role' }, sel),
+              h('td', { 'data-label': 'Active' }, h('label', { class: 'switch' }, active, h('span', { class: 'track' }), h('span', { class: 'sr-only' }, 'Active'))),
+              h('td', { 'data-label': 'Sign-in' }, signInBadges(u)),
+              h('td', { 'data-label': 'Last sign-in', class: 'nowrap' }, u.lastSeen ? UI.format.relative(u.lastSeen) : h('span', { class: 'muted', title: 'Google sign-ins are not tracked; app-password sign-ins are' }, '—')),
+              h('td', { class: 'col-actions', 'data-label': '' }, h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-label': 'Sign-in actions for ' + u.email, on: { click: function (e) { UI.menu(e.currentTarget, accountActions(u)); } } }, '⋯')));
+          })))));
+      });
+    },
+    perms: function () {
+      return gasRun('permissions.matrix').then(function (m) {
+        const cell = function (t, op, role) {
+          if (RANK(role) >= RANK(t[op])) return h('span', { class: 'yes', title: 'All rows' }, '✓ all');
+          if (t.own && t.own.ops.indexOf(op) !== -1 && RANK(role) >= RANK(t.own.role)) return h('span', { class: 'own', title: 'Only rows they own' }, 'own');
+          return h('span', { class: 'no' }, '—');
+        };
+        return h('section', { class: 'card' }, h('div', { class: 'card-body' }, h('p', { class: 'muted small', style: { marginTop: 0 } }, 'Generated from each schema\'s access block in Schemas.gs. “own” = row-level access via access.ownRows.')),
+          h('div', { class: 'table-wrap' }, h('table', { class: 'table table-compact perm' },
+            h('thead', null, h('tr', null, h('th', null, 'Table / operation'), m.roles.map(function (r) { return h('th', null, r); }))),
+            h('tbody', null, m.tables.map(function (t) {
+              return ['read', 'write', 'delete'].map(function (op) { return h('tr', null, h('td', null, h('strong', null, t.table), ' · ' + op), m.roles.map(function (r) { return h('td', null, cell(t, op, r)); })); });
+            })))));
+      });
+    },
+    attendance: function () {
+      return gasRun('attendance.today').then(function (list) {
+        const t = function (iso) { return iso ? new Date(iso).toLocaleTimeString(UI.format.locale(), { hour: 'numeric', minute: '2-digit' }) : '—'; };
+        const checkIn = h('button', { type: 'button', class: 'btn btn-primary' }, 'Check in now');
+        checkIn.addEventListener('click', function () {
+          UI.busy(checkIn, gasRun('attendance.checkIn'), 'Saving…').then(function (me) { UI.toast('Checked in at ' + t(me.inAt) + ' (server time)', { type: 'success' }); render(); })
+            .catch(function (err) { UI.toast(err.message, { type: 'warning' }); });
+        });
+        return h('div', { class: 'stack' },
+          h('section', { class: 'card card-body att-card' }, h('div', { style: { flex: 1 } }, h('strong', null, 'You are signed in as ' + ((KitShell.user() || {}).email || 'this account')), h('div', { class: 'muted small' }, 'Check-in time is taken from the server clock, not your device.')), checkIn),
+          h('section', { class: 'card' }, h('div', { class: 'card-header' }, h('h2', null, 'Today · ' + new Date().toLocaleDateString(UI.format.locale(), { weekday: 'long', day: 'numeric', month: 'short' }))),
+            list.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table table-stack' }, h('thead', null, h('tr', null, h('th', null, 'Team member'), h('th', null, 'In'), h('th', null, 'Out'), h('th', null, 'Status'))),
+              h('tbody', null, list.map(function (a) {
+                const late = a.inAt && new Date(a.inAt).getHours() * 60 + new Date(a.inAt).getMinutes() > 9 * 60 + 10;
+                return h('tr', null, h('td', { 'data-label': 'Team member' }, a.name), h('td', { 'data-label': 'In', class: 'num' }, t(a.inAt)), h('td', { 'data-label': 'Out', class: 'num' }, t(a.outAt)),
+                  h('td', { 'data-label': 'Status' }, !a.inAt ? UI.badge('Not checked in', 'warning') : late ? UI.badge('Late', 'danger') : UI.badge('On time', 'success')));
+              })))) : UI.emptyState('No attendance yet', 'Check-ins appear here.')));
+      });
+    }
+  };
+
+  function render() {
+    UI.mount($('#panel'), h('span', { class: 'skeleton', style: { height: '220px' } }));
+    VIEWS[tab]().then(function (node) { UI.mount($('#panel'), node); }).catch(function (err) { UI.mount($('#panel'), UI.errorState(err, render)); });
+  }
+  UI.$$('[role=tab]').forEach(function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; UI.$$('[role=tab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); }); render(); }); });
+  $('#invite').addEventListener('click', function () {
+    const method = function (value, label, help, checked) {
+      return h('label', { class: 'check', style: { alignItems: 'flex-start' } }, h('input', { type: 'radio', name: 'signIn', value: value, checked: checked }),
+        h('span', null, h('strong', null, label), h('span', { class: 'help', style: { display: 'block' } }, help)));
+    };
+    const form = h('form', { class: 'form-grid', novalidate: true },
+      h('div', { class: 'field span-2' }, h('label', { class: 'label', for: 'u-email' }, 'Email'), h('input', { class: 'input', id: 'u-email', name: 'email', type: 'email', autocomplete: 'off', autofocus: true })),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'u-name' }, 'Name'), h('input', { class: 'input', id: 'u-name', name: 'name' })),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'u-role' }, 'Role'), h('select', { class: 'select', id: 'u-role', name: 'role' }, ROLES.slice(1).map(function (r) { return h('option', { selected: r === 'viewer' }, r); }))),
+      h('fieldset', { class: 'field span-2 stack-sm', style: { border: 0, padding: 0, margin: 0 } }, h('legend', { class: 'label' }, 'How they sign in'),
+        method('google', 'Google account', 'Their email is a Google account. Nothing to send.', true),
+        method('password', 'App password', 'You get a temporary password to give them; they choose their own at first sign-in. Works when the app\'s sign-in mode is "password" or "both".', false)),
+      h('p', { class: 'help span-2', style: { margin: 0 } }, 'Adding a person does not share the spreadsheet with them.'));
+    UI.modal({ title: 'Add user', body: form, actions: [{ label: 'Cancel' }, { label: 'Add user', variant: 'primary', onClick: function (close) {
+      UI.clearFieldErrors(form);
+      const d = UI.formData(form);
+      const signIn = d.signIn;
+      delete d.signIn;
+      gasRun('users.save', Object.assign(d, { isNew: true, active: true })).then(function (u) {
+        close();
+        UI.toast('Added ' + u.email, { type: 'success' });
+        if (signIn === 'password') setPassword(u); else render();
+      }).catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
+    } }] });
+  });
+  document.addEventListener('mock:reload', render);
+  render();
+})();
+</script>
+</body>
+</html>

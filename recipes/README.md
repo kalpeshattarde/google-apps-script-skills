@@ -1,0 +1,38 @@
+# Recipes
+
+Task-focused guides. Each has: problem → recommended solution → prerequisites → complete code with file names → scopes/config → example → testing → common failures → performance & security. Shared modules are complete and tested in `templates/` (recipes show how to use them, not copies of them).
+
+| # | Recipe | Main files |
+|---|---|---|
+| 01 | [Read and write sheet data efficiently](01-read-write-sheet-data.md) | Db.gs |
+| 02 | [Schema-driven CRUD](02-schema-driven-crud.md) | Schemas.gs, Db.gs, Api.gs |
+| 03 | [Server-side search, filters, pagination](03-server-side-pagination-filtering.md) | Db.query |
+| 04 | [Menus, sidebars and dialogs](04-menus-sidebars-dialogs.md) | WebApp.gs, Sidebar.html |
+| 05 | [Templated web app](05-templated-web-app.md) | WebApp.gs, Index.html |
+| 06 | [Client ↔ server calls](06-client-server-calls.md) | Api.gs, UiKit (gasRun) |
+| 07 | [Validate and sanitize inputs](07-validate-sanitize-inputs.md) | Validate.gs, Utils.gs |
+| 08 | [Dates and time zones](08-dates-time-zones.md) | Utils.gs |
+| 09 | [Locks and concurrency](09-locks-concurrency.md) | Db.withLock_, leases |
+| 10 | [Checkpointed batch jobs](10-checkpointed-batch-jobs.md) | Jobs.gs |
+| 11 | [Trigger management](11-trigger-management.md) | Triggers.gs |
+| 12 | [HTTP retries, rate limits, pagination](12-http-retries-pagination.md) | Http.gs |
+| 13 | [Webhook ingestion](13-webhook-ingestion.md) | Webhook.gs |
+| 14 | [Idempotency and de-duplication](14-idempotency-dedup.md) | Webhook.gs, Jobs.gs |
+| 15 | [PDFs and reports](15-pdf-reports.md) | Reports.gs |
+| 16 | [Email and WhatsApp messaging](16-email-whatsapp-messaging.md) | Messaging.gs, WhatsApp.gs |
+| 17 | [Search and autocomplete](17-search-autocomplete.md) | UiKit |
+| 18 | [Job status, live refresh, notifications](18-job-status-tracking.md) | Jobs.gs, UiKit |
+| 19 | [Errors and logging](19-errors-logging.md) | Log.gs, Api.gs |
+| 20 | [Testing](20-testing.md) | tests/ |
+| 21 | [Deploy, version, maintain](21-deploy-version-maintain.md) | clasp |
+| 22 | [File uploads and CSV import](22-file-uploads-csv-import.md) | DriveFiles.gs, Db.importRows |
+| 23 | [Charts and dashboards](23-charts-dashboards.md) | charts.js |
+| 24 | [Identity, roles, row security, secrets](24-auth-roles-row-security.md) | Auth.gs, Schemas.gs |
+| 25 | [AI features and agent access](25-ai-features.md) | AiClient.gs, AgentApi.gs, mcp-bridge |
+| 26 | [Calendar booking](26-calendar-booking.md) | AppRoutes.gs |
+| 27 | [Forms and workflows](27-forms-workflows.md) | Triggers.gs, AppRoutes.gs |
+| 28 | [External frontends and CORS](28-external-frontend-cors.md) | Webhook.gs |
+| 29 | [Safe testing sandbox, fault injection & edge cases](29-safe-testing-sandbox-edge-cases.md) | sandbox.mjs, tools/sandbox.mjs |
+| 30 | [Company branding: name, logo, colours, locale, currency](30-company-branding.md) | Branding.gs, Settings.gs, UiKit (UI.brand) |
+| 31 | [Sign-in with app accounts (login ID + password)](31-password-sign-in.md) | Accounts.gs, Auth.gs, AppShell.html, UiKit (UI.signIn) |
+| 32 | [A new app from a blueprint](32-new-app-from-blueprint.md) | tools/create-app.mjs |

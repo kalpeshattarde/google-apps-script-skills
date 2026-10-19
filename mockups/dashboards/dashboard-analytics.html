@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Analytics — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .filters .select { width: auto; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+  .kpi .row-between { align-items: flex-end; }
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); margin-top: var(--gap); }
+  .charts .wide { grid-column: 1 / -1; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .charts { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Dashboards</a></li><li>Analytics</li></ol>
+      <h1>Revenue analytics</h1>
+      <p>Filters apply to every chart and number on this page. Click a column to drill down.</p>
+    </div>
+    <div class="row"><button type="button" class="btn" id="export">Export CSV</button><button type="button" class="btn" id="refresh">Refresh</button></div>
+  </div>
+  <div class="filters" role="group" aria-label="Filters">
+    <div class="segmented" role="group" aria-label="Date range" id="range">
+      <button type="button" data-days="30">30 days</button><button type="button" data-days="90" aria-pressed="true">90 days</button><button type="button" data-days="180">6 months</button><button type="button" data-days="365">12 months</button>
+    </div>
+    <label class="sr-only" for="plan">Plan</label><select class="select" id="plan"><option value="">All plans</option><option>Monthly coaching</option><option>Quarterly program</option><option>Group sessions</option><option>Corporate wellness</option></select>
+    <label class="sr-only" for="channel">Channel</label><select class="select" id="channel"><option value="">All channels</option><option>Website</option><option>WhatsApp</option><option>Referral</option><option>Instagram</option></select>
+    <span class="muted small" id="updated" aria-live="polite"></span>
+  </div>
+
+  <div id="content">
+    <section class="kpis" id="kpis" aria-label="Key metrics"></section>
+    <section class="charts">
+      <article class="card wide"><div class="card-header"><h2>Revenue by week</h2><span class="muted small">New vs renewal · click a week</span></div><div class="card-body"><div id="weekly"></div></div></article>
+      <article class="card"><div class="card-header"><h2>Payment methods</h2></div><div class="card-body"><div id="methods"></div></div></article>
+      <article class="card"><div class="card-header"><h2>Lifecycle funnel</h2></div><div class="card-body"><div id="funnel"></div></div></article>
+      <article class="card wide"><div class="card-header"><h2>Tenure vs lifetime value</h2><span class="muted small">One dot per customer · 3 segments</span></div><div class="card-body"><div id="scatter"></div></div></article>
+    </section>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Analytics dashboard — implementation",
+  "catalogId": "date-range-filter-dashboard",
+  "summary": "A filter row scopes every chart; one server call returns all aggregates for the slice so numbers always agree. Columns drill down into the underlying records.",
+  "contexts": ["Web app (needs width)", "Looker Studio is an alternative when you only need read-only charts over a sheet"],
+  "services": ["Db.all + aggregation in .gs (or a nightly pre-aggregated _Summary sheet for big data)", "CacheService keyed by the filter combination (≤100 KB per key; 6 h max)", "Optional: Google Charts (load from gstatic) instead of the built-in SVG charts"],
+  "server": ["api('analytics.summary', { days, plan, channel }) → { kpis, weekly, methods, funnel, segments }", "api('analytics.drill', { weekStart, plan, channel }) → paid invoices that week (max 200)"],
+  "client": ["One filter row above the charts; refetch keeps the frame (Charts.setLoading)", "Charts with table views, legends for 2+ series, keyboard-focusable marks", "Drill-down drawer from a column click or Enter key", "CSV export from the aggregated rows"],
+  "files": ["modules/Analytics.gs (analytics.summary, analytics.drill — definitions in its header)", "Schemas.gs (Payments, Customers.source, Appointments)", "Analytics.html"],
+  "production": ["Aggregate server-side; return dozens of points, not thousands of rows", "Cap scatter plots at a sample (e.g. 300 points) and say so", "Pre-aggregate nightly with a trigger if Db.all takes > 5 s"],
+  "limits": ["google.script.run responses are fine for KBs; avoid sending MBs", "No live streaming; use a refresh button or slow polling"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/charts.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: Analytics.gs) ---------------- */
+(function () {
+  const people = MockData.people(260, 33);
+  MockServer.routes({
+    'analytics.summary': function (p, flags) {
+      if (flags.empty) return { empty: true };
+      const r = MockData.rng(p.days * 7 + (p.plan || '').length * 13 + (p.channel || '').length * 31);
+      const weeks = Math.max(4, Math.round(p.days / 7));
+      const factor = (p.plan ? 0.35 : 1) * (p.channel ? 0.4 : 1);
+      const weekly = Array.from({ length: weeks }, function (_, i) {
+        const start = MockData.day(-(weeks - i) * 7).slice(0, 10);
+        return { weekStart: start, newRev: Math.round((60000 + r() * 50000 + i * 900) * factor / 100) * 100, renewalRev: Math.round((90000 + r() * 40000) * factor / 100) * 100 };
+      });
+      const sum = function (k) { return weekly.reduce(function (s, w) { return s + w[k]; }, 0); };
+      const revenue = sum('newRev') + sum('renewalRev');
+      const orders = Math.round(revenue / 5200);
+      const spark = function (seed) { const rr = MockData.rng(seed); return Array.from({ length: 12 }, function (_, i) { return 50 + i * 2 + rr() * 20; }); };
+      return {
+        kpis: [
+          { label: 'Revenue', value: revenue, prev: revenue * (0.88 + r() * 0.1), money: true, spark: spark(1) },
+          { label: 'Orders', value: orders, prev: orders * (0.92 + r() * 0.12), spark: spark(2) },
+          { label: 'Average order', value: Math.round(revenue / orders), prev: Math.round(revenue / orders * 1.03), money: true, spark: spark(3) },
+          { label: 'New customers', value: Math.round(orders * 0.31), prev: Math.round(orders * 0.27), spark: spark(4) }
+        ],
+        weekly: weekly,
+        methods: [{ label: 'UPI', value: revenue * 0.58 }, { label: 'Card', value: revenue * 0.24 }, { label: 'Netbanking', value: revenue * 0.12 }, { label: 'Cash', value: revenue * 0.06 }],
+        funnel: [{ label: 'Leads', value: Math.round(orders * 3.2) }, { label: 'Trial session', value: Math.round(orders * 1.6) }, { label: 'Paid', value: orders }, { label: 'Renewed', value: Math.round(orders * 0.62) }],
+        segments: ['Individual', 'Group', 'Corporate'].map(function (seg, k) {
+          const rr = MockData.rng(100 + k);
+          return { name: seg, points: Array.from({ length: 40 }, function (_, i) { const t = MockData.int(rr, 1, 36); return { x: t, y: Math.round((t * [4200, 2200, 9000][k] + rr() * [18000, 9000, 60000][k]) / 100) * 100, label: people[(i + k * 40) % people.length].name }; }) };
+        })
+      };
+    },
+    'analytics.drill': function (p) {
+      const r = MockData.rng(p.weekStart.length + p.weekStart.charCodeAt(9));
+      return Array.from({ length: 9 }, function (_, i) {
+        const pp = people[(i * 7 + p.weekStart.charCodeAt(8)) % people.length];
+        return { customer: pp.name, plan: MockData.pick(r, ['Monthly coaching', 'Quarterly program', 'Group sessions']), type: i % 3 ? 'Renewal' : 'New', amount: [4999, 12999, 2499, 7999][i % 4], date: p.weekStart };
+      });
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'dashboard-analytics', title: 'Analytics' });
+  const $ = UI.$, h = UI.h;
+  const state = { days: 90, plan: '', channel: '' };
+  let charts = {}, last = null, seq = 0;
+  const weekLabel = function (iso) { return UI.format.date(iso, { day: 'numeric', month: 'short' }); };
+
+  function kpiTile(k) {
+    const d = k.prev ? (k.value - k.prev) / k.prev : (k.value ? 1 : 0); // no previous data: show +100% (or flat), never Infinity
+    const tile = h('article', { class: 'card kpi' }, h('span', { class: 'kpi-label' }, k.label),
+      h('div', { class: 'row-between' }, h('span', { class: 'kpi-value' }, k.money ? UI.format.money(Math.round(k.value)) : UI.format.number(Math.round(k.value))), h('span', { class: 'spark' })),
+      h('span', { class: 'kpi-foot' }, h('span', { class: 'delta ' + (d > 0.005 ? 'up' : d < -0.005 ? 'down' : 'flat') }, (d > 0 ? '▲ ' : '▼ ') + Math.abs(d * 100).toFixed(1) + '%'), 'vs previous ' + state.days + ' days'));
+    Charts.sparkline(tile.querySelector('.spark'), k.spark, { width: 90, height: 28, label: k.label + ' trend' });
+    return tile;
+  }
+
+  function drill(i) {
+    const w = last.weekly[i];
+    const body = h('div', { class: 'stack' }, h('p', { class: 'muted', style: { margin: 0 } }, 'Week of ' + weekLabel(w.weekStart) + ' · ' + UI.format.money(w.newRev + w.renewalRev)), h('span', { class: 'skeleton', style: { height: '200px' } }));
+    UI.drawer({ title: 'Orders · week of ' + weekLabel(w.weekStart), body: body, width: 520 });
+    gasRun('analytics.drill', Object.assign({ weekStart: w.weekStart }, state)).then(function (rows) {
+      body.lastChild.replaceWith(h('div', { class: 'table-wrap' }, h('table', { class: 'table table-compact' },
+        h('thead', null, h('tr', null, h('th', null, 'Customer'), h('th', null, 'Plan'), h('th', null, 'Type'), h('th', { class: 'num' }, 'Amount'))),
+        h('tbody', null, rows.map(function (r) { return h('tr', null, h('td', null, r.customer), h('td', null, r.plan), h('td', null, UI.badge(r.type, r.type === 'New' ? 'primary' : '')), h('td', { class: 'num' }, UI.format.money(r.amount))); })))));
+    }).catch(function (err) { body.lastChild.replaceWith(UI.errorState(err)); });
+  }
+
+  function render(data) {
+    last = data;
+    if (data.empty) { UI.mount($('#content'), UI.emptyState('No orders match these filters', 'Try a longer date range or remove the plan/channel filter.')); charts = {}; return; }
+    if (!$('#kpis')) location.reload();
+    UI.mount($('#kpis'), data.kpis.map(kpiTile));
+    const weekly = { categories: data.weekly.map(function (w) { return weekLabel(w.weekStart); }), stacked: true, title: 'Revenue by week',
+      series: [{ name: 'New customers', values: data.weekly.map(function (w) { return w.newRev; }) }, { name: 'Renewals', values: data.weekly.map(function (w) { return w.renewalRev; }) }], onSelect: drill };
+    charts.weekly = charts.weekly ? charts.weekly.update(weekly) : Charts.bar($('#weekly'), weekly);
+    const methods = { items: data.methods, centerLabel: 'Revenue', title: 'Payment methods' };
+    charts.methods = charts.methods ? charts.methods.update(methods) : Charts.donut($('#methods'), methods);
+    const funnel = { stages: data.funnel, format: function (v) { return UI.format.number(v); }, title: 'Lifecycle funnel' };
+    charts.funnel = charts.funnel ? charts.funnel.update(funnel) : Charts.funnel($('#funnel'), funnel);
+    const scatter = { series: data.segments, xLabel: 'Tenure (months)', yLabel: 'Lifetime value (' + UI.format.currency() + ')', xFormat: String, title: 'Tenure vs lifetime value' };
+    charts.scatter = charts.scatter ? charts.scatter.update(scatter) : Charts.scatter($('#scatter'), scatter);
+    UI.mount($('#updated'), 'Updated ' + new Date().toLocaleTimeString(UI.format.locale(), { hour: 'numeric', minute: '2-digit' }));
+  }
+
+  function load() {
+    const my = ++seq;
+    Object.keys(charts).forEach(function (k) { charts[k].setLoading(true); }); // refetch keeps the frame
+    if (!last) UI.mount($('#kpis'), [1, 2, 3, 4].map(function () { return h('span', { class: 'skeleton', style: { height: '110px' } }); }));
+    return UI.busy($('#refresh'), gasRun('analytics.summary', state), 'Refreshing…').then(function (data) { if (my === seq) render(data); })
+      .catch(function (err) { if (my === seq) UI.toast(err.message, { type: 'danger', action: { label: 'Retry', onClick: load } }); })
+      .finally(function () { Object.keys(charts).forEach(function (k) { charts[k].setLoading(false); }); });
+  }
+
+  UI.$$('#range button').forEach(function (b) { b.addEventListener('click', function () { state.days = Number(b.dataset.days); UI.$$('#range button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); load(); }); });
+  $('#plan').addEventListener('change', function () { state.plan = $('#plan').value; load(); });
+  $('#channel').addEventListener('change', function () { state.channel = $('#channel').value; load(); });
+  $('#refresh').addEventListener('click', load);
+  $('#export').addEventListener('click', function () {
+    if (!last || last.empty) return UI.toast('Nothing to export', { type: 'warning' });
+    UI.download('revenue-by-week.csv', ['Week starting,New customers,Renewals,Total'].concat(last.weekly.map(function (w) { return [w.weekStart, w.newRev, w.renewalRev, w.newRev + w.renewalRev].join(','); })).join('\r\n'));
+  });
+  document.addEventListener('mock:reload', function () { if (last && last.empty) location.reload(); else load(); });
+  load();
+})();
+</script>
+</body>
+</html>

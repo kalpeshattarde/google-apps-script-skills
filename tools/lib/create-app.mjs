@@ -1,0 +1,367 @@
+// Plans and writes a new Apps Script project from a blueprint (tools/lib/blueprints.mjs).
+// Used by tools/create-app.mjs (CLI) and tests/create-app.test.mjs.
+//
+// What gets copied is derived from the chosen pages, not listed by hand:
+//   page → server actions it calls (mockup PAGE LOGIC) → files that own those routes
+//   → tables those files use → integrations they call → OAuth scopes the copied code needs.
+// Kit files are copied unchanged except Config.gs (APP name, branding, sign-in mode, home page),
+// Schemas.gs and AppRoutes.gs (cut down to what the pages use) and KitPages.gs (only these pages).
+import fs from 'node:fs';
+import path from 'node:path';
+import { PAGE_SPECS, buildRegistry } from './pages.mjs';
+import { BLUEPRINTS, blueprint } from './blueprints.mjs';
+import * as G from './kit-graph.mjs';
+
+const CORE = ['Config', 'Utils', 'Branding', 'Validate', 'Auth', 'Log', 'Db', 'Api', 'WebApp'].map(n => 'templates/backend/' + n + '.gs');
+const MOCK_ONLY = ['projects.list']; // demo data of the app-shell mockup (tests/modules.test.mjs)
+const SIDEBAR_ACTIONS = ['sheet.selection', 'records.update']; // templates/frontend/Sidebar.html
+const ACCESS = ['MYSELF', 'DOMAIN', 'ANYONE', 'ANYONE_ANONYMOUS'];
+const LOCALE_RE = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/;
+
+export { BLUEPRINTS };
+
+function fail(msg) { throw new Error(msg); }
+function jsString(s) { return "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n') + "'"; }
+const base = (p) => path.basename(p);
+
+/** Checks and completes the options; throws with a readable message. */
+export function normalize(o) {
+  const bp = blueprint(o.blueprint || 'starter');
+  const name = String(o.name || '').trim();
+  if (!name) fail('--name is required (the app name people see).');
+  if (name.length > 60 || /[\u0000-\u001f<>]/.test(name)) fail('--name: at most 60 characters, no < > or control characters.');
+  const company = String(o.company || '').trim();
+  if (company.length > 120 || /[\u0000-\u001f<>]/.test(company)) fail('--company: at most 120 characters, no < > or control characters.');
+  const color = o.color || '#0f766e';
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) fail('--color: use #rrggbb, for example #1d4ed8.');
+  const logo = o.logo || '';
+  if (logo && !/^https:\/\/[^\s"'<>]+$/i.test(logo)) fail('--logo: an https:// image URL (or upload a logo later in Settings → Branding).');
+  const locale = o.locale || 'en-IN';
+  if (!LOCALE_RE.test(locale)) fail('--locale: a language tag such as en-IN, en-US or fr-FR.');
+  const currency = o.currency || 'INR';
+  if (!/^[A-Z]{3}$/.test(currency)) fail('--currency: a 3-letter ISO 4217 code such as INR, USD or EUR.');
+  const timeZone = o.timeZone || 'Asia/Kolkata';
+  try { new Intl.DateTimeFormat('en', { timeZone }); } catch (e) { fail('--timezone: an IANA time zone such as Asia/Kolkata or America/New_York.'); }
+  const supportEmail = o.supportEmail || '';
+  if (supportEmail && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(supportEmail)) fail('--support-email: a valid email address.');
+  const auth = o.auth || bp.auth;
+  if (!['google', 'password', 'both'].includes(auth)) fail('--auth: google, password or both.');
+  // App accounts need the script to run as the owner (the visitor may have no Google account) — kit rule.
+  const executeAs = auth === 'google' ? (o.executeAs || 'USER_DEPLOYING') : 'USER_DEPLOYING';
+  if (!['USER_DEPLOYING', 'USER_ACCESSING'].includes(executeAs)) fail('--execute-as: USER_DEPLOYING or USER_ACCESSING.');
+  const access = o.access || (auth === 'google' ? 'DOMAIN' : 'ANYONE_ANONYMOUS');
+  if (!ACCESS.includes(access)) fail('--access: ' + ACCESS.join(', ') + '.');
+  if (auth === 'password' && access !== 'ANYONE_ANONYMOUS') fail('--auth password: people without a Google account can only open an ANYONE_ANONYMOUS web app.');
+  const pages = (o.pages && o.pages.length ? o.pages : bp.pages).map(String);
+  const unknown = pages.filter(n => !PAGE_SPECS.some(s => s.name === n));
+  if (unknown.length) fail('Unknown page(s): ' + unknown.join(', ') + '. Pages: ' + PAGE_SPECS.map(s => s.name).join(', '));
+  const home = o.home || (pages.includes(bp.home) ? bp.home : pages[0]);
+  if (!pages.includes(home)) fail('--home must be one of the pages: ' + pages.join(', '));
+  return { blueprint: bp, name, company, color, logo, locale, currency, timeZone, supportEmail, auth, executeAs, access, pages, home, standalone: !!o.standalone };
+}
+
+/** Works out every file, table, scope and property the app needs. Pure: reads the kit only. */
+export function planApp(options) {
+  const o = normalize(options);
+  const specs = o.pages.map(n => PAGE_SPECS.find(s => s.name === n));
+  const owners = G.routeOwners();
+
+  const actions = new Set(SIDEBAR_ACTIONS);
+  specs.forEach(s => G.pageActions(s).forEach(a => actions.add(a)));
+  const unowned = [...actions].filter(a => !owners[a] && !MOCK_ONLY.includes(a));
+  if (unowned.length) fail('No server route for: ' + unowned.join(', '));
+
+  const ownerFiles = new Set([...actions].map(a => owners[a]).filter(Boolean));
+  const modules = G.MODULES.filter(f => ownerFiles.has(f) || (o.auth !== 'google' && f.endsWith('/Accounts.gs')));
+  for (let i = 0; i < modules.length; i++) { // modules another module needs (Accounts.gs → People.gs)
+    G.needs(modules[i]).forEach(n => { const f = G.MODULES.find(x => base(x) === n); if (f && !modules.includes(f)) modules.push(f); });
+  }
+  modules.sort((a, b) => G.MODULES.indexOf(a) - G.MODULES.indexOf(b));
+  const appRouteKeys = [...actions].filter(a => owners[a] === G.APP_ROUTES_FILE).sort();
+  const ar = G.appRoutesSubset(appRouteKeys);
+
+  // Integrations: what the modules' headers say they need ("Needs: … WhatsApp.gs"), what the blueprint
+  // asks for (e.g. Messaging for email), and what the copied routes call (files.* → DriveFiles).
+  // Optional uses (typeof-guarded) do not pull a file in on their own.
+  const needed = new Set();
+  modules.forEach(m => G.needs(m).forEach(n => needed.add(n)));
+  (o.blueprint.integrations || []).forEach(n => needed.add(n + '.gs'));
+  const integrations = G.INTEGRATIONS.filter(f => needed.has(base(f)) || ar.integrations.includes(f));
+  const integrationSrc = integrations.map(G.read).join('\n');
+  const moduleSrc = modules.map(G.read).join('\n');
+  const useJobs = needed.has('Jobs.gs') || /^\s+jobs:\s*\{/m.test(moduleSrc) || o.pages.includes('Automations') || [...actions].some(a => a.startsWith('jobs.'));
+  const useTriggers = useJobs || /^\s+triggers:\s*\[/m.test(moduleSrc);
+  const optional = {
+    'templates/backend/Http.gs': needed.has('Http.gs') || /\bHttp\.\w+\(/.test(integrationSrc),
+    'templates/backend/Jobs.gs': useJobs,
+    'templates/backend/Triggers.gs': useTriggers,
+    'templates/backend/Webhook.gs': integrations.some(f => /WhatsApp|Razorpay/.test(f))
+  };
+  const backend = G.BACKEND.filter(f => CORE.includes(f) || optional[f]);
+
+  const schemaNames = G.schemasSubset([]).all;
+  const want = new Set(['Users']);
+  modules.forEach(m => { G.moduleTables(m).forEach(t => want.add(t)); G.dbTables(m).forEach(t => want.add(t)); });
+  ar.tables.forEach(t => want.add(t));
+  specs.forEach(s => G.pageTables(s).forEach(t => want.add(t)));
+  (o.blueprint.tables || []).forEach(t => want.add(t));
+  const tables = schemaNames.filter(t => want.has(t)); // schema order; drops non-table names (e.g. numbering keys)
+
+  let scopes = G.scopesFor([...backend, ...modules, ...integrations]);
+  ar.scopes.forEach(s => { if (!scopes.includes(s)) scopes.push(s); });
+  if (o.standalone) scopes = scopes.map(s => (s.endsWith('/spreadsheets.currentonly') ? 'https://www.googleapis.com/auth/spreadsheets' : s));
+  const order = G.SCOPES.map(([, s]) => s);
+  scopes.sort((a, b) => order.indexOf(a.replace('/spreadsheets', '/spreadsheets.currentonly')) - order.indexOf(b.replace('/spreadsheets', '/spreadsheets.currentonly')));
+
+  const code = [...backend, ...modules, ...integrations].map(G.read).join('\n') + '\n' + ar.code;
+  const required = [...new Set([...code.matchAll(/getSecret_\('([A-Z][A-Z0-9_]*)'\)/g)].map(m => m[1]))].sort();
+  const optionalProps = [...new Set([...code.matchAll(/getSetting_\('([A-Z][A-Z0-9_]*)'\s*[,)]/g)].map(m => m[1]))]
+    .filter(p => !p.startsWith('SETTING_') && !required.includes(p)).sort();
+  if (o.standalone && !required.includes('SPREADSHEET_ID')) optionalProps.unshift('SPREADSHEET_ID');
+  const triggers = [...new Set([...modules.map(G.read).join('\n').matchAll(/handler:\s*'(\w+)'/g)].map(m => m[1]))].sort();
+
+  return { options: o, specs, actions: [...actions].sort(), modules, integrations, backend, appRouteKeys, appRoutesCode: ar.code, tables, scopes, properties: { required, optional: optionalProps }, triggers };
+}
+
+/** Config.gs with this app's APP values (the lines are the kit defaults; a test keeps them in sync). */
+function configFor(o) {
+  let s = G.read('templates/backend/Config.gs');
+  const set = (re, value, what) => {
+    if (!re.test(s)) fail('Config.gs changed: cannot set ' + what + ' (update tools/lib/create-app.mjs).');
+    s = s.replace(re, (m, lead) => lead + value);
+  };
+  set(/^(  NAME: )'[^']*'/m, jsString(o.name), 'APP.NAME');
+  set(/^(    COMPANY_NAME: )'[^']*'/m, jsString(o.company), 'APP.BRAND.COMPANY_NAME');
+  set(/^(    COLOR: )'[^']*'/m, jsString(o.color), 'APP.BRAND.COLOR');
+  set(/^(    LOGO_URL: )'[^']*'/m, jsString(o.logo), 'APP.BRAND.LOGO_URL');
+  set(/^(    LOCALE: )'[^']*'/m, jsString(o.locale), 'APP.BRAND.LOCALE');
+  set(/^(    CURRENCY: )'[^']*'/m, jsString(o.currency), 'APP.BRAND.CURRENCY');
+  set(/^(    SUPPORT_EMAIL: )'[^']*'/m, jsString(o.supportEmail), 'APP.BRAND.SUPPORT_EMAIL');
+  set(/^(  AUTH_MODE: )'[^']*'/m, jsString(o.auth), 'APP.AUTH_MODE');
+  set(/^(  HOME_PAGE: )'[^']*'/m, jsString(o.home), 'APP.HOME_PAGE');
+  return s;
+}
+
+function manifest(plan) {
+  const o = plan.options;
+  return JSON.stringify({
+    timeZone: o.timeZone,
+    runtimeVersion: 'V8',
+    exceptionLogging: 'STACKDRIVER',
+    dependencies: {},
+    oauthScopes: plan.scopes,
+    webapp: { executeAs: o.executeAs, access: o.access }
+  }, null, 2) + '\n';
+}
+
+const table = (rows) => ['| | |', '|---|---|', ...rows.map(r => '| ' + r[0] + ' | ' + r[1] + ' |')].join('\n');
+const code = (list) => list.map(p => '`' + p + '`').join(', ');
+
+function setupSteps(plan) {
+  const o = plan.options;
+  const steps = [
+    'Install clasp and sign in (`npm install -g @google/clasp`, then `clasp login`). Command names differ between clasp versions: check `clasp --help`.',
+    'Create the Apps Script project bound to a new spreadsheet, with `src` as its root folder, for example\n   `clasp create-script --type sheets --title "' + o.name.replace(/"/g, '') + '" --rootDir src`\n' +
+      '   — or copy `.clasp.json.example` to `.clasp.json` and paste the script id of an existing project.' +
+      (o.standalone ? '\n   This app is standalone: set the Script Property `SPREADSHEET_ID` to the spreadsheet that holds the data.' : ''),
+    '`clasp push`, open the project in the Apps Script editor (script.google.com) and run **setupDatabase** once: it creates the sheets and makes you the first admin. Approve the permissions it asks for.'
+  ];
+  if (plan.backend.some(f => f.endsWith('/Triggers.gs'))) {
+    steps.push('Run **installTriggers** once, from the account that should own the automations' + (plan.triggers.length ? ' (' + plan.triggers.join(', ') + ')' : '') + '.');
+  }
+  steps.push('**Deploy → New deployment → Web app**. Keep the settings from `src/appsscript.json`. For every later change: Manage deployments → Edit → Version: New (the /exec URL stays the same).');
+  steps.push('Open the web app → **Settings → Branding**: check the name, upload your logo, pick your colour, add the company address and tax number.');
+  steps.push(plan.properties.required.length
+    ? 'Script Properties the included features read (Project Settings → Script properties, or Settings → Integrations for secrets): ' + code(plan.properties.required) +
+      '. Optional: ' + (code(plan.properties.optional) || '—') + '.'
+    : 'Optional Script Properties: ' + (code(plan.properties.optional) || 'none') + '.');
+  return steps;
+}
+
+function readme(plan, kitDir, date) {
+  const o = plan.options;
+  const bp = o.blueprint;
+  const pageList = plan.specs.map(s => s.name + (s.name === o.home ? ' (home)' : '') + (s.minRole === 'none' ? ' (public)' : '')).join(', ');
+  const signIn = {
+    google: 'People sign in with their **Google account**. Add each person on the **Users** page with a role.',
+    password: 'People sign in with an **app account** (email or username + password). Add each person on **Users**, choose "App password" and give them the temporary password; they choose their own at first sign-in.',
+    both: 'People sign in with their **Google account** or an **app account** (email or username + password). Staff with Google accounts need nothing more; for others choose "App password" on **Users**.'
+  }[o.auth];
+  return `# ${o.name}
+
+Generated on ${date} from the Google Apps Script kit (\`tools/create-app.mjs\`), blueprint **${bp.name}**:
+${bp.summary}
+
+${table([
+    ['Pages', pageList + ' — open one with the web app URL + `?page=Name`'],
+    ['Server modules', plan.modules.map(base).join(', ') || '—'],
+    ['Your routes', '`src/AppRoutes.gs` — ' + (plan.appRouteKeys.length ? 'the kit routes these pages use: ' + plan.appRouteKeys.map(k => '`' + k + '`').join(', ') : 'none yet')],
+    ['Tables (sheets)', plan.tables.join(', ') + ' — created by `setupDatabase()`'],
+    ['Integrations', plan.integrations.map(base).join(', ') || '—'],
+    ['Sign-in', o.auth + ' (APP.AUTH_MODE in `src/Config.gs`; the Script Property AUTH_MODE overrides it)'],
+    ['Web app', 'execute as ' + o.executeAs + ', access ' + o.access + ' (`src/appsscript.json`)'],
+    ['OAuth scopes', plan.scopes.map(s => '`' + s.replace('https://www.googleapis.com/auth/', '') + '`').join(', ')]
+  ])}
+
+## Set up (once)
+
+${setupSteps(plan).map((s, i) => (i + 1) + '. ' + s).join('\n')}
+
+## Name, logo and colours
+
+Change them any time in the app: **Settings → Branding** (stored in Script Properties). The defaults are \`APP.NAME\` and \`APP.BRAND\` in \`src/Config.gs\`. Colours are adjusted automatically so text stays readable (4.5:1) in light and dark themes.
+
+## People and sign-in
+
+${signIn}
+Roles, lowest to highest: none, customer (only their own rows), viewer, editor, admin. Removing a person's access: switch **Active** off on Users.
+${o.auth !== 'google' ? `
+App accounts (\`src/Accounts.gs\`):
+- **Before anything else**, while still signed in with Google, give yourself an app password on Users (you will be asked to change it), and only then rely on password sign-in — in \`password\` mode the Google account is ignored.
+- Run **measurePasswordHashing** once in the editor and set the Script Property \`AUTH_PBKDF2_ITERATIONS\` it suggests (Apps Script has no bcrypt/Argon2; see the header of Accounts.gs).
+- Password reset sends an 8-digit code by email (MailApp daily quota). Turn it off with \`AUTH_ALLOW_RESET = false\`.
+` : ''}
+## Next steps
+
+${[...(bp.toBuild || []).map(t => '- To build: ' + t), ...(bp.prompts || []).map(t => '- Ask your AI assistant: "' + t + '"')].join('\n') || '- Add your own tables to `src/Schemas.gs` and pages from the kit catalog.'}
+
+Kit used to generate this app: \`${kitDir}\` (catalog: \`previews/index.html\`, skills: \`skills/\`).
+
+## Tests
+
+\`node --test "tests/*.test.mjs"\` runs \`tests/app.test.mjs\` against your \`src/\` files on in-memory fakes of the Google services — no Google account needed. Node.js 22+.
+`;
+}
+
+function claudeMd(plan, kitDir) {
+  return `# ${plan.options.name} — instructions for Claude
+
+Google Apps Script project generated from the kit at \`${kitDir}\` (blueprint ${plan.options.blueprint.id}; choices in \`app.json\`).
+Code to push lives in \`src/\`; tests in \`tests/\` (\`node --test "tests/*.test.mjs"\`).
+Use the kit's skills (\`google-apps-script\`, \`gas-app-blueprints\`, \`gas-ui-ux-builder\`, \`gas-user-accounts\`, \`gas-app-branding\`) and its templates and recipes instead of inventing patterns.
+
+Rules
+- Inspect before editing; keep working behaviour; smallest change; explain removals.
+- Server actions are routes in \`APP_ROUTES\` (src/AppRoutes.gs); tables in \`SCHEMAS\` (src/Schemas.gs). No new public functions, no top-level cross-file references.
+- Kit files in src/ (everything except Config.gs's APP block, Schemas.gs, AppRoutes.gs) are not edited unless noted in README.md.
+- Company name, logo and colours come from Settings → Branding (Branding.gs); never hard-code them in pages or emails.
+- No secrets in code. New Script Properties and scopes must be listed in README.md.
+- Ask before sending messages, changing sharing, deleting data or adding broad scopes.
+- After changes: run the tests, then list what to deploy (new version on the existing deployment) and how to roll back.
+`;
+}
+
+function appTest(plan) {
+  const files = ['src/' + 'Config.gs'].concat(plan.backend.filter(f => !f.endsWith('Config.gs')).concat(plan.modules, plan.integrations).map(f => 'src/' + base(f)), ['src/Schemas.gs', 'src/AppRoutes.gs', 'src/KitPages.gs']);
+  const pages = plan.specs.map(s => s.name);
+  return `// Smoke tests for this app on in-memory fakes of the Google services (tests/lib, copied from the kit).
+// Run: node --test "tests/*.test.mjs"   (Node.js 22+, no Google account needed)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGs } from './lib/load-gs.mjs';
+
+const FILES = ${JSON.stringify(files, null, 2).replace(/\n/g, '\n')};
+const PAGES = ${JSON.stringify(pages)};
+
+test('all files load in any order (no top-level cross-file references)', () => {
+  assert.doesNotThrow(() => loadGs([...FILES].reverse()));
+});
+
+test('setupDatabase creates the sheets and makes the first user admin', () => {
+  const { run } = loadGs(FILES, { activeUser: () => 'owner@example.com' });
+  run('setupDatabase()');
+  assert.equal(run("Auth.roleFor('owner@example.com')"), 'admin');
+  assert.equal(run("api('session.get').data.appName"), ${JSON.stringify(plan.options.name)});
+});
+
+test('every page opens for an admin, with this app\\'s branding', () => {
+  const { run, state } = loadGs(FILES, { activeUser: () => 'owner@example.com' });
+  run('setupDatabase()');
+  state.htmlFiles = new Set(PAGES.map(p => 'Page' + p));
+  for (const page of PAGES) {
+    const out = run('doGet({ parameter: { page: ' + JSON.stringify(page) + ' } })');
+    assert.equal(state.lastTemplate.name, 'Page' + page, page);
+    const boot = JSON.parse(state.lastTemplate.bootJson);
+    assert.equal(boot.brand.appName, ${JSON.stringify(plan.options.name)});
+    assert.ok(String(out.title).endsWith(${JSON.stringify(plan.options.name)}), page + ' title');
+  }
+  run('doGet({ parameter: {} })');
+  assert.equal(state.lastTemplate.name, ${JSON.stringify('Page' + plan.options.home)}, 'home page');
+});
+
+test('people not in _Users get no data', () => {
+  let user = 'owner@example.com';
+  const { run } = loadGs(FILES, { activeUser: () => user });
+  run('setupDatabase()');
+  user = 'stranger@example.com';
+  const res = run("api('records.list', { table: 'Users' })");
+  assert.equal(res.ok, false);
+});
+`;
+}
+
+/** Every file of the new project: [{ to, content } | { to, from }]. */
+export function projectFiles(plan, { kitDir = G.ROOT, date = new Date().toISOString().slice(0, 10) } = {}) {
+  const o = plan.options;
+  const out = [];
+  const copy = (from, to) => out.push({ to, from });
+  const write = (to, content) => out.push({ to, content });
+
+  write('src/appsscript.json', manifest(plan));
+  write('src/Config.gs', configFor(o));
+  plan.backend.filter(f => !f.endsWith('/Config.gs')).forEach(f => copy(f, 'src/' + base(f)));
+  plan.modules.forEach(f => copy(f, 'src/' + base(f)));
+  plan.integrations.forEach(f => copy(f, 'src/' + base(f)));
+  write('src/Schemas.gs', G.schemasSubset(plan.tables).code);
+  const arNote = '// Generated subset of the kit\'s AppRoutes.gs for this app (tools/create-app.mjs): routes ' +
+    (plan.appRouteKeys.join(', ') || '(none yet)') + '. Add your own routes to APP_ROUTES.\n';
+  write('src/AppRoutes.gs', arNote + plan.appRoutesCode);
+  write('src/KitPages.gs', buildRegistry(plan.specs, 'tools/create-app.mjs for ' + o.name.replace(/\*\//g, '')));
+  ['UiKit.html', 'AppShell.html', 'Sidebar.html'].forEach(f => copy('templates/frontend/' + f, 'src/' + f));
+  plan.specs.forEach(s => copy('templates/frontend/pages/Page' + s.name + '.html', 'src/Page' + s.name + '.html'));
+
+  write('README.md', readme(plan, kitDir, date));
+  write('CLAUDE.md', claudeMd(plan, kitDir));
+  write('.clasp.json.example', JSON.stringify({ scriptId: 'PASTE_YOUR_SCRIPT_ID', rootDir: 'src' }, null, 2) + '\n');
+  write('.gitignore', 'node_modules/\n.clasp.json\n*.log\n.DS_Store\n');
+  write('app.json', JSON.stringify({
+    generatedBy: 'google-apps-script-skills tools/create-app.mjs', date,
+    blueprint: o.blueprint.id, name: o.name, company: o.company, color: o.color, logo: o.logo, locale: o.locale, currency: o.currency,
+    timeZone: o.timeZone, auth: o.auth, executeAs: o.executeAs, access: o.access, home: o.home, pages: o.pages, standalone: o.standalone,
+    modules: plan.modules.map(base), integrations: plan.integrations.map(base), tables: plan.tables, scopes: plan.scopes
+  }, null, 2) + '\n');
+  copy('tests/lib/gas-mocks.mjs', 'tests/lib/gas-mocks.mjs');
+  copy('tests/lib/load-gs.mjs', 'tests/lib/load-gs.mjs');
+  write('tests/app.test.mjs', appTest(plan));
+  return out;
+}
+
+/**
+ * Writes the project. Refuses a folder that already has files unless `force` (then it only
+ * overwrites the files it generates — it never deletes anything).
+ * @return {string[]} written paths, relative to outDir
+ */
+export function writeApp(plan, outDir, { force = false, kitDir, date } = {}) {
+  const dir = path.resolve(outDir);
+  const kit = path.resolve(G.ROOT);
+  if (dir === kit || dir.startsWith(kit + path.sep)) fail('Write the app outside the kit folder (for example ../' + slug(plan.options.name) + ').');
+  if (fs.existsSync(dir) && fs.readdirSync(dir).length && !force) fail(dir + ' is not empty. Choose a new folder, or pass --force to overwrite the generated files.');
+  const files = projectFiles(plan, { kitDir: kitDir || kit, date });
+  for (const f of files) {
+    const target = path.join(dir, f.to);
+    if (!target.startsWith(dir + path.sep)) fail('Refusing to write outside ' + dir + ': ' + f.to);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    if (f.from) {
+      const source = path.join(kit, f.from);
+      if (!fs.existsSync(source)) fail('Missing kit file ' + f.from + ' (run node tools/build-catalog.mjs first).');
+      fs.copyFileSync(source, target);
+    } else {
+      fs.writeFileSync(target, f.content, 'utf8');
+    }
+  }
+  return files.map(f => f.to);
+}
+
+export function slug(name) {
+  return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-app';
+}

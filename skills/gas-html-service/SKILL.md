@@ -1,0 +1,71 @@
+---
+name: gas-html-service
+description: Build Apps Script HTML Service UIs - Sheets/Docs sidebars and dialogs, custom menus, templated web app pages, include() partials, google.script.run calls, google.script.host/url/history, IFRAME sandbox rules and mobile layout. Use for any HtmlService, doGet, sidebar, dialog or google.script.run work.
+---
+
+# HTML Service: sidebars, dialogs, web app pages
+
+Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/WebApp.gs`, `templates/frontend/*.html`, `templates/frontend/UiKit.html`. Recipes 04 (menus/sidebars/dialogs), 05 (templated web app), 06 (client↔server calls), 17 (search), 18 (live status).
+
+## Choose the surface
+| Surface | Open with | Size | Notes |
+|---|---|---|---|
+| Sidebar | `SpreadsheetApp.getUi().showSidebar(html)` | fixed ~300 px wide | Single column; one per editor; stays open while the user edits |
+| Modal dialog | `ui.showModalDialog(html.setWidth(w).setHeight(h), title)` | you set it | Blocks the editor; close with `google.script.host.close()` |
+| Modeless dialog | `ui.showModelessDialog(html, title)` | you set it | Editor stays usable |
+| Web app page | `doGet(e)` returns `HtmlOutput` | full page | Needs a deployment; `e.parameter`, `e.pathInfo` |
+| Alert/prompt | `ui.alert()` / `ui.prompt()` | native | Server waits for the answer; no HTML |
+
+Menus: `onOpen(e)` → `SpreadsheetApp.getUi().createMenu('App').addItem('Open', 'showSidebar').addToUi()` (simple trigger: no authorized services inside, keep it fast).
+
+## Page structure (kit pattern)
+```html
+<!-- Index.html -->
+<!DOCTYPE html><html><head><base target="_top"><?!= include('UiKit'); ?></head>
+<body data-boot="<?= bootJson ?>"> … <script> /* page logic calling gasRun('records.list', {...}) */ </script></body></html>
+```
+```js
+// WebApp.gs (kit): template + escaped boot data + viewport
+const t = HtmlService.createTemplateFromFile('Index'); t.bootJson = JSON.stringify(boot);
+return t.evaluate().setTitle(title).addMetaTag('viewport', 'width=device-width, initial-scale=1');
+```
+- `<?= ?>` HTML-escapes; `<?!= ?>` prints raw — use it **only** for your own `include()` partials.
+- Keep boot data tiny (identity, role, settings). Load records asynchronously so the page paints fast.
+- Templates run on the server at evaluate time; they cannot see client state.
+
+## Calling the server
+```js
+google.script.run
+  .withSuccessHandler(res => …)
+  .withFailureHandler(err => …)   // ALWAYS — errors are silent otherwise
+  .withUserObject(ctx)            // optional, passed as 2nd arg to handlers
+  .api('records.list', { table: 'Customers', page: 1 });
+```
+- Arguments/returns: primitives, plain objects, arrays, or a single `<form>` element. `Date`, functions, DOM nodes, `undefined` inside arrays don't survive — `Date` makes the whole result `null`. Kit: `toClientSafe_()` + ISO strings.
+- Calls are asynchronous and can finish out of order — guard search results with a sequence number (`recipes/17`).
+- Every top-level server function without a trailing `_` is callable by anyone who can open the page. Expose one `api(action, payload)` (kit `Api.gs`) and keep the rest private.
+- Kit client helper `gasRun(action, payload)` returns a Promise and unwraps the `{ok,data|error}` envelope; outside Apps Script it hits `MockServer` so mockups run locally.
+
+## Client APIs
+- `google.script.host.close()`, `.editor.focus()`, `.setWidth()/.setHeight()` (dialogs).
+- Web apps only: `google.script.url.getLocation(cb)` (query + hash), `google.script.history.push/replace/setChangeHandler` (deep links; kit Router in `mockups/navigation/app-shell.html`).
+
+## Sandbox & browser rules
+- Only the IFRAME sandbox remains: links that leave the app need `target="_top"` or `_blank` (`<base target="_top">`); top navigation needs a user gesture.
+- Meta tags in the HTML file are ignored — use `addMetaTag` (viewport, mobile-web-app-capable, apple-mobile-web-app-capable, google-site-verification).
+- Load external JS/CSS over HTTPS with pinned versions; prefer inline kit files (`UiKit.html`).
+- Embedding a web app in another site: `setXFrameOptionsMode(ALLOWALL)` and add your own clickjacking protection.
+- `localStorage` works but is per-origin and per-user-browser; never store secrets or authoritative data there.
+
+## UI quality bar
+Loading, empty, error and success states; buttons disabled while busy (`UI.busy`); `textContent` only; labels tied to inputs; focus visible; works at 300 px (sidebar), 390 px (phone) and 1366 px; dark mode via `prefers-color-scheme`; no layout shift when data arrives (skeleton rows).
+
+## Common failures
+| Symptom | Cause | Fix |
+|---|---|---|
+| Success handler gets `null` | `Date` in the result | `toClientSafe_` / ISO strings |
+| Nothing happens on click | No failure handler; server threw | Add `withFailureHandler`, check Executions |
+| "Script function not found" | Function private (`_`) or file not saved/pushed | Expose via `api()`; push |
+| Link opens blank inside frame | Missing `target="_top"` | `<base target="_top">` |
+| Page tiny on phone | Viewport meta in file | `addMetaTag('viewport', …)` |
+| Sidebar layout broken | Desktop grid in 300 px | Single column, `min-width:0` |

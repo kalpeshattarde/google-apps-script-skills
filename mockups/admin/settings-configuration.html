@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Settings — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .settings { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .settings nav { position: sticky; top: calc(var(--header-h) + 16px); }
+  .secret { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+  .secret code { letter-spacing: 2px; }
+  .danger-zone { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+  .savebar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,.06); border-radius: var(--radius) var(--radius) 0 0; }
+  @media (max-width: 860px) { .settings { grid-template-columns: minmax(0, 1fr); } .settings nav { position: static; } .settings nav .stack-sm { flex-direction: row; overflow-x: auto; } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Admin</a></li><li>Settings</li></ol>
+      <h1>Settings</h1>
+      <p>Your company's name, logo and colours, plus app settings. Everything is stored in Script Properties; secrets are <strong>write-only</strong> from this screen.</p>
+    </div>
+  </div>
+  <div class="settings">
+    <nav aria-label="Settings sections"><div class="stack-sm" id="sections"></div></nav>
+    <form id="form" class="stack" novalidate></form>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Settings & configuration — implementation",
+  "catalogId": "admin-control-panel",
+  "summary": "Admin settings with validation and an unsaved-changes guard. Branding (app name, company name, logo, colour, address, tax id, locale, currency) re-brands every page, invoice and email without code changes, with a live preview. Secrets (API tokens) can be set, replaced or tested but are never sent back to the browser.",
+  "contexts": ["Admin-only web app page or modal dialog"],
+  "services": ["PropertiesService.getScriptProperties() for settings and secrets (9 KB per value, 500 KB total)", "SpreadsheetApp: uploaded logo in the internal _Assets sheet (no Drive scope needed)", "CacheService: resolved branding cached 10 minutes, cleared on save", "Session.getScriptTimeZone() (time zone comes from appsscript.json; read-only here)", "UrlFetchApp for 'Test connection' calls"],
+  "server": ["api('settings.get') → { values, secrets: { NAME: { set: true, updatedAt } }, brand, logoUploaded } — never secret values", "api('settings.save', { values }) — validates each key against an allowlist; clears the branding cache", "api('settings.uploadLogo', { mimeType, base64 }) → { bytes, brand } — PNG/JPEG/WebP ≤ 48 KB, checked by magic bytes; SVG refused", "api('settings.removeLogo') → { removed, brand }", "api('settings.setSecret', { name, value }) — admin only, allowlisted names, value never logged", "api('settings.testIntegration', { name: 'whatsapp'|'razorpay' }) → { ok, detail }"],
+  "client": ["Dirty tracking with a sticky save bar and beforeunload warning", "Live brand preview: UI.brand.set() recolours the app and redraws the shell's logo and name before saving", "Brand colour adjusted for 4.5:1 text contrast in light and dark themes (UI.brand.palette)", "Secret fields: 'Replace' reveals an empty input; nothing to pre-fill", "Section navigation with scrollspy-like highlighting"],
+  "files": ["modules/Settings.gs (allowlists, get/save/setSecret/testIntegration/uploadLogo)", "Branding.gs (getBranding_, logo storage)", "Config.gs (APP.BRAND defaults, getSecret_, getSetting_)", "Messaging.gs (reads senderName/replyTo, company name)", "UiKit.html (UI.brand), AppShell.html", "PageSettings.html"],
+  "production": ["Allowlist setting keys and secret names server-side", "Redact secrets in logs (Log.gs does this for keys like token/secret)", "Changing the time zone means editing appsscript.json and redeploying — not a runtime setting", "Rotate tokens: setSecret overwrites; consider storing a 'set at' timestamp"],
+  "limits": ["Script Properties are visible to anyone who can edit the script project — they protect secrets from app users, not from project editors", "Property reads count toward the daily properties quota (50k consumer / 500k Workspace)"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: Settings.gs) ---------------- */
+(function () {
+  const b0 = MockData.brand;
+  let values = { appName: b0.appName, businessName: b0.companyName, companyAddress: b0.companyAddress, taxId: b0.taxId, brandColor: b0.color, logoUrl: '', locale: b0.locale,
+    currency: b0.currency, supportEmail: b0.supportEmail, openHour: '09:00', closeHour: '18:00', senderName: 'Kit Wellness', replyTo: 'hello@example.com', remindDaysBefore: 3, whatsappPhoneId: '100000000000000' };
+  let uploadedLogo = ''; // data: URI, like Branding.gs serves an uploaded logo
+  const secrets = { WABA_TOKEN: { set: true, updatedAt: MockData.day(-5) }, RAZORPAY_KEY_SECRET: { set: false, updatedAt: null }, ANTHROPIC_API_KEY: { set: false, updatedAt: null } };
+  const ALLOWED_SECRETS = Object.keys(secrets);
+  const brand = function () {
+    return { appName: values.appName, companyName: values.businessName, companyAddress: values.companyAddress, taxId: values.taxId, supportEmail: values.supportEmail,
+      locale: values.locale, currency: values.currency, color: values.brandColor, logoUrl: values.logoUrl, logo: uploadedLogo || values.logoUrl };
+  };
+  MockServer.routes({
+    'settings.get': function () { return { values: values, secrets: secrets, timeZone: 'Asia/Kolkata', brand: brand(), logoUploaded: !!uploadedLogo, authMode: 'google' }; },
+    'settings.save': function (p) {
+      const v = p.values || {}, errors = {};
+      ['appName', 'businessName'].forEach(function (k) { if (!String(v[k] || '').trim()) errors[k] = 'Required.'; });
+      ['supportEmail', 'replyTo'].forEach(function (k) { if (v[k] && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v[k])) errors[k] = 'Enter a valid email address.'; });
+      if (v.brandColor && !/^#[0-9a-fA-F]{6}$/.test(v.brandColor)) errors.brandColor = 'Use a colour like #1d4ed8.';
+      if (v.logoUrl && !/^https:\/\/\S+$/i.test(v.logoUrl)) errors.logoUrl = 'Enter an https:// URL.';
+      if (v.locale && !/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/.test(v.locale)) errors.locale = 'Use a language tag like en-IN, en-US or fr-FR.';
+      if (v.currency && !/^[A-Z]{3}$/.test(v.currency)) errors.currency = 'Use a 3-letter currency code like INR, USD or EUR.';
+      if (v.openHour >= v.closeHour) errors.closeHour = 'Must be after opening time.';
+      if (!(Number(v.remindDaysBefore) >= 0 && Number(v.remindDaysBefore) <= 30)) errors.remindDaysBefore = 'Between 0 and 30.';
+      if (Object.keys(errors).length) throw MockServer.error('VALIDATION', 'Please fix the highlighted fields.', errors);
+      values = Object.assign({}, values, v);
+      return values;
+    },
+    'settings.uploadLogo': function (p) {
+      if (['image/png', 'image/jpeg', 'image/webp'].indexOf(p.mimeType) === -1) throw MockServer.error('VALIDATION', 'Use a PNG, JPEG or WebP image.', { logo: 'Use a PNG, JPEG or WebP image.' });
+      if (!p.base64 || p.base64.length > Math.ceil(48 * 1024 * 4 / 3) + 8) throw MockServer.error('VALIDATION', 'The logo must be 48 KB or smaller.', { logo: 'The logo must be 48 KB or smaller.' });
+      uploadedLogo = 'data:' + p.mimeType + ';base64,' + p.base64;
+      return { bytes: Math.floor(p.base64.length * 3 / 4), mimeType: p.mimeType, brand: brand() };
+    },
+    'settings.removeLogo': function () { uploadedLogo = ''; return { removed: true, brand: brand() }; },
+    'settings.setSecret': function (p) {
+      if (ALLOWED_SECRETS.indexOf(p.name) === -1) throw MockServer.error('FORBIDDEN', 'Unknown secret.');
+      if (!String(p.value || '').trim() || String(p.value).length < 8) throw MockServer.error('VALIDATION', 'That does not look like a valid key.', { ['secret-' + p.name]: 'Too short.' });
+      secrets[p.name] = { set: true, updatedAt: new Date().toISOString() };
+      return secrets[p.name];
+    },
+    'settings.testIntegration': function (p) {
+      if (p.name === 'whatsapp') return { ok: true, detail: 'Phone number id is valid; token accepted (Graph API v25.0).' };
+      return { ok: false, detail: 'Razorpay key secret is not set.' };
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'settings-configuration', title: 'Settings' });
+  const $ = UI.$, h = UI.h;
+  let original = {}, dirty = false, savebar = null;
+
+  function field(name, label, input, help) {
+    input.id = 's-' + name; input.name = name;
+    input.addEventListener('input', markDirty); input.addEventListener('change', markDirty);
+    return h('div', { class: 'field' }, h('label', { class: 'label', for: input.id }, label), input, help ? h('div', { class: 'help' }, help) : null);
+  }
+  function secretRow(name, label, meta) {
+    const wrap = h('div', { class: 'field' }, h('span', { class: 'label' }, label));
+    function show() {
+      UI.mount(wrap, h('span', { class: 'label' }, label), h('div', { class: 'secret' },
+        meta.set ? [h('code', { 'aria-label': 'Secret is set' }, '••••••••'), h('span', { class: 'muted small' }, 'set ' + UI.format.relative(meta.updatedAt))] : UI.badge('Not set', 'warning'),
+        h('button', { type: 'button', class: 'btn btn-sm', style: { marginLeft: 'auto' }, on: { click: edit } }, meta.set ? 'Replace' : 'Set')));
+    }
+    function edit() {
+      const input = h('input', { class: 'input mono', type: 'password', id: 'secret-' + name, name: 'secret-' + name, autocomplete: 'off', placeholder: 'Paste the new value' });
+      const save = h('button', { type: 'button', class: 'btn btn-primary btn-sm' }, 'Save secret');
+      const cancel = h('button', { type: 'button', class: 'btn btn-sm' }, 'Cancel');
+      UI.mount(wrap, h('label', { class: 'label', for: input.id }, label), h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, input, save, cancel), h('div', { class: 'help' }, 'Sent once to the server and stored in Script Properties. It will never be shown again.'));
+      input.focus();
+      cancel.addEventListener('click', show);
+      save.addEventListener('click', function () {
+        UI.clearFieldErrors(wrap);
+        UI.busy(save, gasRun('settings.setSecret', { name: name, value: input.value }), 'Saving…').then(function (m) { meta = m; input.value = ''; show(); UI.toast(label + ' saved', { type: 'success' }); })
+          .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(wrap, err.details); else UI.toast(err.message, { type: 'danger' }); });
+      });
+    }
+    show();
+    return wrap;
+  }
+  function testBtn(name, label) {
+    const b = h('button', { type: 'button', class: 'btn btn-sm' }, 'Test ' + label);
+    b.addEventListener('click', function () { UI.busy(b, gasRun('settings.testIntegration', { name: name }), 'Testing…').then(function (r) { UI.toast(r.detail, { type: r.ok ? 'success' : 'warning' }); }); });
+    return b;
+  }
+
+  // ---- Branding: logo upload (immediate) and a live preview of name, colour and logo in the shell
+  let saved = null; // last settings.get result: { values, brand, logoUploaded, … }
+  const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+  const LOGO_MAX = 48 * 1024; // Branding.gs BRAND_LOGO.MAX_BYTES
+  const logoBox = h('div', { class: 'row', style: { gap: '12px' } });
+
+  function drawLogo() {
+    const b = UI.brand.current();
+    const file = h('input', { type: 'file', accept: LOGO_TYPES.join(','), class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' });
+    const upload = h('button', { type: 'button', class: 'btn btn-sm' }, UI.icon('upload'), saved && saved.logoUploaded ? 'Replace logo' : 'Upload logo');
+    const remove = saved && saved.logoUploaded ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost' }, 'Remove') : null;
+    upload.addEventListener('click', function () { file.click(); });
+    file.addEventListener('change', function () {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      if (LOGO_TYPES.indexOf(f.type) === -1) return UI.toast('Use a PNG, JPEG or WebP image.', { type: 'warning' });
+      if (f.size > LOGO_MAX) return UI.toast('The logo must be 48 KB or smaller (this one is ' + Math.ceil(f.size / 1024) + ' KB).', { type: 'warning' });
+      const reader = new FileReader();
+      reader.onload = function () {
+        const base64 = String(reader.result).split(',')[1] || '';
+        UI.busy(upload, gasRun('settings.uploadLogo', { mimeType: f.type, base64: base64 }), 'Uploading…').then(function (res) {
+          saved.logoUploaded = true; saved.brand = res.brand; preview(); UI.toast('Logo updated', { type: 'success' });
+        }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+      };
+      reader.readAsDataURL(f);
+    });
+    if (remove) remove.addEventListener('click', function () {
+      UI.busy(remove, gasRun('settings.removeLogo'), 'Removing…').then(function (res) {
+        saved.logoUploaded = false; saved.brand = res.brand; preview(); UI.toast('Logo removed', { type: 'success' });
+      }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+    });
+    UI.mount(logoBox, h('div', { class: 'card', style: { padding: '8px', display: 'grid', placeItems: 'center' } }, UI.brand.logo(b, 48)), upload, remove, file);
+  }
+
+  /** Shows unsaved name/colour/logo URL in the shell right away; Discard or reload restores the saved brand. */
+  function preview() {
+    if (!saved) return;
+    const f = UI.formData($('#form'));
+    const color = /^#[0-9a-fA-F]{6}$/.test(f.brandColor || '') ? f.brandColor : saved.brand.color;
+    UI.brand.set(Object.assign({}, saved.brand, {
+      appName: String(f.appName || '').trim() || saved.brand.appName,
+      companyName: String(f.businessName || '').trim() || saved.brand.companyName,
+      color: color,
+      logo: saved.logoUploaded ? saved.brand.logo : (/^https:\/\/\S+$/i.test(f.logoUrl || '') ? f.logoUrl : '')
+    }));
+    const pal = UI.brand.palette(color);
+    if (pal && $('#color-help')) {
+      const used = pal.light['--primary'];
+      $('#color-help').textContent = used.toLowerCase() === color.toLowerCase() ? 'Readable on white and dark backgrounds as is.' : 'Buttons and links use ' + used + ' in the light theme so text stays readable (4.5:1 contrast).';
+    }
+    drawLogo();
+  }
+
+  const LOCALES = ['en-IN', 'en-US', 'en-GB', 'en-AU', 'en-SG', 'en-AE', 'hi-IN', 'fr-FR', 'de-DE', 'es-ES', 'pt-BR', 'ar-AE', 'ja-JP'];
+  const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'AUD', 'CAD', 'SGD', 'JPY', 'ZAR', 'BRL'];
+
+  function render(data) {
+    const v = data.values;
+    saved = data;
+    const sections = [
+      ['branding', 'Branding', [
+        field('appName', 'App name', h('input', { class: 'input', value: v.appName, maxlength: '60' }), 'Shown in the navigation, the browser tab and emails.'),
+        field('businessName', 'Company name', h('input', { class: 'input', value: v.businessName, maxlength: '120' }), 'On invoices, receipts and public pages.'),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Logo'), logoBox, h('div', { class: 'help' }, 'PNG, JPEG or WebP, 48 KB or smaller; square images look best. Stored in the app\'s spreadsheet.')),
+        field('logoUrl', 'Logo URL (optional)', h('input', { class: 'input', type: 'url', value: v.logoUrl, placeholder: 'https://example.com/logo.png' }), 'Used when no logo is uploaded. A URL ending in .png, .ico or .jpg also becomes the browser-tab icon.'),
+        field('brandColor', 'Brand colour', h('input', { class: 'input', type: 'color', value: v.brandColor || '#0f766e', style: { width: '72px', padding: '4px' } }), h('span', { id: 'color-help' })),
+        field('companyAddress', 'Company address', h('textarea', { class: 'textarea', rows: '3', maxlength: '300' }, v.companyAddress || '')),
+        field('taxId', 'Tax / registration number', h('input', { class: 'input', value: v.taxId, maxlength: '40' }), 'Printed on invoices, for example a GSTIN, VAT number or EIN.')
+      ]],
+      ['general', 'General', [
+        field('supportEmail', 'Support email', h('input', { class: 'input', type: 'email', value: v.supportEmail })),
+        h('div', { class: 'form-grid' },
+          field('locale', 'Language and number format', h('input', { class: 'input', value: v.locale, list: 'locale-list', autocomplete: 'off' }), 'A language tag such as en-IN, en-US or fr-FR.'),
+          field('currency', 'Currency', h('input', { class: 'input', value: v.currency, list: 'currency-list', maxlength: '3', autocomplete: 'off' }), 'A 3-letter code such as INR, USD or EUR.')),
+        h('datalist', { id: 'locale-list' }, LOCALES.map(function (l) { return h('option', { value: l }); })),
+        h('datalist', { id: 'currency-list' }, CURRENCIES.map(function (c) { return h('option', { value: c }); })),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Sign-in'), h('div', { class: 'secret' },
+          h('strong', null, { google: 'Google accounts', password: 'App accounts (login ID + password)', both: 'Google or app account' }[data.authMode] || 'Google accounts'),
+          h('span', { class: 'muted small' }, 'Script Property AUTH_MODE (google, password or both) and the web app\'s access setting — see Sign-in & accounts'))),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Time zone'), h('div', { class: 'secret' }, h('strong', null, data.timeZone), h('span', { class: 'muted small' }, 'from appsscript.json — change it there and redeploy'))),
+        h('div', { class: 'form-grid' }, field('openHour', 'Opens', h('input', { class: 'input', type: 'time', value: v.openHour })), field('closeHour', 'Closes', h('input', { class: 'input', type: 'time', value: v.closeHour })))
+      ]],
+      ['notifications', 'Notifications', [
+        field('senderName', 'Email sender name', h('input', { class: 'input', value: v.senderName }), 'MailApp sends from the account that runs the script; you can change the display name and reply-to.'),
+        field('replyTo', 'Reply-to address', h('input', { class: 'input', type: 'email', value: v.replyTo })),
+        field('remindDaysBefore', 'Payment reminder (days before due)', h('input', { class: 'input', type: 'number', min: '0', max: '30', value: String(v.remindDaysBefore) }))
+      ]],
+      ['integrations', 'Integrations', [
+        field('whatsappPhoneId', 'WhatsApp phone number id', h('input', { class: 'input mono', value: v.whatsappPhoneId })),
+        secretRow('WABA_TOKEN', 'WhatsApp access token', data.secrets.WABA_TOKEN),
+        h('div', null, testBtn('whatsapp', 'WhatsApp')),
+        h('hr'),
+        secretRow('RAZORPAY_KEY_SECRET', 'Razorpay key secret', data.secrets.RAZORPAY_KEY_SECRET),
+        h('div', null, testBtn('razorpay', 'Razorpay')),
+        h('hr'),
+        secretRow('ANTHROPIC_API_KEY', 'Anthropic API key (AI features)', data.secrets.ANTHROPIC_API_KEY)
+      ]],
+      ['danger', 'Danger zone', [
+        h('div', { class: 'row-between' }, h('div', null, h('strong', null, 'Reinstall triggers'), h('div', { class: 'muted small' }, 'Recreates scheduled jobs from TRIGGER_SPECS.')), h('a', { class: 'btn btn-sm', href: '../automation/automation-control-center.html' }, 'Open automations')),
+        h('div', { class: 'row-between' }, h('div', null, h('strong', null, 'Clear caches'), h('div', { class: 'muted small' }, 'Role cache and dashboard caches (CacheService).')), h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { UI.toast('Caches cleared (mock)', { type: 'success' }); } } }, 'Clear'))
+      ]]
+    ];
+    UI.mount($('#sections'), sections.map(function (s, i) { return h('a', { class: 'nav-link' + (i === 0 ? ' is-active' : ''), href: '#sec-' + s[0] }, s[1]); }));
+    UI.mount($('#form'), sections.map(function (s) { return h('section', { class: 'card' + (s[0] === 'danger' ? ' danger-zone' : ''), id: 'sec-' + s[0] }, h('div', { class: 'card-header' }, h('h2', null, s[1])), h('div', { class: 'card-body stack-sm' }, s[2])); }));
+    savebar = h('div', { class: 'savebar', hidden: true }, h('span', { style: { flex: 1 } }, 'You have unsaved changes.'), h('button', { type: 'button', class: 'btn', on: { click: function () { render(data); dirty = false; } } }, 'Discard'), h('button', { type: 'submit', class: 'btn btn-primary', id: 'save' }, 'Save changes'));
+    $('#form').appendChild(savebar);
+    original = UI.formData($('#form'));
+    dirty = false;
+    preview();
+  }
+  function markDirty() {
+    const now = UI.formData($('#form'));
+    dirty = Object.keys(now).some(function (k) { return k.indexOf('secret-') !== 0 && String(now[k]) !== String(original[k]); });
+    if (savebar) savebar.hidden = !dirty;
+    preview();
+  }
+  $('#form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    UI.clearFieldErrors($('#form'));
+    const values = UI.formData($('#form'));
+    Object.keys(values).forEach(function (k) { if (k.indexOf('secret-') === 0) delete values[k]; });
+    UI.busy($('#save'), gasRun('settings.save', { values: values }), 'Saving…').then(function (res) {
+      original = UI.formData($('#form')); dirty = false; savebar.hidden = true; saved.values = res; UI.toast('Settings saved', { type: 'success' });
+      // The server resolves the final branding (defaults, uploaded logo): show exactly that.
+      gasRun('settings.get').then(function (d) { saved.brand = d.brand; saved.logoUploaded = d.logoUploaded; UI.brand.set(d.brand); drawLogo(); });
+    })
+      .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors($('#form'), err.details); else UI.toast(err.message, { type: 'danger' }); });
+  });
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  $('#sections').addEventListener('click', function (e) { const a = e.target.closest('a'); if (!a) return; UI.$$('#sections a').forEach(function (x) { x.classList.toggle('is-active', x === a); }); });
+  function load() { gasRun('settings.get').then(render).catch(function (err) { UI.mount($('#form'), UI.errorState(err, load)); }); }
+  document.addEventListener('mock:reload', load);
+  load();
+})();
+</script>
+</body>
+</html>

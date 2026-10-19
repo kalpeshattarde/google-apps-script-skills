@@ -1,0 +1,239 @@
+// Tests for templates/integrations on the in-memory fakes.
+// Reports.gs (DriveApp/DocumentApp) is loaded but not executed here: it needs
+// a real Google account — see VALIDATION-REPORT.md "Requires Google account".
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { loadGs, BACKEND_FILES, ROOT } from './lib/load-gs.mjs';
+
+const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs']
+  .map(f => 'templates/integrations/' + f);
+
+function fresh(options) {
+  const env = loadGs([...BACKEND_FILES, ...INTEGRATIONS], options);
+  env.run('setupDatabase()');
+  env.setProp = (k, v) => env.run(`PropertiesService.getScriptProperties().setProperty(${JSON.stringify(k)}, ${JSON.stringify(v)})`);
+  return env;
+}
+const plain = v => JSON.parse(JSON.stringify(v));
+
+test('integration files load in any order with the backend', () => {
+  assert.doesNotThrow(() => loadGs([...INTEGRATIONS, ...BACKEND_FILES].reverse()));
+});
+
+// ------------------------------------------------------------ Razorpay
+test('Razorpay signatures match the documented HMAC formats', () => {
+  const { run, setProp } = fresh();
+  setProp('RAZORPAY_KEY_SECRET', 'test_secret');
+  const hmac = s => crypto.createHmac('sha256', 'test_secret').update(s).digest('hex');
+  const sig = hmac('order_ABC|pay_XYZ');
+  assert.equal(run(`Razorpay.verifyCheckoutSignature('order_ABC', 'pay_XYZ', '${sig}')`), true);
+  assert.equal(run(`Razorpay.verifyCheckoutSignature('order_OTHER', 'pay_XYZ', '${sig}')`), false);
+  const linkSig = hmac('plink_1|ref_9|paid|pay_2');
+  assert.equal(run(`Razorpay.verifyPaymentLinkCallback({ razorpay_payment_link_id: 'plink_1', razorpay_payment_link_reference_id: 'ref_9', razorpay_payment_link_status: 'paid', razorpay_payment_id: 'pay_2', razorpay_signature: '${linkSig}' })`), true);
+  assert.equal(run(`Razorpay.verifyPaymentLinkCallback({ razorpay_payment_link_id: 'plink_1', razorpay_payment_link_reference_id: 'ref_9', razorpay_payment_link_status: 'paid', razorpay_payment_id: 'pay_3', razorpay_signature: '${linkSig}' })`), false);
+});
+
+test('Razorpay: amounts in paise, webhook settles only after API re-verification', () => {
+  const { run, state, setProp } = fresh();
+  setProp('RAZORPAY_KEY_ID', 'rzp_test'); setProp('RAZORPAY_KEY_SECRET', 's'); setProp('WEBHOOK_KEY_RAZORPAY', 'wk');
+  const row = run(`Db.create('Payments', { customerName: 'Asha', amount: 1499.5, dueDate: '2026-11-01' })`);
+  let apiPayment = { id: 'pay_1', status: 'captured', amount: 149950, currency: 'INR', method: 'upi', created_at: 1790000000 };
+  state.fetchResponder = (url, params) => {
+    if (url.endsWith('/orders')) return { status: 200, body: { id: 'order_1', amount: JSON.parse(params.payload).amount } };
+    if (url.includes('/payments/pay_1')) return { status: 200, body: apiPayment };
+    return { status: 404, body: '{}' };
+  };
+  assert.equal(run(`Razorpay.createOrder(1499.5, 'INR', 'r1').amount`), 149950);
+  assert.match(state.fetchCalls[0].params.headers.Authorization, /^Basic /);
+
+  const event = { event: 'payment_link.paid', payload: { payment_link: { entity: { id: 'plink_1', reference_id: row.id } }, payment: { entity: { id: 'pay_1' } } } };
+  const post = () => run(`doPost({ parameter: { source: 'razorpay', key: 'wk' }, postData: { type: 'application/json', contents: ${JSON.stringify(JSON.stringify(event))} } })`);
+
+  apiPayment = { ...apiPayment, amount: 100 }; // tampered/mismatched amount
+  post(); run('processInbox()');
+  assert.equal(run(`Db.get('Payments', '${row.id}').status`), 'Due', 'mismatched amount must not settle');
+
+  state.cache.clear();
+  run(`(() => { const s = getSpreadsheet_().getSheetByName('_Inbox'); s.deleteRows(2, s.getLastRow() - 1); })()`);
+  apiPayment = { ...apiPayment, amount: 149950 };
+  post(); run('processInbox()');
+  const paid = run(`Db.get('Payments', '${row.id}')`);
+  assert.equal(paid.status, 'Paid');
+  assert.equal(paid.reference, 'pay_1');
+});
+
+// ------------------------------------------------------------ WhatsApp
+test('WhatsApp template request shape, no retry on 5xx, statuses applied from webhook', () => {
+  const { run, state, setProp } = fresh();
+  setProp('WABA_TOKEN', 't'); setProp('WABA_PHONE_ID', '123'); setProp('WEBHOOK_KEY_WHATSAPP', 'k');
+  state.fetchResponder = () => ({ status: 200, body: { messages: [{ id: 'wamid.A' }] } });
+  const id = run(`WhatsApp.sendTemplate('098765 43210', 'payment_reminder', 'en_US', ['Asha', 1499], { headerImageUrl: 'https://example.com/a.png' })`);
+  assert.equal(id, 'wamid.A');
+  const call = state.fetchCalls[0];
+  assert.equal(call.url, 'https://graph.facebook.com/v25.0/123/messages');
+  const body = JSON.parse(call.params.payload);
+  assert.equal(body.to, '919876543210');
+  assert.deepEqual(body.template.components[1].parameters, [{ type: 'text', text: 'Asha' }, { type: 'text', text: '1499' }]);
+
+  state.fetchCalls = [];
+  state.fetchResponder = () => ({ status: 503, body: 'down' });
+  assert.throws(() => run(`WhatsApp.sendTemplate('9876543210', 't', 'en', [])`));
+  assert.equal(state.fetchCalls.length, 1, 'a send is never retried on 5xx (could double-send)');
+
+  const status = { object: 'whatsapp_business_account', entry: [{ changes: [{ value: { statuses: [{ id: 'wamid.A', status: 'delivered', timestamp: '1790000000' }] } }] }] };
+  run(`doPost({ parameter: { source: 'whatsapp', key: 'k' }, postData: { type: 'application/json', contents: ${JSON.stringify(JSON.stringify(status))} } })`);
+  const dup = run(`doPost({ parameter: { source: 'whatsapp', key: 'k' }, postData: { type: 'application/json', contents: ${JSON.stringify(JSON.stringify(status))} } }).getContent()`);
+  assert.deepEqual(JSON.parse(dup), { ok: true, duplicate: true }, 'Meta re-delivery of the same body is de-duplicated');
+  run('processInbox()');
+  const rows = state.spreadsheet.getSheetByName('_WhatsApp').toObjects();
+  assert.equal(rows.find(r => r.messageId === 'wamid.A').status, 'delivered');
+});
+
+// ------------------------------------------------------------ Drive uploads & CSV import
+test('Drive uploads: type allowlist, extension match, magic bytes, size, folder-scoped trash', () => {
+  const { run, state, setProp } = fresh();
+  setProp('UPLOAD_FOLDER_ID', 'uploads');
+  const b64 = bytes => Buffer.from(bytes).toString('base64');
+  const pdf = b64([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+  const up = (name, mime, data) => run(`api('files.upload', { name: ${JSON.stringify(name)}, mimeType: ${JSON.stringify(mime)}, base64: ${JSON.stringify(data)} })`);
+  const good = up('../consent form.pdf', 'application/pdf', pdf);
+  assert.equal(good.ok, true, JSON.stringify(good.error));
+  assert.equal(good.data.name, '.._consent form.pdf', 'path characters stripped');
+  assert.equal(up('evil.html', 'text/html', b64([60, 104])).error.code, 'VALIDATION');
+  assert.equal(up('report.png', 'application/pdf', pdf).error.message, 'File extension does not match its type.');
+  assert.equal(up('fake.pdf', 'application/pdf', b64([0x4d, 0x5a, 0x90, 0x00])).error.message, 'File content does not match its type.', 'an .exe renamed to .pdf is rejected');
+  assert.equal(up('big.pdf', 'application/pdf', 'A'.repeat(8 * 1024 * 1024)).error.code, 'VALIDATION');
+  assert.equal(JSON.parse(JSON.stringify(run(`api('files.list', {})`))).data.length, 1);
+  state.driveFiles.set('other', { id: 'other', name: 'x.pdf', mime: 'application/pdf', bytes: [], parents: ['elsewhere'], trashed: false, created: new Date() });
+  assert.equal(run(`api('files.trash', { id: 'other' })`).error.code, 'FORBIDDEN', 'cannot trash files outside the upload folder');
+  assert.equal(run(`api('files.trash', { id: '${good.data.id}' })`).ok, true);
+});
+
+test('records.import validates rows independently and reports duplicates', () => {
+  const { run } = fresh();
+  run(`Db.create('Customers', { name: 'Existing', email: 'dup@example.com' })`);
+  const rows = [
+    { name: 'Anaya', email: 'anaya@example.com', status: 'Lead' },
+    { name: '', email: 'ghost@example.com' },
+    { name: 'Mira', email: 'mira@' },
+    { name: 'Dup', email: 'DUP@example.com' },
+    { name: 'Anaya again', email: 'anaya@example.com' },
+    { name: 'Tara', status: 'VIP' }
+  ];
+  const res = JSON.parse(JSON.stringify(run(`api('records.import', { table: 'Customers', rows: ${JSON.stringify(rows)} })`)));
+  assert.equal(res.ok, true);
+  assert.equal(res.data.created, 1);
+  assert.deepEqual(res.data.failed.map(f => f.row), [3, 4, 5, 6, 7]);
+  assert.equal(res.data.failed.find(f => f.row === 5).details.email, 'Already exists.');
+  assert.equal(run(`api('records.import', { table: 'Customers', rows: [] })`).error.code, 'VALIDATION');
+});
+
+// ------------------------------------------------------------ AI client
+test('Ai.json sends a structured-output request with fallbacks and handles refusals', () => {
+  const { run, state, setProp } = fresh();
+  setProp('ANTHROPIC_API_KEY', 'sk-test');
+  state.fetchResponder = () => ({ status: 200, body: { model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '{"label":"billing","confidence":"high","reason":"mentions invoice"}' }] } });
+  const r = plain(run(`Ai.classify('Where is my invoice?', ['billing', 'support', 'sales'])`));
+  assert.equal(r.label, 'billing');
+  const req = state.fetchCalls[0];
+  assert.equal(req.url, 'https://api.anthropic.com/v1/messages');
+  assert.equal(req.params.headers['anthropic-version'], '2023-06-01');
+  assert.equal(req.params.headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
+  const body = JSON.parse(req.params.payload);
+  assert.equal(body.model, 'claude-opus-5-5');
+  assert.equal(body.fallbacks, 'default');
+  assert.equal(body.output_config.format.type, 'json_schema');
+  assert.equal(body.output_config.effort, 'low');
+  assert.equal(body.output_config.format.schema.additionalProperties, false);
+
+  state.fetchResponder = () => ({ status: 200, body: { stop_reason: 'refusal', stop_details: { category: 'cyber' }, content: [] } });
+  assert.throws(() => run(`Ai.generate('x')`), /declined this request \(cyber\)/);
+
+  state.fetchCalls = [];
+  state.fetchResponder = (u, p, n) => (n === 1 ? { status: 529, body: '{"type":"error","error":{"type":"overloaded_error"}}' } : { status: 200, body: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] } });
+  assert.equal(run(`Ai.generate('x').text`), 'ok');
+  assert.equal(state.fetchCalls.length, 2, '529 overloaded is retried');
+  assert.throws(() => run(`Ai.gemini('x')`), /Enable the Vertex AI advanced service/);
+});
+
+// ------------------------------------------------------------ Messaging
+test('Messaging escapes template values and guards the recipient quota', () => {
+  const { run, state } = fresh();
+  assert.equal(run(`Messaging.render('<p>Hi {{name}}</p>{{{badge}}}', { name: '<img src=x onerror=alert(1)>', badge: '<b>VIP</b>' })`),
+    '<p>Hi &lt;img src=x onerror=alert(1)&gt;</p><b>VIP</b>');
+  run(`Messaging.sendEmail('a@example.com', 'Hello', '<p>Hi &amp; welcome</p>')`);
+  assert.equal(state.mail[0].body, 'Hi & welcome');
+  state.mailQuota = 4;
+  assert.throws(() => run(`Messaging.sendEmail('a@example.com', 's', 'x')`), /quota nearly used up/);
+});
+
+test('Messaging.notify fails over from WhatsApp to email and reports the channel', () => {
+  const { run, state, setProp } = fresh();
+  setProp('WABA_TOKEN', 't'); setProp('WABA_PHONE_ID', '1');
+  state.fetchResponder = () => ({ status: 400, body: '{"error":{"message":"Template name does not exist"}}' });
+  const r = plain(run(`Messaging.notify({ phone: '9876543210', email: 'a@example.com' }, { template: 'x', lang: 'en', emailSubject: 'S', emailHtml: '<p>H</p>' })`));
+  assert.equal(r.channel, 'EMAIL');
+  assert.equal(r.failover, true);
+  assert.equal(r.status, 'accepted');
+});
+
+// ------------------------------------------------------------ Agent API
+test('Agent API: key required, allowlisted tables only, no arbitrary functions, rate limited', () => {
+  const { run, setProp } = fresh();
+  setProp('AGENT_API_KEY', 'agent-key');
+  const call = (body, key = 'agent-key') => plain(run(`handleAgentRequest_({ parameter: {}, postData: { contents: ${JSON.stringify(JSON.stringify({ jsonrpc: '2.0', id: 7, apiKey: key, ...body }))} } })`));
+  assert.equal(call({ method: 'tables.describe' }, 'wrong').error.code, 401);
+  const tables = call({ method: 'tables.describe' }).result;
+  assert.deepEqual(tables.map(t => t.table), ['Customers', 'Tasks', 'Payments']);
+  assert.equal(call({ method: 'records.list', params: { table: 'Users' } }).error.code, 'FORBIDDEN');
+  assert.equal(call({ method: 'records.create', params: { table: 'Customers', record: { name: 'x' } } }).error.code, 'FORBIDDEN');
+  assert.equal(call({ method: 'setupDatabase' }).error.code, 'NOT_FOUND', 'global functions are not callable');
+  assert.equal(call({ method: 'mcp_trigger_function', params: { functionName: 'setupDatabase' } }).error.code, 'NOT_FOUND');
+  setProp('AGENT_ROLE', 'editor');
+  const created = call({ method: 'records.create', params: { table: 'Tasks', record: { title: 'Follow up', status: 'To do' } } });
+  assert.equal(created.result.title, 'Follow up');
+  let last;
+  for (let i = 0; i < 60; i++) last = call({ method: 'tables.describe' });
+  assert.equal(last.error.code, 429);
+});
+
+// ------------------------------------------------------------ MCP bridge
+test('MCP bridge speaks MCP over stdio (initialize, tools/list, tools/call error path)', async () => {
+  const child = spawn(process.execPath, [path.join(ROOT, 'templates/integrations/mcp-bridge/server.mjs')], { env: { ...process.env, GAS_AGENT_URL: '', GAS_AGENT_KEY: '' } });
+  const lines = [];
+  child.stdout.setEncoding('utf8');
+  let buf = '';
+  child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { lines.push(JSON.parse(buf.slice(0, i))); buf = buf.slice(i + 1); } });
+  const send = m => child.stdin.write(JSON.stringify(m) + '\n');
+  const waitFor = id => new Promise((resolve, reject) => {
+    const t0 = Date.now();
+    (function poll() {
+      const hit = lines.find(l => l.id === id);
+      if (hit) return resolve(hit);
+      if (Date.now() - t0 > 5000) return reject(new Error('timeout waiting for ' + id));
+      setTimeout(poll, 20);
+    })();
+  });
+  try {
+    send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } } });
+    const init = await waitFor(1);
+    assert.equal(init.result.protocolVersion, '2025-06-18');
+    assert.ok(init.result.capabilities.tools);
+    send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    const list = await waitFor(2);
+    assert.ok(list.result.tools.some(t => t.name === 'list_records' && t.inputSchema.required.includes('table')));
+    send({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'describe_tables', arguments: {} } });
+    const call = await waitFor(3);
+    assert.equal(call.result.isError, true);
+    assert.match(call.result.content[0].text, /GAS_AGENT_URL/);
+    send({ jsonrpc: '2.0', id: 4, method: 'nope' });
+    assert.equal((await waitFor(4)).error.code, -32601);
+    assert.equal(lines.filter(l => l.id === undefined).length, 0, 'notifications must not be answered');
+  } finally {
+    child.kill();
+  }
+});

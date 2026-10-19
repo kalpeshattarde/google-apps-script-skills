@@ -1,0 +1,402 @@
+// End-to-end page tests: generated production pages (templates/frontend/pages/)
+// run in headless Chrome/Edge against the real Apps Script backend modules on
+// in-memory fakes (tests/lib/gas-mocks.mjs).
+//
+// For every page in PAGE_SPECS (tools/lib/pages.mjs):
+//   1. Stub google.script.run via CDP bridge to api() running in the VM
+//   2. Render page with UiKit, AppShell and boot data at 1366 px
+//   3. Assert:
+//      - no script errors (exceptions or console.error)
+//      - no failed api() calls on load (envelope ok: false)
+//      - no .error-state DOM nodes rendered
+//      - no horizontal overflow at 390 px width
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { launch, findBrowser, fileUrl } from './lib/cdp.mjs';
+import { ROOT, loadGs, BACKEND_FILES, MODULE_FILES, INTEGRATION_FILES } from './lib/load-gs.mjs';
+import { PAGE_SPECS } from '../tools/lib/pages.mjs';
+
+const HAS_BROWSER = !!findBrowser();
+const opts = { skip: HAS_BROWSER ? false : 'no Chrome/Edge found (set BROWSER=/path/to/chrome)', timeout: 240000 };
+
+// KitPages.gs (generated KIT_PAGES) belongs to a project that uses the generated pages: the nav comes from it.
+const ALL = [...BACKEND_FILES, ...INTEGRATION_FILES, ...MODULE_FILES, 'templates/frontend/pages/KitPages.gs'];
+const UI_KIT = fs.readFileSync(path.join(ROOT, 'templates/frontend/UiKit.html'), 'utf8');
+const APP_SHELL = fs.readFileSync(path.join(ROOT, 'templates/frontend/AppShell.html'), 'utf8');
+
+const RUNNER_STUB = `(function () {
+  function makeRunner(handlers) {
+    const h = handlers || { success: null, failure: null, userObject: null };
+    return new Proxy({}, {
+      get: function (target, prop) {
+        if (prop === 'withSuccessHandler') {
+          return function (fn) { return makeRunner({ success: fn, failure: h.failure, userObject: h.userObject }); };
+        }
+        if (prop === 'withFailureHandler') {
+          return function (fn) { return makeRunner({ success: h.success, failure: fn, userObject: h.userObject }); };
+        }
+        if (prop === 'withUserObject') {
+          return function (obj) { return makeRunner({ success: h.success, failure: h.failure, userObject: obj }); };
+        }
+        return function () {
+          const args = Array.prototype.slice.call(arguments);
+          window.__gasCall({ fn: prop, args: args }).then(function (res) {
+            if (res && res.__error) {
+              if (h.failure) h.failure(new Error(res.__error), h.userObject);
+            } else {
+              if (h.success) h.success(res, h.userObject);
+            }
+          }, function (err) {
+            if (h.failure) h.failure(err, h.userObject);
+          });
+        };
+      }
+    });
+  }
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+  window.google.script.run = makeRunner();
+  window.google.script.host = window.google.script.host || { close: function () {}, editor: { focus: function () {} } };
+  window.google.script.url = window.google.script.url || { getLocation: function (fn) { fn({ hash: '', parameter: {}, parameters: {} }); } };
+  window.google.script.history = window.google.script.history || { push: function () {}, replace: function () {}, setChangeHandler: function () {} };
+})();`;
+
+function escapeAttr(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function seedDatabase(env) {
+  env.run('setupDatabase()');
+
+  // Additional users
+  env.run(`
+    Db.create('Users', { email: 'editor@example.com', role: 'editor', active: true, name: 'Editor Staff' });
+    Db.create('Users', { email: 'viewer@example.com', role: 'viewer', active: true, name: 'Viewer Staff' });
+    Db.create('Users', { email: 'customer@example.com', role: 'customer', active: true, name: 'Customer User' });
+    Auth.invalidate();
+  `);
+
+  // Settings & config in Script Properties
+  env.run(`
+    PropertiesService.getScriptProperties().setProperty('ACCOUNT_TYPE', 'workspace');
+    PropertiesService.getScriptProperties().setProperty('WHATSAPP_DAILY_LIMIT', '1000');
+    PropertiesService.getScriptProperties().setProperty('SETTING_APP_NAME', 'Studio CRM');
+    PropertiesService.getScriptProperties().setProperty('SETTING_BUSINESS_NAME', 'Studio Example Ltd');
+    PropertiesService.getScriptProperties().setProperty('SETTING_BRAND_COLOR', '#7c3aed'); // non-default: every page renders re-branded
+    PropertiesService.getScriptProperties().setProperty('SETTING_CURRENCY', 'INR');
+    PropertiesService.getScriptProperties().setProperty('UPLOAD_FOLDER_ID', 'uploads');
+    PropertiesService.getScriptProperties().setProperty('GRAPH_API_VERSION', 'v21.0');
+    Branding.invalidate(); // seeding Payments already read (and cached) the default branding
+  `);
+
+  // Customers
+  env.run(`
+    Db.create('Customers', { id: 'c1', name: 'Asha Sharma', email: 'asha@example.com', phone: '919876543210', city: 'Pune', status: 'Active', plan: 'Yoga Annual', source: 'Website', whatsappOptIn: true, emailOptIn: true });
+    Db.create('Customers', { id: 'c2', name: 'Ravi Kumar', email: 'ravi@example.com', phone: '919876543211', city: 'Mumbai', status: 'Lead', plan: 'Meditation Basics', source: 'Referral', whatsappOptIn: false, emailOptIn: true });
+    Db.create('Customers', { id: 'c3', name: 'Customer User', email: 'customer@example.com', phone: '919876543212', city: 'Bengaluru', status: 'Active', plan: 'Wellness Pro', source: 'WhatsApp', whatsappOptIn: true, emailOptIn: true });
+    Db.create('Customers', { id: 'c0', name: 'Admin User', email: 'owner@example.com', phone: '919876543219', city: 'Mumbai', status: 'Active', plan: 'Staff', source: 'Direct', whatsappOptIn: true, emailOptIn: true });
+  `);
+
+  // Orders
+  env.run(`
+    Db.create('Orders', { id: 'ORD-52001', customer: 'Aarav Sharma', city: 'Pune', plan: 'Monthly coaching', channel: 'Website', status: 'Paid', amount: 4999, orderDate: '2026-10-15' });
+    Db.create('Orders', { id: 'ORD-52002', customer: 'Diya Patel', city: 'Mumbai', plan: 'Quarterly program', channel: 'WhatsApp', status: 'Due', amount: 7999, orderDate: '2026-10-16' });
+    Db.create('Orders', { id: 'ORD-52003', customer: 'Rohan Mehta', city: 'Bengaluru', plan: 'Group sessions', channel: 'Referral', status: 'Overdue', amount: 12999, orderDate: '2026-09-20' });
+  `);
+
+  // Payments
+  env.run(`
+    Db.create('Payments', { id: 'p1', invoiceNo: 'INV-2026-001', customerId: 'c1', customerName: 'Asha Sharma', customerEmail: 'asha@example.com', plan: 'Yoga Annual', installmentNo: 1, amount: 15000, currency: 'INR', dueDate: '2026-10-15', status: 'Paid', paidAt: '2026-10-14T10:00:00.000Z', method: 'UPI' });
+    Db.create('Payments', { id: 'p2', invoiceNo: 'INV-2026-002', customerId: 'c2', customerName: 'Ravi Kumar', customerEmail: 'ravi@example.com', plan: 'Meditation Basics', installmentNo: 1, amount: 5000, currency: 'INR', dueDate: '2026-10-25', status: 'Due' });
+    Db.create('Payments', { id: 'p3', invoiceNo: 'INV-2026-003', customerId: 'c3', customerName: 'Customer User', customerEmail: 'customer@example.com', plan: 'Wellness Pro', installmentNo: 1, amount: 8000, currency: 'INR', dueDate: '2026-10-01', status: 'Overdue' });
+    Db.create('Payments', { id: 'p4', invoiceNo: 'INV-2026-004', customerId: 'c0', customerName: 'Admin User', customerEmail: 'owner@example.com', plan: 'Staff', installmentNo: 1, amount: 1000, currency: 'INR', dueDate: '2026-10-20', status: 'Due' });
+  `);
+
+  // Products & inventory
+  env.run(`
+    Db.create('Products', { id: 'pr1', sku: 'YGM-001', name: 'Eco Yoga Mat', category: 'Equipment', price: 1200, stock: 25, reorderLevel: 5, status: 'Active' });
+    Db.create('Products', { id: 'pr2', sku: 'BLS-002', name: 'Meditation Bolster', category: 'Props', price: 800, stock: 3, reorderLevel: 5, status: 'Active' });
+    Db.create('StockMovements', { productId: 'pr1', type: 'in', quantity: 25, before: 0, after: 25, reason: 'Initial batch', by: 'owner@example.com' });
+  `);
+
+  // Tasks
+  env.run(`
+    Db.create('Tasks', { id: 't1', title: 'Prepare Q4 retreat schedule', status: 'In progress', priority: 'High', assignee: 'editor@example.com', dueDate: '2026-10-22', labels: 'retreat,schedule', position: 1000 });
+    Db.create('Tasks', { id: 't2', title: 'Audit missing emails', status: 'To do', priority: 'Medium', assignee: 'owner@example.com', dueDate: '2026-10-25', labels: 'ops', position: 2000 });
+    Db.create('Tasks', { id: 't3', title: 'Review feedback forms', status: 'Done', priority: 'Low', assignee: 'viewer@example.com', dueDate: '2026-10-18', labels: 'feedback', position: 3000 });
+  `);
+
+  // Deals & activities
+  env.run(`
+    Db.create('Deals', { id: 'd1', title: 'Corporate Wellness - TechCorp', customerId: 'c1', customerName: 'Asha Sharma', stage: 'Proposal', value: 120000, probability: 60, owner: 'editor@example.com', expectedClose: '2026-11-15' });
+    Db.create('Deals', { id: 'd2', title: 'Annual Studio Pass - Ravi', customerId: 'c2', customerName: 'Ravi Kumar', stage: 'Qualified', value: 25000, probability: 40, owner: 'owner@example.com', expectedClose: '2026-10-30' });
+    Db.create('Activities', { dealId: 'd1', type: 'Note', note: 'Sent proposal by email', by: 'editor@example.com' });
+  `);
+
+  // Appointments
+  env.run(`
+    Db.create('Appointments', { id: 'a1', customerName: 'Customer User', customerEmail: 'customer@example.com', service: 'Consultation', coach: 'Coach Priya', start: '2026-10-25T10:00:00.000Z', end: '2026-10-25T11:00:00.000Z', status: 'Confirmed' });
+    Db.create('Appointments', { id: 'a2', customerName: 'Asha Sharma', customerEmail: 'asha@example.com', service: 'Follow-up', coach: 'Coach Rahul', start: '2026-10-20T14:00:00.000Z', end: '2026-10-20T15:00:00.000Z', status: 'Booked' });
+    Db.create('Appointments', { id: 'a3', customerName: 'Customer User', customerEmail: 'customer@example.com', service: 'Group session', coach: 'Coach Priya', start: '2026-10-10T10:00:00.000Z', end: '2026-10-10T11:00:00.000Z', status: 'Completed' });
+  `);
+
+  // Requests
+  env.run(`
+    Db.create('Requests', { id: 'r1', title: 'New Sound Bowls', type: 'Purchase', amount: 15000, requester: 'editor@example.com', details: 'Tibetan singing bowls set for studio 2', status: 'Submitted' });
+    Db.create('Requests', { id: 'r2', title: 'Workshop Fee Refund', type: 'Refund', amount: 2500, requester: 'viewer@example.com', details: 'Customer cancellation within policy', status: 'Submitted' });
+  `);
+
+  // Attendance
+  env.run(`
+    Db.create('Attendance', { id: 'at1', email: 'editor@example.com', name: 'Editor Staff', date: '2026-10-19', inAt: '2026-10-19T09:00:00.000Z' });
+  `);
+
+  // FormDefinitions
+  env.run(`
+    Db.create('FormDefinitions', { id: 'f1', title: 'Client Intake Form', version: 1, fields: JSON.stringify([{ id: 'goal', type: 'text', label: 'Primary Goal' }]), updatedBy: 'owner@example.com' });
+  `);
+
+  // Notifications & preferences
+  env.run(`
+    Db.create('Notifications', { recipient: 'owner@example.com', event: 'system', kind: 'info', title: 'System initialized', body: 'Database and modules ready.', link: '#settings' });
+    Db.create('Notifications', { recipient: 'customer@example.com', event: 'booking', kind: 'success', title: 'Session Confirmed', body: 'Consultation with Coach Priya on Oct 25.', link: '?page=Portal' });
+    Db.create('NotificationPrefs', { email: 'owner@example.com', prefs: JSON.stringify({ email: true, whatsapp: true, lowStock: true }) });
+    Db.create('NotificationPrefs', { email: 'customer@example.com', prefs: JSON.stringify({ email: true, whatsapp: false }) });
+  `);
+
+  // Campaigns
+  env.run(`
+    Db.create('Campaigns', { id: 'cmp1', template: 'workshop_announce', lang: 'en', filters: JSON.stringify({ city: 'Pune' }), variables: JSON.stringify({ name: 'Member' }), total: 1, createdBy: 'editor@example.com' });
+    Db.create('CampaignSends', { campaignId: 'cmp1', customerId: 'c1', channel: 'WHATSAPP', status: 'accepted', at: '2026-10-19T08:00:00.000Z' });
+  `);
+
+  // Reports
+  env.run(`
+    Db.create('ReportSchedules', { owner: 'owner@example.com', config: JSON.stringify({ dataset: 'payments', from: '2026-10-01', to: '2026-10-19', groupBy: 'plan', metric: 'revenue' }), frequency: 'weekly', recipients: 'reports@example.com', active: true });
+  `);
+
+  // Seed sample file in uploads folder
+  env.run(`
+    DriveApp.getFolderById('uploads').createFile(Utilities.newBlob('Sample PDF Content', 'application/pdf', 'sample-doc.pdf'));
+  `);
+
+  // Seed logs
+  env.run(`
+    Log.info('system', 'System startup completed', { env: 'test' });
+    Log.flush();
+  `);
+}
+
+let browser;
+let tmpDir;
+let env;
+let currentUser = 'owner@example.com';
+
+before(async () => {
+  if (HAS_BROWSER) browser = await launch();
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-pages-'));
+
+  env = loadGs(ALL, { activeUser: () => currentUser });
+  seedDatabase(env);
+});
+
+after(async () => {
+  if (browser) await browser.close();
+  try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* Windows locks */ }
+});
+
+const overflow = p => p.eval('document.documentElement.scrollWidth - window.innerWidth');
+
+test('all 21 generated pages render and work end-to-end against real server modules', opts, async () => {
+  const problems = [];
+  const p = await browser.newPage({ width: 1366, height: 900 });
+
+  let inFlight = 0;
+  let currentCalls = [];
+  await p.expose('__gasCall', async ({ fn, args }) => {
+    inFlight++;
+    try {
+      if (fn === 'api') {
+        const action = args[0];
+        const payload = args[1] || {};
+        const token = typeof args[2] === 'string' ? args[2] : ''; // session token (password sign-in)
+        const res = env.run(`api(${JSON.stringify(action)}, ${JSON.stringify(payload)}, ${JSON.stringify(token)})`);
+        const plainRes = JSON.parse(JSON.stringify(res));
+        currentCalls.push({ action, payload, res: plainRes });
+        return plainRes;
+      }
+      const res = env.run(`${fn}(...${JSON.stringify(args)})`);
+      const plainRes = JSON.parse(JSON.stringify(res));
+      currentCalls.push({ fn, args, res: plainRes });
+      return plainRes;
+    } catch (err) {
+      const errRes = { ok: false, error: { code: 'INTERNAL', message: String(err && err.message || err) } };
+      currentCalls.push({ fn, args, res: errRes });
+      return errRes;
+    } finally {
+      inFlight--;
+    }
+  });
+  await p.addScript(RUNNER_STUB);
+
+  for (const spec of PAGE_SPECS) {
+    const isCustomerPage = spec.name === 'Portal';
+    currentUser = isCustomerPage ? 'customer@example.com' : 'owner@example.com';
+    const testUser = isCustomerPage
+      ? { email: 'customer@example.com', role: 'customer' }
+      : { email: 'owner@example.com', role: 'admin' };
+
+    // The boot object exactly as WebApp.gs builds it (nav for this role, branding, sign-in mode).
+    const baseUrl = 'https://script.google.com/macros/s/TEST/exec';
+    const boot = JSON.parse(JSON.stringify(env.run(`pageBoot_({ page: ${JSON.stringify(spec.name)} }, ${JSON.stringify(testUser)})`)));
+    boot.baseUrl = baseUrl;
+
+    const pagePath = path.join(ROOT, 'templates/frontend/pages', 'Page' + spec.name + '.html');
+    let html = fs.readFileSync(pagePath, 'utf8');
+    html = html.replace("<?!= include('UiKit'); ?>", () => UI_KIT);
+    html = html.replace("<?!= include('AppShell'); ?>", () => APP_SHELL);
+    html = html.replace(/<\?=\s*baseUrl\s*\?>/g, () => baseUrl);
+    html = html.replace(/<\?=\s*bootJson\s*\?>/g, () => escapeAttr(JSON.stringify(boot)));
+
+    const tempFile = path.join(tmpDir, 'Page' + spec.name + '.html');
+    fs.writeFileSync(tempFile, html, 'utf8');
+
+    p.errors.length = 0;
+    currentCalls = [];
+    inFlight = 0;
+
+    await p.viewport(1366, 900, false);
+    await p.goto(fileUrl(tempFile), 200);
+
+    // Wait until in-flight API calls settle
+    const t0 = Date.now();
+    while (Date.now() - t0 < 5000) {
+      if (inFlight === 0) {
+        await p.wait(150);
+        if (inFlight === 0) break;
+      } else {
+        await p.wait(50);
+      }
+    }
+
+    // Collect problems at 1366 px
+    if (p.errors.length) {
+      problems.push(`${spec.name}: script errors -> ${p.errors.join(' | ')}`);
+    }
+
+    const failedCalls = currentCalls.filter(c => c.res && c.res.ok === false);
+    if (failedCalls.length) {
+      problems.push(`${spec.name}: failed api calls -> ${failedCalls.map(c => c.action + ' (' + c.res.error.code + ': ' + c.res.error.message + ')').join(', ')}`);
+    }
+
+    const errorStateText = await p.eval(`(() => {
+      const err = document.querySelector('.error-state');
+      return err ? (err.textContent || '').trim().replace(/\\s+/g, ' ') : null;
+    })()`);
+    if (errorStateText) {
+      problems.push(`${spec.name}: error-state rendered -> "${errorStateText}"`);
+    }
+
+    // A page that reads a field the server does not send shows these words instead of failing.
+    const brokenText = await p.eval(`((document.body.innerText.match(/[^\\n]{0,40}\\b(undefined|NaN|Infinity|Invalid Date|\\[object Object\\])\\b[^\\n]{0,40}/g)) || []).slice(0, 3)`);
+    if (brokenText.length) {
+      problems.push(`${spec.name}: page/route data mismatch -> ${brokenText.map(t => JSON.stringify(t.trim())).join(' | ')}`);
+    }
+
+    // Branding from Script Properties reached the page: colour tokens and (where the shell or a header shows it) the name.
+    const branded = await p.eval(`(() => {
+      const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+      const text = document.body.innerText;
+      return { primary, named: /Studio CRM|Studio Example Ltd/.test(text) };
+    })()`);
+    if (!/^#[0-9a-f]{6}$/i.test(branded.primary) || branded.primary.toLowerCase() === '#0f766e') {
+      problems.push(`${spec.name}: brand colour not applied (--primary = ${branded.primary})`);
+    }
+    if (!branded.named) problems.push(`${spec.name}: app or company name from Settings not shown`);
+
+    // Pages with the app shell list the pages this role may open, linking to the /exec URL.
+    const nav = await p.eval(`[...document.querySelectorAll('.app-sidebar a.nav-link')].map(a => a.getAttribute('href'))`);
+    const hasShell = await p.eval(`!!document.querySelector('.app-sidebar')`);
+    if (hasShell && (nav.length < 2 || !nav.every(h => h.startsWith(baseUrl + '?page=')))) {
+      problems.push(`${spec.name}: navigation missing or not linked to the web app URL -> ${JSON.stringify(nav.slice(0, 3))}`);
+    }
+
+    // Check 390 px overflow
+    await p.viewport(390, 844, true);
+    await p.wait(100);
+    const o = await overflow(p);
+    if (o > 0) {
+      problems.push(`${spec.name} @390px: horizontal overflow ${o}px`);
+    }
+  }
+
+  await p.close();
+  assert.deepEqual(problems, [], 'Page issues found:\n' + problems.join('\n'));
+});
+
+// Password sign-in (modules/Accounts.gs) on a generated page: the page waits behind the sign-in
+// screen, the temporary password must be replaced, then the page loads its data for the role.
+test('password sign-in: the Users page waits for sign-in, forces a new password, then works for the role', opts, async () => {
+  const penv = loadGs(ALL, { activeUser: () => 'nobody@example.com' });
+  penv.run(`setupDatabase(); Db.create('Users', { email: 'boss@example.com', role: 'admin', name: 'Boss Example' }); Auth.invalidate();`);
+  penv.state.scriptProps.set('AUTH_PBKDF2_ITERATIONS', '1000');
+  const temp = penv.run(`AccountsModule.adminSetPassword_({ email: 'boss@example.com' }).tempPassword`);
+  penv.state.scriptProps.set('AUTH_MODE', 'password');
+
+  const calls = [];
+  const p = await browser.newPage({ width: 1366, height: 900 });
+  await p.expose('__gasCall', async ({ fn, args }) => {
+    const res = JSON.parse(JSON.stringify(penv.run(`api(${JSON.stringify(args[0])}, ${JSON.stringify(args[1] || {})}, ${JSON.stringify(typeof args[2] === 'string' ? args[2] : '')})`)));
+    calls.push({ action: args[0], token: !!args[2], res });
+    return res;
+  });
+  await p.addScript(RUNNER_STUB);
+
+  const baseUrl = 'https://script.google.com/macros/s/TEST/exec';
+  penv.run(`var __page = doGet({ parameter: { page: 'Users' } })`); // the server renders it for a visitor
+  const boot = JSON.parse(penv.state.lastTemplate.bootJson);
+  boot.baseUrl = baseUrl;
+  let html = fs.readFileSync(path.join(ROOT, 'templates/frontend/pages/PageUsers.html'), 'utf8');
+  html = html.replace("<?!= include('UiKit'); ?>", () => UI_KIT).replace("<?!= include('AppShell'); ?>", () => APP_SHELL)
+    .replace(/<\?=\s*baseUrl\s*\?>/g, () => baseUrl).replace(/<\?=\s*bootJson\s*\?>/g, () => escapeAttr(JSON.stringify(boot)));
+  const file = path.join(tmpDir, 'PageUsers-password.html');
+  fs.writeFileSync(file, html, 'utf8');
+  await p.goto(fileUrl(file), 300);
+
+  await p.waitFor(`!!document.querySelector('.signin #si-login')`, 4000);
+  assert.ok(calls.every(c => String(c.action).startsWith('auth.')), 'no data call before sign-in: ' + calls.map(c => c.action).join(','));
+  assert.equal(await p.eval(`document.querySelector('.app').hasAttribute('inert')`), true, 'the page behind is inert');
+
+  const fill = (id, v) => p.eval(`(() => { const i = document.getElementById(${JSON.stringify(id)}); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  const submit = () => p.eval(`(() => { document.querySelector('.signin form').requestSubmit(); return true; })()`);
+  await fill('si-login', 'boss@example.com');
+  await fill('si-password', 'wrong-password-123');
+  await submit();
+  await p.waitFor(`/incorrect/.test((document.querySelector('.signin [role=alert]') || {}).textContent || '')`, 4000);
+
+  await fill('si-password', temp);
+  await submit();
+  await p.waitFor(`!!document.getElementById('si-confirm')`, 4000);
+  await fill('si-password', 'granite-sparrow-3390');
+  await fill('si-confirm', 'granite-sparrow-3390');
+  await submit();
+  await p.waitFor(`!document.querySelector('.signin')`, 4000);
+  await p.waitFor(`/boss@example.com/.test(document.getElementById('panel').textContent)`, 4000);
+
+  const nav = await p.eval(`[...document.querySelectorAll('.app-sidebar a.nav-link')].map(a => a.textContent.trim())`);
+  assert.ok(nav.includes('Users & roles') && nav.includes('Settings'), 'nav redrawn for the admin: ' + nav.join(', '));
+  const dataCalls = calls.filter(c => !String(c.action).startsWith('auth.'));
+  assert.ok(dataCalls.length && dataCalls.every(c => c.token && c.res.ok), 'data calls carry the token and succeed: ' + JSON.stringify(dataCalls.map(c => [c.action, c.res.ok])));
+  assert.equal(await p.eval(`document.querySelector('.app').hasAttribute('inert')`), false);
+  assert.equal(await p.eval(`!!document.querySelector('.app-header [aria-haspopup=menu]')`), true, 'account menu for an app-password user');
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});

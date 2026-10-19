@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Sign-in & app accounts — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Admin</a></li><li>Sign-in</li></ol>
+      <h1>Signed-in page</h1>
+      <p>Behind the sign-in screen: any page of the app. Page server calls wait until the person has signed in; the navigation is then drawn for their role.</p>
+    </div>
+  </div>
+  <section class="card card-body stack-sm" id="session" aria-live="polite"></section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Sign-in with app accounts (login ID + password) — implementation",
+  "catalogId": "custom-auth-login",
+  "summary": "Optional sign-in for people without (or not using) a Google account: login with email or username and password, 'keep me signed in', forgot password with an emailed 8-digit code, forced change of a temporary password, change password and sign out. Google sign-in stays the default (AUTH_MODE 'google').",
+  "contexts": ["Web app deployed 'Execute as: Me' with access 'Anyone' or 'Anyone, even anonymous' (manifest webapp.access ANYONE / ANYONE_ANONYMOUS)", "Not for sidebars, dialogs or add-ons: those always run with the user's Google account"],
+  "services": ["Utilities.computeHmacSha256Signature (PBKDF2-HMAC-SHA256 built on it; pepper in Script Properties)", "Utilities.computeDigest SHA_256 (only the token's hash is stored)", "Utilities.getUuid for salts and tokens (docs: java.util.UUID.randomUUID(); cryptographic strength not documented)", "LockService via Db.withLock_", "CacheService (sessions cached ≤ 5 minutes; revoking clears them)", "MailApp (reset codes; daily recipient quota applies)"],
+  "server": ["api('auth.config') → { mode, appName, allowReset }", "api('auth.login', { login, password, remember }) → { token, expiresAt, mustChange, user, pages } — same answer for unknown accounts and wrong passwords; 5 wrong passwords lock the account for 15 minutes", "api('auth.me', {}, token) → { user | null, pages }", "api('auth.changePassword', { current, password }, token) — ends the user's other sessions", "api('auth.requestReset', { login }) → { sent: true } whether or not the account exists; at most one email per 2 minutes", "api('auth.resetPassword', { login, code, password }) — single use, 30 minutes, 5 attempts", "api('auth.logout', {}, token)", "Every other route: UNAUTHENTICATED when signing in would help; FORBIDDEN when the role is too low"],
+  "client": ["UI.signIn() covers the page (inert behind it) until signed in; autocomplete username / current-password / new-password / one-time-code so password managers work", "UI.session keeps the token in sessionStorage ('keep me signed in': localStorage) and gasRun sends it as api()'s third argument", "gasRun calls wait for the sign-in screen and retry once after a session ends", "Sign out clears the page so the next person at a shared computer sees nothing"],
+  "files": ["modules/Accounts.gs (routes auth.*, accounts.*, pruneSessions, measurePasswordHashing)", "Schemas.gs (Credentials, Sessions)", "Auth.gs (context(token), UNAUTHENTICATED)", "Api.gs (api(action, payload, token))", "AppShell.html (sign-in gate, account menu)", "UiKit.html (UI.signIn, UI.session, UI.changePassword)"],
+  "production": ["Turn it on with the Script Property AUTH_MODE = password (only app accounts) or both (Google or app account)", "Set your own admin password on the Users screen BEFORE switching to 'password', or you lock yourself out", "Run measurePasswordHashing() once in the editor and raise AUTH_PBKDF2_ITERATIONS as far as sign-in time allows", "Share the spreadsheet with as few people as possible: editors can read _Credentials (hashes are peppered) and _Sessions (token hashes only)"],
+  "limits": ["PBKDF2 iterations are far below OWASP's 600,000 recommendation unless you measure and raise them — Apps Script has no bcrypt/scrypt/Argon2", "Where HtmlService keeps sessionStorage/localStorage and whether it is isolated per script is not documented (unverified)", "No second factor: prefer Google sign-in (with Google's 2-step verification) for staff with sensitive data", "Each sign-in writes a row; pruneSessions (daily trigger) deletes old ones"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: templates/modules/Accounts.gs) ---------------- */
+(function () {
+  // Demo accounts (fictional). Real passwords are hashed with PBKDF2 + pepper; the mock compares plain text.
+  const accounts = {
+    'demo@example.com': { username: 'demo', name: 'Demo Staff', role: 'editor', password: 'blue-river-lantern-42', mustChange: false },
+    'new@example.com': { username: 'newhire', name: 'New Hire', role: 'viewer', password: 'Tmp7kQ2xR9wPfAhD', mustChange: true }
+  };
+  const sessions = {}; // token → email
+  let failures = {};
+  let lastCode = null;
+  const find = function (login) {
+    const id = String(login || '').trim().toLowerCase();
+    return Object.keys(accounts).filter(function (e) { return e === id || accounts[e].username === id; })[0] || null;
+  };
+  const token = function () { let t = ''; while (t.length < 64) t += Math.floor(Math.random() * 16).toString(16); return t; };
+  const policy = function (pw) {
+    if (String(pw || '').length < 15) throw MockServer.error('VALIDATION', 'Use at least 15 characters.', { password: 'Use at least 15 characters.' });
+  };
+  const userOut = function (email) { const a = accounts[email]; return { email: email, name: a.name, role: a.role, mustChange: a.mustChange, via: 'password' }; };
+  const pages = function (role) { return role === 'none' ? [] : [{ name: 'Dashboard', title: 'Dashboard', section: 'Dashboards', icon: 'home' }]; };
+  MockServer.routes({
+    'auth.config': function () { return { mode: 'password', appName: MockData.brand.appName, allowReset: true }; },
+    'auth.login': function (p) {
+      const email = find(p.login);
+      if (!p.login || !p.password) throw MockServer.error('VALIDATION', 'Enter your email (or username) and password.', { login: p.login ? undefined : 'Required.', password: p.password ? undefined : 'Required.' });
+      if (email && (failures[email] || 0) >= 5) throw MockServer.error('RATE_LIMIT', 'Too many wrong passwords. Try again in 15 minutes, or reset your password.');
+      if (!email || accounts[email].password !== p.password) {
+        if (email) failures[email] = (failures[email] || 0) + 1;
+        throw MockServer.error('VALIDATION', 'Email or password is incorrect.', { password: 'Email or password is incorrect.' });
+      }
+      failures[email] = 0;
+      const t = token();
+      sessions[t] = email;
+      return { token: t, expiresAt: new Date(Date.now() + 12 * 3600000).toISOString(), remember: p.remember === true, mustChange: accounts[email].mustChange, user: userOut(email), pages: pages(accounts[email].role) };
+    },
+    'auth.me': function (p, flags) {
+      const email = sessions[flags.token];
+      return { mode: 'password', user: email ? userOut(email) : null, pages: pages(email ? accounts[email].role : 'none') };
+    },
+    'auth.changePassword': function (p, flags) {
+      const email = sessions[flags.token];
+      if (!email) throw MockServer.error('UNAUTHENTICATED', 'Your session has ended. Sign in again.');
+      if (accounts[email].password !== p.current) throw MockServer.error('VALIDATION', 'Your current password is not correct.', { current: 'Not correct.' });
+      policy(p.password);
+      accounts[email].password = p.password;
+      accounts[email].mustChange = false;
+      return { changed: true, otherSessionsEnded: 0 };
+    },
+    'auth.requestReset': function (p) {
+      const email = find(p.login);
+      if (email) {
+        lastCode = { email: email, code: String(Math.floor(10000000 + Math.random() * 89999999)) };
+        UI.toast('Mock email to ' + email + ': your code is ' + lastCode.code + ' (production sends this with MailApp).', { timeout: 0 });
+      }
+      return { sent: true };
+    },
+    'auth.resetPassword': function (p) {
+      const email = find(p.login);
+      if (!lastCode || lastCode.email !== email || lastCode.code !== String(p.code || '').trim()) throw MockServer.error('VALIDATION', 'That code is not valid or has expired. Ask for a new one.', { code: 'Not valid or expired.' });
+      policy(p.password);
+      accounts[email].password = p.password;
+      accounts[email].mustChange = false;
+      failures[email] = 0;
+      lastCode = null;
+      return { reset: true };
+    },
+    'auth.logout': function (p, flags) { delete sessions[flags.token]; return { signedOut: true }; }
+  });
+  UI.toast('Demo accounts: demo@example.com / blue-river-lantern-42 · new@example.com / Tmp7kQ2xR9wPfAhD (temporary: you will choose a new one).', { timeout: 0 });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'sign-in', title: 'Sign-in' });
+  const $ = UI.$, h = UI.h;
+
+  // Production: AppShell.html runs this gate for every page (UI.session.ensure); this mockup shows the parts.
+  function start(message) {
+    gasRun('auth.config').catch(function () { return {}; })
+      .then(function (cfg) { return UI.signIn({ allowReset: cfg.allowReset !== false, message: message || '' }); })
+      .then(show);
+  }
+
+  function show(res) {
+    const u = res.user || {};
+    UI.mount($('#session'),
+      h('div', { class: 'row', style: { gap: '12px' } }, UI.avatar(u.name || u.email), h('div', null, h('strong', null, u.name || u.email), h('div', { class: 'muted small' }, u.email + ' · ' + u.role))),
+      h('p', { class: 'muted', style: { margin: 0 } }, 'Signed in with an app account. ' + (res.remember ? 'This device keeps you signed in for 14 days.' : 'Closing the tab signs you out (12 hours at most).')),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn', on: { click: function () { UI.changePassword(); } } }, 'Change password'),
+        h('button', { type: 'button', class: 'btn', on: { click: signOut } }, 'Sign out')));
+  }
+
+  function signOut(e) {
+    UI.busy(e.currentTarget, gasRun('auth.logout'), 'Signing out…').catch(function () { return null; }).then(function () {
+      UI.session.clear();
+      UI.mount($('#session'), h('p', { class: 'muted', style: { margin: 0 } }, 'Signed out.'));
+      start('You are signed out.');
+    });
+  }
+
+  UI.session.clear();
+  start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+---
+name: gas-workspace-addons
+description: Build Google Workspace add-ons in Apps Script - a Card Service UI that appears inside Gmail, Calendar, Drive, Docs, Sheets, Slides (and Editor add-ons), driven by homepage and contextual triggers declared in the appsscript.json addOns manifest. Use when the app must live inside a Google host app's side panel rather than as a standalone web app or sidebar.
+---
+
+# Google Workspace add-ons
+
+Kit root: `${CLAUDE_SKILL_DIR}/../..`. **This is a different front end from the rest of the kit.** The kit's pages are HtmlService (web app / bound sidebar, `UiKit.html`); an add-on's UI is built with **Card Service** (no HTML, no `UiKit.html`). The server side still benefits from the kit — put your logic in modules/routes and call them from the add-on's trigger functions. Docs: `addonsOverview`, `addonTypes`, `cardService`, `gmailAddonManifest`, `scopes`, `manifest`.
+
+## 1. Is an add-on the right shape?
+| Want | Build | Skill |
+|---|---|---|
+| A side panel inside Gmail/Calendar/Drive/Docs/Sheets/Slides, installable from Marketplace | **Workspace add-on** (this skill) | — |
+| A sidebar/dialog inside one spreadsheet/doc you own | Bound script + HtmlService | `gas-html-service` |
+| A standalone branded app on its own URL | Web app | `gas-app-blueprints`, `gas-html-service` |
+| A chatbot in Google Chat | Chat app | `gas-chat-apps` |
+
+A **Workspace add-on** shows one add-on across the host apps you declare; an **Editor add-on** is the older per-editor type. Google's guidance is to build new work as Workspace add-ons and upgrade old Gmail/Editor add-ons to them (`gmailAddonManifest`).
+
+## 2. Manifest (`appsscript.json` → `addOns`)
+```json
+{
+  "addOns": {
+    "common": {
+      "name": "My Add-on",
+      "logoUrl": "https://.../logo.png",
+      "homepageTrigger": { "runFunction": "onHomepage" }
+    },
+    "gmail":    { "contextualTriggers": [{ "unconditional": {}, "onTriggerFunction": "onGmailMessage" }] },
+    "drive":    { "homepageTrigger": { "runFunction": "onDriveHome" } },
+    "docs":     { "homepageTrigger": { "runFunction": "onDocsHome" } },
+    "sheets":   { "homepageTrigger": { "runFunction": "onSheetsHome" } },
+    "calendar": { "homepageTrigger": { "runFunction": "onCalHome" } }
+  },
+  "oauthScopes": ["https://www.googleapis.com/auth/gmail.addons.current.message.readonly", "..."]
+}
+```
+- **Homepage trigger**: runs when the panel opens with no context; return the default card(s).
+- **Contextual trigger**: runs for the open item (a message, an event, a file). Gmail contextual triggers currently support only `unconditional` criteria (fire for every opened message).
+- Each host section has its own fields; check the host's manifest reference. Scopes are **explicit** here — add only what the cards use (`scopes`).
+
+## 3. A trigger function returns cards
+```js
+function onHomepage(e) {
+  const card = CardService.newCardBuilder()
+    .setHeader(CardService.newCardHeader().setTitle('My Add-on'))
+    .addSection(CardService.newCardSection().addWidget(
+      CardService.newTextParagraph().setText('Hello')))
+    .build();
+  return [card];               // return a Card or array of Cards
+}
+```
+- Build UI only with `CardService` widgets (`cardService`): headers, sections, `TextInput`, `SelectionInput`, `TextButton`, `DecoratedText`, images.
+- Buttons fire **actions** (`CardService.newAction().setFunctionName('onSave')`); the handler returns an `ActionResponse` / `Navigation` to update or push cards. No `google.script.run`, no client JS.
+- Event object `e` carries host context (e.g. the open Gmail message id) and form inputs — never trust it blind; validate like any input (`gas-auth-security`).
+
+## 4. Reuse the kit's backend
+Add-on trigger functions are just Apps Script functions, so they can call the kit's modules directly:
+```js
+function onSave(e) {
+  const r = People && People.routes ? /* call through your dispatcher */ api('users.save', readForm_(e)) : null;
+  return CardService.newActionResponseBuilder()
+    .setNotification(CardService.newNotification().setText('Saved')).build();
+}
+```
+Keep validation, locks and `SCHEMAS` on the server exactly as for a web app. Branding (`gas-app-branding`) applies to names/logo you set in the manifest and card headers, not the kit's CSS tokens.
+
+## 5. Limits and testing (verify on a real account — `gas-performance-quotas`)
+- Each trigger runs under the host's add-on execution limits and the standard quotas (`quotas`); keep card builders fast and do heavy work in jobs (`gas-automation-engine`).
+- Test with **Deploy → Test deployments → Install**; the add-on appears in the host's side panel for your account. Marketplace publishing (OAuth verification, listing) is a separate, documented process — say so; the kit does not automate it.
+- **Unverified here (needs a real account and host):** exact per-host trigger timing and card-size limits, Marketplace review. Build against the host manifest reference and test live.
+
+## 6. Checklist
+- [ ] Right shape chosen (table 1) — an add-on, not a web app/sidebar.
+- [ ] `addOns.common` + each host section in `appsscript.json`; only the scopes the cards use.
+- [ ] UI is Card Service only; actions validate their event input on the server.
+- [ ] Backend logic shared with the kit's modules/routes, not duplicated.
+- [ ] Tested via Test deployments in the real host app; limits noted as unverified until then.

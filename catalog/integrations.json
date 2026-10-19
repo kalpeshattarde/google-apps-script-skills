@@ -1,0 +1,836 @@
+{
+  "description": "External libraries, services, backends and alternatives.",
+  "generatedBy": "tools/build-catalog.mjs (edit catalog/src/*.mjs, not this file)",
+  "verified": "2026-10-17",
+  "count": 38,
+  "items": [
+    {
+      "id": "google-charts",
+      "name": "Google Charts",
+      "kind": "library",
+      "status": "ok",
+      "category": "charts",
+      "what": "Google’s interactive chart library (line, bar, pie, geo, timeline, gauge, org…).",
+      "integration": "Load https://www.gstatic.com/charts/loader.js in the page; prepare data arrays in .gs and draw client-side.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Free to use; Google Charts terms of service. Cannot be downloaded/self-hosted.",
+      "security": "Chart data in HTTP requests may be kept in temporary logs for up to two weeks (FAQ); do not chart secrets.",
+      "notes": "Requires network access to gstatic.com. The kit’s charts.js is a dependency-free alternative.",
+      "docs": [
+        {
+          "title": "Google Charts",
+          "url": "https://developers.google.com/chart"
+        },
+        {
+          "title": "Google Charts FAQ (hosting, data)",
+          "url": "https://developers.google.com/chart/interactive/faq"
+        }
+      ]
+    },
+    {
+      "id": "chart-js",
+      "name": "Chart.js",
+      "kind": "library",
+      "status": "ok",
+      "category": "charts",
+      "what": "Popular canvas chart library.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "Labels from data are drawn on canvas (not HTML), but tooltip callbacks that build HTML must escape.",
+      "notes": "Canvas charts need an explicit table view for accessibility.",
+      "docs": []
+    },
+    {
+      "id": "apache-echarts",
+      "name": "Apache ECharts",
+      "kind": "library",
+      "status": "ok",
+      "category": "charts",
+      "what": "Feature-rich chart library (large datasets, maps, dashboards).",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Apache-2.0 (verify at adoption).",
+      "security": "Escape rich-text labels built from data.",
+      "notes": "Heavy bundle; use only for advanced visualizations.",
+      "docs": []
+    },
+    {
+      "id": "tabulator",
+      "name": "Tabulator",
+      "kind": "library",
+      "status": "ok",
+      "category": "tables",
+      "what": "Interactive data grid: sorting, filtering, editing, pagination, export.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Feed it rows from records.list; use remote pagination with your api() route for big data.",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "Formatter functions that return HTML must escape cell values.",
+      "notes": "Good when you need spreadsheet-like editing in the browser.",
+      "docs": []
+    },
+    {
+      "id": "ag-grid-community",
+      "name": "AG Grid Community",
+      "kind": "library",
+      "status": "caution",
+      "category": "tables",
+      "what": "Enterprise-grade data grid (Community edition).",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Community: MIT; Enterprise features need a commercial license (verify at adoption).",
+      "security": "Cell renderers returning HTML must escape.",
+      "notes": "Large bundle; overkill for most Apps Script tools.",
+      "docs": []
+    },
+    {
+      "id": "sortablejs",
+      "name": "SortableJS",
+      "kind": "library",
+      "status": "recommended",
+      "category": "interactions",
+      "what": "Drag-and-drop reordering with touch support.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Call your move route on onEnd.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "—",
+      "notes": "Fixes the main weakness of native HTML5 DnD: touch devices.",
+      "docs": [
+        {
+          "title": "MDN: HTML Drag and Drop API",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API"
+        }
+      ]
+    },
+    {
+      "id": "fullcalendar",
+      "name": "FullCalendar",
+      "kind": "library",
+      "status": "ok",
+      "category": "calendars",
+      "what": "Full-featured calendar UI (month/week/day/list, drag to reschedule).",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Event source = a function calling appointments.range.",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Standard: MIT; premium plugins (e.g. resource timelines) need a commercial license (verify).",
+      "security": "eventContent hooks returning HTML must escape titles.",
+      "notes": "Use when the kit’s month view is not enough.",
+      "docs": []
+    },
+    {
+      "id": "flatpickr",
+      "name": "Flatpickr",
+      "kind": "library",
+      "status": "ok",
+      "category": "forms",
+      "what": "Lightweight date/time picker with ranges.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "—",
+      "notes": "Native <input type=date> is often enough and more accessible.",
+      "docs": []
+    },
+    {
+      "id": "tom-select",
+      "name": "Tom Select",
+      "kind": "library",
+      "status": "ok",
+      "category": "forms",
+      "what": "Searchable select / tagging with remote loading.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. load() → gasRun(\"records.list\", { search }).",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Apache-2.0 (verify at adoption).",
+      "security": "Custom render functions must escape.",
+      "notes": "The kit’s combobox pattern covers simple cases.",
+      "docs": [
+        {
+          "title": "ARIA APG: Combobox",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+        }
+      ]
+    },
+    {
+      "id": "dompurify",
+      "name": "DOMPurify",
+      "kind": "library",
+      "status": "recommended",
+      "category": "security",
+      "what": "HTML sanitizer for user-provided rich text.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Sanitize before inserting any HTML from data.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Apache-2.0 or MPL-2.0 (dual; verify at adoption).",
+      "security": "Client-side sanitizing is defense-in-depth; still store and render untrusted text with textContent wherever possible.",
+      "notes": "Required companion for any rich text editor.",
+      "docs": []
+    },
+    {
+      "id": "papaparse",
+      "name": "Papa Parse",
+      "kind": "library",
+      "status": "ok",
+      "category": "data",
+      "what": "Robust CSV parser (streaming, workers).",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "Treat parsed values as untrusted.",
+      "notes": "Server-side alternative: Utilities.parseCsv.",
+      "docs": [
+        {
+          "title": "Utilities",
+          "url": "https://developers.google.com/apps-script/reference/utilities/utilities"
+        }
+      ]
+    },
+    {
+      "id": "sheetjs",
+      "name": "SheetJS Community Edition",
+      "kind": "library",
+      "status": "caution",
+      "category": "data",
+      "what": "Read/write Excel files in the browser.",
+      "integration": "Load from the vendor’s official CDN (the npm registry copy is outdated) or inline it.",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Apache-2.0 for CE (verify at adoption).",
+      "security": "Large/untrusted workbooks can be slow; cap file size.",
+      "notes": "For simple exports, CSV with a UTF-8 BOM opens fine in Excel.",
+      "docs": []
+    },
+    {
+      "id": "jspdf",
+      "name": "jsPDF",
+      "kind": "library",
+      "status": "ok",
+      "category": "documents",
+      "what": "Generate PDFs in the browser.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "—",
+      "notes": "For official documents prefer Docs templates (Reports.gs) so files land in Drive.",
+      "docs": []
+    },
+    {
+      "id": "quill",
+      "name": "Quill",
+      "kind": "library",
+      "status": "ok",
+      "category": "forms",
+      "what": "Rich text editor.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Store sanitized HTML (DOMPurify) and sanitize again on render.",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "BSD-3-Clause (verify at adoption).",
+      "security": "Stored HTML = stored XSS risk; sanitize on save and render.",
+      "notes": "",
+      "docs": []
+    },
+    {
+      "id": "alpinejs",
+      "name": "Alpine.js",
+      "kind": "library",
+      "status": "ok",
+      "category": "frameworks",
+      "what": "Small declarative UI framework (x-data, x-bind) for HTML-first apps.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Call gasRun from Alpine methods.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "x-html with data is an XSS vector — use x-text.",
+      "notes": "Good middle ground between vanilla and a full SPA framework.",
+      "docs": []
+    },
+    {
+      "id": "vue-react",
+      "name": "Vue / React (bundled)",
+      "kind": "library",
+      "status": "caution",
+      "category": "frameworks",
+      "what": "Full SPA frameworks.",
+      "integration": "Build locally (Vite) into a single inlined HTML file and push with clasp; or host the SPA externally and call the web app as an API.",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "Frameworks escape by default; dangerouslySetInnerHTML / v-html are XSS vectors.",
+      "notes": "Adds a build step; worth it for large apps only.",
+      "docs": [
+        {
+          "title": "clasp guide",
+          "url": "https://developers.google.com/apps-script/guides/clasp"
+        }
+      ]
+    },
+    {
+      "id": "tailwind",
+      "name": "Tailwind CSS",
+      "kind": "library",
+      "status": "caution",
+      "category": "styling",
+      "what": "Utility-first CSS framework.",
+      "integration": "Build the CSS locally and inline it in Styles.html. The Play CDN is intended for development/prototyping, not production.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "—",
+      "notes": "The kit’s ui.css avoids a build step entirely.",
+      "docs": []
+    },
+    {
+      "id": "bootstrap",
+      "name": "Bootstrap",
+      "kind": "library",
+      "status": "ok",
+      "category": "styling",
+      "what": "Component CSS framework.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (verify at adoption).",
+      "security": "—",
+      "notes": "Heavier than needed for sidebars.",
+      "docs": []
+    },
+    {
+      "id": "leaflet",
+      "name": "Leaflet",
+      "kind": "library",
+      "status": "ok",
+      "category": "maps",
+      "what": "Interactive maps.",
+      "integration": "Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Tiles come from a tile provider with its own usage policy.",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "BSD-2-Clause (verify at adoption).",
+      "security": "Escape popup content.",
+      "notes": "Geocode server-side with the Maps service (quotas apply).",
+      "docs": [
+        {
+          "title": "Quotas and limitations",
+          "url": "https://developers.google.com/apps-script/guides/services/quotas"
+        }
+      ]
+    },
+    {
+      "id": "google-picker",
+      "name": "Google Picker",
+      "kind": "library",
+      "status": "ok",
+      "category": "files",
+      "what": "Google’s file chooser/upload dialog for Drive.",
+      "integration": "Use inside a custom HTML dialog; needs a developer key and OAuth token (see the Apps Script dialogs guide sample).",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "yes",
+        "webapp": "limited",
+        "external": "yes"
+      },
+      "license": "Google API terms.",
+      "security": "The OAuth token handed to the Picker carries the script’s scopes — keep scopes narrow (drive.file).",
+      "notes": "Best path for large uploads and choosing existing Drive files.",
+      "docs": [
+        {
+          "title": "Dialogs and sidebars",
+          "url": "https://developers.google.com/apps-script/guides/dialogs"
+        }
+      ]
+    },
+    {
+      "id": "whatsapp-cloud-api",
+      "name": "WhatsApp Business Cloud API",
+      "kind": "service",
+      "status": "recommended",
+      "category": "messaging",
+      "what": "Send template/session messages; receive messages and delivery statuses by webhook.",
+      "integration": "templates/integrations/WhatsApp.gs (send) + Webhook.gs (statuses, hub.challenge verification).",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Meta platform terms; per-conversation pricing.",
+      "security": "Token in Script Properties; webhook key in the callback URL (signature header unreadable in Apps Script).",
+      "notes": "Graph API v25.0 available until 2028-07-29; v26.0 released 2026-07-29 (checked 2026-10-17). 200 = accepted, not delivered.",
+      "docs": [
+        {
+          "title": "WhatsApp Cloud API",
+          "url": "https://developers.facebook.com/docs/whatsapp/cloud-api"
+        },
+        {
+          "title": "Meta Graph API versions",
+          "url": "https://developers.facebook.com/docs/graph-api/changelog/versions"
+        }
+      ]
+    },
+    {
+      "id": "razorpay",
+      "name": "Razorpay",
+      "kind": "service",
+      "status": "recommended",
+      "category": "payments",
+      "what": "Indian payments: orders, Standard Checkout, payment links, webhooks.",
+      "integration": "templates/integrations/Razorpay.gs: orders/links via REST (Basic auth), HMAC verification for checkout and link callbacks, API re-check for webhooks.",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Commercial service.",
+      "security": "Webhook X-Razorpay-Signature is a header (unreadable) → confirm via GET /payments/{id} before marking paid.",
+      "notes": "Amounts in paise.",
+      "docs": [
+        {
+          "title": "Razorpay payment links API",
+          "url": "https://razorpay.com/docs/payments/payment-links/apis/"
+        },
+        {
+          "title": "Razorpay Standard Checkout integration",
+          "url": "https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/build-integration/"
+        }
+      ]
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "kind": "service",
+      "status": "caution",
+      "category": "payments",
+      "what": "Global payments, Checkout, subscriptions.",
+      "integration": "Create Checkout Sessions/Payment Links via UrlFetchApp. For webhooks, either fetch the event by id from the API or verify the Stripe-Signature header in a proxy.",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Commercial service.",
+      "security": "Signature header cannot be read by doPost; never trust event bodies without an API re-fetch.",
+      "notes": "",
+      "docs": []
+    },
+    {
+      "id": "twilio",
+      "name": "Twilio (SMS / voice / WhatsApp)",
+      "kind": "service",
+      "status": "ok",
+      "category": "messaging",
+      "what": "SMS and voice APIs.",
+      "integration": "REST with Basic auth via UrlFetchApp; inbound webhooks to doPost with a URL key.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Commercial service.",
+      "security": "X-Twilio-Signature is a header (unreadable) — use a URL key and validate payload fields.",
+      "notes": "",
+      "docs": []
+    },
+    {
+      "id": "transactional-email",
+      "name": "Transactional email (SendGrid, Brevo, Postmark…)",
+      "kind": "service",
+      "status": "ok",
+      "category": "messaging",
+      "what": "High-volume email with deliverability tooling.",
+      "integration": "REST API via UrlFetchApp with an API key in Script Properties.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Commercial services.",
+      "security": "Keys in Script Properties; escape template data.",
+      "notes": "Use when MailApp recipient quotas are too low.",
+      "docs": [
+        {
+          "title": "MailApp",
+          "url": "https://developers.google.com/apps-script/reference/mail/mail-app"
+        }
+      ]
+    },
+    {
+      "id": "anthropic-claude",
+      "name": "Anthropic Claude API",
+      "kind": "service",
+      "status": "recommended",
+      "category": "ai",
+      "what": "LLM for classification, extraction, drafting.",
+      "integration": "templates/integrations/AiClient.gs (raw HTTP; Apps Script has no SDK): anthropic-version 2023-06-01, output_config.format json_schema, refusal handling, fallbacks \"default\".",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Commercial API.",
+      "security": "Key in Script Properties; treat output as untrusted; avoid sending unnecessary personal data.",
+      "notes": "No streaming in Apps Script; keep max_tokens modest; run bulk work as jobs.",
+      "docs": []
+    },
+    {
+      "id": "gemini-vertex",
+      "name": "Gemini via Vertex AI advanced service",
+      "kind": "service",
+      "status": "ok",
+      "category": "ai",
+      "what": "Google models through Vertex AI (GA in Apps Script 2026-01-12).",
+      "integration": "VertexAI.Endpoints.generateContent(payload, model) — see AiClient.gs.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Google Cloud billing.",
+      "security": "Cloud project IAM.",
+      "notes": "",
+      "docs": [
+        {
+          "title": "Vertex AI advanced service",
+          "url": "https://developers.google.com/apps-script/advanced/vertex-ai"
+        }
+      ]
+    },
+    {
+      "id": "automation-platforms",
+      "name": "n8n / Zapier / Make / Pabbly",
+      "kind": "service",
+      "status": "ok",
+      "category": "automation",
+      "what": "Workflow platforms that can call or be called by Apps Script.",
+      "integration": "Outbound: UrlFetchApp POST to their webhook URL. Inbound: their HTTP step POSTs to your web app with ?source=…&key=….",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Various.",
+      "security": "Put a secret key in the URL/body; they can send headers but Apps Script cannot read them.",
+      "notes": "Good for connecting SaaS tools without writing each API client.",
+      "docs": [
+        {
+          "title": "Web apps (doGet/doPost, deployments)",
+          "url": "https://developers.google.com/apps-script/guides/web"
+        }
+      ]
+    },
+    {
+      "id": "oauth2-library",
+      "name": "OAuth2 for Apps Script (library)",
+      "kind": "tool",
+      "status": "ok",
+      "category": "auth",
+      "what": "Google-maintained library to run OAuth2 flows for third-party APIs (HubSpot, Zoho, Xero…).",
+      "integration": "Add the library by script id from the googleworkspace/apps-script-oauth2 repository; tokens stored in PropertiesService.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "no"
+      },
+      "license": "Apache-2.0 (verify at adoption).",
+      "security": "Store tokens in User or Script properties deliberately (who should share the connection?).",
+      "notes": "Repository: github.com/googleworkspace/apps-script-oauth2.",
+      "docs": [
+        {
+          "title": "Libraries",
+          "url": "https://developers.google.com/apps-script/guides/libraries"
+        }
+      ]
+    },
+    {
+      "id": "crm-apis",
+      "name": "HubSpot / Zoho CRM APIs",
+      "kind": "service",
+      "status": "ok",
+      "category": "crm",
+      "what": "Sync contacts/deals with an external CRM.",
+      "integration": "OAuth2 library + Http.gs with pagination and retries; a scheduled job copies changes both ways.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Commercial services.",
+      "security": "Scope tokens narrowly.",
+      "notes": "Watch URL Fetch quotas on full syncs; use incremental sync cursors.",
+      "docs": [
+        {
+          "title": "UrlFetchApp",
+          "url": "https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app"
+        }
+      ]
+    },
+    {
+      "id": "slack-telegram",
+      "name": "Slack / Telegram notifications",
+      "kind": "service",
+      "status": "ok",
+      "category": "messaging",
+      "what": "Team alerts from automations.",
+      "integration": "Slack incoming webhook or Telegram Bot API sendMessage via UrlFetchApp.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Platform terms.",
+      "security": "Webhook URLs are secrets.",
+      "notes": "",
+      "docs": [
+        {
+          "title": "UrlFetchApp",
+          "url": "https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app"
+        }
+      ]
+    },
+    {
+      "id": "cloud-run",
+      "name": "Cloud Run / Cloud Functions",
+      "kind": "backend",
+      "status": "ok",
+      "category": "backend",
+      "what": "Serverless containers/functions on Google Cloud.",
+      "integration": "Put in front of Apps Script to verify webhook signatures, return proper status codes, or run heavy/long jobs; call with UrlFetchApp + ID token.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Google Cloud billing.",
+      "security": "IAM, Secret Manager.",
+      "notes": "Use when you hit the header/status-code/6-minute walls.",
+      "docs": []
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase (Hosting, Auth, Firestore, FCM)",
+      "kind": "backend",
+      "status": "ok",
+      "category": "backend",
+      "what": "Hosting, user auth, realtime database, push notifications.",
+      "integration": "Host the frontend on Firebase; keep Sheets/Apps Script for back-office workflows; sync via REST.",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "no",
+        "webapp": "no",
+        "external": "yes"
+      },
+      "license": "Google Cloud billing.",
+      "security": "Security rules.",
+      "notes": "Fixes: non-Google user login, realtime, offline, push.",
+      "docs": []
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase (Postgres + Auth + Realtime)",
+      "kind": "backend",
+      "status": "ok",
+      "category": "backend",
+      "what": "Managed Postgres with auth, row-level security and realtime.",
+      "integration": "Apps Script calls the REST API (service key in Script Properties, server-side only); or the frontend talks to Supabase directly with RLS.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Open source + hosted plans.",
+      "security": "Never expose the service role key to browsers.",
+      "notes": "Move here when the sheet becomes the bottleneck.",
+      "docs": []
+    },
+    {
+      "id": "bigquery-cloudsql",
+      "name": "BigQuery / Cloud SQL",
+      "kind": "backend",
+      "status": "ok",
+      "category": "data",
+      "what": "Analytical warehouse / managed relational DB.",
+      "integration": "BigQuery advanced service; Jdbc.getCloudSqlConnection for Cloud SQL.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Google Cloud billing.",
+      "security": "Parameterized SQL only.",
+      "notes": "",
+      "docs": [
+        {
+          "title": "BigQuery advanced service",
+          "url": "https://developers.google.com/apps-script/advanced/bigquery"
+        },
+        {
+          "title": "JDBC (Cloud SQL, MySQL…)",
+          "url": "https://developers.google.com/apps-script/guides/jdbc"
+        }
+      ]
+    },
+    {
+      "id": "appsheet",
+      "name": "AppSheet",
+      "kind": "alternative",
+      "status": "ok",
+      "category": "no-code",
+      "what": "Google’s no-code app builder on Sheets/databases with mobile apps, offline mode and automations.",
+      "integration": "Same spreadsheet; Apps Script can be called from AppSheet automations.",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "no",
+        "webapp": "no",
+        "external": "yes"
+      },
+      "license": "Per-user pricing (Workspace editions vary).",
+      "security": "Managed auth.",
+      "notes": "Choose it for field/mobile/offline CRUD apps where custom UI is not essential.",
+      "docs": [
+        {
+          "title": "AppSheet",
+          "url": "https://about.appsheet.com/home/"
+        }
+      ]
+    },
+    {
+      "id": "looker-studio",
+      "name": "Looker Studio",
+      "kind": "alternative",
+      "status": "ok",
+      "category": "bi",
+      "what": "Free BI dashboards on Sheets and other sources.",
+      "integration": "Connect to the spreadsheet; link or embed reports.",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "no",
+        "webapp": "limited",
+        "external": "yes"
+      },
+      "license": "Free (Pro tier available).",
+      "security": "Report sharing settings.",
+      "notes": "Choose for read-only analytics.",
+      "docs": [
+        {
+          "title": "Looker Studio",
+          "url": "https://lookerstudio.google.com/"
+        }
+      ]
+    },
+    {
+      "id": "retool-glide-airtable",
+      "name": "Retool, Glide, Airtable",
+      "kind": "alternative",
+      "status": "ok",
+      "category": "no-code",
+      "what": "Internal-tool builders (Retool), spreadsheet-to-app builders (Glide), and spreadsheet-databases (Airtable).",
+      "integration": "Patterns studied in research/market-patterns.md; not reproduced — this kit builds original components.",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "no",
+        "webapp": "no",
+        "external": "yes"
+      },
+      "license": "Commercial SaaS.",
+      "security": "Vendor-managed.",
+      "notes": "Choose them when you want hosting, auth and components managed for you and can pay per user.",
+      "docs": []
+    }
+  ]
+}

@@ -1,0 +1,408 @@
+// Headless browser tests (Chrome or Edge via tests/lib/cdp.mjs, no dependencies).
+// Skipped automatically when no browser is installed (set BROWSER=/path/to/chrome).
+//  - every mockup: no script errors, no horizontal overflow (1366 light, 390 dark)
+//  - catalog browser: search, filters, theme, tabs, deep links
+//  - detail page: demo frame, the 10 questions, prompt generator, copy
+//  - standalone bundle: in-page details, mockup link bridge, docs
+//  - templates/frontend (Index/App/Sidebar) rendered against the mock server
+// Nothing here talks to Google: server calls go to MockServer.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { launch, findBrowser, fileUrl } from './lib/cdp.mjs';
+import { ROOT } from './lib/load-gs.mjs';
+
+const rel = (...p) => path.join(ROOT, ...p);
+const read = p => fs.readFileSync(rel(p), 'utf8');
+const url = (p, query = '') => fileUrl(rel(p)) + query;
+const HAS_BROWSER = !!findBrowser();
+const opts = { skip: HAS_BROWSER ? false : 'no Chrome/Edge found (set BROWSER=/path/to/chrome)', timeout: 180000 };
+
+let browser;
+let tmp;
+before(async () => { if (HAS_BROWSER) browser = await launch(); tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-ui-')); });
+after(async () => { if (browser) await browser.close(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* Windows locks */ } });
+
+async function page(width = 1366, height = 900, theme = 'light') {
+  const p = await browser.newPage({ width, height, mobile: width < 600 });
+  await p.setTheme(theme);
+  return p;
+}
+const overflow = p => p.eval('document.documentElement.scrollWidth - window.innerWidth');
+const clearStorage = p => p.eval('(() => { try { localStorage.clear(); } catch (e) {} return true; })()');
+
+// ------------------------------------------------------------ mockups
+const MOCKUPS = (function walk(dir, out = []) {
+  for (const f of fs.readdirSync(rel(dir), { withFileTypes: true })) {
+    const p = dir + '/' + f.name;
+    if (f.isDirectory() && f.name !== 'shared') walk(p, out); else if (f.name.endsWith('.html')) out.push(p);
+  }
+  return out;
+})('mockups').sort();
+
+test(`all ${MOCKUPS.length} mockups load without errors or horizontal overflow (1366 light, 390 dark)`, opts, async () => {
+  const problems = [];
+  for (const [w, theme] of [[1366, 'light'], [390, 'dark']]) {
+    const p = await page(w, 900, theme);
+    for (const m of MOCKUPS) {
+      p.errors.length = 0;
+      await p.goto(url(m), 1100);
+      const o = await overflow(p);
+      const bar = await p.eval(`/STATIC MOCKUP/.test(document.body.textContent)`);
+      if (p.errors.length) problems.push(`${m} @${w}: ${p.errors.join(' | ')}`);
+      if (o > 0) problems.push(`${m} @${w}: horizontal overflow ${o}px`);
+      if (!bar) problems.push(`${m} @${w}: missing the STATIC MOCKUP dev bar`);
+    }
+    await p.close();
+  }
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+// ------------------------------------------------------------ catalog browser
+test('catalog browser: search, filters, theme, tabs and deep links work', opts, async () => {
+  const p = await page();
+  await p.goto(url('previews/index.html'), 300);
+  await clearStorage(p);
+  await p.goto(url('previews/index.html'), 800);
+  const total = await p.eval(`document.querySelectorAll('.pv-card').length`);
+  assert.equal(total, JSON.parse(read('catalog/components.json')).count);
+
+  const typeSearch = q => p.eval(`(() => { const i = document.getElementById('q'); i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input')); return true; })()`);
+  await typeSearch('kanban');
+  await p.wait(400);
+  const kanban = await p.eval(`[...document.querySelectorAll('.pv-card h3')].map(x => x.textContent)`);
+  assert.ok(kanban.length >= 1 && kanban.length < total, 'search narrows results');
+  assert.ok(kanban.some(t => /kanban/i.test(t)), 'kanban card found: ' + kanban.join(', '));
+  await typeSearch('zzzz-no-such-thing');
+  await p.wait(400);
+  assert.equal(await p.eval(`!!document.querySelector('.pv-grid .empty-state')`), true, 'empty state shown');
+  await typeSearch('');
+  await p.wait(400);
+
+  // Category + implementation + context filters
+  await p.eval(`document.querySelector('#filters input[value="dashboards"]').click()`);
+  const dashboards = await p.eval(`document.querySelectorAll('.pv-card').length`);
+  assert.ok(dashboards > 0 && dashboards < total);
+  assert.equal(await p.eval(`[...document.querySelectorAll('.pv-card-meta span:first-child')].every(s => s.textContent === 'Dashboards & analytics')`), true);
+  await p.eval(`(() => { const s = document.getElementById('ctx'); s.value = 'sidebar'; s.dispatchEvent(new Event('change')); return true; })()`);
+  const sidebarOk = await p.eval(`document.querySelectorAll('.pv-card').length`);
+  assert.ok(sidebarOk <= dashboards);
+  assert.ok(await p.eval(`document.querySelectorAll('.pv-active-filters .tag').length`) >= 2, 'active filter chips');
+  await p.eval(`[...document.querySelectorAll('#filters button')].find(b => /Clear all/.test(b.textContent)).click()`);
+  assert.equal(await p.eval(`document.querySelectorAll('.pv-card').length`), total, 'clear restores all');
+
+  // Theme cycles system → light → dark
+  const before1 = await p.eval(`document.documentElement.getAttribute('data-theme')`);
+  await p.eval(`document.querySelector('#theme-slot button').click()`);
+  const after1 = await p.eval(`document.documentElement.getAttribute('data-theme')`);
+  assert.notEqual(before1, after1);
+
+  // Tabs and a deep link
+  for (const tab of ['mapping', 'capabilities', 'integrations', 'skills']) {
+    await p.eval(`document.getElementById('tab-${tab}').click()`);
+    await p.wait(150);
+    assert.equal(await p.eval(`!document.getElementById('panel-${tab}').hidden && document.querySelectorAll('#panel-${tab} .pv-item').length > 0`), true, tab);
+  }
+  await p.eval(`location.hash = 'mapping/save-record'`);
+  await p.wait(300);
+  assert.equal(await p.eval(`!!document.querySelector('#mapping-save-record.is-target details[open]')`), true, 'deep link opens the mapping');
+  assert.equal(await overflow(p), 0);
+  assert.deepEqual(p.errors, []);
+  await p.close();
+
+  const m = await page(390, 844, 'dark');
+  await m.goto(url('previews/index.html'), 800);
+  assert.equal(await overflow(m), 0, 'no overflow at 390 px');
+  assert.deepEqual(m.errors, []);
+  await m.close();
+});
+
+// ------------------------------------------------------------ detail page
+test('detail page: demo, the 10 questions, prompt generator and copy', opts, async () => {
+  const p = await page();
+  await p.goto(url('previews/component-details.html', '?id=crud-data-table'), 300);
+  await clearStorage(p);
+  await p.goto(url('previews/component-details.html', '?id=crud-data-table'), 1800);
+  const info = await p.eval(`({ h: [...document.querySelectorAll('.pv-q h2')].map(x => x.textContent), src: document.querySelector('.pv-demo iframe').getAttribute('src'), label: document.querySelector('.pv-demo-bar').textContent })`);
+  assert.equal(info.h.length, 11);
+  for (const q of ['What am I looking at?', 'What business problem does it solve?', 'When should I use it?', 'What will the user experience look like?',
+    'Which Apps Script functions and services are involved?', 'Which HTML, CSS and JavaScript techniques are involved?', 'What files do I need?',
+    'How do I connect the interface to Google Sheets or another Google service?', 'What changes make the mockup production-ready?',
+    'What are the limitations, security risks and performance implications?']) assert.ok(info.h.some(t => t.includes(q)), q);
+  assert.match(info.src, /mockups\/tables\/crud-data-table\.html\?kit-theme=/);
+  assert.match(info.label, /not connected to Apps Script/);
+
+  // Prompt generator: typed values flow into the prompt
+  await p.eval(`(() => { const i = document.getElementById('p-project'); i.value = 'D:\\\\Projects\\\\studio-crm'; i.dispatchEvent(new Event('input')); return true; })()`);
+  const prompt = await p.eval(`document.getElementById('p-out').value`);
+  assert.match(prompt, /^\/gas:gas-ui-ux-builder crud-data-table D:\\Projects\\studio-crm/);
+  assert.match(prompt, /Inspect my project first/);
+  assert.match(prompt, /mockups\/tables\/crud-data-table\.html/);
+  assert.doesNotMatch(prompt, /\{\{\w+\}\}/, 'all placeholders filled');
+
+  // Copy shows feedback (clipboard or the execCommand fallback)
+  await p.eval(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('Copy prompt')).click()`);
+  await p.waitFor(`document.querySelector('.toast')`, 3000);
+
+  // Device switch scales the frame
+  await p.eval(`[...document.querySelectorAll('.pv-demo-bar button')].find(b => b.textContent.includes('Phone')).click()`);
+  assert.equal(await p.eval(`document.querySelector('.pv-demo iframe').style.width`), '390px');
+  assert.deepEqual(p.errors, []);
+
+  // Unknown id and a pattern without a mockup
+  await p.goto(url('previews/component-details.html', '?id=nope'), 500);
+  assert.equal(await p.eval(`/Component not found/.test(document.body.textContent)`), true);
+  await p.goto(url('previews/component-details.html', '?id=offline-pwa'), 600);
+  assert.equal(await p.eval(`!document.querySelector('.pv-demo iframe') && /No interactive demo/.test(document.body.textContent)`), true);
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});
+
+// ------------------------------------------------------------ standalone bundle
+test('standalone bundle works from a single file', opts, async () => {
+  const p = await page();
+  await p.goto(url('dist/gas-kit-standalone.html'), 1200);
+  assert.equal(await p.eval(`document.querySelectorAll('.pv-card').length`), JSON.parse(read('catalog/components.json')).count);
+  await p.eval(`location.hash = 'c/crud-data-table'`);
+  await p.waitFor(`(() => { const f = document.querySelector('#panel-detail iframe'); return f && f.contentDocument && f.contentDocument.querySelectorAll('#body tr').length > 3; })()`, 8000);
+  // A navigation link inside the mockup is routed by the parent (no file needed)
+  await p.eval(`(() => { const d = document.querySelector('#panel-detail iframe').contentDocument; [...d.querySelectorAll('a.nav-link')].find(a => /kanban/.test(a.getAttribute('href'))).click(); return true; })()`);
+  await p.waitFor(`document.querySelector('#panel-detail iframe').getAttribute('data-mockup') === 'mockups/kanban/kanban-board.html'`, 4000);
+  await p.eval(`location.hash = 'doc/recipes/09-locks-concurrency.md'`);
+  await p.waitFor(`document.querySelectorAll('.pv-md pre').length > 0 && document.querySelectorAll('.pv-doc-nav .nav-link').length > 20`, 3000);
+  assert.equal(await p.eval(`document.querySelectorAll('.pv-md script, .pv-md iframe').length`), 0, 'markdown is rendered as text, never as markup');
+  const probe = await p.eval(`(() => {
+    const host = document.createElement('div');
+    PV.renderMarkdown('<img src=x onerror="window.__md=1"> <script>window.__md=2</' + 'script>\\n\\n[click](javascript:alert(1)) **<b>x</b>** | not a table', 'README.md').forEach(n => host.appendChild(n));
+    return { tags: host.querySelectorAll('img, script, b').length, js: host.querySelectorAll('a[href^="javascript"]').length, text: host.textContent, flag: !!window.__md };
+  })()`);
+  assert.equal(probe.tags, 0, 'HTML in Markdown stays text');
+  assert.equal(probe.js, 0, 'javascript: links are not created');
+  assert.equal(probe.flag, false);
+  assert.match(probe.text, /<img src=x/);
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});
+
+// ------------------------------------------------------------ templates/frontend against the mock server
+function renderTemplate(file, boot, setup) {
+  const escapeAttr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let html = read('templates/frontend/' + file);
+  // Stand-ins for what HtmlService does on the server.
+  html = html.split("<?!= include('UiKit'); ?>").join(read('templates/frontend/UiKit.html') + '<script>' + read('mockups/shared/mock.js') + '</script>' +
+    '<script>MockServer.settings.latency = 0;' + setup + '</script>');
+  html = html.split("<?!= include('App'); ?>").join(fs.existsSync(rel('templates/frontend/App.html')) ? read('templates/frontend/App.html') : '');
+  html = html.split('<?= bootJson ?>').join(escapeAttr(JSON.stringify(boot)));
+  assert.ok(!html.includes('<?'), file + ': unhandled scriptlet');
+  const out = path.join(tmp, file);
+  fs.writeFileSync(out, html);
+  return fileUrl(out);
+}
+const CUSTOMERS = `MockServer.table('Customers', {
+  searchable: ['name', 'email', 'phone', 'city'],
+  fields: { name: { type: 'string', required: true, max: 120 }, email: { type: 'email', unique: true }, phone: { type: 'phone' }, city: { type: 'string' },
+    status: { type: 'enum', values: ['Lead', 'Active', 'Paused', 'Churned'], default: 'Lead' }, notes: { type: 'text' }, createdAt: { type: 'datetime', readOnly: true } },
+  rows: [
+    { id: 'c1', name: 'Asha Test', email: 'asha@example.com', phone: '919100000001', city: 'Pune', status: 'Active', notes: '', createdAt: '2026-10-01T10:00:00.000Z', updatedAt: '2026-10-01T10:00:00.000Z' },
+    { id: 'c2', name: 'Ravi Sample', email: 'ravi@example.com', phone: '919100000002', city: 'Indore', status: 'Lead', notes: '', createdAt: '2026-10-02T10:00:00.000Z', updatedAt: '2026-10-02T10:00:00.000Z' },
+    // Hostile sheet data: must render as text, never as markup.
+    { id: 'c3', name: '<img src=x onerror="window.__pwned=1">Eve', email: 'eve@example.com', phone: '', city: '<b>bold</b>', status: 'Lead', notes: '', createdAt: '2026-10-03T10:00:00.000Z', updatedAt: '2026-10-03T10:00:00.000Z' }
+  ] });`;
+
+test('templates/frontend Index + App render and work against the mock server', opts, async () => {
+  const setup = CUSTOMERS + `
+    const jobs = [];
+    MockServer.routes({
+      'session.get': () => ({ email: 'owner@example.com', role: 'admin', appName: 'Studio CRM', timeZone: 'Asia/Kolkata' }),
+      'dashboard.kpis': () => ({ days: 2, x: ['2026-10-18T06:30:00.000Z', '2026-10-19T06:30:00.000Z'], collectedByDay: [3000, 5000], previousByDay: [2000, 0],
+        kpis: { collected: 8000, collectedPrev: 2000, due: 40000, dueCount: 9, overdue: 12000, overdueCount: 3, goal: null, goalDone: 8000 }, byPlan: [], recent: [] }),
+      'jobs.list': () => jobs,
+      'jobs.start': (p) => { const j = { id: 'j' + (jobs.length + 1), type: p.type, status: 'DONE', processed: 3, total: 3, percent: 100, message: 'Done', createdBy: 'owner@example.com', createdAt: '2026-10-17T10:00:00.000Z' }; jobs.unshift(j); return j; },
+      'jobs.cancel': (p) => jobs.find(j => j.id === p.id)
+    });`;
+  const p = await page();
+  await p.goto(renderTemplate('Index.html', { page: 'Index', appName: 'Studio CRM' }, setup), 900);
+  await p.waitFor(`document.querySelectorAll('.kpis .kpi').length === 4 && document.querySelector('.chart-host svg')`, 5000);
+  assert.match(await p.eval(`document.getElementById('user-chip').textContent`), /owner@example\.com/);
+  assert.equal(await p.eval(`document.getElementById('brand-name').textContent`), 'Studio CRM');
+
+  await p.eval(`document.querySelector('.nav-link[data-route="customers"]').click()`);
+  await p.waitFor(`document.querySelectorAll('#view tbody tr').length === 3`, 4000);
+  const hostile = await p.eval(`({ img: document.querySelectorAll('#view tbody img, #view tbody b').length, pwned: !!window.__pwned, text: document.querySelector('#view tbody').textContent })`);
+  assert.equal(hostile.img, 0, 'sheet data must not become markup');
+  assert.equal(hostile.pwned, false);
+  assert.match(hostile.text, /<img src=x onerror=/);
+  await p.eval(`(() => { const i = document.querySelector('#view input[type=search]'); i.value = 'Asha'; i.dispatchEvent(new Event('input')); return true; })()`);
+  await p.waitFor(`document.querySelectorAll('#view tbody tr').length === 1`, 4000);
+
+  // Create through the drawer form; server-side style validation errors map to fields
+  await p.eval(`[...document.querySelectorAll('#view button')].find(b => /New customer/.test(b.textContent)).click()`);
+  await p.waitFor(`document.querySelector('.drawer form')`, 2000);
+  await p.eval(`(() => { const f = document.querySelector('.drawer form'); f.elements.name.value = 'Meera Example'; f.elements.email.value = 'meera@example.com'; f.requestSubmit(); return true; })()`);
+  await p.waitFor(`[...document.querySelectorAll('.toast')].some(t => /Created Meera Example/.test(t.textContent))`, 4000);
+
+  await p.eval(`document.querySelector('.nav-link[data-route="jobs"]').click()`);
+  await p.waitFor(`/No jobs yet/.test(document.getElementById('view').textContent)`, 4000);
+  await p.eval(`[...document.querySelectorAll('#view button')].find(b => /Audit missing emails/.test(b.textContent)).click()`);
+  await p.waitFor(`/auditMissingEmails/.test(document.getElementById('view').textContent)`, 4000);
+  assert.deepEqual(p.errors, []);
+
+  await p.viewport(390, 844, true);
+  await p.wait(300);
+  assert.equal(await overflow(p), 0, 'no overflow at 390 px');
+  await p.close();
+
+  // A signed-in user without a role sees the access message, not the app.
+  const q = await page();
+  await q.goto(renderTemplate('Index.html', { page: 'Index', appName: 'Studio CRM' }, CUSTOMERS + `MockServer.routes({ 'session.get': () => ({ email: 'visitor@example.com', role: 'none' }) });`), 900);
+  await q.waitFor(`/don't have access yet/.test(document.body.textContent)`, 4000);
+  assert.deepEqual(q.errors, []);
+  await q.close();
+});
+
+test('templates/frontend Sidebar renders the selected row and saves a note', opts, async () => {
+  const setup = CUSTOMERS + `
+    window.google = { script: { host: { close: function () {}, editor: { focus: function () {} } } } }; // HtmlService client stub (no .run → MockServer)
+    MockServer.routes({ 'sheet.selection': () => ({ sheet: 'Customers', row: 5, table: 'Customers', record: { id: 'c1', name: 'Asha Test', email: 'asha@example.com', status: 'Active', notes: '', updatedAt: '2026-10-01T10:00:00.000Z' }, reason: null }) });`;
+  const p = await page(300, 760);
+  await p.goto(renderTemplate('Sidebar.html', { page: 'Sidebar', appName: 'Studio CRM' }, setup), 900);
+  await p.waitFor(`/Asha Test/.test(document.getElementById('record').textContent)`, 4000);
+  assert.match(await p.eval(`document.getElementById('record').textContent`), /Customers · row 5/);
+  await p.eval(`(() => { document.getElementById('note').value = 'Prefers mornings'; document.getElementById('note-form').requestSubmit(); return true; })()`);
+  await p.waitFor(`[...document.querySelectorAll('.toast')].some(t => /Saved on row 5/.test(t.textContent))`, 4000);
+  assert.equal(await overflow(p), 0, 'fits a 300 px sidebar');
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});
+
+// ------------------------------------------------------------ branding
+test('branding: any brand colour keeps 4.5:1 text contrast in both themes; Settings previews name, colour and logo live', opts, async () => {
+  const p = await page(1366, 900, 'light');
+  await p.goto(fileUrl(rel('mockups/admin/settings-configuration.html')), 600);
+  await p.waitFor(`!!document.getElementById('s-brandColor')`, 4000);
+
+  // UI.brand.palette: every token pair that carries text passes WCAG AA, whatever colour an admin picks.
+  const bad = await p.eval(`(() => {
+    const c = UI.brand.contrast, out = [];
+    ['#ffff00', '#00ffff', '#ffffff', '#000000', '#7c3aed', '#ff0000', '#0f766e', '#22c55e'].forEach(hex => {
+      const pal = UI.brand.palette(hex), L = pal.light, D = pal.dark;
+      const checks = [
+        ['light primary on white', c(L['--primary'], '#ffffff')], ['light primary on bg', c(L['--primary'], '#f5f6f8')],
+        ['light ink on primary', c(L['--primary-ink'], L['--primary'])], ['light soft-ink on soft', c(L['--primary-soft-ink'], L['--primary-soft'])],
+        ['dark primary on surface', c(D['--primary'], '#161a20')], ['dark primary on bg', c(D['--primary'], '#0e1115')],
+        ['dark ink on primary', c(D['--primary-ink'], D['--primary'])], ['dark soft-ink on surface', c(D['--primary-soft-ink'], '#161a20')]
+      ];
+      checks.forEach(([name, r]) => { if (r < 4.5) out.push(hex + ' ' + name + ' ' + r.toFixed(2)); });
+    });
+    if (UI.brand.palette('red') !== null || UI.brand.palette('#12345') !== null) out.push('accepted a non-#rrggbb colour');
+    return out;
+  })()`);
+  assert.deepEqual(bad, []);
+
+  // Live preview: typing a name and picking a colour re-brands the shell before saving.
+  await p.eval(`(() => {
+    const name = document.getElementById('s-appName'); name.value = 'Acme Desk'; name.dispatchEvent(new Event('input', { bubbles: true }));
+    const col = document.getElementById('s-brandColor'); col.value = '#ffe600'; col.dispatchEvent(new Event('input', { bubbles: true }));
+    return true; })()`);
+  assert.equal(await p.eval(`document.querySelector('.app-brand .brand-name').textContent`), 'Acme Desk');
+  const primary = await p.eval(`getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()`);
+  assert.ok(await p.eval(`UI.brand.contrast(${JSON.stringify(primary)}, '#ffffff') >= 4.5`), 'yellow is darkened for readable buttons: ' + primary);
+  assert.match(await p.eval(`document.getElementById('color-help').textContent`), /4\.5:1/);
+  await p.setTheme('dark');
+  const dark = await p.eval(`getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()`);
+  assert.ok(await p.eval(`UI.brand.contrast(${JSON.stringify(dark)}, '#161a20') >= 4.5`), 'dark theme gets its own readable shade: ' + dark);
+  await p.setTheme('light');
+
+  // Logo upload: a tiny PNG through the real FileReader path → shell logo becomes the uploaded image.
+  await p.eval(`(() => {
+    const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), ch => ch.charCodeAt(0));
+    const input = document.querySelector('#sec-branding input[type=file]');
+    const dt = new DataTransfer(); dt.items.add(new File([bytes], 'logo.png', { type: 'image/png' }));
+    input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true; })()`);
+  await p.waitFor(`((document.querySelector('.app-brand img.logo-img') || {}).src || '').startsWith('data:image/png;base64,')`, 4000);
+  assert.equal(await p.eval(`document.querySelector('.app-brand img.logo-img').getAttribute('alt')`), '', 'decorative: the app name is next to it');
+
+  await p.viewport(390, 844, true);
+  await p.wait(150);
+  assert.equal(await overflow(p), 0, 'settings fit 390 px');
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});
+
+// ------------------------------------------------------------ sign-in (password accounts)
+test('sign-in mockup: forgot password with a code, forced change of a temporary password, sign out; fits 390 px dark', opts, async () => {
+  const p = await page(390, 844, 'dark');
+  await p.goto(fileUrl(rel('mockups/admin/sign-in.html')), 600);
+  await p.waitFor(`!!document.getElementById('si-login')`, 4000);
+  assert.equal(await p.eval(`document.querySelector('.devbar').hasAttribute('inert')`), false, 'mock bar stays usable');
+  assert.equal(await p.eval(`document.getElementById('si-password').getAttribute('autocomplete')`), 'current-password', 'password managers can fill it');
+  assert.equal(await overflow(p), 0, 'sign-in fits 390 px');
+
+  const fill = (id, v) => p.eval(`(() => { const i = document.getElementById(${JSON.stringify(id)}); i.value = ${JSON.stringify(v)}; return true; })()`);
+  const submit = () => p.eval(`(() => { document.querySelector('.signin form').requestSubmit(); return true; })()`);
+
+  // Forgot password → code (mock shows it in a toast) → new password → back to sign-in.
+  await fill('si-login', 'demo@example.com');
+  await p.eval(`[...document.querySelectorAll('.signin button')].find(b => /Forgot/.test(b.textContent)).click()`);
+  await p.waitFor(`/Email me a code/.test(document.querySelector('.signin').textContent)`, 3000);
+  await submit();
+  await p.waitFor(`!!document.getElementById('si-code')`, 4000);
+  const mockCode = await p.eval(`((document.querySelector('.toast-region').textContent.match(/code is ([0-9]{8})/)) || [])[1]`);
+  assert.match(mockCode, /^[0-9]{8}$/);
+  await fill('si-code', mockCode);
+  await fill('si-password', 'short');
+  await fill('si-confirm', 'short');
+  await submit();
+  await p.waitFor(`/15 characters/.test(document.querySelector('.signin').textContent)`, 3000);
+  await fill('si-password', 'orchard-pebble-ribbon-8');
+  await fill('si-confirm', 'orchard-pebble-ribbon-9');
+  await submit();
+  assert.match(await p.eval(`document.querySelector('.signin').textContent`), /do not match/);
+  await fill('si-confirm', 'orchard-pebble-ribbon-8');
+  await submit();
+  await p.waitFor(`/Password changed/.test(document.querySelector('.signin').textContent)`, 4000);
+  await fill('si-password', 'orchard-pebble-ribbon-8');
+  await submit();
+  await p.waitFor(`!document.querySelector('.signin') && /Demo Staff/.test(document.getElementById('session').textContent)`, 4000);
+
+  // Sign out → a temporary-password account must choose its own password.
+  await p.eval(`[...document.querySelectorAll('#session button')].find(b => /Sign out/.test(b.textContent)).click()`);
+  await p.waitFor(`!!document.getElementById('si-login')`, 4000);
+  await fill('si-login', 'newhire');
+  await fill('si-password', 'Tmp7kQ2xR9wPfAhD');
+  await submit();
+  await p.waitFor(`!!document.getElementById('si-confirm')`, 4000);
+  await fill('si-password', 'lantern-maple-copper-3');
+  await fill('si-confirm', 'lantern-maple-copper-3');
+  await submit();
+  await p.waitFor(`!document.querySelector('.signin') && /New Hire/.test(document.getElementById('session').textContent)`, 4000);
+  assert.equal(await overflow(p), 0);
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});
+
+test('users mockup: add a person with an app password shows the temporary password once; account actions', opts, async () => {
+  const p = await page(1366, 900, 'light');
+  await p.goto(fileUrl(rel('mockups/admin/user-management.html')), 600);
+  await p.waitFor(`/Locked/.test(document.getElementById('panel').textContent)`, 4000);
+  await p.eval(`document.getElementById('invite').click()`);
+  await p.eval(`(() => { document.getElementById('u-email').value = 'field.agent@example.com'; document.getElementById('u-name').value = 'Field Agent';
+    document.querySelector('input[name=signIn][value=password]').checked = true;
+    [...document.querySelectorAll('.modal button')].find(b => /Add user/.test(b.textContent)).click(); return true; })()`);
+  await p.waitFor(`[...document.querySelectorAll('.modal')].some(m => /Temporary password/.test(m.textContent))`, 4000);
+  const temp = await p.eval(`document.querySelector('.modal code').textContent`);
+  assert.match(temp, /^[A-HJ-NP-Za-km-z2-9]{16}$/);
+  await p.eval(`[...document.querySelectorAll('.modal button')].find(b => /Done/.test(b.textContent)).click()`);
+  await p.waitFor(`/field.agent@example.com/.test(document.getElementById('panel').textContent)`, 4000);
+  const row = await p.eval(`[...document.querySelectorAll('#panel tr')].find(r => /field.agent/.test(r.textContent)).textContent`);
+  assert.match(row, /Password/);
+  assert.match(row, /Temporary/);
+  await p.viewport(390, 844, true);
+  await p.wait(150);
+  assert.equal(await overflow(p), 0, 'users table stacks at 390 px');
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});

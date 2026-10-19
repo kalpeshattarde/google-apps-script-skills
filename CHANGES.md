@@ -1,0 +1,208 @@
+# Changelog
+
+All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "Keep a Changelog": Added, Changed, Fixed, Security, Known gaps.
+
+## [1.5.0] — 2026-10-19
+
+General-app structure (branding, sign-in accounts, blueprints) and twelve new skills, so a new user can stand up a branded app, add their own users, and reach the Workspace/platform features Apps Script offers.
+
+### Added
+
+- **New-app generator and blueprints** (`tools/create-app.mjs`, `tools/lib/blueprints.mjs`, `kit-graph.mjs`, `create-app.mjs`): `starter`, `crm`, `services`, `inventory`, `approvals`, `portal` → a clasp-ready project folder containing only the modules, tables, pages and OAuth scopes the chosen pages need, with `APP.NAME`/`APP.BRAND`/`APP.AUTH_MODE`/`APP.HOME_PAGE` filled in. Tests in `tests/create-app.test.mjs` load each generated project in the VM.
+- **Company branding** (`templates/backend/Branding.gs`): `getBranding_()`/`appName_()` resolve app name, company, address, tax id, logo, brand colour, locale and currency from Script Properties over `APP.BRAND` defaults (cached). Logo upload (`settings.uploadLogo`, admin-only, magic-byte checked, stored in an `_Assets` sheet). Client `UI.brand` (accessible colour shades for light/dark, live preview) and `UI.format` (locale/currency) in the UI kit; AppShell and the mockup shell show the logo and name. Settings → Branding section.
+- **User accounts and sign-in** (`templates/modules/Accounts.gs`): optional app accounts (login ID + password) alongside Google sign-in. `AUTH_MODE` = `google` (default) / `password` / `both`; `api(action, payload, token)` + `Auth.context(token)`; PBKDF2-HMAC-SHA256 (per-hash salt + iterations, pepper), lockout, emailed reset codes, admin temporary passwords, session revoke; error code `UNAUTHENTICATED`. Client sign-in gate (`UI.signIn`, `UI.session`, `UI.changePassword`) and `admin/sign-in.html` mockup. Tests in `tests/accounts.test.mjs`.
+- **Twelve new skills:**
+  - App-shape: `gas-app-blueprints`, `gas-app-branding`, `gas-user-accounts`.
+  - Workspace: `gas-workspace-addons` (Card Service add-ons), `gas-docs-drive-automation`, `gas-gmail-automation`, `gas-chat-apps`, `gas-workspace-admin` (Admin SDK).
+  - Platform: `gas-advanced-services`, `gas-data-scale` (BigQuery/JDBC/when to leave Sheets), `gas-sheets-power` (pivots, developer metadata, onEdit), `gas-migration` (Rhino→V8, clasp, deprecations, rebuild onto the kit).
+  - Provider-adapter section added to `gas-api-integrations` (how to add Stripe/Twilio/etc. as thin `Http.gs`-based modules with the inbox webhook pattern).
+- **Recipes 30–32:** company branding, password sign-in, a new app from a blueprint.
+- **Catalog:** components `company-branding` (white-label) and `custom-auth-login` (app-account sign-in); the Workspace/platform facts added as documentation links in `catalog/src/docs.mjs` and mirrored in `research/sources.md` (Workspace add-ons overview, Gmail add-on manifest, Chat-with-Apps-Script, advanced Gmail/Docs/Slides services, Admin SDK Directory/Reports, advanced-services guide, V8 migration, developer metadata). Every new fact was verified against its official Google page before use.
+
+### Changed
+
+- UI kit gained `UI.brand`, `UI.format`, `UI.session`; `gasRun` sends the session token and waits for sign-in; AppShell renders the sign-in gate and an account menu and reads boot data (brand, pages, user) in `<head>`.
+- Root `SKILL.md` routing table and `README.md` skills table cover all 26 skills; `tests/static.test.mjs` skill-count floor raised to 26; `plugin.json` → 1.5.0 and 26 skills.
+
+### Verification
+
+- Catalog and standalone bundle rebuilt; both `--check` clean. `node tests/run-all.mjs` → **154/154 passing**; `--external` → **97/97 documentation URLs reachable**. (The 12 new skills added no new test file — they are covered by the existing skill-structure static test, which loops every skill directory.)
+
+### Known gaps
+
+- The Workspace and platform skills (`gas-workspace-addons`, `gas-chat-apps`, `gas-workspace-admin`, `gas-docs-drive-automation`, `gas-gmail-automation`, `gas-data-scale`, `gas-advanced-services`, `gas-sheets-power`) are advisory: anything quota- or privilege-specific that needs a live Google account or host app is labelled "Unverified" inside each skill, per the kit's no-invented-facts rule.
+- Still not verified against a live Google account (carried over): deployments and `/exec`, trigger execution and quotas, Drive/Calendar/Docs-to-PDF, provider webhooks, the external CORS pattern, add-on/Chat/Admin-SDK behaviour.
+
+## [1.4.1] — 2026-10-19
+
+### Fixed
+
+- **Production pages showed broken values with real data**, while the end-to-end page test still passed:
+  - Analytics "1 · Infinity%" and Pipeline "0 · NaN%": the funnel chart (`mockups/shared/charts.js` → `UiKit.html`) divided by a stage with 0. Conversion now shows "—" in that case, and bars scale to the largest stage, because a later stage can exceed the first with real data.
+  - Payments "1/undefined": the page read `installments`, which the kit's `Payments` schema doesn't have. It now shows "#2" (or "2/3" when your sheet adds an `installments` column). The receipt no longer prints "via undefined ()" for a payment recorded without a method or reference.
+  - Dashboard goal: `dashboard.kpis` returns `goal: null` until the Script Property `SETTING_MONTHLY_GOAL` is set. The page showed a meaningless percentage; it now says "No goal set" and names the property.
+- **Browser tests could hang instead of failing:** a CDP command that Chrome never answered left a run stuck for over 30 minutes (seen once, under a full parallel run; not reproduced). `tests/lib/cdp.mjs` now gives every command 60 s, and closing the browser rejects anything still pending. A stuck browser now fails with the name of the command.
+
+### Changed
+
+- `tests/pages.test.mjs` also fails when a page's text contains `undefined`, `NaN`, `Infinity`, `Invalid Date` or `[object Object]`. Each of these means the page read a field the route doesn't send.
+
+## [1.4.0] — 2026-10-19
+
+### Added
+
+- **In-memory Staging & Sandbox Harness (`tests/lib/sandbox.mjs`):** Isolated staging environment simulating the full Google Apps Script stack (`SpreadsheetApp`, `LockService`, `PropertiesService`, `CacheService`, `ScriptApp`, `MailApp`, `UrlFetchApp`, `Utilities`, `Session`) with in-memory snapshots and rollbacks (`snapshot`, `restore`, `withRollback`), dynamic identity and role switching (`as`), and protocol dispatchers for `api`, `doGet`, `doPost`, `trigger`, `job`, and `mcp`.
+- **Production Fault Injection Controls:**
+  - `injectLockContention(true)`: triggers `BUSY` exceptions without corrupting sheets.
+  - `injectExecutionBudget(ms)`: simulates 6-minute hard execution limit cutoffs to verify background job checkpointing and continuation.
+  - `injectQuota({ mail, whatsapp })`: simulates quota depletion to test graceful degradation and channel failovers.
+  - `injectHttp(responder)`: simulates upstream 503 outages, `Retry-After` back-off handling, and 4xx fast failure without making real network calls.
+- **Production Edge Cases & Chaos Test Suite (`tests/production-edge-cases.test.mjs`):** 13 deterministic chaos tests covering:
+  1. Concurrency lock contention and retry refusal.
+  2. Nested lock re-entrancy, depth maintenance, and `finally` release on exception.
+  3. 6-minute background job deadline cutoff and resumption without duplicate work.
+  4. Inbound webhook malformed JSON parsing resilience without uncaught exceptions.
+  5. Inbound webhook event replay attack deduplication.
+  6. Razorpay payment settlement with HMAC signature and API status checks.
+  7. HTTP 503 retry and `Retry-After` honoring with fast failure on client errors.
+  8. Email quota exhaustion and messaging fallback handling.
+  9. Database migration preserving user-added custom columns, formatting, and formulas.
+  10. Formula injection mitigation (`=`, `+`, `-`, `@`) on untrusted text fields.
+  11. System table access shielding (`_Users`, `_Logs`, `_Jobs`, `_Inbox`).
+  12. Secret credential redaction preventing tokens and API keys from leaking into logs.
+  13. MCP bridge table allowlist enforcement, viewer role write protection, and 429 rate limiting.
+- **Interactive Staging CLI (`tools/sandbox.mjs`):** CLI runner supporting `api`, `webhook`, `job`, `mcp`, `migrate-check`, and `run-suite`.
+- **Recipe 29 (`recipes/29-safe-testing-sandbox-edge-cases.md`):** Guide and recipes for safe staging, chaos testing, and production deployment checklists.
+- **Skill update (`skills/gas-testing-debugging/SKILL.md`):** Documented sandbox workflows, fault injection, and CLI commands.
+- **Test suite integration (`tests/run-all.mjs`):** Included edge cases in default test runner.
+
+## [1.3.0] — 2026-10-19
+
+### Added
+
+- **Pre-generated production pages:** 21 production HTML templates in `templates/frontend/pages/Page<Name>.html` automatically compiled from `mockups/` by `tools/build-catalog.mjs` (logic in `tools/lib/pages.mjs`). Pages drop mock data bars and `MockServer` fixtures, convert local mockup links to `<?= baseUrl ?>?page=Name`, and wire internal navigation to `KitShell.go(...)`.
+- **Production page registry (`KitPages.gs`):** `KIT_PAGES` dictionary mapping page names to file, title, category section, and minimum access role (`viewer`, `editor`, `admin`, `customer`).
+- **Production app shell (`AppShell.html`):** Production `KitShell` mirroring the mockup shell API (`mount({ active, title })`), generating responsive top navigation from boot data based on the caller's role, with `KitShell.go(name)` and `KitShell.url(name)`.
+- **Page routing in `WebApp.gs`:** `doGet` routes `?page=<Name>` using `pageSpec_` (checking `PAGES`, then `KIT_PAGES`), passing `baseUrl` and HTML-safe `bootJson` (`page`, `appName`, `baseUrl`, `pages`, `user`), with a user-friendly "not installed" fallback page if a template file is omitted.
+- **End-to-end page testing suite (`tests/pages.test.mjs`):**
+  - Headless Chrome/Edge testing via Chrome DevTools Protocol (`Runtime.addBinding` and `Page.addScriptToEvaluateOnNewDocument`).
+  - Injected Proxy for `google.script.run` forwarding browser calls to real in-memory Apps Script VM (`loadGs`).
+  - All 21 production pages rendered with realistic seeded database rows and validated on desktop (1366 px) and mobile (390 px).
+  - Asserts zero uncaught JavaScript errors, zero failed API envelopes (`ok: false`), zero `.error-state` DOM nodes remaining, and zero horizontal scroll overflow at 390 px width.
+  - Added to `tests/run-all.mjs`, bringing the test suite to 116 passing tests.
+- **`Orders` table in `Schemas.gs`:** Added schema definition for `Orders` to support `PageSearch.html` (`advanced-search-filter.html`) and recipe 03 (`03-server-side-pagination-filtering.md`).
+
+### Fixed
+
+- **Template scriptlet replacement:** Prevented `String.prototype.replace` from collapsing `$$` into `$` when substituting `UiKit.html` (which defines `UI.$$`), using a replacer function `html.replace(pattern, () => UI_KIT)`.
+
+## [1.2.0] — 2026-10-19
+
+### Added
+
+- **Feature modules** in `templates/modules/` — the server side of every mockup. 37 routes in ten files, each one object `{ name, tables, routes, jobs?, triggers? }` found at call time through `kitModules_()` (Config.gs), so projects copy only what they use, in any file order:
+  - `Ops.gs` — `ops.quota` (exact email quota; trigger minutes measured for the kit's own triggers; URL Fetch usage `null` because Apps Script has no API for it), `ops.jobTypes`.
+  - `Payments.gs` — `payments.summary`, `payments.record` (audited `recordedBy`, no partial payments), `payments.remind` (WhatsApp only with opt-in, once per invoice per day, rolled back if no channel accepts), `payments.link` (Razorpay, customer's own invoices, link reused 25 min); job `sendOverdueReminders` (the payment tracker already called it — it did not exist); daily trigger `markOverduePayments`.
+  - `People.gs` — `users.list`, `users.save` (never removes the last active admin), `permissions.matrix` (built from `SCHEMAS`), `attendance.today`, `attendance.checkIn` (server time, once a day).
+  - `Settings.gs` — allowlisted settings in Script Properties, write-only secrets with timestamps, `settings.testIntegration` for WhatsApp and Razorpay (connection checks that never echo secrets).
+  - `Notifications.gs` — inbox per user, preferences in a sheet (not UserProperties, which belong to the owner in "Execute as me" apps), `NotificationsModule.notify()`, links limited to `#…`/`?…`/`https://`, daily pruning.
+  - `Portal.gs` — overview, sessions, payments, profile (contact details and consent only), `appointments.cancel` (24-hour rule for customers, Calendar event removed).
+  - `Inventory.gs` — `inventory.adjust` (server computes stock under the lock, no negatives, append-only `StockMovements`), `inventory.movements`, low-stock notifications.
+  - `Analytics.gs` — `reports.run` with a dataset allowlist and customer joins, `reports.schedule` + hourly `runScheduledReports` (runs with the owner's current role), `analytics.summary` / `analytics.drill` with the definitions written in the module header.
+  - `Campaigns.gs` — audience with consent and phone checks, launch validation and daily WhatsApp limit, paced `sendCampaign` job with one row per recipient (never twice), email fallback, delivered/read only from status webhooks.
+  - `Forms.gs` — validated, versioned form definitions; `FormsModule.schemaFor()` for checking submissions with `Validate.record`.
+- Tables in `Schemas.gs`: `Attendance`, `StockMovements`, `Notifications`, `NotificationPrefs`, `ReportSchedules`, `Campaigns`, `CampaignSends`, `FormDefinitions`; fields `Customers.plan/source/whatsappOptIn/emailOptIn`, `Payments.recordedBy/lastRemindedAt`, `Appointments.coach`.
+- `tests/modules.test.mjs` (38 tests): every module, plus checks that **every mockup action has a server route**, every table a module declares exists, route keys are unique and modules load in any order. Total: 113 tests.
+- `usageAdd_`/`usageGet_`/`usagePrune_` (Utils.gs): best-effort daily counters; the kit's trigger handlers record their runtime.
+- `Jobs.types()`, job `label`s, `Jobs.enqueue(…, { notBefore })` for scheduled jobs.
+- [CONTINUATION.md](CONTINUATION.md) and AGENTS.md section 8: a hand-off file rewritten at every checkpoint, because a session can end without warning.
+
+### Changed
+
+- `getRoute_`, `Jobs.handler_` and `Triggers` also look in feature modules; `Triggers.installAll` skips specs whose handler function is not in the project (no more failing `runJobs` trigger without Jobs.gs).
+- `Messaging.sendEmail` takes its default sender name and reply-to from the settings screen.
+- Mockups aligned with the real contracts: control center shows "Not measured" instead of an invented URL Fetch number; portal no longer promises a 30-minute link expiry; report builder offers Payments (there is no Orders table); campaign stats show "—" until webhooks report; form builder keeps its id so saves become versions; notification preferences gain "Low stock"; implementation notes point at the module files.
+- Catalog: components point at their module files; per-user preferences no longer recommend UserProperties for web apps.
+
+### Fixed
+
+- `runJobs` re-kicked itself about once a minute while a job only waited (retry back-off); it now kicks only when a job can start.
+- Portal page: Overdue invoices were shown as "Paid undefined" instead of payable; progress bar divided by zero for new clients.
+- Analytics page: KPI change showed Infinity % when the previous period was empty.
+- Users page said "Never" for a last sign-in the kit does not track (now "—").
+
+## [1.1.0] — 2026-10-17
+
+### Added
+
+- [PROMPT-GUIDE.md](PROMPT-GUIDE.md): the eight-part app brief, working instructions, prompts for each stage (architecture, new app, screen, feature, rebuild, bug, integration, performance, release, security review), briefs for 14 kinds of app with catalog component ids, follow-up prompts, anti-patterns, and how to use the kit from Claude Code versus other assistants.
+- [PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md): kit and app projects as separate folders, the project layout (`src/` as clasp `rootDir`, `tests/lib`), module choice per app type, setup steps, sample project tests, a project `CLAUDE.md` / rules-file template, sharing code across apps, rebuilding an existing project in deployable steps, the app README template, naming conventions.
+- README "What it can build" section; links to both guides from README, USER-GUIDE, CONTEXT, the master skill and the scaffolding skill; both guides embedded in the standalone bundle.
+- Test: the core templates work with any combination of the optional modules left out.
+
+### Fixed
+
+- `Jobs.gs`, `Triggers.gs`, `Webhook.gs` and `Http.gs` are now genuinely optional. Before, an app without `Jobs.gs` crashed in `setupDatabase()` (`JOBS_HEADERS is not defined`); an app without `Webhook.gs` failed on the web app health check and Meta verification; `jobs.*`/`triggers.*` routes failed with `INTERNAL` instead of a clear `CONFIG` error. Found by running the new guide's sample project test. The `files.*` routes in `AppRoutes.gs` now do the same when `DriveFiles.gs` is not in the project.
+
+## [1.0.0] — 2026-10-17
+
+First release: the single-file playbook became a modular, tested, visually browsable Claude Code skill kit. The original is preserved unchanged in `backup/App Script Skills.original.md` (the parent folder's copy was not modified).
+
+### Added
+
+- **Skills.** Master skill [SKILL.md](SKILL.md) (`google-apps-script`) with a routing table and 11 platform rules; 14 specialized skills in [skills/](skills/); `audit-checklist.md` with search commands; `feature-prompt-template.md` used by the visual browser; plugin manifest `.claude-plugin/plugin.json` (name `gas`).
+- **Catalog.** 88 components, 51 UI → Apps Script mappings, 31 capabilities, 38 integrations and alternatives, 79 verified documentation links, authored in `catalog/src/*.mjs` and compiled by `tools/build-catalog.mjs` (with validation and a deterministic `--check` mode) into `catalog/*.json`, `reference/*.md` and `previews/catalog-data.js`.
+- **Visual browser** [previews/index.html](previews/index.html): weighted search, filters (category, complexity, implementation, context and support level, demo only), thumbnail cards, quick look, tabs for mappings/capabilities/integrations/skills; detail page with a live demo at four widths, ten Q&A sections, project-structure and starter-code copy buttons, implementation notes export, and the "Use in my project" prompt generator; light/dark/system theme; mock-only labelling throughout.
+- **Single-file bundle** `dist/gas-kit-standalone.html` built by `tools/build-standalone.mjs`: catalog, all mockups and the Markdown docs in one offline HTML file.
+- **25 mockups** in [mockups/](mockups/) on a shared design system (`ui.css`, `ui.js`, `charts.js`, `mock.js`, `shell.js`) with a developer bar (latency, fail next call, empty data, theme, implementation notes).
+- **Templates.** `templates/backend` (Config, Utils, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, appsscript.json), `templates/data` (Schemas with `setupDatabase`, AppRoutes), `templates/integrations` (WhatsApp, Razorpay, Messaging, Reports, DriveFiles, AiClient, AgentApi, `mcp-bridge/server.mjs`), `templates/frontend` (Index, App, Sidebar, generated UiKit).
+- **28 recipes** in [recipes/](recipes/README.md).
+- **Research** in [research/](research/sources.md): sources with status labels, compatibility, limitations and when to leave Apps Script, audit of the original, market patterns.
+- **Tests.** Node test runner on in-memory Apps Script fakes (`tests/lib/gas-mocks.mjs`, `load-gs.mjs`), backend and integration suites including a file load-order test and an MCP stdio test; static checks (generated files fresh, JSON and skill structure, relative links, unsafe HTML patterns, secrets, top-level cross-file references); headless Chrome/Edge driver (`tests/lib/cdp.mjs`) and `tools/screenshot.mjs`.
+- **Docs.** [README.md](README.md), [USER-GUIDE.md](USER-GUIDE.md), [CONTEXT.md](CONTEXT.md), [AGENTS.md](AGENTS.md), [MEMORY.md](MEMORY.md), this changelog, and the corrected playbook [App Script Skills.md](App%20Script%20Skills.md).
+
+### Changed (relative to the original playbook)
+
+- Module 1 continuation worker → durable job queue (`Jobs.gs`): `_Jobs` sheet, short claim lock plus lease, recurring worker trigger with an optional kick, checkpoints, retries with back-off, cancel, progress for the UI. Project job types go in `APP_JOB_HANDLERS`, resolved at call time.
+- Module 2 SheetsDB → schema-driven `Db.gs`: validation, access rules and row-level security, writes only changed cells and preserves formulas, optimistic concurrency, soft delete, bulk operations, CSV import/export.
+- Module 3 webhook gateway → inbox pattern: URL key per source, de-duplication, always buffer, timer processing with statuses, provider API re-checks for money events.
+- Module 4 HTTP client → `Http.gs`: retries only retryable statuses, honours `Retry-After`, never blindly retries POSTs, pagination helper.
+- Module 5 HTML Service → single `api(action, payload)` dispatcher with roles and an error envelope; `gasRun` promise wrapper; generated UI kit.
+- Module 6 messaging → `Messaging.gs` + `WhatsApp.gs`: corrected phone normalization, escaped templates, MailApp with recipient-quota guard, configurable Graph API version, "accepted" vs "delivered".
+- Module 7 triggers → `Triggers.gs`: declarative `TRIGGER_SPECS`, idempotent install from an owner account, interval validation.
+- Module 8 logger → `Log.gs`: buffered writes, redaction of secrets, user email off by default, capped and pruned.
+- Module 9 agent bridge → `AgentApi.gs` with table and job allowlists, API key, role and rate limit, plus a real stdio MCP server.
+- Matrices, utilities and checklist corrected and expanded — see [research/audit-original.md](research/audit-original.md) for each item.
+
+### Fixed (issues found in the original)
+
+- Data loss: whole-range `setValues` overwriting formulas and concurrent edits; non-idempotent retries of POST requests; webhook events dropped when the lock was busy.
+- Wrong messages: phone numbers with a trunk zero lost their country code.
+- Incorrect platform statements: `Date` serialization through `google.script.run`, trigger time zone, sidebar `setWidth`, header-based webhook auth, `Logger.log` retention, 20-trigger limit wording, `fetchAll` batch size.
+- Broken table-of-contents anchors.
+
+### Security
+
+- Removed the ability for agents to call arbitrary global functions (original Module 9).
+- Webhook keys fail closed and are compared in constant time.
+- Formula and CSV injection guards; HTML escaping in emails and pages; no `innerHTML` with data in kit code.
+- Least-privilege scopes in `appsscript.json`; secrets only in Script Properties; log redaction.
+- Upload allowlist with magic-byte checks and a size cap; uploads stay in one Drive folder.
+
+### Later on 2026-10-17
+
+- `Jobs.gs`: job types resolved at call time from `JOB_HANDLERS` or a project's `APP_JOB_HANDLERS`, so job declarations can live in any file; test added.
+- `AppRoutes.gs`: `sheet.selection` route for the Sheets sidebar (selected row → client-safe record, respecting access); test added; fake `getActiveRange` in the test environment.
+- `ui.js`: `?kit-theme=light|dark|system` (or `window.KIT_THEME` in frames without a URL) applies a theme without saving it; `UI.icon` only reads its own icon keys.
+- `mock.js`: `MockServer.navigate(href)` for links between mockups (works in the standalone bundle too).
+- `build-catalog.mjs`: `UiKit.html` counts as a kit file even on a clean build (fixes a non-deterministic `--check`); emits a `kitFiles` map used by the browser's project-structure view; the generated UiKit header no longer contains scriptlet syntax.
+- `templates/frontend/Index.html`: header comment no longer contains scriptlet examples — HtmlService evaluates scriptlets even inside HTML comments, so the old comment would have included the UI kit twice.
+- `templates/frontend` Index, App and Sidebar pages and [templates/README.md](templates/README.md).
+- Visual browser and its standalone mode; `tools/build-standalone.mjs`.
+- `tests/run-all.mjs` (unit, integration, static and headless-browser suites; `--external` checks the documentation URLs) and `tests/browser.test.mjs`.
+- [App Script Skills.md](App%20Script%20Skills.md) v2: every JavaScript block was executed against the fakes in reverse load order.
+
+### Known gaps
+
+- Not verified against a live Google account: deployments, trigger execution and quotas, Drive/Calendar/Docs-to-PDF behaviour, provider webhooks and redirect handling, the external CORS pattern, camera/geolocation in HTML Service.
+- Mock-only routes awaiting server implementations per project: `portal.*`, `appointments.cancel`, `payments.summary/record/remind/link`, `inventory.*`, `settings.*`, `users.save`, `permissions.matrix`, `attendance.*`, `notifications.*`, `campaigns.*`, `analytics.*`, `reports.*`, `forms.saveDefinition`, `ops.*`. *(Resolved in 1.2.0.)*

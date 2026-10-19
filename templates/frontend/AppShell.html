@@ -1,0 +1,216 @@
+<script>
+/*
+ * AppShell.html — production navigation shell for the generated pages in
+ * templates/frontend/pages/ (include it after UiKit). It provides the same
+ * KitShell.mount({ active, title }) call as the mockups' demo shell
+ * (mockups/shared/shell.js), so page logic moves over unchanged; the
+ * navigation comes from the server instead: boot.pages = the pages this
+ * user may open (WebApp.gs navPages_), boot.baseUrl = the web app /exec URL,
+ * boot.brand = company name, logo, colour, locale and currency (Branding.gs).
+ *
+ * Password sign-in (boot.auth.mode 'password' or 'both', modules/Accounts.gs):
+ * the server cannot see the session when it renders a page (no cookies), so
+ * this shell shows the sign-in screen (UI.signIn) and holds every gasRun call
+ * of the page until the user is signed in; then it redraws the navigation for
+ * the user's role. Pages with minRole 'none' (public forms) never ask.
+ *
+ * Links open with target=_top: web app pages run inside a sandboxed iframe,
+ * so a normal link would only navigate the frame.
+ */
+(function (global) {
+  'use strict';
+  const UI = global.UI;
+  // This file is included in <head>, before <body data-boot> exists: read the boot JSON
+  // lazily (first KitShell or gasRun call from page logic, or DOMContentLoaded).
+  let bootCache = null;
+  function boot() {
+    if (!bootCache && document.body) bootCache = UI.boot();
+    return bootCache || {};
+  }
+  let branded = false;
+  /** Colours and number/date formats from boot.brand, applied once the body exists. */
+  function applyBrand() {
+    if (branded || !document.body) return;
+    branded = true;
+    UI.brand.apply(UI.brand.current());
+  }
+  document.addEventListener('DOMContentLoaded', applyBrand);
+
+  function url(name, params) {
+    let query = 'page=' + encodeURIComponent(name);
+    Object.keys(params || {}).forEach(function (k) { query += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); });
+    return (boot().baseUrl || '') + '?' + query;
+  }
+
+  // ------------------------------------------------------------ password sign-in gate
+  let me = null;        // { user, pages } once signed in (auth.login / auth.me)
+  let gate = null;      // Promise page calls wait for
+  let again = null;     // sign-in in progress after a session ended
+  const listeners = []; // redraw nav / user menu after sign-in
+
+  function mode() { return ((boot().auth || {}).mode) || 'google'; }
+  function rank(role) { return (boot().roles || ['none', 'customer', 'viewer', 'editor', 'admin']).indexOf(role || 'none'); }
+  function signedIn(result) {
+    me = { user: result.user, pages: result.pages || [] };
+    listeners.forEach(function (fn) { fn(); });
+    return me;
+  }
+  function showSignIn(message) {
+    applyBrand();
+    return global.gasRun('auth.config').catch(function () { return {}; }).then(function (cfg) {
+      return UI.signIn({ brand: UI.brand.current(), allowReset: cfg.allowReset !== false, message: message || '' });
+    }).then(signedIn);
+  }
+  /** Returns the Promise page calls wait for, or null when this page needs no sign-in. */
+  function ensure() {
+    if (gate) return gate;
+    if (!document.body || mode() === 'google') return null;
+    const b = boot();
+    if ((b.minRole || 'none') === 'none') return null; // public page (forms, registration)
+    if (b.user && b.user.email && rank(b.user.role) > 0) return null; // 'both': a known Google account
+    gate = (UI.session.token() ? global.gasRun('auth.me') : Promise.resolve({ user: null })).then(function (m) {
+      if (m.user && !m.user.mustChange) return signedIn(m);
+      UI.session.clear();
+      return showSignIn('');
+    });
+    return gate;
+  }
+  UI.session.ensure = ensure;
+  UI.session.onExpired = function (err) {
+    if (mode() === 'google') return Promise.reject(err);
+    if (!again) {
+      UI.session.clear();
+      const why = err && err.details && err.details.mustChange ? 'Choose a new password to continue.' : 'Your session has ended. Sign in again.';
+      again = showSignIn(why).then(function (m) { again = null; return m; });
+    }
+    return again;
+  };
+
+  /** Ends the session and clears the page, so the next person at this computer sees nothing of it. */
+  function signOut() {
+    global.gasRun('auth.logout').catch(function () { return null; }).then(function () {
+      UI.session.clear();
+      const h = UI.h;
+      document.body.textContent = '';
+      document.body.appendChild(h('div', { class: 'signin' }, h('div', { class: 'card signin-card stack-sm' },
+        h('div', { class: 'signin-brand' }, UI.brand.logo(UI.brand.current(), 36), h('strong', null, UI.brand.current().appName || '')),
+        h('h1', { class: 'signin-title' }, 'You are signed out'),
+        h('p', { class: 'muted signin-text' }, 'On a shared computer, also close this tab.'),
+        h('a', { class: 'btn btn-primary btn-block', href: url(boot().page || 'Index'), target: '_top' }, 'Sign in again'))));
+    });
+  }
+
+  const KitShell = {
+    /** URL of another page of this app. */
+    url: url,
+
+    /** Navigates the whole tab to another page (call from a click handler: top navigation needs a user gesture). */
+    go: function (name, params) {
+      const a = UI.h('a', { href: url(name, params), target: '_top', style: { display: 'none' } });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    },
+
+    /** The signed-in user ({ email, name, role, via }) once known, else the boot user. */
+    user: function () { return (me && me.user) || boot().user || null; },
+
+    /** Wraps <main id="main"> in the app layout: sidebar navigation + header. Same signature as the mockup shell. */
+    mount: function (opts) {
+      applyBrand();
+      ensure(); // show the sign-in screen right away, even before the page's first server call
+      const o = opts || {};
+      const h = UI.h;
+      const main = document.getElementById('main');
+      if (!main) return null;
+      const app = h('div', { class: 'app' + (UI.storage.get('kit-nav-collapsed', false) ? ' is-collapsed' : '') });
+      const b0 = boot();
+
+      const brandArea = h('div', { class: 'app-brand' });
+      const drawBrand = function () {
+        const b = UI.brand.current();
+        const name = b.appName || b0.appName || document.title;
+        UI.mount(brandArea, UI.brand.logo(Object.assign({}, b, { appName: name })), h('span', { class: 'brand-name' }, name));
+      };
+      drawBrand();
+      document.addEventListener('kit:brand', drawBrand); // Settings → Branding saves apply without a reload
+
+      const links = h('div');
+      const pagesNow = function () { return (me && me.pages) || (Array.isArray(b0.pages) ? b0.pages : []); };
+      const drawNav = function () {
+        const sections = [];
+        pagesNow().forEach(function (p) {
+          const key = p.section || '';
+          let s = sections.filter(function (x) { return x.name === key; })[0];
+          if (!s) { s = { name: key, items: [] }; sections.push(s); }
+          s.items.push(p);
+        });
+        UI.mount(links, sections.map(function (s) {
+          return [s.name ? h('div', { class: 'nav-section' }, s.name) : null, s.items.map(function (p) {
+            const a = h('a', { class: 'nav-link', href: url(p.name), target: '_top', title: p.title }, UI.icon(p.icon || 'list'), h('span', { class: 'nav-label' }, p.title));
+            if (p.name === b0.page) a.setAttribute('aria-current', 'page');
+            return a;
+          })];
+        }));
+      };
+      const nav = h('nav', { class: 'app-sidebar', 'aria-label': 'Main' }, brandArea, links);
+
+      const menuBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon show-md', 'aria-label': 'Open navigation', on: { click: function () { app.classList.toggle('nav-open'); } } }, UI.icon('menu'));
+      const collapseBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon hide-md', 'aria-label': 'Collapse sidebar', 'aria-pressed': String(app.classList.contains('is-collapsed')), on: {
+        click: function () {
+          app.classList.toggle('is-collapsed');
+          collapseBtn.setAttribute('aria-pressed', String(app.classList.contains('is-collapsed')));
+          UI.storage.set('kit-nav-collapsed', app.classList.contains('is-collapsed'));
+        }
+      } }, UI.icon('menu'));
+      const inbox = h('span');
+      const userArea = h('span');
+      const drawHeader = function () {
+        const hasInbox = pagesNow().some(function (p) { return p.name === 'Notifications'; });
+        UI.mount(inbox, hasInbox ? h('a', { class: 'btn btn-ghost btn-icon', href: url('Notifications'), target: '_top', 'aria-label': 'Notifications' }, UI.icon('bell')) : null);
+        const u = KitShell.user();
+        if (!u || !u.email) return UI.mount(userArea, null);
+        const label = (u.name || u.email) + (u.role ? ' · ' + u.role : '');
+        if (u.via !== 'password') return UI.mount(userArea, h('span', { title: label }, UI.avatar(u.name || u.email)));
+        // App account: menu with "Change password" and "Sign out".
+        const btn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': 'Account: ' + label, 'aria-haspopup': 'menu', on: { click: function (e) {
+          UI.menu(e.currentTarget, [
+            { label: 'Change password', icon: 'settings', onClick: function () { UI.changePassword(); } },
+            { label: 'Sign out', icon: 'x', onClick: signOut }
+          ]);
+        } } }, UI.avatar(u.name || u.email));
+        UI.mount(userArea, btn);
+      };
+      const header = h('header', { class: 'app-header' }, menuBtn, collapseBtn,
+        h('div', { class: 'truncate', style: { fontWeight: 600 } }, o.title || document.title),
+        h('div', { class: 'spacer' }),
+        o.headerExtra || null, inbox, userArea);
+
+      // After sign-in: navigation for this role, the user menu, and a clear message on pages above the role.
+      const afterSignIn = function () {
+        drawNav();
+        drawHeader();
+        const u = KitShell.user();
+        if (me && u && rank(u.role) < rank(b0.minRole)) {
+          UI.mount(main, UI.emptyState('No access to this page', 'Your account (' + u.role + ') cannot open this page. Choose another page from the menu.'));
+        }
+      };
+      listeners.push(afterSignIn);
+      drawNav();
+      drawHeader();
+
+      app.addEventListener('click', function (e) { if (app.classList.contains('nav-open') && !nav.contains(e.target) && e.target !== menuBtn && !menuBtn.contains(e.target)) app.classList.remove('nav-open'); });
+      const content = h('div', { style: { minWidth: 0 } }, header);
+      main.classList.add('app-main');
+      main.setAttribute('tabindex', '-1');
+      main.parentNode.insertBefore(app, main);
+      content.appendChild(main);
+      app.appendChild(h('a', { class: 'skip-link', href: '#main' }, 'Skip to content'));
+      app.appendChild(nav);
+      app.appendChild(content);
+      return app;
+    }
+  };
+  global.KitShell = KitShell;
+})(window);
+</script>

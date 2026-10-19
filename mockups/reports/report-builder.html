@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Report builder — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .rb { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .rb .config .field { margin-bottom: 12px; }
+  .report-title { font-size: var(--fs-lg); font-weight: 700; }
+  @media (max-width: 1000px) { .rb { grid-template-columns: minmax(0, 1fr); } }
+  @media print { .rb { display: block; } .config { display: none !important; } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header no-print">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Operations</a></li><li>Reports</li></ol>
+      <h1>Report builder</h1>
+      <p>Group, aggregate and chart any table. The server does the aggregation; the browser only renders the result.</p>
+    </div>
+  </div>
+  <div class="rb">
+    <form class="card card-body config no-print" id="config" novalidate>
+      <div class="field"><label class="label" for="dataset">Dataset</label><select class="select" id="dataset" name="dataset"><option value="Payments">Payments</option></select></div>
+      <div class="form-grid">
+        <div class="field"><label class="label" for="from">From</label><input class="input" type="date" id="from" name="from"></div>
+        <div class="field"><label class="label" for="to">To</label><input class="input" type="date" id="to" name="to"></div>
+      </div>
+      <div class="field"><label class="label" for="groupBy">Group by</label><select class="select" id="groupBy" name="groupBy"><option value="month">Month</option><option value="plan">Plan</option><option value="city">City</option><option value="channel">Channel</option><option value="status">Status</option></select></div>
+      <div class="field"><label class="label" for="metric">Metric</label><select class="select" id="metric" name="metric"><option value="sum">Total amount</option><option value="count">Number of invoices</option><option value="avg">Average amount</option></select></div>
+      <fieldset class="field"><legend class="label">Status</legend><div class="row" id="statuses"></div></fieldset>
+      <div class="field"><label class="label" for="chart">Chart</label><select class="select" id="chart" name="chart"><option value="bar">Columns</option><option value="line">Line</option><option value="donut">Donut</option><option value="none">Table only</option></select></div>
+      <button type="submit" class="btn btn-primary btn-block" id="run">Run report</button>
+    </form>
+    <section class="stack">
+      <article class="card">
+        <div class="card-header"><div><div class="report-title" id="title">Report</div><div class="muted small" id="subtitle"></div></div>
+          <div class="row no-print"><button type="button" class="btn btn-sm" id="csv">CSV</button><button type="button" class="btn btn-sm" id="print">Print</button><button type="button" class="btn btn-sm" id="schedule">Schedule…</button></div></div>
+        <div class="card-body" id="output"><p class="muted">Choose options and run the report.</p></div>
+      </article>
+    </section>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Report builder — implementation",
+  "catalogId": "report-builder",
+  "summary": "Users pick dataset, filters, grouping, metric and chart; the server aggregates with one read and returns a small result for charting, CSV and printing. Reports can be scheduled to email weekly.",
+  "contexts": ["Web app or modal dialog; printing works from a web app tab"],
+  "services": ["Db.all + in-memory grouping (one getValues per table)", "Alternative: write a QUERY() formula into a hidden sheet and read the result", "Reports.gs (Docs template → PDF) or MailApp HTML tables for scheduled emails", "ScriptApp time-driven trigger per schedule (mind the 20-trigger limit: one dispatcher trigger reading a _Schedules table scales better)"],
+  "server": ["api('reports.run', { dataset, from, to, groupBy, metric, statuses }) → { columns, rows, total }", "api('reports.schedule', { config, frequency, recipients }) → stored in _ReportSchedules; one hourly trigger (runScheduledReports) emails due reports with the owner's access rights"],
+  "client": ["Config form → one request; results cached per config in memory", "Charts.bar/line/donut + table; CSV built from the same rows", "@media print hides controls"],
+  "files": ["modules/Analytics.gs (reports.run, reports.schedule, runScheduledReports trigger; DATASETS allowlist)", "Schemas.gs (ReportSchedules; Customers.source = channel)", "Reports.html"],
+  "production": ["Allowlist datasets, group-by fields and metrics on the server (never build formulas from raw client strings)", "Aggregate on the server; never ship 50k rows to the browser", "Escape every value placed in email HTML"],
+  "limits": ["One trigger per schedule hits the 20-trigger cap quickly — use a single dispatcher", "Very large datasets: pre-aggregate nightly into a summary sheet, or use BigQuery"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/charts.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES (production: Reports.gs) ---------------- */
+(function () {
+  const r = MockData.rng(61);
+  const people = MockData.people(300, 5);
+  const plans = ['Monthly coaching', 'Quarterly program', 'Group sessions', 'Assessment'];
+  const channels = ['Website', 'WhatsApp', 'Referral', 'Instagram'];
+  const make = function (n, statuses) {
+    return Array.from({ length: n }, function (_, i) {
+      const p = people[i % people.length];
+      return { customer: p.name, city: p.city, plan: MockData.pick(r, plans), channel: MockData.pick(r, channels), status: MockData.pick(r, statuses),
+        amount: [1999, 2499, 4999, 7999, 12999][MockData.int(r, 0, 4)], date: MockData.day(-MockData.int(r, 0, 360)).slice(0, 10) };
+    });
+  };
+  const data = { Payments: make(1800, ['Paid', 'Paid', 'Paid', 'Due', 'Overdue', 'Refunded']) }; // more datasets: AnalyticsModule.DATASETS (Deals ships as an example)
+  const GROUPS = ['month', 'plan', 'city', 'channel', 'status'], METRICS = ['sum', 'count', 'avg'];
+  const schedules = [];
+  MockServer.routes({
+    'reports.run': function (p, flags) {
+      if (!data[p.dataset]) throw MockServer.error('VALIDATION', 'Unknown dataset.');
+      if (GROUPS.indexOf(p.groupBy) === -1 || METRICS.indexOf(p.metric) === -1) throw MockServer.error('VALIDATION', 'Unsupported grouping or metric.');
+      if (p.from && p.to && p.from > p.to) throw MockServer.error('VALIDATION', '“From” must be before “To”.', { from: 'Must be before To.' });
+      let rows = flags.empty ? [] : data[p.dataset].filter(function (x) { return (!p.from || x.date >= p.from) && (!p.to || x.date <= p.to) && (!p.statuses || !p.statuses.length || p.statuses.indexOf(x.status) !== -1); });
+      const groups = {};
+      rows.forEach(function (x) { const k = p.groupBy === 'month' ? x.date.slice(0, 7) : x[p.groupBy]; (groups[k] = groups[k] || []).push(x.amount); });
+      const keys = Object.keys(groups).sort(p.groupBy === 'month' ? undefined : function (a, b) { return groups[b].reduce(function (s, v) { return s + v; }, 0) - groups[a].reduce(function (s, v) { return s + v; }, 0); });
+      const val = function (a) { const s = a.reduce(function (x, y) { return x + y; }, 0); return p.metric === 'sum' ? s : p.metric === 'count' ? a.length : Math.round(s / a.length); };
+      return { columns: [p.groupBy, p.metric], rows: keys.map(function (k) { return { key: k, value: val(groups[k]), count: groups[k].length }; }), total: rows.length };
+    },
+    'reports.schedule': function (p) {
+      const emails = String(p.recipients || '').split(/[,\s]+/).filter(Boolean);
+      const bad = emails.filter(function (e) { return !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); });
+      if (!emails.length || bad.length) throw MockServer.error('VALIDATION', 'Enter valid recipient emails.', { recipients: bad.length ? 'Invalid: ' + bad.join(', ') : 'Required.' });
+      schedules.push(p);
+      return { id: 'sch_' + schedules.length, next: p.frequency === 'weekly' ? 'Monday 8:00–9:00' : 'Tomorrow 8:00–9:00' };
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'report-builder', title: 'Report builder' });
+  const $ = UI.$, h = UI.h;
+  const STATUSES = ['Paid', 'Due', 'Overdue', 'Refunded'];
+  let last = null, chart = null;
+  const today = new Date();
+  $('#to').value = today.toISOString().slice(0, 10);
+  $('#from').value = new Date(today.getFullYear(), today.getMonth() - 5, 1).toISOString().slice(0, 10);
+  UI.mount($('#statuses'), STATUSES.map(function (s) { return h('label', { class: 'check small' }, h('input', { type: 'checkbox', value: s, checked: s !== 'Refunded', name: 'status-' + s }), s); }));
+
+  const LABEL = { month: 'Month', plan: 'Plan', city: 'City', channel: 'Channel', status: 'Status', sum: 'Total amount', count: 'Invoices', avg: 'Average amount' };
+  const fmt = function (metric) { return metric === 'count' ? function (v) { return UI.format.number(v); } : function (v) { return UI.format.money(v); }; };
+  const keyLabel = function (groupBy, k) { return groupBy === 'month' ? new Date(k + '-01T00:00').toLocaleDateString(UI.format.locale(), { month: 'short', year: '2-digit' }) : k; };
+
+  function config() {
+    const c = UI.formData($('#config'));
+    c.statuses = UI.$$('#statuses input').filter(function (i) { return i.checked; }).map(function (i) { return i.value; });
+    Object.keys(c).forEach(function (k) { if (k.indexOf('status-') === 0) delete c[k]; });
+    return c;
+  }
+  function run() {
+    const c = config();
+    UI.clearFieldErrors($('#config'));
+    if (chart) chart.setLoading(true); else UI.mount($('#output'), h('span', { class: 'skeleton', style: { height: '260px' } }));
+    UI.busy($('#run'), gasRun('reports.run', c), 'Running…').then(function (res) {
+      last = { config: c, result: res };
+      UI.mount($('#title'), LABEL[c.metric] + ' by ' + LABEL[c.groupBy].toLowerCase());
+      UI.mount($('#subtitle'), c.dataset + ' · ' + UI.format.date(c.from) + ' – ' + UI.format.date(c.to) + ' · ' + res.total.toLocaleString(UI.format.locale()) + ' rows · ' + (c.statuses.join(', ') || 'all statuses'));
+      if (!res.rows.length) { chart = null; UI.mount($('#output'), UI.emptyState('No data for these filters', 'Widen the date range or include more statuses.')); return; }
+      const f = fmt(c.metric);
+      const chartHost = h('div');
+      const table = h('div', { class: 'table-wrap', style: { marginTop: '16px' } }, h('table', { class: 'table table-compact' },
+        h('thead', null, h('tr', null, h('th', null, LABEL[c.groupBy]), h('th', { class: 'num' }, LABEL[c.metric]), h('th', { class: 'num' }, 'Rows'))),
+        h('tbody', null, res.rows.map(function (r) { return h('tr', null, h('td', null, keyLabel(c.groupBy, r.key)), h('td', { class: 'num' }, f(r.value)), h('td', { class: 'num' }, String(r.count))); }))));
+      UI.mount($('#output'), c.chart === 'none' ? null : chartHost, table);
+      chart = null;
+      const cats = res.rows.map(function (r) { return keyLabel(c.groupBy, r.key); });
+      const vals = res.rows.map(function (r) { return r.value; });
+      const compactFmt = c.metric === 'count' ? String : Charts.compact;
+      if (c.chart === 'bar') chart = Charts.bar(chartHost, { categories: cats, series: [{ name: LABEL[c.metric], values: vals }], format: compactFmt, title: $('#title').textContent, showToolbar: false });
+      if (c.chart === 'line') chart = Charts.line(chartHost, { x: cats, series: [{ name: LABEL[c.metric], values: vals }], format: compactFmt, area: true, title: $('#title').textContent, showToolbar: false });
+      if (c.chart === 'donut') chart = Charts.donut(chartHost, { items: res.rows.slice(0, 6).map(function (r) { return { label: keyLabel(c.groupBy, r.key), value: r.value }; }), format: compactFmt, centerLabel: LABEL[c.metric], showToolbar: false });
+    }).catch(function (err) {
+      if (err.code === 'VALIDATION' && err.details) UI.showFieldErrors($('#config'), err.details);
+      UI.mount($('#output'), UI.errorState(err, run));
+    });
+  }
+
+  $('#config').addEventListener('submit', function (e) { e.preventDefault(); run(); });
+  $('#csv').addEventListener('click', function () {
+    if (!last) return UI.toast('Run the report first', { type: 'warning' });
+    const c = last.config, lines = [[LABEL[c.groupBy], LABEL[c.metric], 'Rows'].join(',')].concat(last.result.rows.map(function (r) { return ['"' + String(r.key).replace(/"/g, '""') + '"', r.value, r.count].join(','); }));
+    UI.download('report-' + c.dataset.toLowerCase() + '-by-' + c.groupBy + '.csv', lines.join('\r\n'));
+  });
+  $('#print').addEventListener('click', function () { if (!last) return UI.toast('Run the report first', { type: 'warning' }); window.print(); });
+  $('#schedule').addEventListener('click', function () {
+    if (!last) return UI.toast('Run the report first so we know what to schedule', { type: 'warning' });
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 's-freq' }, 'Frequency'), h('select', { class: 'select', id: 's-freq', name: 'frequency' }, h('option', { value: 'weekly' }, 'Weekly (Monday morning)'), h('option', { value: 'daily' }, 'Daily (morning)'))),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 's-to' }, 'Recipients'), h('input', { class: 'input', id: 's-to', name: 'recipients', placeholder: 'owner@example.com, team@example.com' }), h('div', { class: 'help' }, 'Each recipient counts toward the daily MailApp quota.')));
+    UI.modal({ title: 'Schedule this report', body: form, actions: [{ label: 'Cancel' }, { label: 'Schedule', variant: 'primary', onClick: function (close) {
+      UI.clearFieldErrors(form);
+      gasRun('reports.schedule', Object.assign({ config: last.config }, UI.formData(form))).then(function (res) { close(); UI.toast('Scheduled. Next run: ' + res.next, { type: 'success' }); })
+        .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
+    } }] });
+  });
+  document.addEventListener('mock:reload', function () { if (last) run(); });
+  run();
+})();
+</script>
+</body>
+</html>

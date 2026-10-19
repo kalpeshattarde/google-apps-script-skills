@@ -1,0 +1,59 @@
+# 21 · Deploy, version and maintain web apps
+
+**Problem.** "I changed the code but users still see the old version", webhooks break after edits, nobody knows which version is live, rollback means panic.
+
+**Recommended solution.** Source in git, pushed with clasp; one long-lived web app deployment updated to **new versions**; a deployment log; a smoke test after each release; rollback by pointing the deployment back to the previous version.
+
+**Prerequisites.** Node 22+, `npm install -g @google/clasp` (v3), Apps Script API enabled for your account (script.google.com/home/usersettings).
+
+## First time
+
+```bash
+clasp login
+clasp clone-script <SCRIPT_ID>          # or: clasp create-script --type sheets --title "My App"
+# copy kit files in (templates/backend/*.gs, templates/data/*.gs, templates/frontend/*.html, appsscript.json)
+clasp push
+```
+In the editor: Deploy → New deployment → Web app → Execute as / Who has access → Deploy. Save the **deployment id** and `/exec` URL in your README.
+
+## Every release
+
+```bash
+git commit -am "feat: …"
+clasp push                                   # updates HEAD (the /dev URL)
+# test on /dev as an editor
+clasp create-version "v1.4.0 reminders"      # immutable snapshot
+clasp update-deployment <DEPLOYMENT_ID>      # or editor: Manage deployments → Edit → Version: New → Deploy
+```
+The `/exec` URL stays the same; webhook providers keep working. **Creating a new deployment changes the URL** — avoid it for webhooks.
+
+## Rollback
+Manage deployments → Edit → choose the previous version → Deploy (or `clasp update-deployment <ID> --versionNumber <n>`; check `clasp --help` for exact flags in your clasp version).
+
+## Execute as / access — decision table
+
+| Need | Execute as | Who has access |
+|---|---|---|
+| Internal tool, shared data, users in your Workspace | Me | Anyone in domain |
+| Each user acts with their own Google permissions / reliable identity | User accessing | Domain or Anyone with Google account |
+| Public form or webhook receiver | Me | Anyone |
+
+"Execute as me": the owner's quotas and 30 simultaneous executions apply to everyone; `Session.getActiveUser()` is blank for most outside visitors. "User accessing": each user authorizes the app (granular consent: they may grant only some scopes).
+
+## Maintenance calendar
+- Monthly: review Executions for failures; trigger owner's failure emails; `_Logs` errors.
+- Quarterly: Graph API / third-party API version expiry dates; Apps Script release notes (e.g. Rhino shut down after 2026-01-31; Vertex AI service GA 2026-01-12; data regions 2026-09-14).
+- When people leave: installable triggers run as their creator — reinstall from the service account; transfer script/sheet ownership. Apps deployed in one domain stop working if ownership moves to another domain (redeploy there).
+
+## Versions limit
+200 versions per script — delete old versions you will never roll back to.
+
+## Common failures
+| Symptom | Fix |
+|---|---|
+| Users see old behaviour | Deployment still pinned to an older version |
+| Webhook URL changed | You created a new deployment instead of editing the existing one |
+| `/dev` works, `/exec` fails for others | Access setting, or code relies on the editor's identity |
+| "Script function not found: doGet" | File not pushed / renamed |
+
+Docs: [Web apps & deployments](https://developers.google.com/apps-script/guides/web) · [clasp](https://github.com/google/clasp) · [Release notes](https://developers.google.com/apps-script/release-notes) · [Quotas (versions)](https://developers.google.com/apps-script/guides/services/quotas)

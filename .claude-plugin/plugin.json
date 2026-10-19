@@ -1,0 +1,7 @@
+{
+  "name": "gas",
+  "version": "1.5.0",
+  "description": "Google Apps Script development kit: 26 skills (new branded apps from blueprints, company branding, user accounts and sign-in, audit, scaffolding, visual UI builder, HTML Service, Sheets database, forms, dashboards, automation, integrations, security, quotas, testing, deployment, Workspace add-ons, Docs/Drive automation, Gmail automation, Chat apps, Workspace admin, advanced services, data at scale, Sheets power features, migration), a visual component catalog, tested templates and recipes.",
+  "author": { "name": "Wellness Vibe" },
+  "keywords": ["google-apps-script", "apps-script", "google-sheets", "htmlservice", "clasp", "workspace"]
+}

@@ -1,0 +1,345 @@
+<script>
+/*
+ * App.html — page logic for Index.html (included with include('App')).
+ * No scriptlets here: include() returns the file as-is.
+ *
+ * Contract: every server call goes through gasRun(action, payload) → api() in
+ * Api.gs, which returns { ok, data | error: { code, message, details } }.
+ * Views below use the kit's core routes (session.get, records.*, jobs.*) and
+ * dashboard.kpis from AppRoutes.gs (same contract as pages/PageDashboard.html). Replace or add views by copying the PAGE
+ * LOGIC block of a mockup (mockups/**) into a new entry of VIEWS.
+ *
+ * Security: every rule is enforced on the server. The role checks here only
+ * hide navigation the user could not use anyway.
+ */
+(function () {
+  'use strict';
+  const $ = UI.$, h = UI.h;
+  const boot = UI.boot();                       // { page, appName } from renderPage_/showDialog
+  const ROLES = ['none', 'customer', 'viewer', 'editor', 'admin']; // keep in sync with APP.ROLES
+  const session = { email: '', role: 'none' };
+  const atLeast = function (role) { return ROLES.indexOf(session.role) >= ROLES.indexOf(role); };
+  let cleanup = null;                           // per-view teardown (timers)
+
+  // ------------------------------------------------------------ router
+  /** google.script.history in deployed web apps; location.hash in dialogs. */
+  const Router = {
+    hasHistory: !!(window.google && google.script && google.script.history) && boot.page !== 'Dialog',
+    go: function (path) {
+      if (this.hasHistory) { google.script.history.push({ path: path }, {}, path); render(path); }
+      else if (location.hash.slice(1) !== path) location.hash = path;
+      else render(path);
+    },
+    start: function () {
+      if (this.hasHistory) {
+        google.script.history.setChangeHandler(function (e) { render(e.location.hash || 'dashboard'); });
+        google.script.url.getLocation(function (loc) { render(loc.hash || 'dashboard'); });
+      } else {
+        window.addEventListener('hashchange', function () { render(location.hash.slice(1) || 'dashboard'); });
+        render(location.hash.slice(1) || 'dashboard');
+      }
+    }
+  };
+
+  function render(path) {
+    if (cleanup) { cleanup(); cleanup = null; }
+    const name = Object.prototype.hasOwnProperty.call(VIEWS, path) ? path : 'dashboard';
+    const view = VIEWS[name].minRole && !atLeast(VIEWS[name].minRole) ? VIEWS.dashboard : VIEWS[name];
+    UI.mount($('#view-title'), view.title);
+    UI.$$('.nav-link').forEach(function (a) {
+      if (a.getAttribute('data-route') === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    UI.mount($('#view'), view.render());
+    document.title = view.title + ' · ' + (boot.appName || 'App');
+    $('#app').classList.remove('nav-open');
+    $('#main').focus({ preventScroll: true });
+  }
+
+  function header(title, sub, actions) {
+    return h('div', { class: 'page-header' },
+      h('div', null, h('h1', null, title), sub ? h('p', null, sub) : null),
+      actions ? h('div', { class: 'row' }, actions) : null);
+  }
+
+  // ------------------------------------------------------------ views
+  const VIEWS = {
+    dashboard: { title: 'Dashboard', render: renderDashboard },
+    customers: { title: 'Customers', render: renderCustomers },
+    jobs: { title: 'Background jobs', minRole: 'editor', render: renderJobs }
+  };
+
+  // ---- Dashboard: KPIs + collections chart (dashboard.kpis)
+  function renderDashboard() {
+    const range = h('select', { class: 'select', style: { width: 'auto' }, 'aria-label': 'Date range' },
+      h('option', { value: '7d' }, 'Last 7 days'), h('option', { value: '30d', selected: true }, 'Last 30 days'), h('option', { value: '90d' }, 'Last 90 days'), h('option', { value: 'mtd' }, 'Month to date'));
+    const kpis = h('section', { class: 'kpis', 'aria-label': 'Key metrics' });
+    const chartHost = h('div', { class: 'chart-host' });
+    const updated = h('span', { class: 'muted small', 'aria-live': 'polite' });
+    let chart = null, seq = 0;
+
+    function kpi(label, value, foot) {
+      return h('article', { class: 'card kpi' }, h('span', { class: 'kpi-label' }, label), h('span', { class: 'kpi-value' }, value), foot ? h('span', { class: 'kpi-foot' }, foot) : null);
+    }
+    function change(now, before) {
+      if (!before) return now ? 'new this period' : 'no change';
+      const d = (now - before) / before;
+      return (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d * 100).toFixed(1) + '% vs previous period';
+    }
+
+    function load() {
+      const mySeq = ++seq;
+      UI.mount(kpis, [1, 2, 3, 4].map(function () { return h('article', { class: 'card kpi' }, h('span', { class: 'skeleton', style: { width: '50%', height: '14px' } }), h('span', { class: 'skeleton', style: { width: '70%', height: '28px' } })); }));
+      // Same contract as the generated Dashboard page: AppRoutes.gs dashboardKpis_(range).
+      gasRun('dashboard.kpis', { range: range.value }).then(function (d) {
+        if (mySeq !== seq) return;                      // a newer range was picked
+        if (d.empty) { UI.mount(kpis, h('div', { style: { gridColumn: '1 / -1' } }, UI.emptyState('No payments yet', 'Payments appear here once they are in the Payments sheet.'))); UI.clear(chartHost); chart = null; return; }
+        const k = d.kpis;
+        UI.mount(kpis,
+          kpi('Collected', UI.format.money(k.collected), change(k.collected, k.collectedPrev)),
+          kpi('Due', UI.format.money(k.due), k.dueCount + ' invoices'),
+          kpi('Overdue', UI.format.money(k.overdue), k.overdue > 0 ? UI.badge(k.overdueCount + ' customers', 'danger') : UI.badge('All clear', 'success')),
+          kpi('Collected this month', UI.format.money(k.goalDone), k.goal ? Math.round(k.goalDone / k.goal * 100) + '% of ' + UI.format.money(k.goal) : 'No monthly goal set'));
+        const opts = { x: d.x, xFormat: function (iso) { return UI.format.date(iso, { day: 'numeric', month: 'short' }); }, format: Charts.compact, area: true,
+          title: 'Collected per day', series: [{ name: 'This period', values: d.collectedByDay }, { name: 'Previous period', values: d.previousByDay }] };
+        if (chart) chart.update(opts); else { UI.clear(chartHost); chart = Charts.line(chartHost, opts); }
+        UI.mount(updated, 'Updated ' + UI.format.dateTime(new Date().toISOString()));
+      }).catch(function (err) {
+        if (mySeq !== seq) return;
+        UI.mount(kpis, h('div', { style: { gridColumn: '1 / -1' } }, UI.errorState(err, load)));
+      });
+    }
+    range.addEventListener('change', load);
+    setTimeout(load, 0);
+    return h('div', { class: 'stack' },
+      header('Dashboard', 'Collections by payment date; due and overdue right now.', [updated, range]),
+      kpis,
+      h('section', { class: 'card' }, h('div', { class: 'card-header' }, h('h2', { style: { margin: 0, fontSize: 'var(--fs-md)' } }, 'Collections')), h('div', { class: 'card-body' }, chartHost)));
+  }
+
+  // ---- Customers: server-paginated table + drawer form (records.*)
+  function renderCustomers() {
+    const TABLE = 'Customers';
+    const STATUS = ['Lead', 'Active', 'Paused', 'Churned'];
+    const BADGE = { Lead: 'info', Active: 'success', Paused: 'warning', Churned: 'danger' };
+    const state = { search: '', status: '', page: 1, pageSize: 25, sort: { field: 'createdAt', dir: 'desc' }, rows: [], total: 0, pages: 1, loaded: false };
+    let seq = 0;
+
+    const q = h('input', { class: 'input', type: 'search', placeholder: 'Search name, email, phone, city…', autocomplete: 'off', 'aria-label': 'Search customers' });
+    const status = h('select', { class: 'select', style: { width: 'auto' }, 'aria-label': 'Status' }, h('option', { value: '' }, 'All statuses'), STATUS.map(function (s) { return h('option', null, s); }));
+    const count = h('span', { class: 'muted small', 'aria-live': 'polite' });
+    const tbody = h('tbody');
+    const table = h('table', { class: 'table table-stack' }, h('caption', { class: 'sr-only' }, 'Customers'),
+      h('thead', null, h('tr', null, ['Customer', 'Phone', 'City', 'Status', 'Created'].map(function (c) { return h('th', { scope: 'col' }, c); }), h('th', { class: 'col-actions', scope: 'col' }, h('span', { class: 'sr-only' }, 'Actions')))),
+      tbody);
+    const info = h('span', { class: 'page-info' });
+    const prev = h('button', { type: 'button', class: 'btn btn-sm' }, 'Previous');
+    const next = h('button', { type: 'button', class: 'btn btn-sm' }, 'Next');
+    const add = h('button', { type: 'button', class: 'btn btn-primary' }, UI.icon('plus'), 'New customer');
+    if (!atLeast('editor')) add.hidden = true;
+
+    function load() {
+      const mySeq = ++seq;
+      if (!state.loaded) UI.skeletonRows(tbody, 6, 6); else table.classList.add('is-refreshing');
+      const filters = state.status ? { status: state.status } : {};
+      gasRun('records.list', { table: TABLE, query: { search: state.search, filters: filters, sort: state.sort, page: state.page, pageSize: state.pageSize } })
+        .then(function (res) {
+          if (mySeq !== seq) return;
+          state.loaded = true; state.rows = res.rows; state.total = res.total; state.pages = res.pages; state.page = res.page;
+          draw();
+        })
+        .catch(function (err) {
+          if (mySeq !== seq) return;
+          UI.mount(tbody, h('tr', null, h('td', { colspan: 6 }, UI.errorState(err, load))));
+        })
+        .finally(function () { table.classList.remove('is-refreshing'); });
+    }
+
+    function draw() {
+      UI.clear(tbody);
+      if (!state.rows.length) {
+        const filtered = state.search || state.status;
+        tbody.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState(filtered ? 'No matching customers' : 'No customers yet',
+          filtered ? 'Try a different search or clear the filter.' : 'Customers you add appear here and in the Customers sheet.',
+          filtered ? { label: 'Clear filters', onClick: function () { q.value = ''; status.value = ''; state.search = ''; state.status = ''; state.page = 1; load(); } }
+                   : (atLeast('editor') ? { label: 'New customer', onClick: function () { openForm(null); } } : null)))));
+      }
+      state.rows.forEach(function (row) {
+        const more = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Actions for ' + row.name, 'aria-haspopup': 'menu' }, '⋯');
+        more.addEventListener('click', function () {
+          const items = [{ label: 'Copy email', icon: 'copy', onClick: function () { if (navigator.clipboard) navigator.clipboard.writeText(row.email || ''); UI.toast('Email copied'); } }];
+          if (atLeast('editor')) items.unshift({ label: 'Edit', icon: 'edit', onClick: function () { openForm(row); } });
+          if (atLeast('admin')) items.push({ separator: true }, { label: 'Delete', icon: 'trash', danger: true, onClick: function () { remove(row); } });
+          UI.menu(more, items);
+        });
+        tbody.appendChild(h('tr', null,
+          h('td', { 'data-label': 'Customer' }, h('div', { class: 'name-cell' }, UI.avatar(row.name),
+            h('div', { class: 'meta' }, h('div', { style: { fontWeight: 600 } }, row.name), h('div', { class: 'muted small truncate' }, row.email || '—')))),
+          h('td', { 'data-label': 'Phone' }, h('span', { class: 'num', style: { whiteSpace: 'nowrap' } }, row.phone ? UI.format.phone(row.phone) : '—')),
+          h('td', { 'data-label': 'City' }, row.city || '—'),
+          h('td', { 'data-label': 'Status' }, UI.badge(row.status || '—', BADGE[row.status] || 'info')),
+          h('td', { 'data-label': 'Created' }, row.createdAt ? UI.format.date(row.createdAt) : '—'),
+          h('td', { class: 'col-actions', 'data-label': '' }, more)));
+      });
+      const start = state.total ? (state.page - 1) * state.pageSize + 1 : 0;
+      UI.mount(info, start + '–' + Math.min(state.total, state.page * state.pageSize) + ' of ' + state.total);
+      UI.mount(count, state.total + (state.total === 1 ? ' customer' : ' customers'));
+      prev.disabled = state.page <= 1;
+      next.disabled = state.page >= state.pages;
+    }
+
+    function field(name, label, input, opts) {
+      const o = opts || {};
+      input.id = 'f-' + name; input.name = name;
+      return h('div', { class: 'field' + (o.span ? ' span-2' : '') },
+        h('label', { class: 'label', for: input.id }, label, o.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null),
+        input, o.help ? h('div', { class: 'help' }, o.help) : null);
+    }
+
+    function openForm(row) {
+      const r = row || {};
+      const form = h('form', { class: 'form-grid', novalidate: true },
+        field('name', 'Full name', h('input', { class: 'input', value: r.name || '', autocomplete: 'name' }), { required: true, span: true }),
+        field('email', 'Email', h('input', { class: 'input', type: 'email', value: r.email || '', autocomplete: 'email' })),
+        field('phone', 'Phone', h('input', { class: 'input', type: 'tel', value: r.phone || '', autocomplete: 'tel' }), { help: 'Stored with the country code.' }),
+        field('city', 'City', h('input', { class: 'input', value: r.city || '' })),
+        field('status', 'Status', h('select', { class: 'select' }, STATUS.map(function (s) { return h('option', { selected: s === (r.status || 'Lead') }, s); }))),
+        field('notes', 'Notes', h('textarea', { class: 'textarea' }, r.notes || ''), { span: true }));
+      const save = h('button', { type: 'submit', class: 'btn btn-primary' }, row ? 'Save changes' : 'Create customer');
+      const cancel = h('button', { type: 'button', class: 'btn' }, 'Cancel');
+      const d = UI.drawer({ title: row ? 'Edit ' + row.name : 'New customer', body: form, footer: [cancel, save], width: 520 });
+      cancel.addEventListener('click', d.close);
+      save.addEventListener('click', function (e) { e.preventDefault(); submit(); });
+      form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
+      function submit() {
+        UI.clearFieldErrors(form);
+        const data = UI.formData(form);
+        const call = row
+          ? gasRun('records.update', { table: TABLE, id: row.id, patch: data, expectedUpdatedAt: row.updatedAt })
+          : gasRun('records.create', { table: TABLE, record: data });
+        UI.busy(save, call, 'Saving…').then(function (saved) {
+          d.close();
+          UI.toast((row ? 'Saved ' : 'Created ') + saved.name, { type: 'success' });
+          load();
+        }).catch(function (err) {
+          if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details);
+          else if (err.code === 'CONFLICT') { d.close(); UI.toast('Someone else changed this customer. Reloaded the latest version.', { type: 'warning' }); load(); }
+          else UI.toast(err.message, { type: 'danger' });
+        });
+      }
+    }
+
+    function remove(row) {
+      UI.confirm({ title: 'Delete ' + row.name + '?', message: 'The customer is archived (archivedAt is set) and hidden from lists. An admin can restore it in the sheet.', confirmText: 'Delete', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          return gasRun('records.delete', { table: TABLE, id: row.id }).then(function () { UI.toast('Customer deleted', { type: 'success' }); load(); });
+        })
+        .catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+    }
+
+    q.addEventListener('input', UI.debounce(function () { state.search = q.value; state.page = 1; load(); }, 300));
+    status.addEventListener('change', function () { state.status = status.value; state.page = 1; load(); });
+    prev.addEventListener('click', function () { state.page--; load(); });
+    next.addEventListener('click', function () { state.page++; load(); });
+    add.addEventListener('click', function () { openForm(null); });
+    setTimeout(load, 0);
+
+    return h('div', { class: 'stack' },
+      header('Customers', 'Records from the Customers sheet. Changes are validated and saved on the server.', [add]),
+      h('section', { class: 'card' },
+        h('div', { class: 'toolbar' }, h('label', { class: 'search' }, q), status, h('span', { style: { flex: 1 } }), count),
+        h('div', { class: 'table-wrap' }, table),
+        h('div', { class: 'card-footer' }, h('nav', { class: 'pagination', 'aria-label': 'Pagination' }, info, prev, next))));
+  }
+
+  // ---- Background jobs: start, watch progress, cancel (jobs.*)
+  function renderJobs() {
+    const tbody = h('tbody');
+    const start = h('button', { type: 'button', class: 'btn btn-primary' }, UI.icon('play'), 'Audit missing emails');
+    let timer = null, seq = 0;
+    cleanup = function () { clearTimeout(timer); seq++; };
+    const BADGE = { QUEUED: 'info', RUNNING: 'primary', DONE: 'success', FAILED: 'danger', CANCELLED: 'warning' };
+
+    function load() {
+      const mySeq = ++seq;
+      clearTimeout(timer);
+      gasRun('jobs.list', { limit: 20 }).then(function (jobs) {
+        if (mySeq !== seq) return;
+        UI.clear(tbody);
+        if (!jobs.length) tbody.appendChild(h('tr', null, h('td', { colspan: 5 }, UI.emptyState('No jobs yet', 'Start a job to process rows in the background, beyond the 6-minute limit.'))));
+        jobs.forEach(function (j) {
+          const active = j.status === 'QUEUED' || j.status === 'RUNNING';
+          const pct = j.percent === null ? null : j.percent;
+          tbody.appendChild(h('tr', null,
+            h('td', { 'data-label': 'Job' }, h('strong', null, j.type), h('div', { class: 'muted small' }, j.createdBy + ' · ' + UI.format.relative(j.createdAt))),
+            h('td', { 'data-label': 'Status' }, UI.badge(j.status, BADGE[j.status] || 'info')),
+            h('td', { 'data-label': 'Progress', style: { minWidth: '160px' } },
+              pct === null ? h('span', { class: 'muted small' }, j.processed + ' processed')
+                : h('div', { class: 'progress', role: 'progressbar', 'aria-label': j.type + ' progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: { width: pct + '%' } }))),
+            h('td', { 'data-label': 'Message' }, j.message || '—'),
+            h('td', { class: 'col-actions', 'data-label': '' }, active ? h('button', { type: 'button', class: 'btn btn-sm', on: { click: function (e) {
+              UI.busy(e.currentTarget, gasRun('jobs.cancel', { id: j.id }), 'Cancelling…').then(load).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+            } } }, 'Cancel') : null)));
+        });
+        // Poll while something is still running; jobs advance on the runJobs trigger.
+        if (jobs.some(function (j) { return j.status === 'QUEUED' || j.status === 'RUNNING'; })) timer = setTimeout(load, 5000);
+      }).catch(function (err) {
+        if (mySeq !== seq) return;
+        UI.mount(tbody, h('tr', null, h('td', { colspan: 5 }, UI.errorState(err, load))));
+      });
+    }
+    start.addEventListener('click', function () {
+      UI.busy(start, gasRun('jobs.start', { type: 'auditMissingEmails', params: { table: 'Customers' } }), 'Starting…')
+        .then(function () { UI.toast('Job queued. It starts within a minute or two (time-driven trigger).', { type: 'success' }); load(); })
+        .catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+    });
+    UI.skeletonRows(tbody, 3, 5);
+    setTimeout(load, 0);
+    return h('div', { class: 'stack' },
+      header('Background jobs', 'Long work runs in checkpointed chunks on a trigger. This page refreshes while jobs are active.', [start]),
+      h('section', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', { class: 'table table-stack' }, h('caption', { class: 'sr-only' }, 'Recent jobs'),
+        h('thead', null, h('tr', null, ['Job', 'Status', 'Progress', 'Message'].map(function (c) { return h('th', { scope: 'col' }, c); }), h('th', { class: 'col-actions', scope: 'col' }, h('span', { class: 'sr-only' }, 'Actions')))),
+        tbody))));
+  }
+
+  // ------------------------------------------------------------ shell
+  // Company branding (boot.brand from Branding.gs): colours, number/date formats, logo and name.
+  const brand = Object.assign({}, UI.brand.current(), { appName: UI.brand.current().appName || boot.appName || 'App' });
+  UI.brand.apply(brand);
+  UI.mount($('#brand-name'), brand.appName);
+  const logo = UI.brand.logo(brand);
+  logo.id = 'brand-logo';
+  $('#brand-logo').replaceWith(logo);
+  UI.mount($('#nav-toggle'), UI.icon('menu'));
+  $('#nav-toggle').addEventListener('click', function () {
+    const open = $('#app').classList.toggle('nav-open');
+    $('#nav-toggle').setAttribute('aria-expanded', String(open));
+  });
+  UI.$$('.nav-link').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); Router.go(a.getAttribute('data-route')); });
+  });
+  function themeLabel() { UI.mount($('#theme'), UI.icon(UI.theme.effective() === 'dark' ? 'moon' : 'sun'), h('span', { class: 'hide-sm' }, 'Theme: ' + UI.theme.get())); }
+  $('#theme').addEventListener('click', function () { UI.theme.cycle(); themeLabel(); });
+  themeLabel();
+  if (boot.page === 'Dialog') $('#app').classList.add('is-collapsed');
+
+  function start() {
+    UI.mount($('#view'), h('div', { class: 'stack-sm', 'aria-busy': 'true' }, h('span', { class: 'skeleton', style: { width: '40%', height: '28px' } }), h('span', { class: 'skeleton', style: { height: '120px' } })));
+    gasRun('session.get').then(function (s) {
+      session.email = s.email || ''; session.role = s.role || 'none';
+      UI.$$('[data-min-role]').forEach(function (el) { el.hidden = !atLeast(el.getAttribute('data-min-role')); });
+      UI.mount($('#user-chip'), session.email ? [UI.avatar(session.email), h('span', { class: 'email truncate small hide-sm' }, session.email), UI.badge(session.role, 'primary')] : UI.badge('Signed out', 'warning'));
+      if (session.role === 'none') {
+        UI.mount($('#view-title'), 'No access');
+        UI.mount($('#view'), UI.emptyState('You don\'t have access yet', 'Ask an admin to add ' + (session.email || 'your Google account') + ' to the _Users sheet.'));
+        return;
+      }
+      Router.start();
+    }).catch(function (err) {
+      UI.mount($('#view-title'), 'Error');
+      UI.mount($('#view'), UI.errorState(err, start)); // iframe reloads are unreliable in HTML Service: retry the call instead
+    });
+  }
+  start();
+})();
+</script>

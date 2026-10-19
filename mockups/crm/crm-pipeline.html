@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Sales pipeline — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .pipeline { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+  .stage { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 160px; }
+  .stage-head { display: flex; flex-direction: column; gap: 2px; }
+  .stage-head strong { font-size: var(--fs); }
+  .stage-head .sum { font-size: var(--fs-sm); color: var(--text-3); }
+  .stage-bar { height: 4px; border-radius: 4px; background: var(--series-1); }
+  .deal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .deal:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  .deal .v { font-weight: 650; }
+  .deal .meta { font-size: var(--fs-xs); color: var(--text-3); display: flex; gap: 6px; align-items: center; }
+  .won { color: var(--success); } .lost { color: var(--danger); }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Work</a></li><li>Pipeline</li></ol>
+      <h1>Sales pipeline</h1>
+      <p>Deals from the <code>Deals</code> sheet. Forecast = value × stage probability.</p>
+    </div>
+    <div class="row">
+      <div class="segmented" role="group" aria-label="View"><button type="button" aria-pressed="true" data-view="board">Board</button><button type="button" aria-pressed="false" data-view="list">List</button></div>
+      <button type="button" class="btn btn-primary" id="new">New deal</button>
+    </div>
+  </div>
+
+  <section class="grid grid-4" aria-label="Pipeline metrics">
+    <article class="card kpi"><span class="kpi-label">Open pipeline</span><span class="kpi-value num" id="m-open">—</span><span class="kpi-foot" id="m-open-n"></span></article>
+    <article class="card kpi"><span class="kpi-label">Weighted forecast</span><span class="kpi-value num" id="m-forecast">—</span><span class="kpi-foot">value × probability</span></article>
+    <article class="card kpi"><span class="kpi-label">Win rate (closed)</span><span class="kpi-value num" id="m-win">—</span><span class="kpi-foot" id="m-win-n"></span></article>
+    <article class="card kpi"><span class="kpi-label">Average won deal</span><span class="kpi-value num" id="m-avg">—</span><span class="kpi-foot">last 90 days</span></article>
+  </section>
+
+  <div style="height:16px"></div>
+  <section class="split">
+    <article class="card"><div class="card-body" id="view"></div></article>
+    <article class="card"><div class="card-header"><h2>Stage conversion</h2></div><div class="card-body"><div id="funnel"></div></div></article>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "CRM pipeline — implementation",
+  "catalogId": "sales-pipeline",
+  "summary": "Deals grouped by stage with totals, a weighted forecast and a conversion funnel. Stage changes and activity notes are single-row writes; metrics are computed from the same dataset.",
+  "contexts": ["Web app", "Modal dialog"],
+  "services": ["SpreadsheetApp via Db (Deals, Activities tables)", "LockService", "Optional: GmailApp search to show the last email with the contact (restricted scope — avoid unless needed)"],
+  "server": ["api('records.list', { table: 'Deals', query: { pageSize: 500 } })", "api('records.update', { table: 'Deals', id, patch: { stage }, expectedUpdatedAt })", "api('deals.logActivity', { dealId, type, note }) → activity (AppRoutes)"],
+  "client": ["Board/list toggle sharing one dataset", "Charts.funnel with table view", "Deal drawer with timeline (ul.timeline)"],
+  "files": ["Schemas.gs (Deals, Activities)", "AppRoutes.gs (deals.logActivity)", "Pipeline.html"],
+  "production": ["Store stage probabilities in a settings table so sales managers can tune them", "Keep an Activities table instead of appending notes to one cell (cells max 50,000 chars)", "Owner-based row access (ownRows on owner) if reps must only see their deals"],
+  "limits": ["A sheet-backed CRM fits small teams (thousands of deals). Beyond that, consider a dedicated CRM or AppSheet/Cloud SQL", "No email sync out of the box"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/charts.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES ---------------- */
+(function () {
+  const r = MockData.rng(23);
+  const stages = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'];
+  const weights = [3, 3, 2.4, 1.6, 1.4, 1];
+  const owners = ['asha@example.com', 'ravi@example.com', 'meera@example.com'];
+  const pickStage = function () { const total = weights.reduce(function (a, b) { return a + b; }, 0); let x = r() * total; for (let i = 0; i < stages.length; i++) { x -= weights[i]; if (x <= 0) return stages[i]; } return 'New'; };
+  const products = ['Corporate wellness (50 seats)', 'Quarterly program', 'Team workshop', 'Annual membership', 'Onsite yoga series'];
+  MockServer.table('Deals', { searchable: ['title', 'customerName'], fields: {
+    title: { type: 'string', required: true }, customerName: { type: 'string' }, stage: { type: 'enum', values: stages, default: 'New' },
+    value: { type: 'money', min: 0 }, probability: { type: 'integer' }, owner: { type: 'email' }, expectedClose: { type: 'date' }
+  }, rows: Array.from({ length: 38 }, function (_, i) {
+    const s = pickStage();
+    return { id: 'd' + (i + 1), title: MockData.pick(r, products), customerName: MockData.companies[i % MockData.companies.length], stage: s,
+      value: [45000, 90000, 150000, 240000, 60000, 320000][MockData.int(r, 0, 5)], probability: { New: 10, Qualified: 25, Proposal: 50, Negotiation: 75, Won: 100, Lost: 0 }[s],
+      owner: MockData.pick(r, owners), expectedClose: MockData.day(MockData.int(r, -60, 60)).slice(0, 10), updatedAt: MockData.day(-MockData.int(r, 0, 20)) };
+  }) });
+  const activities = {};
+  MockServer.routes({
+    'deals.activities': function (p) { return activities[p.dealId] || [{ type: 'Created', note: 'Deal created from website enquiry', at: MockData.day(-12) }, { type: 'Call', note: 'Discovery call — 45 staff, want weekly sessions', at: MockData.day(-8) }]; },
+    'deals.logActivity': function (p) {
+      if (!p.note || !String(p.note).trim()) throw MockServer.error('VALIDATION', 'Add a note.', { note: 'Required.' });
+      const a = { type: p.type, note: String(p.note).trim(), at: new Date().toISOString() };
+      activities[p.dealId] = (activities[p.dealId] || [{ type: 'Created', note: 'Deal created', at: MockData.day(-12) }]).concat([a]);
+      return a;
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'crm-pipeline', title: 'Sales pipeline' });
+  const $ = UI.$, h = UI.h;
+  const STAGES = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'];
+  const PROB = { New: 10, Qualified: 25, Proposal: 50, Negotiation: 75, Won: 100, Lost: 0 };
+  let deals = [], view = 'board', funnel = null;
+  const money = function (n) { return UI.format.money(n); };
+
+  function metrics() {
+    const open = deals.filter(function (d) { return d.stage !== 'Won' && d.stage !== 'Lost'; });
+    const won = deals.filter(function (d) { return d.stage === 'Won'; }), lost = deals.filter(function (d) { return d.stage === 'Lost'; });
+    const sum = function (a, f) { return a.reduce(function (s, d) { return s + f(d); }, 0); };
+    UI.mount($('#m-open'), money(sum(open, function (d) { return d.value; })));
+    UI.mount($('#m-open-n'), open.length + ' open deals');
+    UI.mount($('#m-forecast'), money(Math.round(sum(open, function (d) { return d.value * PROB[d.stage] / 100; }))));
+    const closed = won.length + lost.length;
+    UI.mount($('#m-win'), closed ? Math.round(won.length / closed * 100) + '%' : '—');
+    UI.mount($('#m-win-n'), won.length + ' won · ' + lost.length + ' lost');
+    UI.mount($('#m-avg'), won.length ? money(Math.round(sum(won, function (d) { return d.value; }) / won.length)) : '—');
+    // Funnel: deals that reached each stage (Won counts as having passed all earlier stages).
+    const order = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won'];
+    const reached = order.map(function (s, i) { return deals.filter(function (d) { const k = order.indexOf(d.stage); return d.stage !== 'Lost' && k >= i; }).length; });
+    const opts = { stages: order.map(function (s, i) { return { label: s, value: reached[i] }; }), format: String, title: 'Deals reaching each stage' };
+    funnel = funnel ? funnel.update(opts) : Charts.funnel($('#funnel'), opts);
+  }
+
+  function dealCard(d) {
+    return h('button', { type: 'button', class: 'deal', on: { click: function () { openDeal(d); } } },
+      h('span', { style: { fontWeight: 600 } }, d.customerName), h('span', { class: 'small text-2' }, d.title),
+      h('span', { class: 'v num' }, money(d.value)),
+      h('span', { class: 'meta' }, UI.avatar(d.owner.split('@')[0], 'sm'), 'Close ' + UI.format.date(d.expectedClose, { day: 'numeric', month: 'short' })));
+  }
+
+  function render() {
+    metrics();
+    const host = $('#view');
+    if (!deals.length) { UI.mount(host, UI.emptyState('No deals yet', 'Create your first deal or import from a sheet.')); return; }
+    if (view === 'board') {
+      const max = Math.max.apply(null, STAGES.map(function (s) { return deals.filter(function (d) { return d.stage === s; }).reduce(function (a, d) { return a + d.value; }, 0); })) || 1;
+      UI.mount(host, h('div', { class: 'pipeline' }, STAGES.map(function (s) {
+        const list = deals.filter(function (d) { return d.stage === s; }).sort(function (a, b) { return b.value - a.value; });
+        const total = list.reduce(function (a, d) { return a + d.value; }, 0);
+        return h('section', { class: 'stage', 'aria-label': s },
+          h('div', { class: 'stage-head' }, h('strong', { class: s === 'Won' ? 'won' : s === 'Lost' ? 'lost' : '' }, s + ' · ' + list.length), h('span', { class: 'sum num' }, money(total) + (PROB[s] && s !== 'Won' ? ' · ' + PROB[s] + '%' : ''))),
+          h('div', { class: 'stage-bar', style: { width: Math.max(4, total / max * 100) + '%', opacity: s === 'Lost' ? 0.35 : 1 } }),
+          list.map(dealCard));
+      })));
+    } else {
+      UI.mount(host, h('div', { class: 'table-wrap' }, h('table', { class: 'table table-stack' },
+        h('thead', null, h('tr', null, ['Customer', 'Deal', 'Stage', 'Value', 'Owner', 'Close'].map(function (c, i) { return h('th', { class: i === 3 ? 'num' : '' }, c); }))),
+        h('tbody', null, deals.slice().sort(function (a, b) { return STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage) || b.value - a.value; }).map(function (d) {
+          return h('tr', { tabindex: '0', style: { cursor: 'pointer' }, on: { click: function () { openDeal(d); }, keydown: function (e) { if (e.key === 'Enter') openDeal(d); } } },
+            h('td', { 'data-label': 'Customer' }, h('strong', null, d.customerName)), h('td', { 'data-label': 'Deal' }, d.title),
+            h('td', { 'data-label': 'Stage' }, UI.badge(d.stage, d.stage === 'Won' ? 'success' : d.stage === 'Lost' ? 'danger' : 'primary')),
+            h('td', { class: 'num', 'data-label': 'Value' }, money(d.value)), h('td', { 'data-label': 'Owner' }, d.owner.split('@')[0]), h('td', { 'data-label': 'Close', class: 'nowrap' }, UI.format.date(d.expectedClose)));
+        })))));
+    }
+  }
+
+  function openDeal(d) {
+    const stageSel = h('select', { class: 'select', id: 'deal-stage' }, STAGES.map(function (s) { return h('option', { selected: s === d.stage }, s); }));
+    const timeline = h('ul', { class: 'timeline' }, h('li', { class: 'muted' }, 'Loading activity…'));
+    const type = h('select', { class: 'select', id: 'act-type', style: { width: 'auto' } }, ['Note', 'Call', 'Email', 'Meeting'].map(function (t) { return h('option', null, t); }));
+    const note = h('textarea', { class: 'textarea', id: 'act-note', name: 'note', rows: 2, placeholder: 'What happened? What is the next step?' });
+    const log = h('button', { type: 'button', class: 'btn btn-sm btn-primary' }, 'Log activity');
+    const form = h('div', { class: 'stack-sm' }, h('div', { class: 'row' }, h('label', { class: 'sr-only', for: 'act-type' }, 'Activity type'), type, h('span', { class: 'muted small' }, 'logged now')), h('div', { class: 'field' }, h('label', { class: 'sr-only', for: 'act-note' }, 'Note'), note), h('div', null, log));
+    UI.drawer({ title: d.customerName, width: 500, body: h('div', { class: 'stack' },
+      h('dl', { class: 'dl' }, h('dt', null, 'Deal'), h('dd', null, d.title), h('dt', null, 'Value'), h('dd', { class: 'num' }, money(d.value)),
+        h('dt', null, 'Owner'), h('dd', null, d.owner), h('dt', null, 'Expected close'), h('dd', null, UI.format.date(d.expectedClose))),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'deal-stage' }, 'Stage'), stageSel),
+      h('h3', { style: { margin: 0 } }, 'Activity'), timeline, form) });
+    stageSel.addEventListener('change', function () {
+      const prev = d.stage;
+      d.stage = stageSel.value; render();
+      gasRun('records.update', { table: 'Deals', id: d.id, patch: { stage: d.stage, probability: PROB[d.stage] }, expectedUpdatedAt: d.updatedAt })
+        .then(function (saved) { Object.assign(d, saved); UI.toast(d.customerName + ' → ' + d.stage, { type: 'success' }); })
+        .catch(function (err) { d.stage = prev; stageSel.value = prev; render(); UI.toast(err.message, { type: 'danger' }); });
+    });
+    function loadActs() {
+      gasRun('deals.activities', { dealId: d.id }).then(function (acts) {
+        UI.mount(timeline, acts.slice().reverse().map(function (a) { return h('li', null, h('div', { style: { fontWeight: 600 } }, a.type), h('div', { class: 'text-2' }, a.note), h('div', { class: 'muted small' }, UI.format.relative(a.at))); }));
+      }).catch(function (err) { UI.mount(timeline, h('li', { class: 'is-danger' }, err.message)); });
+    }
+    log.addEventListener('click', function () {
+      UI.busy(log, gasRun('deals.logActivity', { dealId: d.id, type: type.value, note: note.value }), 'Saving…')
+        .then(function () { note.value = ''; loadActs(); })
+        .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
+    });
+    loadActs();
+  }
+
+  function load() {
+    UI.mount($('#view'), h('div', { class: 'stack-sm' }, [1, 2, 3].map(function () { return h('span', { class: 'skeleton', style: { height: '60px' } }); })));
+    gasRun('records.list', { table: 'Deals', query: { pageSize: 500 } }).then(function (res) { deals = res.rows; render(); })
+      .catch(function (err) { UI.mount($('#view'), UI.errorState(err, load)); });
+  }
+  UI.$$('[data-view]').forEach(function (b) { b.addEventListener('click', function () { view = b.dataset.view; UI.$$('[data-view]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); }); });
+  $('#new').addEventListener('click', function () {
+    const form = h('form', { class: 'form-grid', novalidate: true },
+      h('div', { class: 'field span-2' }, h('label', { class: 'label', for: 'n-customer' }, 'Customer'), h('input', { class: 'input', id: 'n-customer', name: 'customerName', autofocus: true })),
+      h('div', { class: 'field span-2' }, h('label', { class: 'label', for: 'n-title' }, 'Deal'), h('input', { class: 'input', id: 'n-title', name: 'title' })),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'n-value' }, 'Value (' + UI.format.currency() + ')'), h('input', { class: 'input', id: 'n-value', name: 'value', type: 'number', min: '0' })),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'n-close' }, 'Expected close'), h('input', { class: 'input', id: 'n-close', name: 'expectedClose', type: 'date' })));
+    UI.modal({ title: 'New deal', body: form, actions: [{ label: 'Cancel' }, { label: 'Create deal', variant: 'primary', onClick: function (close) {
+      const data = Object.assign(UI.formData(form), { stage: 'New', probability: 10, owner: 'asha@example.com' });
+      gasRun('records.create', { table: 'Deals', record: data }).then(function (d) { deals.push(d); close(); render(); UI.toast('Deal created', { type: 'success' }); })
+        .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
+    } }] });
+  });
+  document.addEventListener('mock:reload', load);
+  load();
+})();
+</script>
+</body>
+</html>

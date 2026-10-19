@@ -1,0 +1,406 @@
+# Integrations, libraries & alternatives
+
+Generated from `catalog/src/integrations.mjs` (verified 2026-10-17). Licenses and versions change — re-check before adopting and pin exact versions.
+
+## Frontend libraries
+
+### <a id="google-charts"></a>Google Charts — *ok*
+
+Google’s interactive chart library (line, bar, pie, geo, timeline, gauge, org…).
+
+- **Integration:** Load https://www.gstatic.com/charts/loader.js in the page; prepare data arrays in .gs and draw client-side.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Free to use; Google Charts terms of service. Cannot be downloaded/self-hosted.
+- **Security:** Chart data in HTTP requests may be kept in temporary logs for up to two weeks (FAQ); do not chart secrets.
+- **Notes:** Requires network access to gstatic.com. The kit’s charts.js is a dependency-free alternative.
+- **Docs:** [Google Charts](https://developers.google.com/chart) · [Google Charts FAQ (hosting, data)](https://developers.google.com/chart/interactive/faq)
+
+### <a id="chart-js"></a>Chart.js — *ok*
+
+Popular canvas chart library.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** Labels from data are drawn on canvas (not HTML), but tooltip callbacks that build HTML must escape.
+- **Notes:** Canvas charts need an explicit table view for accessibility.
+
+### <a id="apache-echarts"></a>Apache ECharts — *ok*
+
+Feature-rich chart library (large datasets, maps, dashboards).
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.
+- **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Apache-2.0 (verify at adoption).
+- **Security:** Escape rich-text labels built from data.
+- **Notes:** Heavy bundle; use only for advanced visualizations.
+
+### <a id="tabulator"></a>Tabulator — *ok*
+
+Interactive data grid: sorting, filtering, editing, pagination, export.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Feed it rows from records.list; use remote pagination with your api() route for big data.
+- **Contexts:** sidebar: **no** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** Formatter functions that return HTML must escape cell values.
+- **Notes:** Good when you need spreadsheet-like editing in the browser.
+
+### <a id="ag-grid-community"></a>AG Grid Community — *caution*
+
+Enterprise-grade data grid (Community edition).
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.
+- **Contexts:** sidebar: **no** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Community: MIT; Enterprise features need a commercial license (verify at adoption).
+- **Security:** Cell renderers returning HTML must escape.
+- **Notes:** Large bundle; overkill for most Apps Script tools.
+
+### <a id="sortablejs"></a>SortableJS — *recommended*
+
+Drag-and-drop reordering with touch support.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Call your move route on onEnd.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** —
+- **Notes:** Fixes the main weakness of native HTML5 DnD: touch devices.
+- **Docs:** [MDN: HTML Drag and Drop API](https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API)
+
+### <a id="fullcalendar"></a>FullCalendar — *ok*
+
+Full-featured calendar UI (month/week/day/list, drag to reschedule).
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Event source = a function calling appointments.range.
+- **Contexts:** sidebar: **no** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Standard: MIT; premium plugins (e.g. resource timelines) need a commercial license (verify).
+- **Security:** eventContent hooks returning HTML must escape titles.
+- **Notes:** Use when the kit’s month view is not enough.
+
+### <a id="flatpickr"></a>Flatpickr — *ok*
+
+Lightweight date/time picker with ranges.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** —
+- **Notes:** Native <input type=date> is often enough and more accessible.
+
+### <a id="tom-select"></a>Tom Select — *ok*
+
+Searchable select / tagging with remote loading.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. load() → gasRun("records.list", { search }).
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Apache-2.0 (verify at adoption).
+- **Security:** Custom render functions must escape.
+- **Notes:** The kit’s combobox pattern covers simple cases.
+- **Docs:** [ARIA APG: Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
+
+### <a id="dompurify"></a>DOMPurify — *recommended*
+
+HTML sanitizer for user-provided rich text.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Sanitize before inserting any HTML from data.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Apache-2.0 or MPL-2.0 (dual; verify at adoption).
+- **Security:** Client-side sanitizing is defense-in-depth; still store and render untrusted text with textContent wherever possible.
+- **Notes:** Required companion for any rich text editor.
+
+### <a id="papaparse"></a>Papa Parse — *ok*
+
+Robust CSV parser (streaming, workers).
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** Treat parsed values as untrusted.
+- **Notes:** Server-side alternative: Utilities.parseCsv.
+- **Docs:** [Utilities](https://developers.google.com/apps-script/reference/utilities/utilities)
+
+### <a id="sheetjs"></a>SheetJS Community Edition — *caution*
+
+Read/write Excel files in the browser.
+
+- **Integration:** Load from the vendor’s official CDN (the npm registry copy is outdated) or inline it.
+- **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Apache-2.0 for CE (verify at adoption).
+- **Security:** Large/untrusted workbooks can be slow; cap file size.
+- **Notes:** For simple exports, CSV with a UTF-8 BOM opens fine in Excel.
+
+### <a id="jspdf"></a>jsPDF — *ok*
+
+Generate PDFs in the browser.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.
+- **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** —
+- **Notes:** For official documents prefer Docs templates (Reports.gs) so files land in Drive.
+
+### <a id="quill"></a>Quill — *ok*
+
+Rich text editor.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Store sanitized HTML (DOMPurify) and sanitize again on render.
+- **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** BSD-3-Clause (verify at adoption).
+- **Security:** Stored HTML = stored XSS risk; sanitize on save and render.
+
+### <a id="alpinejs"></a>Alpine.js — *ok*
+
+Small declarative UI framework (x-data, x-bind) for HTML-first apps.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Call gasRun from Alpine methods.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** x-html with data is an XSS vector — use x-text.
+- **Notes:** Good middle ground between vanilla and a full SPA framework.
+
+### <a id="vue-react"></a>Vue / React (bundled) — *caution*
+
+Full SPA frameworks.
+
+- **Integration:** Build locally (Vite) into a single inlined HTML file and push with clasp; or host the SPA externally and call the web app as an API.
+- **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** Frameworks escape by default; dangerouslySetInnerHTML / v-html are XSS vectors.
+- **Notes:** Adds a build step; worth it for large apps only.
+- **Docs:** [clasp guide](https://developers.google.com/apps-script/guides/clasp)
+
+### <a id="tailwind"></a>Tailwind CSS — *caution*
+
+Utility-first CSS framework.
+
+- **Integration:** Build the CSS locally and inline it in Styles.html. The Play CDN is intended for development/prototyping, not production.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** —
+- **Notes:** The kit’s ui.css avoids a build step entirely.
+
+### <a id="bootstrap"></a>Bootstrap — *ok*
+
+Component CSS framework.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (verify at adoption).
+- **Security:** —
+- **Notes:** Heavier than needed for sidebars.
+
+### <a id="leaflet"></a>Leaflet — *ok*
+
+Interactive maps.
+
+- **Integration:** Load over HTTPS (IFRAME sandbox requirement) from a CDN pinned to an exact version, or paste the minified file into an .html partial and include() it. Tiles come from a tile provider with its own usage policy.
+- **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** BSD-2-Clause (verify at adoption).
+- **Security:** Escape popup content.
+- **Notes:** Geocode server-side with the Maps service (quotas apply).
+- **Docs:** [Quotas and limitations](https://developers.google.com/apps-script/guides/services/quotas)
+
+### <a id="google-picker"></a>Google Picker — *ok*
+
+Google’s file chooser/upload dialog for Drive.
+
+- **Integration:** Use inside a custom HTML dialog; needs a developer key and OAuth token (see the Apps Script dialogs guide sample).
+- **Contexts:** sidebar: **no** · dialog: **yes** · webapp: **limited** · external: **yes**
+- **License:** Google API terms.
+- **Security:** The OAuth token handed to the Picker carries the script’s scopes — keep scopes narrow (drive.file).
+- **Notes:** Best path for large uploads and choosing existing Drive files.
+- **Docs:** [Dialogs and sidebars](https://developers.google.com/apps-script/guides/dialogs)
+
+## External services
+
+### <a id="whatsapp-cloud-api"></a>WhatsApp Business Cloud API — *recommended*
+
+Send template/session messages; receive messages and delivery statuses by webhook.
+
+- **Integration:** templates/integrations/WhatsApp.gs (send) + Webhook.gs (statuses, hub.challenge verification).
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Meta platform terms; per-conversation pricing.
+- **Security:** Token in Script Properties; webhook key in the callback URL (signature header unreadable in Apps Script).
+- **Notes:** Graph API v25.0 available until 2028-07-29; v26.0 released 2026-07-29 (checked 2026-10-17). 200 = accepted, not delivered.
+- **Docs:** [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api) · [Meta Graph API versions](https://developers.facebook.com/docs/graph-api/changelog/versions)
+
+### <a id="razorpay"></a>Razorpay — *recommended*
+
+Indian payments: orders, Standard Checkout, payment links, webhooks.
+
+- **Integration:** templates/integrations/Razorpay.gs: orders/links via REST (Basic auth), HMAC verification for checkout and link callbacks, API re-check for webhooks.
+- **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Commercial service.
+- **Security:** Webhook X-Razorpay-Signature is a header (unreadable) → confirm via GET /payments/{id} before marking paid.
+- **Notes:** Amounts in paise.
+- **Docs:** [Razorpay payment links API](https://razorpay.com/docs/payments/payment-links/apis/) · [Razorpay Standard Checkout integration](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/build-integration/)
+
+### <a id="stripe"></a>Stripe — *caution*
+
+Global payments, Checkout, subscriptions.
+
+- **Integration:** Create Checkout Sessions/Payment Links via UrlFetchApp. For webhooks, either fetch the event by id from the API or verify the Stripe-Signature header in a proxy.
+- **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Commercial service.
+- **Security:** Signature header cannot be read by doPost; never trust event bodies without an API re-fetch.
+
+### <a id="twilio"></a>Twilio (SMS / voice / WhatsApp) — *ok*
+
+SMS and voice APIs.
+
+- **Integration:** REST with Basic auth via UrlFetchApp; inbound webhooks to doPost with a URL key.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Commercial service.
+- **Security:** X-Twilio-Signature is a header (unreadable) — use a URL key and validate payload fields.
+
+### <a id="transactional-email"></a>Transactional email (SendGrid, Brevo, Postmark…) — *ok*
+
+High-volume email with deliverability tooling.
+
+- **Integration:** REST API via UrlFetchApp with an API key in Script Properties.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Commercial services.
+- **Security:** Keys in Script Properties; escape template data.
+- **Notes:** Use when MailApp recipient quotas are too low.
+- **Docs:** [MailApp](https://developers.google.com/apps-script/reference/mail/mail-app)
+
+### <a id="anthropic-claude"></a>Anthropic Claude API — *recommended*
+
+LLM for classification, extraction, drafting.
+
+- **Integration:** templates/integrations/AiClient.gs (raw HTTP; Apps Script has no SDK): anthropic-version 2023-06-01, output_config.format json_schema, refusal handling, fallbacks "default".
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Commercial API.
+- **Security:** Key in Script Properties; treat output as untrusted; avoid sending unnecessary personal data.
+- **Notes:** No streaming in Apps Script; keep max_tokens modest; run bulk work as jobs.
+
+### <a id="gemini-vertex"></a>Gemini via Vertex AI advanced service — *ok*
+
+Google models through Vertex AI (GA in Apps Script 2026-01-12).
+
+- **Integration:** VertexAI.Endpoints.generateContent(payload, model) — see AiClient.gs.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Google Cloud billing.
+- **Security:** Cloud project IAM.
+- **Docs:** [Vertex AI advanced service](https://developers.google.com/apps-script/advanced/vertex-ai)
+
+### <a id="automation-platforms"></a>n8n / Zapier / Make / Pabbly — *ok*
+
+Workflow platforms that can call or be called by Apps Script.
+
+- **Integration:** Outbound: UrlFetchApp POST to their webhook URL. Inbound: their HTTP step POSTs to your web app with ?source=…&key=….
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Various.
+- **Security:** Put a secret key in the URL/body; they can send headers but Apps Script cannot read them.
+- **Notes:** Good for connecting SaaS tools without writing each API client.
+- **Docs:** [Web apps (doGet/doPost, deployments)](https://developers.google.com/apps-script/guides/web)
+
+### <a id="crm-apis"></a>HubSpot / Zoho CRM APIs — *ok*
+
+Sync contacts/deals with an external CRM.
+
+- **Integration:** OAuth2 library + Http.gs with pagination and retries; a scheduled job copies changes both ways.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Commercial services.
+- **Security:** Scope tokens narrowly.
+- **Notes:** Watch URL Fetch quotas on full syncs; use incremental sync cursors.
+- **Docs:** [UrlFetchApp](https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app)
+
+### <a id="slack-telegram"></a>Slack / Telegram notifications — *ok*
+
+Team alerts from automations.
+
+- **Integration:** Slack incoming webhook or Telegram Bot API sendMessage via UrlFetchApp.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Platform terms.
+- **Security:** Webhook URLs are secrets.
+- **Docs:** [UrlFetchApp](https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app)
+
+## Tools & libraries for Apps Script
+
+### <a id="oauth2-library"></a>OAuth2 for Apps Script (library) — *ok*
+
+Google-maintained library to run OAuth2 flows for third-party APIs (HubSpot, Zoho, Xero…).
+
+- **Integration:** Add the library by script id from the googleworkspace/apps-script-oauth2 repository; tokens stored in PropertiesService.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **no**
+- **License:** Apache-2.0 (verify at adoption).
+- **Security:** Store tokens in User or Script properties deliberately (who should share the connection?).
+- **Notes:** Repository: github.com/googleworkspace/apps-script-oauth2.
+- **Docs:** [Libraries](https://developers.google.com/apps-script/guides/libraries)
+
+## Backends (when Apps Script is not enough)
+
+### <a id="cloud-run"></a>Cloud Run / Cloud Functions — *ok*
+
+Serverless containers/functions on Google Cloud.
+
+- **Integration:** Put in front of Apps Script to verify webhook signatures, return proper status codes, or run heavy/long jobs; call with UrlFetchApp + ID token.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Google Cloud billing.
+- **Security:** IAM, Secret Manager.
+- **Notes:** Use when you hit the header/status-code/6-minute walls.
+
+### <a id="firebase"></a>Firebase (Hosting, Auth, Firestore, FCM) — *ok*
+
+Hosting, user auth, realtime database, push notifications.
+
+- **Integration:** Host the frontend on Firebase; keep Sheets/Apps Script for back-office workflows; sync via REST.
+- **Contexts:** sidebar: **no** · dialog: **no** · webapp: **no** · external: **yes**
+- **License:** Google Cloud billing.
+- **Security:** Security rules.
+- **Notes:** Fixes: non-Google user login, realtime, offline, push.
+
+### <a id="supabase"></a>Supabase (Postgres + Auth + Realtime) — *ok*
+
+Managed Postgres with auth, row-level security and realtime.
+
+- **Integration:** Apps Script calls the REST API (service key in Script Properties, server-side only); or the frontend talks to Supabase directly with RLS.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Open source + hosted plans.
+- **Security:** Never expose the service role key to browsers.
+- **Notes:** Move here when the sheet becomes the bottleneck.
+
+### <a id="bigquery-cloudsql"></a>BigQuery / Cloud SQL — *ok*
+
+Analytical warehouse / managed relational DB.
+
+- **Integration:** BigQuery advanced service; Jdbc.getCloudSqlConnection for Cloud SQL.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Google Cloud billing.
+- **Security:** Parameterized SQL only.
+- **Docs:** [BigQuery advanced service](https://developers.google.com/apps-script/advanced/bigquery) · [JDBC (Cloud SQL, MySQL…)](https://developers.google.com/apps-script/guides/jdbc)
+
+## Alternatives to an Apps Script UI
+
+### <a id="appsheet"></a>AppSheet — *ok*
+
+Google’s no-code app builder on Sheets/databases with mobile apps, offline mode and automations.
+
+- **Integration:** Same spreadsheet; Apps Script can be called from AppSheet automations.
+- **Contexts:** sidebar: **no** · dialog: **no** · webapp: **no** · external: **yes**
+- **License:** Per-user pricing (Workspace editions vary).
+- **Security:** Managed auth.
+- **Notes:** Choose it for field/mobile/offline CRUD apps where custom UI is not essential.
+- **Docs:** [AppSheet](https://about.appsheet.com/home/)
+
+### <a id="looker-studio"></a>Looker Studio — *ok*
+
+Free BI dashboards on Sheets and other sources.
+
+- **Integration:** Connect to the spreadsheet; link or embed reports.
+- **Contexts:** sidebar: **no** · dialog: **no** · webapp: **limited** · external: **yes**
+- **License:** Free (Pro tier available).
+- **Security:** Report sharing settings.
+- **Notes:** Choose for read-only analytics.
+- **Docs:** [Looker Studio](https://lookerstudio.google.com/)
+
+### <a id="retool-glide-airtable"></a>Retool, Glide, Airtable — *ok*
+
+Internal-tool builders (Retool), spreadsheet-to-app builders (Glide), and spreadsheet-databases (Airtable).
+
+- **Integration:** Patterns studied in research/market-patterns.md; not reproduced — this kit builds original components.
+- **Contexts:** sidebar: **no** · dialog: **no** · webapp: **no** · external: **yes**
+- **License:** Commercial SaaS.
+- **Security:** Vendor-managed.
+- **Notes:** Choose them when you want hosting, auth and components managed for you and can pay per user.
+

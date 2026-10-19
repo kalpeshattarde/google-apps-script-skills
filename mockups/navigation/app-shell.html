@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>App shell & navigation — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .palette { position: fixed; z-index: 90; inset: 0; background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; }
+  .palette-box { width: min(560px, 100%); background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden; }
+  .palette-box input { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; height: 52px; font-size: var(--fs-md); padding: 0 16px; }
+  .palette-box input:focus { box-shadow: none; }
+  .palette-list { max-height: 50vh; overflow: auto; padding: 6px; margin: 0; list-style: none; }
+  .palette-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; }
+  .palette-list li[aria-selected="true"] { background: var(--primary-soft); color: var(--primary-soft-ink); }
+  .palette-list .hint { margin-left: auto; color: var(--text-3); font-size: var(--fs-xs); }
+  .demo-states { min-height: 180px; }
+  .route-card { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; }
+  .route-card:hover { border-color: var(--border-strong); color: inherit; }
+  .has-tip { position: relative; }
+  .has-tip .tooltip { bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; display: none; }
+  .has-tip:hover .tooltip, .has-tip:focus-within .tooltip { display: block; }
+</style>
+</head>
+<body>
+<main id="main">
+  <ol class="breadcrumbs" id="crumbs"></ol>
+  <div class="page-header" style="margin-top:4px">
+    <div><h1 id="view-title">Home</h1><p id="view-sub"></p></div>
+    <div class="row">
+      <button type="button" class="btn" id="open-palette"><span>Search & commands</span> <kbd>Ctrl</kbd><kbd>K</kbd></button>
+      <span class="has-tip"><button type="button" class="btn btn-icon" id="help" aria-label="Keyboard shortcuts" aria-describedby="tip-help">?</button><span class="tooltip" role="tooltip" id="tip-help">Keyboard shortcuts (?)</span></span>
+    </div>
+  </div>
+  <div id="view" tabindex="-1"></div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "App shell, routing & command palette — implementation",
+  "catalogId": "spa-hash-router",
+  "summary": "A single HtmlService page with views switched client-side, browser history support, breadcrumbs, tabs, a command palette and keyboard shortcuts.",
+  "contexts": ["Web app: use google.script.history (push/replace/setChangeHandler) and google.script.url.getLocation — your code runs in an iframe, so window.location is not the address bar", "Sidebars/dialogs: google.script.history/url are not intended there; keep view state in memory"],
+  "services": ["HtmlService (one Index.html + include() partials per view)", "google.script.history / google.script.url (web apps only)", "doGet(e): e.parameter / e.pathInfo for deep links on first load"],
+  "server": ["One api(action, payload) entry point; each view loads its own data after it renders", "projects.list is demo data for this navigation example only — the kit has no Projects table; replace it with your own route"],
+  "client": ["Router abstraction: google.script.history when present, location.hash otherwise", "Focus management: move focus to the view container on navigation (screen readers)", "Command palette: filterable list, arrow keys, Enter, Esc; aria-activedescendant", "Shortcuts registered via UI.shortcut; ignored while typing in inputs"],
+  "files": ["Index.html (shell)", "UiKit.html", "Router.html", "View*.html partials"],
+  "production": ["Deep links: read e.parameter in doGet and pass the initial route through the boot JSON", "Lazy-load data per view to keep first paint fast (templates run before any HTML is sent)", "Keep navigation in one place so analytics/logging is easy"],
+  "limits": ["Links that navigate the top page need target=_top or _blank (IFRAME sandbox)", "History APIs are not recommended for web apps embedded in Google Sites"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+MockServer.routes({
+  'projects.list': function (p, flags) {
+    return flags.empty ? [] : [
+      { id: 'onboarding', name: 'Client onboarding revamp', owner: 'Asha', progress: 72, status: 'On track' },
+      { id: 'corporate', name: 'Corporate wellness launch', owner: 'Ravi', progress: 41, status: 'At risk' },
+      { id: 'app', name: 'Member app v2', owner: 'Meera', progress: 18, status: 'On track' }
+    ];
+  }
+});
+
+(function () {
+  KitShell.mount({ active: 'app-shell', title: 'App shell' });
+  const $ = UI.$, h = UI.h;
+
+  /** Router: google.script.history in Apps Script web apps, location.hash elsewhere. */
+  const Router = {
+    hasGas: !!(window.google && google.script && google.script.history),
+    go: function (path) {
+      if (this.hasGas) { google.script.history.push({ path: path }, {}, path); render(path); }
+      else if (location.hash.slice(1) !== path) location.hash = path;
+      else render(path);
+    },
+    start: function () {
+      if (this.hasGas) {
+        google.script.history.setChangeHandler(function (e) { render(e.location.hash || 'home'); });
+        google.script.url.getLocation(function (loc) { render(loc.hash || 'home'); });
+      } else {
+        window.addEventListener('hashchange', function () { render(location.hash.slice(1) || 'home'); });
+        render(location.hash.slice(1) || 'home');
+      }
+    }
+  };
+
+  let stateDemo = 'content';
+  const VIEWS = {
+    home: { title: 'Home', sub: 'Views switch without reloading; the URL fragment keeps back/forward working.', crumbs: [['Home']], render: function () {
+      return h('div', { class: 'stack' },
+        h('div', { class: 'grid grid-3' }, [['projects', 'Projects', 'Route with a list and nested detail pages'], ['states', 'UI states', 'Loading, empty, error and content'], ['settings/profile', 'Settings', 'Tabs inside a route']].map(function (c) {
+          return h('a', { class: 'card card-body route-card', href: '#' + c[0], on: { click: function (e) { e.preventDefault(); Router.go(c[0]); } } }, h('strong', null, c[1] + ' →'), h('span', { class: 'muted small' }, c[2]));
+        })),
+        h('div', { class: 'alert alert-info' }, h('span', { class: 'alert-icon' }, 'i'), h('span', null, 'Try ', h('kbd', null, 'Ctrl'), '+', h('kbd', null, 'K'), ' for the command palette, ', h('kbd', null, '?'), ' for shortcuts, and the browser Back button after navigating.')));
+    } },
+    projects: { title: 'Projects', sub: 'Data loads after the view renders (fast first paint).', crumbs: [['Home', 'home'], ['Projects']], render: function () {
+      const host = h('div', { class: 'stack-sm' }, h('span', { class: 'skeleton', style: { height: '64px' } }), h('span', { class: 'skeleton', style: { height: '64px' } }));
+      gasRun('projects.list').then(function (list) {
+        UI.mount(host, list.length ? list.map(function (p) {
+          return h('a', { class: 'card card-body route-card', href: '#projects/' + p.id, on: { click: function (e) { e.preventDefault(); Router.go('projects/' + p.id); } } },
+            h('div', { class: 'row-between' }, h('strong', null, p.name), UI.badge(p.status, p.status === 'At risk' ? 'warning' : 'success')),
+            h('div', { class: 'progress', role: 'progressbar', 'aria-label': p.name + ' progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(p.progress) }, h('span', { style: { width: p.progress + '%' } })),
+            h('span', { class: 'muted small' }, p.owner + ' · ' + p.progress + '%'));
+        }) : UI.emptyState('No projects', 'Create one to get started.'));
+      }).catch(function (err) { UI.mount(host, UI.errorState(err)); });
+      return host;
+    } },
+    project: { title: 'Project', sub: 'Nested route: #projects/<id>', crumbs: function (id) { return [['Home', 'home'], ['Projects', 'projects'], [id]]; }, render: function (id) {
+      return h('div', { class: 'card card-body stack-sm' }, h('p', { style: { margin: 0 } }, 'Detail view for ', h('code', null, id), '. In Apps Script, deep links like ?page=projects&id=' + id + ' are read in doGet(e) and passed to the client through the boot JSON.'),
+        h('div', null, h('button', { type: 'button', class: 'btn', on: { click: function () { Router.go('projects'); } } }, '← Back to projects')));
+    } },
+    states: { title: 'UI states', sub: 'Every data view needs all four.', crumbs: [['Home', 'home'], ['UI states']], render: function () {
+      const box = h('div', { class: 'card card-body demo-states' });
+      const draw = function () {
+        if (stateDemo === 'loading') UI.mount(box, h('div', { class: 'stack-sm', 'aria-busy': 'true' }, h('span', { class: 'skeleton', style: { width: '40%', height: '20px' } }), h('span', { class: 'skeleton', style: { height: '14px' } }), h('span', { class: 'skeleton', style: { width: '80%', height: '14px' } })));
+        if (stateDemo === 'empty') UI.mount(box, UI.emptyState('No invoices yet', 'Invoices you create will appear here.', { label: 'Create invoice', onClick: function () { UI.toast('Would open the form'); } }));
+        if (stateDemo === 'error') UI.mount(box, UI.errorState({ message: 'The server took too long to respond. Reference: 7f3a91c2' }, function () { stateDemo = 'content'; draw(); sync(); }));
+        if (stateDemo === 'content') UI.mount(box, h('div', null, h('h3', null, 'Invoices'), h('p', { class: 'muted', style: { margin: 0 } }, '24 invoices · ₹3,12,000 outstanding')));
+      };
+      const seg = h('div', { class: 'segmented', role: 'group', 'aria-label': 'State' }, ['loading', 'empty', 'error', 'content'].map(function (s) {
+        return h('button', { type: 'button', 'aria-pressed': String(s === stateDemo), on: { click: function () { stateDemo = s; draw(); sync(); } } }, s);
+      }));
+      function sync() { UI.$$('button', seg).forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === stateDemo)); }); }
+      draw();
+      return h('div', { class: 'stack' }, seg, box);
+    } },
+    settings: { title: 'Settings', sub: 'Tabs are part of the route: #settings/<tab>', crumbs: function (tab) { return [['Home', 'home'], ['Settings', 'settings/profile'], [tab]]; }, render: function (tab) {
+      const tabs = ['profile', 'billing', 'team'];
+      return h('div', { class: 'stack' }, h('div', { class: 'tabs', role: 'tablist' }, tabs.map(function (t) {
+        return h('button', { class: 'tab', role: 'tab', 'aria-selected': String(t === tab), on: { click: function () { Router.go('settings/' + t); } } }, t.charAt(0).toUpperCase() + t.slice(1));
+      })), h('div', { class: 'card card-body', role: 'tabpanel' }, 'Content for the ', h('strong', null, tab), ' tab. The tab survives refresh and Back because it lives in the route.'));
+    } }
+  };
+
+  function render(path) {
+    const parts = String(path || 'home').split('/');
+    let view, arg;
+    if (parts[0] === 'projects' && parts[1]) { view = VIEWS.project; arg = parts[1]; }
+    else if (parts[0] === 'settings') { view = VIEWS.settings; arg = parts[1] || 'profile'; }
+    else { view = VIEWS[parts[0]] || VIEWS.home; }
+    UI.mount($('#view-title'), view === VIEWS.project ? 'Project: ' + arg : view.title);
+    UI.mount($('#view-sub'), view.sub);
+    const crumbs = typeof view.crumbs === 'function' ? view.crumbs(arg) : view.crumbs;
+    UI.mount($('#crumbs'), crumbs.map(function (c, i) {
+      return h('li', null, c[1] && i < crumbs.length - 1 ? h('a', { href: '#' + c[1], on: { click: function (e) { e.preventDefault(); Router.go(c[1]); } } }, c[0]) : h('span', { 'aria-current': 'page' }, c[0]));
+    }));
+    UI.mount($('#view'), view.render(arg));
+    document.title = (view === VIEWS.project ? arg : view.title) + ' — Kit UI mockup';
+    $('#view').focus({ preventScroll: true }); // announce the new view to screen readers
+  }
+
+  // ---------- command palette
+  const COMMANDS = [
+    { label: 'Go to Home', hint: 'g h', run: function () { Router.go('home'); } },
+    { label: 'Go to Projects', hint: 'g p', run: function () { Router.go('projects'); } },
+    { label: 'Go to UI states', run: function () { Router.go('states'); } },
+    { label: 'Open settings: billing', run: function () { Router.go('settings/billing'); } },
+    { label: 'Toggle theme', hint: 't', run: function () { UI.theme.cycle(); UI.toast('Theme: ' + UI.theme.get()); } },
+    { label: 'New customer (opens CRUD mockup)', run: function () { MockServer.navigate('../tables/crud-data-table.html'); } },
+    { label: 'Show keyboard shortcuts', hint: '?', run: showHelp }
+  ];
+  function openPalette() {
+    if ($('.palette')) return;
+    let active = 0;
+    const input = h('input', { class: 'input', placeholder: 'Type a command or page…', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-list', 'aria-autocomplete': 'list', 'aria-label': 'Command' });
+    const list = h('ul', { class: 'palette-list', role: 'listbox', id: 'palette-list' });
+    const overlay = h('div', { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Command palette', on: { mousedown: function (e) { if (e.target === overlay) close(); } } }, h('div', { class: 'palette-box' }, input, list));
+    const matches = function () { const q = input.value.trim().toLowerCase(); return COMMANDS.filter(function (c) { return !q || q.split(/\s+/).every(function (w) { return c.label.toLowerCase().indexOf(w) !== -1; }); }); };
+    function draw() {
+      const m = matches();
+      active = Math.min(active, Math.max(0, m.length - 1));
+      UI.mount(list, m.length ? m.map(function (c, i) {
+        return h('li', { role: 'option', id: 'cmd-' + i, 'aria-selected': String(i === active), on: { mousedown: function (e) { e.preventDefault(); close(); c.run(); }, mousemove: function () { if (active !== i) { active = i; draw(); } } } }, c.label, c.hint ? h('span', { class: 'hint' }, c.hint) : null);
+      }) : h('li', { class: 'muted' }, 'No matches'));
+      input.setAttribute('aria-activedescendant', m.length ? 'cmd-' + active : '');
+    }
+    function close() { overlay.remove(); $('#open-palette').focus(); }
+    input.addEventListener('input', function () { active = 0; draw(); });
+    input.addEventListener('keydown', function (e) {
+      const m = matches();
+      if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % Math.max(m.length, 1); draw(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + m.length) % Math.max(m.length, 1); draw(); }
+      else if (e.key === 'Enter' && m[active]) { e.preventDefault(); close(); m[active].run(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+    document.body.appendChild(overlay);
+    draw(); input.focus();
+  }
+  function showHelp() {
+    UI.modal({ title: 'Keyboard shortcuts', body: h('dl', { class: 'dl' },
+      h('dt', null, h('kbd', null, 'Ctrl'), ' + ', h('kbd', null, 'K')), h('dd', null, 'Command palette'),
+      h('dt', null, h('kbd', null, '?')), h('dd', null, 'This help'),
+      h('dt', null, h('kbd', null, 'g'), ' then ', h('kbd', null, 'h'), ' / ', h('kbd', null, 'p')), h('dd', null, 'Go home / projects'),
+      h('dt', null, h('kbd', null, 't')), h('dd', null, 'Cycle theme'),
+      h('dt', null, h('kbd', null, 'Esc')), h('dd', null, 'Close dialogs and menus')), actions: [{ label: 'Close' }] });
+  }
+  UI.shortcut('mod+k', openPalette, 'Command palette');
+  UI.shortcut('?', showHelp, 'Shortcuts');
+  UI.shortcut('t', function () { UI.theme.cycle(); UI.toast('Theme: ' + UI.theme.get()); }, 'Theme');
+  let gPending = false;
+  UI.shortcut('g', function () { gPending = true; setTimeout(function () { gPending = false; }, 900); }, 'Go to…');
+  UI.shortcut('h', function () { if (gPending) Router.go('home'); }, 'Home');
+  UI.shortcut('p', function () { if (gPending) Router.go('projects'); }, 'Projects');
+  $('#open-palette').addEventListener('click', openPalette);
+  $('#help').addEventListener('click', showHelp);
+  document.addEventListener('mock:reload', function () { render(location.hash.slice(1)); });
+  Router.start();
+})();
+</script>
+</body>
+</html>

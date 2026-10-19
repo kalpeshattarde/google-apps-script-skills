@@ -1,0 +1,78 @@
+---
+name: google-apps-script
+description: Master guide for Google Apps Script work (Sheets automations, sidebars/dialogs, web apps, triggers, webhooks, WhatsApp/email, payments, dashboards, branded apps from blueprints, user accounts and sign-in). Routes to specialized gas-* skills, a visual UI catalog, tested templates and recipes. Use for any Apps Script, clasp, appsscript.json or HtmlService task.
+---
+
+# Google Apps Script kit — master skill
+
+Kit root: `${CLAUDE_SKILL_DIR}` (this folder). Facts below were verified against official docs on **2026-10-17**; quotas and APIs change — re-check `research/sources.md` links for anything critical.
+
+## Route the task
+
+| The user wants to… | Load | Then use |
+|---|---|---|
+| Work on an existing Apps Script project (fix, extend, review) | `skills/gas-project-audit/SKILL.md` | `skills/gas-project-audit/audit-checklist.md` |
+| A new app for a common purpose (CRM, bookings, inventory, approvals, client portal) or a general branded app | `skills/gas-app-blueprints/SKILL.md` | `tools/create-app.mjs`, recipe 32 |
+| Start a new project that fits no blueprint | `skills/gas-project-scaffolding/SKILL.md` | `templates/` |
+| Build a feature from a picture/mockup/"something like X" | `skills/gas-ui-ux-builder/SKILL.md` | `previews/index.html`, `catalog/components.json` |
+| Choose which UI pattern fits a need | `skills/gas-visual-component-selector/SKILL.md` | `reference/components.md` |
+| Sidebars, dialogs, web app pages, templates, google.script.run | `skills/gas-html-service/SKILL.md` | recipes 04–06 |
+| Sheets as a database, CRUD, schemas, imports | `skills/gas-sheets-database/SKILL.md` | recipes 01–03, 09, 22 |
+| Google Forms, HTML forms, approvals, registrations | `skills/gas-forms-workflows/SKILL.md` | recipe 27 |
+| KPIs, charts, analytics | `skills/gas-dashboard-builder/SKILL.md` | recipe 23 |
+| Triggers, schedules, long jobs, queues | `skills/gas-automation-engine/SKILL.md` | recipes 10, 11, 18 |
+| External APIs, webhooks, WhatsApp, Razorpay, AI, MCP | `skills/gas-api-integrations/SKILL.md` | recipes 12–16, 25, 28 |
+| Company name, logo, colours, currency/locale; remove hard-coded company details | `skills/gas-app-branding/SKILL.md` | recipe 30 |
+| Add users, roles, login with ID + password, portals for people without Google accounts | `skills/gas-user-accounts/SKILL.md` | recipes 24, 31 |
+| Identity, roles, secrets, XSS/injection, scopes | `skills/gas-auth-security/SKILL.md` | recipe 24 |
+| Slow scripts, quota errors, "exceeded maximum execution time" | `skills/gas-performance-quotas/SKILL.md` | `research/limitations.md` |
+| Tests, debugging, error messages | `skills/gas-testing-debugging/SKILL.md` | recipe 20, `tests/` |
+| clasp, deployments, versions, rollback, ownership | `skills/gas-deployment-maintenance/SKILL.md` | recipe 21 |
+| A side panel/add-on inside Gmail, Calendar, Drive, Docs, Sheets or Slides (Card Service) | `skills/gas-workspace-addons/SKILL.md` | `DOC.addonsOverview`, `DOC.cardService` |
+| Generate Docs/Slides, mail-merge, export PDF, organize Drive files and sharing | `skills/gas-docs-drive-automation/SKILL.md` | recipes 15, 22 |
+| Send/process email, search threads, labels, drafts, attachments | `skills/gas-gmail-automation/SKILL.md` | recipe 16 |
+| A chatbot/assistant inside Google Chat (messages, slash commands, cards) | `skills/gas-chat-apps/SKILL.md` | `DOC.chatAppsScript` |
+| Manage Workspace users/groups/org units, or usage/audit reports (Admin SDK) | `skills/gas-workspace-admin/SKILL.md` | `DOC.adminDirectory`, `DOC.adminReports` |
+| Use an advanced Google service (Sheets/Drive/Docs/Calendar/BigQuery… REST API wrappers) | `skills/gas-advanced-services/SKILL.md` | `DOC.advancedServices` |
+| Data outgrowing a Sheet: BigQuery, Cloud SQL/JDBC, when to leave Sheets | `skills/gas-data-scale/SKILL.md` | `DOC.bigquery`, `DOC.jdbc` |
+| Sheets power features: pivots, conditional formats, data validation, developer metadata, onEdit | `skills/gas-sheets-power/SKILL.md` | `DOC.sheetsAdvanced`, `DOC.developerMetadata` |
+| Migrate Rhino→V8, adopt clasp/git, replace deprecated services, rebuild onto the kit | `skills/gas-migration/SKILL.md` | `DOC.v8Migration`, recipe 21 |
+
+When installed as a plugin, the same skills are invocable as `/gas:<skill-name>` (e.g. `/gas:gas-project-audit`).
+
+## Non-negotiable platform rules
+
+1. **V8 only.** Rhino stopped running after 2026-01-31. All `.gs` files share one global scope and load in file order: no top-level code that reads another file's constants (`class A extends B`, `const X = Y.z`) — resolve at call time.
+2. **Batch I/O.** One `getValues()` per table; write only changed cells (`setValues` on runs). Never `getValue/setValue` in loops. Restore formulas when rewriting blocks.
+3. **Short locks.** `LockService.getScriptLock().tryLock()` around read-modify-write, `SpreadsheetApp.flush()` before release, never hold it for minutes (use leases). `tryLock` is a no-op when already held — nested code must not release early.
+4. **google.script.run contract.** Only primitives, plain objects/arrays (and a lone `<form>`) cross the boundary — **Date objects fail**; return ISO strings. Functions ending in `_` are private; every other top-level function is callable from any page. Route through one `api(action, payload)` with roles.
+5. **Escape everything.** Render data with `textContent`; `<?= ?>` escapes, `<?!= ?>` does not. Strings starting with `= + - @` become formulas in Sheets — store them as text.
+6. **Secrets** in Script Properties (write-only from UIs), never in code or logs.
+7. **Time zone** from `appsscript.json`; parse inputs with `Utilities.parseDate(text, Session.getScriptTimeZone(), pattern)`.
+8. **Web apps:** every code change needs a **new version on the existing deployment** (same `/exec` URL). `doPost` cannot read headers or set status codes; responses go through a 302 redirect.
+9. **Identity:** `Session.getActiveUser().getEmail()` is blank in simple triggers, custom functions and most "Execute as me" visitors outside your domain.
+10. **Limits that shape designs:** 6 min per execution; 30 s simple triggers/custom functions; 20 triggers/user/script; 30 simultaneous executions per user; MailApp 100 (consumer)/1,500 (Workspace) recipients/day; UrlFetch 20k/100k per day; Properties 9 KB/value; Cache 100 KB/value, ≤6 h.
+11. **Know when to leave Apps Script:** realtime push, offline/PWA, logins that need 2-step verification/SSO or serve many users (small portals: app accounts in `templates/modules/Accounts.gs`), header-signed webhooks, heavy traffic or >~50k-row hot tables → see `research/limitations.md`.
+
+## Resource map
+
+| Path | What |
+|---|---|
+| `templates/backend/` | Tested modules: Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, appsscript.json |
+| `templates/data/` | `Schemas.gs` (example tables + `setupDatabase`), `AppRoutes.gs` (approvals, booking, kanban, KPIs, registration, uploads) |
+| `templates/modules/` | Feature modules = the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts (app sign-in) (routes, jobs, triggers; table in `templates/README.md`) |
+| `templates/integrations/` | WhatsApp, Razorpay, AiClient (Claude/Gemini), Messaging, Reports (PDF), DriveFiles, AgentApi, `mcp-bridge/` |
+| `templates/frontend/` | `Index.html`, `Sidebar.html`, `App.html`, `AppShell.html` (navigation, branding, sign-in gate), generated `UiKit.html` (design system + gasRun + charts + UI.brand + UI.signIn), `pages/` (21 production pages + `KitPages.gs`) |
+| `catalog/*.json` | Components, UI→Apps Script mapping, capabilities, integrations (generated from `catalog/src`) |
+| `reference/*.md` | Same catalogs as readable Markdown |
+| `previews/index.html` | Visual component browser (open in a browser) |
+| `dist/gas-kit-standalone.html` | The same browser + all mockups + docs in one offline file (`node tools/build-standalone.mjs`) |
+| `mockups/**` | 26 standalone mockups with mock server and implementation notes |
+| `recipes/` | 32 task recipes |
+| `tools/` | `create-app.mjs` (new branded app from a blueprint), `sandbox.mjs` (staging and fault-injection CLI), catalog/bundle builds, screenshots |
+| `research/` | Sources, compatibility, limitations, audit of the original playbook, market patterns |
+| `tests/` | Node tests on fakes + headless browser tests (`node tests/run-all.mjs`) |
+| `PROJECT-STRUCTURE.md` | Layout for the user's app projects (kit vs project folders, `src/` + clasp, module choice per app type, project `CLAUDE.md` template, rebuilding an existing project) |
+| `PROMPT-GUIDE.md` | The app brief structure and prompts per stage and app type — use it to ask the user for missing information |
+
+Always inspect the user's project before adding kit code; adapt names and patterns to what exists.

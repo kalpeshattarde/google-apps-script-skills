@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Chart gallery — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+  .gallery .card-body { display: flex; flex-direction: column; gap: 12px; }
+  .uses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: var(--fs-sm); }
+  .uses strong { display: block; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); margin-bottom: 2px; }
+  .stat-demo { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (max-width: 1000px) { .gallery { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Dashboards</a></li><li>Charts</li></ol>
+      <h1>Chart gallery</h1>
+      <p>Pick the form from the data's job. Each card shows the built-in SVG chart, when to use it, and the Google Charts / native Sheets equivalent.</p>
+    </div>
+  </div>
+  <div class="alert alert-info" style="margin-bottom:16px"><span class="alert-icon">i</span><span>Three ways to chart in Apps Script: (1) these dependency-free SVG charts inside HTML Service, (2) <strong>Google Charts</strong> loaded from <code>gstatic.com</code> (its terms do not allow self-hosting the library), (3) <strong>native Sheets charts</strong> created with <code>sheet.newChart()</code> that live in the spreadsheet.</span></div>
+  <div class="gallery" id="gallery"></div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Charts in Apps Script — implementation",
+  "catalogId": "line-area-charts",
+  "summary": "Choosing a chart form and implementing it in HTML Service (SVG or Google Charts) or as a native Sheets chart.",
+  "contexts": ["Sidebar: sparklines, a single small bar list", "Dialog / web app: full charts", "Native Sheets charts: inside the spreadsheet, refresh with the data"],
+  "services": ["HtmlService + charts.js (no dependencies) or Google Charts (https://www.gstatic.com/charts/loader.js)", "SpreadsheetApp: sheet.newChart().setChartType(Charts.ChartType.LINE).addRange(range).setPosition(r, c, 0, 0).build(); sheet.insertChart(chart)"],
+  "server": ["Return compact series: { x: [...ISO dates], series: [{ name, values: [...] }] }", "Aggregate in .gs; never send raw rows for charting"],
+  "client": ["Legend for 2+ series, direct labels for the point that matters, table view for every chart", "Tooltips via pointer and keyboard focus", "Colors from CSS tokens so dark mode switches automatically"],
+  "files": ["UiKit.html (includes charts.js)", "Dashboard.html"],
+  "production": ["One y-axis per chart — two measures of different scale get two charts", "Max 8 categorical series; fold the rest into 'Other'", "Scatter: max 3 series"],
+  "limits": ["Google Charts must be loaded from Google's servers (its terms forbid downloading/self-hosting the code; no offline use)", "Google Charts FAQ: chart data included in an HTTP request may be kept in temporary logs for up to two weeks — avoid sending sensitive data in chart requests", "Native Sheets charts cannot be styled as freely as HTML charts"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/charts.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+(function () {
+  KitShell.mount({ active: 'chart-gallery', title: 'Chart gallery' });
+  const $ = UI.$, h = UI.h;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
+  const r = MockData.rng(3);
+  const series = function (base, step) { return months.map(function (_, i) { return Math.round(base + i * step + r() * base * 0.25); }); };
+
+  const CARDS = [
+    { id: 'line', title: 'Line — change over time', use: 'Trends across many time points; comparing up to ~4 series.', avoid: 'Few categories with no order (use bars).',
+      draw: function (el) { Charts.line(el, { x: months, series: [{ name: 'Revenue', values: series(180000, 9000) }, { name: 'Target', values: months.map(function (_, i) { return 200000 + i * 6000; }) }], title: 'Revenue vs target' }); },
+      gcharts: "google.charts.load('current', { packages: ['corechart'] });\ngoogle.charts.setOnLoadCallback(() => {\n  const data = google.visualization.arrayToDataTable(rows); // [['Month','Revenue','Target'], ...]\n  new google.visualization.LineChart(el).draw(data, { legend: { position: 'bottom' } });\n});",
+      sheets: "const chart = sheet.newChart()\n  .setChartType(Charts.ChartType.LINE)\n  .addRange(sheet.getRange('A1:C11'))\n  .setPosition(2, 6, 0, 0)\n  .build();\nsheet.insertChart(chart);" },
+    { id: 'area', title: 'Area — one magnitude over time', use: 'A single cumulative or volume series where the filled shape helps.', avoid: 'Several overlapping series (fills mix into mud).',
+      draw: function (el) { Charts.line(el, { x: months, series: [{ name: 'Active members', values: series(420, 35) }], area: true, format: String, title: 'Active members' }); },
+      gcharts: "new google.visualization.AreaChart(el).draw(data, { legend: 'none' });",
+      sheets: "sheet.newChart().setChartType(Charts.ChartType.AREA).addRange(range).setPosition(2, 6, 0, 0).build();" },
+    { id: 'column', title: 'Grouped columns — compare categories', use: 'Comparing a few series across a handful of categories.', avoid: 'More than ~4 series per group, or long category names (use horizontal bars).',
+      draw: function (el) { Charts.bar(el, { categories: ['Q1', 'Q2', 'Q3'], series: [{ name: 'Coaching', values: [420, 510, 560] }, { name: 'Groups', values: [260, 300, 340] }, { name: 'Corporate', values: [150, 280, 390] }], format: function (v) { return v + 'K'; }, title: 'Revenue by quarter (₹K)' }); },
+      gcharts: "new google.visualization.ColumnChart(el).draw(data, { legend: { position: 'bottom' } });",
+      sheets: "sheet.newChart().setChartType(Charts.ChartType.COLUMN).addRange(range).setPosition(2, 6, 0, 0).build();" },
+    { id: 'stacked', title: 'Stacked columns — parts of a whole over time', use: 'Totals over time AND their composition (2–4 parts).', avoid: 'Comparing the middle segments precisely (they share no baseline).',
+      draw: function (el) { Charts.bar(el, { categories: months.slice(4), stacked: true, series: [{ name: 'New', values: [60, 72, 64, 80, 91, 88] }, { name: 'Renewal', values: [110, 118, 125, 122, 130, 141] }], format: function (v) { return v + 'K'; }, title: 'New vs renewal revenue (₹K)' }); },
+      gcharts: "new google.visualization.ColumnChart(el).draw(data, { isStacked: true });",
+      sheets: "sheet.newChart().setChartType(Charts.ChartType.COLUMN).addRange(range).setOption('isStacked', true).setPosition(2, 6, 0, 0).build();" },
+    { id: 'hbar', title: 'Horizontal bars — rankings', use: 'Ranked lists and long category labels (top plans, cities, products).', avoid: 'Time series (time runs left to right).',
+      draw: function (el) { Charts.bar(el, { horizontal: true, categories: ['Pune', 'Mumbai', 'Bengaluru', 'Kochi', 'Delhi'], series: [{ name: 'Members', values: [312, 287, 240, 118, 96] }], format: String, title: 'Members by city' }); },
+      gcharts: "new google.visualization.BarChart(el).draw(data, { legend: 'none' });",
+      sheets: "sheet.newChart().setChartType(Charts.ChartType.BAR).addRange(range).setPosition(2, 6, 0, 0).build();" },
+    { id: 'donut', title: 'Donut — share of a total', use: '2–5 parts that add up to 100% with clearly different sizes.', avoid: 'Many slices or close values (use bars).',
+      draw: function (el) { Charts.donut(el, { items: [{ label: 'UPI', value: 58 }, { label: 'Card', value: 24 }, { label: 'Netbanking', value: 12 }, { label: 'Cash', value: 6 }], format: function (v) { return v + '%'; }, centerLabel: 'Payments', title: 'Payment methods' }); },
+      gcharts: "new google.visualization.PieChart(el).draw(data, { pieHole: 0.6 });",
+      sheets: "sheet.newChart().setChartType(Charts.ChartType.PIE).addRange(range).setOption('pieHole', 0.6).setPosition(2, 6, 0, 0).build();" },
+    { id: 'scatter', title: 'Scatter — relationship between two measures', use: 'Correlation or outliers across individuals (≤3 groups).', avoid: 'Time series; more than 3 colored groups.',
+      draw: function (el) { Charts.scatter(el, { series: [{ name: 'Individual', points: Array.from({ length: 30 }, function (_, i) { return { x: 1 + (i % 12), y: 4000 * (1 + (i % 12)) + r() * 15000, label: 'Client ' + i }; }) }, { name: 'Corporate', points: Array.from({ length: 12 }, function (_, i) { return { x: 2 + i, y: 9000 * (2 + i) + r() * 40000, label: 'Company ' + i }; }) }], xLabel: 'Tenure (months)', yLabel: 'Lifetime value', xFormat: String, title: 'Tenure vs value' }); },
+      gcharts: "new google.visualization.ScatterChart(el).draw(data, { hAxis: { title: 'Tenure' }, vAxis: { title: 'LTV' } });",
+      sheets: "sheet.newChart().setChartType(Charts.ChartType.SCATTER).addRange(range).setPosition(2, 6, 0, 0).build();" },
+    { id: 'funnel', title: 'Funnel — conversion through stages', use: 'Ordered stages where each is a subset of the previous.', avoid: 'Unordered categories.',
+      draw: function (el) { Charts.funnel(el, { stages: [{ label: 'Leads', value: 1200 }, { label: 'Trial', value: 610 }, { label: 'Paid', value: 380 }, { label: 'Renewed', value: 236 }], format: String, title: 'Lifecycle funnel' }); },
+      gcharts: "// No native funnel: use a BarChart with sorted stages and annotations for conversion %.",
+      sheets: "// No native funnel chart type in Sheets: use a sorted BAR chart." },
+    { id: 'stat', title: 'Not a chart — stat tiles', use: 'A single headline number with its change and a tiny trend.', avoid: 'Showing many numbers at once (use a table).',
+      draw: function (el) {
+        const tile = function (label, value, delta, up) { const t = h('div', { class: 'card kpi' }, h('span', { class: 'kpi-label' }, label), h('span', { class: 'kpi-value' }, value), h('span', { class: 'kpi-foot' }, h('span', { class: 'delta ' + (up ? 'up' : 'down') }, (up ? '▲ ' : '▼ ') + delta), 'vs last month'), h('span')); Charts.sparkline(t.lastChild, series(10, 1), { width: 120, height: 26 }); return t; };
+        UI.mount(el, h('div', { class: 'stat-demo' }, tile('Collected', '₹7.6L', '13.9%', true), tile('Overdue', '₹96K', '4.2%', false)));
+      },
+      gcharts: "// Plain HTML: no chart library needed.",
+      sheets: "// Use SPARKLINE() in a cell: =SPARKLINE(B2:M2) next to the number." }
+  ];
+
+  function codeTabs(c) {
+    const pre = h('pre', { class: 'code-block', style: { maxHeight: '180px' } }, c.gcharts);
+    let which = 'gcharts';
+    const btns = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Code variant' }, [['gcharts', 'Google Charts'], ['sheets', 'Native Sheets chart']].map(function (v) {
+      return h('button', { type: 'button', 'aria-pressed': String(v[0] === which), on: { click: function (e) { which = v[0]; pre.textContent = c[which]; UI.$$('button', btns).forEach(function (b) { b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); } } }, v[1]);
+    }));
+    const copy = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', on: { click: function () { navigator.clipboard && navigator.clipboard.writeText(c[which]).then(function () { UI.toast('Copied', { type: 'success' }); }); } } }, UI.icon('copy'), 'Copy');
+    return h('details', null, h('summary', { class: 'small', style: { cursor: 'pointer', fontWeight: 600 } }, 'Equivalent code'), h('div', { class: 'stack-sm', style: { marginTop: '8px' } }, h('div', { class: 'row-between' }, btns, copy), pre));
+  }
+
+  UI.mount($('#gallery'), CARDS.map(function (c) {
+    const host = h('div');
+    const card = h('article', { class: 'card', id: 'chart-' + c.id }, h('div', { class: 'card-header' }, h('h2', null, c.title)),
+      h('div', { class: 'card-body' }, host, h('div', { class: 'uses' }, h('div', null, h('strong', null, 'Use when'), c.use), h('div', null, h('strong', null, 'Avoid when'), c.avoid)), codeTabs(c)));
+    setTimeout(function () { c.draw(host); }, 0);
+    return card;
+  }));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Payments & installments — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  tr.overdue td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+  .job-box { display: flex; flex-direction: column; gap: 6px; }
+  .invoice { font-size: 13px; color: #111; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 24px; }
+  .invoice h2 { color: #111; } .invoice table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  .invoice th, .invoice td { border-bottom: 1px solid #e5e5e5; padding: 8px 4px; text-align: left; } .invoice .r { text-align: right; }
+  .invoice .paid-stamp { display: inline-block; border: 2px solid #15803d; color: #15803d; padding: 2px 10px; border-radius: 6px; font-weight: 800; transform: rotate(-4deg); }
+  @media print { body * { visibility: hidden; } .invoice, .invoice * { visibility: visible; } .invoice { position: absolute; left: 0; top: 0; width: 100%; border: 0; } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Records</a></li><li>Payments</li></ol>
+      <h1>Payments & installments</h1>
+      <p>Installment schedule from the <code>Payments</code> sheet. Overdue = due date passed and not paid.</p>
+    </div>
+    <div class="row"><button type="button" class="btn" id="remind-all">Remind all overdue</button></div>
+  </div>
+
+  <section class="grid grid-3" aria-label="Payment metrics">
+    <article class="card kpi"><span class="kpi-label">Collected this month</span><span class="kpi-value num" id="k-collected">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Due in next 7 days</span><span class="kpi-value num" id="k-due">—</span><span class="kpi-foot" id="k-due-n"></span></article>
+    <article class="card kpi"><span class="kpi-label">Overdue</span><span class="kpi-value num" id="k-overdue">—</span><span class="kpi-foot" id="k-overdue-n"></span></article>
+  </section>
+  <div id="job" class="card card-body job-box" style="margin-top:16px" hidden></div>
+
+  <section class="card" style="margin-top:16px">
+    <div class="tabs" role="tablist" aria-label="Status" style="padding:0 12px" id="tabs"></div>
+    <div class="table-wrap">
+      <table class="table table-stack" id="table">
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Plan</th><th class="num">Amount</th><th>Due</th><th>Status</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+    <div class="card-footer"><span class="muted small" id="count"></span>
+      <nav class="pagination" aria-label="Pagination"><button type="button" class="btn btn-sm" id="prev">Previous</button><button type="button" class="btn btn-sm" id="next">Next</button></nav></div>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Payment & installment tracker — implementation",
+  "catalogId": "payment-installment-tracker",
+  "summary": "An installment ledger with overdue detection, manual payment recording, reminders over WhatsApp/email, printable receipts and bulk reminders as a background job.",
+  "contexts": ["Web app or modal dialog for staff", "Customers see their own rows in the portal (ownRows)"],
+  "services": ["Db (Payments) + LockService", "Jobs.gs for bulk reminders (6-minute limit, quotas)", "WhatsApp.gs / Messaging.gs (MailApp quota: recipients per day)", "Reports.gs (DocumentApp template → PDF) for receipts", "Razorpay.gs for payment links and verified settlement"],
+  "server": ["api('records.list', { table: 'Payments', query: { filters: { status: ['Overdue'] } } })", "api('payments.record', { id, amount, method, reference, paidAt })", "api('payments.remind', { id }) → { channel, status: 'accepted', failover } — WhatsApp only for customers with whatsappOptIn, once per invoice per day", "api('jobs.start', { type: 'sendOverdueReminders' }) then poll api('jobs.get', { id })", "Daily trigger: mark Due → Overdue when dueDate < today (Db.updateWhere)"],
+  "client": ["Status tabs = server filters", "Row highlight for overdue", "Job progress polling every 2 s with backoff; stops when done", "Print-only CSS for the receipt preview"],
+  "files": ["Schemas.gs (Payments, Customers)", "modules/Payments.gs (payments.*, sendOverdueReminders job, markOverduePayments trigger)", "Jobs.gs", "Messaging.gs, WhatsApp.gs, Reports.gs", "Payments.html"],
+  "production": ["Mark Paid ONLY from verified sources: staff entry with audit log, or webhook + Razorpay API check", "Store amounts as numbers with 2 decimals; send gateways paise", "Make reminder sends idempotent: record lastRemindedAt per row in the same step", "Respect WhatsApp template rules outside the 24-hour window"],
+  "limits": ["MailApp: 100 recipients/day consumer, 1,500 Workspace", "UrlFetch: 20,000/day consumer, 100,000 Workspace", "Trigger runtime: 90 min/day consumer, 6 h/day Workspace — large reminder runs must be chunked"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES ---------------- */
+(function () {
+  const r = MockData.rng(17);
+  const people = MockData.people(60, 4);
+  const plans = [['Quarterly program', 3, 6499], ['Annual membership', 4, 11999], ['Monthly coaching', 1, 4999]];
+  const rows = [];
+  let inv = 300;
+  people.forEach(function (p, i) {
+    const plan = plans[i % plans.length];
+    for (let k = 1; k <= plan[1]; k++) {
+      const offset = (k - 2) * 30 + MockData.int(r, -12, 12);
+      const due = MockData.day(offset).slice(0, 10);
+      const past = offset < 0;
+      const paid = past ? r() > 0.22 : r() > 0.9;
+      rows.push({ id: 'p' + rows.length, invoiceNo: 'INV-' + String(++inv).padStart(6, '0'), customerName: p.name, customerEmail: p.email, phone: p.phone, plan: plan[0],
+        installmentNo: k, installments: plan[1], amount: plan[2], currency: 'INR', dueDate: due, status: paid ? 'Paid' : past ? 'Overdue' : 'Due',
+        paidAt: paid ? MockData.day(offset - MockData.int(r, 0, 3)) : '', method: paid ? MockData.pick(r, ['UPI', 'Card', 'Netbanking', 'Cash']) : '', reference: paid ? 'pay_' + Math.random().toString(36).slice(2, 12) : '', updatedAt: MockData.day(-2) });
+    }
+  });
+  MockServer.table('Payments', { searchable: ['invoiceNo', 'customerName'], fields: {
+    invoiceNo: { type: 'string' }, customerName: { type: 'string', required: true }, plan: { type: 'string' }, amount: { type: 'money', min: 0 },
+    dueDate: { type: 'date' }, status: { type: 'enum', values: ['Due', 'Paid', 'Overdue', 'Failed', 'Refunded', 'Waived'] }, paidAt: { type: 'datetime' }, method: { type: 'string' }, reference: { type: 'string' }
+  }, rows: rows });
+  const jobs = {};
+  MockServer.routes({
+    'payments.summary': function (p, flags) {
+      if (flags.empty) return { collected: 0, dueSoon: 0, dueSoonCount: 0, overdue: 0, overdueCount: 0 };
+      const now = new Date(), in7 = new Date(Date.now() + 7 * 86400000), monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const sum = function (a) { return a.reduce(function (s, x) { return s + x.amount; }, 0); };
+      const due = rows.filter(function (x) { return x.status === 'Due' && new Date(x.dueDate) <= in7; });
+      const od = rows.filter(function (x) { return x.status === 'Overdue'; });
+      return { collected: sum(rows.filter(function (x) { return x.status === 'Paid' && new Date(x.paidAt) >= monthStart; })), dueSoon: sum(due), dueSoonCount: due.length, overdue: sum(od), overdueCount: od.length };
+    },
+    'payments.record': function (p) {
+      const x = rows.find(function (y) { return y.id === p.id; });
+      if (!x) throw MockServer.error('NOT_FOUND', 'Invoice not found.');
+      if (x.status === 'Paid') throw MockServer.error('CONFLICT', 'This invoice is already paid.');
+      const errors = {};
+      if (Number(p.amount) !== x.amount) errors.amount = 'Amount must equal the invoice amount (' + x.amount + '). Partial payments need a separate row.';
+      if (!p.method) errors.method = 'Required.';
+      if (!p.paidAt) errors.paidAt = 'Required.';
+      if (Object.keys(errors).length) throw MockServer.error('VALIDATION', 'Please fix the highlighted fields.', errors);
+      Object.assign(x, { status: 'Paid', method: p.method, reference: p.reference || '', paidAt: new Date(p.paidAt).toISOString(), updatedAt: new Date().toISOString() });
+      return x;
+    },
+    'payments.remind': function (p) {
+      const x = rows.find(function (y) { return y.id === p.id; });
+      if (!x || x.status === 'Paid') throw MockServer.error('CONFLICT', 'Nothing to remind: invoice is paid.');
+      return { channel: Number(x.phone.slice(-1)) % 4 === 0 ? 'EMAIL' : 'WHATSAPP', status: 'accepted', failover: Number(x.phone.slice(-1)) % 4 === 0 };
+    },
+    'jobs.start': function (p) {
+      const total = rows.filter(function (x) { return x.status === 'Overdue'; }).length;
+      const id = 'job_' + Math.random().toString(36).slice(2, 8);
+      jobs[id] = { id: id, type: p.type, status: 'QUEUED', processed: 0, total: total, percent: 0, message: 'Queued', startedAt: null, t0: Date.now() };
+      return jobs[id];
+    },
+    'jobs.get': function (p) {
+      const j = jobs[p.id];
+      if (!j) throw MockServer.error('NOT_FOUND', 'Job not found.');
+      const elapsed = (Date.now() - j.t0) / 1000;
+      if (elapsed < 2) return Object.assign({}, j, { status: 'QUEUED', message: 'Waiting for the trigger to start (can take up to a minute)' });
+      j.status = 'RUNNING'; j.startedAt = j.startedAt || new Date().toISOString();
+      j.processed = Math.min(j.total, Math.floor((elapsed - 2) * 6));
+      j.percent = j.total ? Math.round(j.processed / j.total * 100) : 100;
+      j.message = j.processed + ' reminders sent' + (j.processed > 12 ? ' · 2 fell back to email' : '');
+      if (j.processed >= j.total) { j.status = 'DONE'; j.message = j.total + ' reminders sent (' + (j.total - 2) + ' WhatsApp, 2 email)'; }
+      return Object.assign({}, j);
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'payment-tracker', title: 'Payments' });
+  const $ = UI.$, h = UI.h;
+  const TABS = [['all', 'All'], ['Overdue', 'Overdue'], ['Due', 'Due'], ['Paid', 'Paid']];
+  const state = { tab: 'Overdue', page: 1 };
+  let seq = 0;
+  const money = function (n) { return UI.format.money(n); };
+
+  function renderTabs() {
+    UI.mount($('#tabs'), TABS.map(function (t) { return h('button', { class: 'tab', role: 'tab', 'aria-selected': String(state.tab === t[0]), on: { click: function () { state.tab = t[0]; state.page = 1; renderTabs(); load(); } } }, t[1]); }));
+  }
+  function summary() {
+    gasRun('payments.summary').then(function (s) {
+      UI.mount($('#k-collected'), money(s.collected)); UI.mount($('#k-due'), money(s.dueSoon)); UI.mount($('#k-due-n'), s.dueSoonCount + ' invoices');
+      UI.mount($('#k-overdue'), money(s.overdue)); UI.mount($('#k-overdue-n'), UI.badge(s.overdueCount + ' invoices', s.overdueCount ? 'danger' : 'success'));
+    }).catch(function () {});
+  }
+  function load() {
+    const my = ++seq;
+    if (!$('#body').children.length) UI.skeletonRows($('#body'), 8, 7); else $('#table').classList.add('is-refreshing');
+    const filters = state.tab === 'all' ? {} : { status: state.tab };
+    gasRun('records.list', { table: 'Payments', query: { filters: filters, sort: { field: 'dueDate', dir: state.tab === 'Paid' ? 'desc' : 'asc' }, page: state.page, pageSize: 15 } }).then(function (res) {
+      if (my !== seq) return;
+      const tb = UI.clear($('#body'));
+      if (!res.rows.length) tb.appendChild(h('tr', null, h('td', { colspan: 7 }, UI.emptyState(state.tab === 'Overdue' ? 'Nothing overdue 🎉' : 'No invoices here', 'Invoices appear when installments are created.'))));
+      res.rows.forEach(function (p) {
+        const actions = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-label': 'Actions for ' + p.invoiceNo, on: { click: function (e) {
+          const items = [{ label: 'View ' + (p.status === 'Paid' ? 'receipt' : 'invoice'), icon: 'file', onClick: function () { invoice(p); } }];
+          if (p.status !== 'Paid') items.unshift({ label: 'Record payment', icon: 'check', onClick: function () { record(p); } }, { label: 'Send reminder', icon: 'bell', onClick: function () { remind(p); } });
+          UI.menu(e.currentTarget, items);
+        } } }, '⋯');
+        tb.appendChild(h('tr', { class: p.status === 'Overdue' ? 'overdue' : '' },
+          h('td', { 'data-label': 'Invoice' }, h('code', null, p.invoiceNo)),
+          h('td', { 'data-label': 'Customer' }, h('strong', null, p.customerName)),
+          h('td', { 'data-label': 'Plan' }, p.plan + ' · ' + installmentLabel(p)),
+          h('td', { class: 'num', 'data-label': 'Amount' }, money(p.amount)),
+          h('td', { class: 'nowrap', 'data-label': 'Due' }, UI.format.date(p.dueDate)),
+          h('td', { 'data-label': 'Status' }, UI.badge(p.status, { Paid: 'success', Due: 'info', Overdue: 'danger' }[p.status])),
+          h('td', { class: 'col-actions', 'data-label': '' }, actions)));
+      });
+      state.page = res.page;
+      UI.mount($('#count'), res.total + ' invoices');
+      $('#prev').disabled = res.page <= 1; $('#next').disabled = res.page >= res.pages;
+    }).catch(function (err) { if (my === seq) UI.clear($('#body')).appendChild(h('tr', null, h('td', { colspan: 7 }, UI.errorState(err, load)))); })
+      .finally(function () { $('#table').classList.remove('is-refreshing'); });
+  }
+
+  // "2/3" when the row knows the plan's installment count; the kit's Payments schema stores only
+  // installmentNo, so real rows show "#2" unless you add an `installments` column.
+  function installmentLabel(p, sep) {
+    return p.installments ? p.installmentNo + (sep || '/') + p.installments : '#' + (p.installmentNo || 1);
+  }
+
+  function record(p) {
+    const today = new Date().toISOString().slice(0, 16);
+    const form = h('form', { class: 'form-grid', novalidate: true },
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'r-amount' }, 'Amount (' + UI.format.currency() + ')'), h('input', { class: 'input', id: 'r-amount', name: 'amount', type: 'number', value: String(p.amount) })),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'r-method' }, 'Method'), h('select', { class: 'select', id: 'r-method', name: 'method' }, h('option', { value: '' }, 'Choose…'), ['UPI', 'Card', 'Netbanking', 'Cash', 'Bank transfer'].map(function (m) { return h('option', null, m); }))),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'r-ref' }, 'Reference'), h('input', { class: 'input', id: 'r-ref', name: 'reference', placeholder: 'UTR / gateway id' })),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'r-at' }, 'Paid at'), h('input', { class: 'input', id: 'r-at', name: 'paidAt', type: 'datetime-local', value: today, max: today })));
+    UI.modal({ title: 'Record payment · ' + p.invoiceNo, body: [h('p', { class: 'muted' }, p.customerName + ' · ' + money(p.amount) + ' due ' + UI.format.date(p.dueDate)), form],
+      actions: [{ label: 'Cancel' }, { label: 'Mark as paid', variant: 'primary', onClick: function (close) {
+        UI.clearFieldErrors(form);
+        gasRun('payments.record', Object.assign({ id: p.id }, UI.formData(form))).then(function () { close(); UI.toast(p.invoiceNo + ' marked paid', { type: 'success' }); load(); summary(); })
+          .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
+      } }] });
+  }
+
+  function remind(p) {
+    gasRun('payments.remind', { id: p.id }).then(function (res) {
+      UI.toast((res.channel === 'WHATSAPP' ? 'WhatsApp' : 'Email') + ' reminder accepted for ' + p.customerName + (res.failover ? ' (WhatsApp failed, sent by email)' : ''), { type: 'success' });
+    }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+  }
+
+  function invoice(p) {
+    const paid = p.status === 'Paid';
+    const brand = UI.brand.current(); // company name, address, tax id and logo from Settings → Branding
+    const doc = h('div', { class: 'invoice' },
+      h('div', { class: 'row-between' }, h('div', { class: 'row', style: { flexWrap: 'nowrap', alignItems: 'flex-start' } }, UI.brand.logo(brand, 40),
+        h('div', null, h('h2', { style: { margin: 0 } }, paid ? 'Receipt' : 'Invoice'),
+          h('div', null, [brand.companyName || brand.appName, brand.taxId].filter(Boolean).join(' · ')),
+          brand.companyAddress ? h('div', { class: 'muted small', style: { whiteSpace: 'pre-line' } }, brand.companyAddress) : null)),
+        paid ? h('span', { class: 'paid-stamp' }, 'PAID') : null),
+      h('p', null, h('strong', null, 'Billed to: '), p.customerName, h('br'), p.customerEmail),
+      h('table', null, h('thead', null, h('tr', null, h('th', null, 'Description'), h('th', { class: 'r' }, 'Amount'))),
+        h('tbody', null, h('tr', null, h('td', null, p.plan + ' — installment ' + installmentLabel(p, ' of ')), h('td', { class: 'r' }, money(p.amount))),
+          h('tr', null, h('td', null, h('strong', null, 'Total')), h('td', { class: 'r' }, h('strong', null, money(p.amount)))))),
+      h('p', { style: { marginTop: '12px' } }, 'Invoice ', h('strong', null, p.invoiceNo), ' · due ', UI.format.date(p.dueDate), paid ? ' · paid ' + UI.format.date(p.paidAt) + (p.method ? ' via ' + p.method : '') + (p.reference ? ' (' + p.reference + ')' : '') : ''));
+    UI.modal({ title: (paid ? 'Receipt ' : 'Invoice ') + p.invoiceNo, size: 'lg', body: [h('div', { class: 'alert alert-info', style: { marginBottom: '12px' } }, h('span', { class: 'alert-icon' }, 'i'), h('span', null, 'Production: generate the PDF with Reports.pdfFromDocTemplate() and email it, or print this view.')), doc],
+      actions: [{ label: 'Close' }, { label: 'Print', variant: 'primary', onClick: function () { window.print(); } }] });
+  }
+
+  function remindAll() {
+    UI.confirm({ title: 'Send reminders to every overdue customer?', message: 'Runs as a background job so it can process hundreds of rows without hitting the 6-minute limit. Each customer gets one reminder per day at most.', confirmText: 'Start job' }).then(function (yes) {
+      if (!yes) return;
+      gasRun('jobs.start', { type: 'sendOverdueReminders' }).then(function (job) { trackJob(job); }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+    });
+  }
+  function trackJob(job) {
+    const box = $('#job');
+    box.hidden = false;
+    let delay = 1500;
+    const draw = function (j) {
+      UI.mount(box, h('div', { class: 'row-between' }, h('strong', null, 'Overdue reminders'), UI.badge(j.status, j.status === 'DONE' ? 'success' : j.status === 'FAILED' ? 'danger' : 'info')),
+        h('div', { class: 'progress' + (j.status === 'QUEUED' ? ' is-indeterminate' : ''), role: 'progressbar', 'aria-label': 'Job progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(j.percent || 0) }, h('span', { style: { width: (j.status === 'QUEUED' ? 35 : j.percent || 0) + '%' } })),
+        h('span', { class: 'muted small', 'aria-live': 'polite' }, j.message + (j.total ? ' · ' + j.processed + '/' + j.total : '')));
+    };
+    draw(job);
+    (function poll() {
+      gasRun('jobs.get', { id: job.id }).then(function (j) {
+        draw(j);
+        if (j.status === 'DONE' || j.status === 'FAILED' || j.status === 'CANCELLED') { UI.toast(j.message, { type: j.status === 'DONE' ? 'success' : 'danger' }); return; }
+        delay = Math.min(delay * 1.2, 5000); setTimeout(poll, delay); // back off: each poll is an Apps Script execution
+      }).catch(function () { delay = Math.min(delay * 2, 15000); setTimeout(poll, delay); });
+    })();
+  }
+
+  $('#prev').addEventListener('click', function () { state.page--; load(); });
+  $('#next').addEventListener('click', function () { state.page++; load(); });
+  $('#remind-all').addEventListener('click', remindAll);
+  document.addEventListener('mock:reload', function () { load(); summary(); });
+  renderTabs(); summary(); load();
+})();
+</script>
+</body>
+</html>

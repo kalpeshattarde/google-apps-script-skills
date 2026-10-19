@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Execution logs — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  tr.is-new td { animation: flash 2.5s ease-out; }
+  @keyframes flash { from { background: var(--warning-soft); } to { background: transparent; } }
+  .msg { max-width: 520px; }
+  .lvl { font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .refresh-state { font-size: var(--fs-sm); color: var(--text-3); }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <ol class="breadcrumbs"><li><a href="#">Operations</a></li><li>Logs</li></ol>
+      <h1>Execution logs</h1>
+      <p>Entries written by <code>Log.gs</code> to the capped <code>_Logs</code> sheet (full history lives in Cloud Logging / the Executions page).</p>
+    </div>
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="auto" checked><span class="track"></span>Auto-refresh</label>
+      <span class="refresh-state" id="state" aria-live="polite"></span>
+      <button type="button" class="btn btn-sm" id="refresh">Refresh now</button>
+    </div>
+  </div>
+
+  <section class="card" style="margin-bottom:16px">
+    <div class="card-header"><h2>Errors per hour (last 24 h)</h2><span class="muted small" id="err-total"></span></div>
+    <div class="card-body"><div id="chart"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="filters">
+      <div class="segmented" role="group" aria-label="Level" id="levels">
+        <button type="button" aria-pressed="true" data-level="">All</button><button type="button" aria-pressed="false" data-level="ERROR">Errors</button><button type="button" aria-pressed="false" data-level="WARN">Warnings</button><button type="button" aria-pressed="false" data-level="INFO">Info</button>
+      </div>
+      <label class="sr-only" for="cat">Category</label>
+      <select class="select" id="cat" style="width:auto"><option value="">All categories</option></select>
+      <label class="search" style="flex:1 1 200px;max-width:320px"><span class="sr-only">Search logs</span><input class="input" type="search" id="q" placeholder="Search message or request id…"></label>
+    </div>
+    <div class="table-wrap"><table class="table table-compact table-stack"><thead><tr><th>Time</th><th>Level</th><th>Category</th><th>Message</th><th>Request</th></tr></thead><tbody id="body"></tbody></table></div>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Execution log monitor — implementation",
+  "catalogId": "execution-logs-viewer",
+  "summary": "Reads the newest entries from the _Logs sheet with level/category/text filters and refreshes by polling while the tab is visible.",
+  "contexts": ["Admin web app or modal dialog"],
+  "services": ["Log.gs (buffered writes, redaction, capped sheet)", "SpreadsheetApp (read only the last N rows: getRange(lastRow - n + 1, …))", "Cloud Logging / Executions page for complete history (console.* output)"],
+  "server": ["api('logs.recent', { limit: 200, level }) → [{ timestamp, level, category, message, details }]"],
+  "client": ["Polling every 15 s only while document.visibilityState === 'visible'; back-off after errors", "New rows highlighted; details shown in a drawer as pretty JSON (textContent, never innerHTML)", "Client-side filtering of the latest N rows (fast); server filtering for bigger windows"],
+  "files": ["Log.gs", "Api.gs (logs.recent)", "Logs.html"],
+  "production": ["Never log secrets or full payloads with personal data; Log.redact_ masks keys like token/secret/password", "Keep LOG_MAX_ROWS modest (5,000); rely on Cloud Logging for long retention", "Link each error to its requestId shown to users"],
+  "limits": ["No push/streaming from Apps Script — polling only", "Each poll is an execution and counts toward simultaneous-execution limits", "The execution log in the editor is short-lived; Cloud Logging needs a standard Cloud project for full access"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/charts.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTE (production: Log.recent via logs.recent) ---------------- */
+(function () {
+  const r = MockData.rng(99);
+  const samples = [
+    ['INFO', 'api', 'records.list Customers in 412 ms'], ['INFO', 'jobs', 'auditMissingEmails checkpoint at row 1202'], ['INFO', 'inbox', 'Processed 14 webhook events'],
+    ['WARN', 'api', 'dashboard.kpis was slow', { ms: 11240 }], ['WARN', 'whatsapp', 'Template param count mismatch; fell back to email', { template: 'payment_reminder' }],
+    ['ERROR', 'jobs', 'syncCalendar failed (attempt 1/3)', { error: 'Service invoked too many times for one day: calendar.', code: 'UPSTREAM' }],
+    ['ERROR', 'api', 'records.update failed', { error: 'Lock timeout: another process was holding the lock for too long.', code: 'BUSY' }],
+    ['INFO', 'triggers', 'Installed 3 triggers'], ['ERROR', 'webhook', 'doPost failed', { error: 'Unexpected token < in JSON at position 0', code: 'INTERNAL', apiKey: '[REDACTED]' }],
+    ['INFO', 'razorpay', 'payment_link.paid → captured', { reference: 'p_8812' }], ['WARN', 'webhook', 'Rejected request with missing or invalid key', { source: 'razorpay' }]
+  ];
+  const logs = [];
+  const make = function (minutesAgo) {
+    const s = samples[Math.floor(r() * samples.length)];
+    return { timestamp: new Date(Date.now() - minutesAgo * 60000).toISOString(), level: s[0], category: s[1], message: s[2], requestId: Math.random().toString(16).slice(2, 10), details: s[3] || null };
+  };
+  for (let i = 0; i < 260; i++) logs.push(make(i * 5.5 + r() * 4));
+  setInterval(function () { if (r() > 0.5) logs.unshift(make(0)); }, 6000);
+  MockServer.routes({
+    'logs.recent': function (p, flags) { return flags.empty ? [] : logs.slice(0, Math.min(p.limit || 200, 1000)).filter(function (l) { return !p.level || l.level === p.level; }); }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'execution-logs-monitor', title: 'Execution logs' });
+  const $ = UI.$, h = UI.h;
+  const BASE = 15000;
+  let rows = [], level = '', cat = '', q = '', seen = new Set(), timer = null, delay = BASE, chart = null, lastOk = null;
+
+  function filtered() {
+    const term = q.toLowerCase();
+    return rows.filter(function (l) { return (!level || l.level === level) && (!cat || l.category === cat) && (!term || (l.message + ' ' + l.requestId).toLowerCase().indexOf(term) !== -1); });
+  }
+  function render(newIds) {
+    const list = filtered().slice(0, 150);
+    const tb = UI.clear($('#body'));
+    if (!list.length) tb.appendChild(h('tr', null, h('td', { colspan: 5 }, UI.emptyState('No log entries', rows.length ? 'Nothing matches these filters.' : 'Entries appear when the app logs something.'))));
+    list.forEach(function (l) {
+      const tr = h('tr', { class: newIds && newIds.has(l.requestId) ? 'is-new' : '', tabindex: '0', style: { cursor: 'pointer' }, on: { click: function () { details(l); }, keydown: function (e) { if (e.key === 'Enter') details(l); } } },
+        h('td', { class: 'nowrap', 'data-label': 'Time', title: l.timestamp }, new Date(l.timestamp).toLocaleTimeString(UI.format.locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })),
+        h('td', { 'data-label': 'Level' }, UI.badge(l.level, l.level === 'ERROR' ? 'danger' : l.level === 'WARN' ? 'warning' : 'info')),
+        h('td', { 'data-label': 'Category' }, h('code', null, l.category)),
+        h('td', { 'data-label': 'Message', class: 'msg' }, h('span', { class: 'truncate', style: { display: 'block' } }, l.message)),
+        h('td', { 'data-label': 'Request' }, h('code', { class: 'muted' }, l.requestId)));
+      tb.appendChild(tr);
+    });
+    const cats = Array.from(new Set(rows.map(function (l) { return l.category; }))).sort();
+    const sel = $('#cat');
+    if (sel.options.length - 1 !== cats.length) UI.mount(sel, h('option', { value: '' }, 'All categories'), cats.map(function (c) { return h('option', { value: c, selected: c === cat }, c); }));
+    drawChart();
+  }
+  function drawChart() {
+    const now = Date.now(), buckets = Array.from({ length: 24 }, function () { return 0; });
+    rows.forEach(function (l) { const age = (now - new Date(l.timestamp)) / 3600000; if (l.level === 'ERROR' && age < 24) buckets[23 - Math.floor(age)]++; });
+    UI.mount($('#err-total'), buckets.reduce(function (a, b) { return a + b; }, 0) + ' errors');
+    const cats = buckets.map(function (_, i) { const d = new Date(now - (23 - i) * 3600000); return d.getHours() + ':00'; });
+    const opts = { categories: cats, series: [{ name: 'Errors', values: buckets }], height: 160, format: String, title: 'Errors per hour' };
+    chart = chart ? chart.update(opts) : Charts.bar($('#chart'), opts);
+  }
+  function details(l) {
+    const json = JSON.stringify(l, null, 2);
+    UI.drawer({ title: l.level + ' · ' + l.category, width: 520, body: h('div', { class: 'stack' },
+      h('p', { style: { margin: 0, fontWeight: 600 } }, l.message), h('p', { class: 'muted small', style: { margin: 0 } }, new Date(l.timestamp).toLocaleString(UI.format.locale()) + ' · request ' + l.requestId),
+      h('pre', { class: 'code-block' }, json),
+      h('div', null, h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { navigator.clipboard && navigator.clipboard.writeText(json).then(function () { UI.toast('Copied', { type: 'success' }); }); } } }, UI.icon('copy'), 'Copy JSON'))) });
+  }
+
+  function fetchLogs(manual) {
+    clearTimeout(timer);
+    if (!rows.length) UI.skeletonRows($('#body'), 10, 5);
+    return gasRun('logs.recent', { limit: 300 }).then(function (list) {
+      const fresh = new Set();
+      if (seen.size) list.forEach(function (l) { if (!seen.has(l.requestId)) fresh.add(l.requestId); });
+      list.forEach(function (l) { seen.add(l.requestId); });
+      rows = list; lastOk = new Date(); delay = BASE;
+      render(fresh);
+      if (fresh.size && !manual) UI.toast(fresh.size + ' new log ' + (fresh.size === 1 ? 'entry' : 'entries'), { timeout: 2500 });
+    }).catch(function (err) {
+      delay = Math.min(delay * 2, 120000); // back off on errors
+      if (!rows.length) UI.clear($('#body')).appendChild(h('tr', null, h('td', { colspan: 5 }, UI.errorState(err, function () { fetchLogs(true); }))));
+      else UI.toast('Refresh failed: ' + err.message + '. Retrying in ' + Math.round(delay / 1000) + ' s', { type: 'warning' });
+    }).finally(schedule);
+  }
+  function schedule() {
+    clearTimeout(timer);
+    const auto = $('#auto').checked;
+    UI.mount($('#state'), !auto ? 'Paused' : document.hidden ? 'Paused while tab is hidden' : 'Updated ' + (lastOk ? lastOk.toLocaleTimeString(UI.format.locale()) : '—') + ' · every ' + Math.round(delay / 1000) + ' s');
+    if (auto && !document.hidden) timer = setTimeout(function () { fetchLogs(false); }, delay);
+  }
+
+  UI.$$('#levels button').forEach(function (b) { b.addEventListener('click', function () { level = b.dataset.level; UI.$$('#levels button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); }); });
+  $('#cat').addEventListener('change', function () { cat = $('#cat').value; render(); });
+  $('#q').addEventListener('input', UI.debounce(function () { q = $('#q').value; render(); }, 150));
+  $('#auto').addEventListener('change', schedule);
+  $('#refresh').addEventListener('click', function () { fetchLogs(true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && $('#auto').checked) fetchLogs(false); else schedule(); });
+  document.addEventListener('mock:reload', function () { seen.clear(); rows = []; fetchLogs(true); });
+  fetchLogs(true);
+})();
+</script>
+</body>
+</html>
