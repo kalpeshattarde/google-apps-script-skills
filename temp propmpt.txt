@@ -1,0 +1,48 @@
+You are continuing work on an existing project started in another Claude account. You have no memory of it; everything you need is in the files below. Read before you write anything.
+
+PROJECT
+Google Apps Script Visual Skills Kit — a Claude Code skill library + visual component catalog + tested Apps Script templates.
+Folder: D:\Wellness Vibe Automation\google-apps-script-skills  (open Claude Code in this folder)
+Never edit the parent folder's "App Script Skills.md" (the user's original; a backup is in backup/).
+
+READ FIRST, IN THIS ORDER
+1. MEMORY.md   — facts, decisions, bugs already fixed, and the NEXT TASK with an ordered list ("Open items and ideas")
+2. AGENTS.md   — rules for changing the kit: sources of truth vs generated files, commands, code conventions, definition of done
+3. CONTEXT.md  — why the kit exists, constraints, architecture, key decisions
+4. CHANGES.md and VALIDATION-REPORT.md — what exists and what has been verified
+Then skim: SKILL.md, templates/README.md, templates/backend/Api.gs, templates/data/AppRoutes.gs, templates/data/Schemas.gs, tests/backend.test.mjs.
+
+STATE AT HANDOFF (2026-10-17)
+- 14 skills + master SKILL.md; plugin manifest .claude-plugin/plugin.json (name "gas").
+- Catalog: 88 components, 51 mappings, 31 capabilities, 38 integrations, 79 doc links (source: catalog/src/*.mjs).
+- 25 mockups (mockups/**), visual browser (previews/index.html), single-file bundle dist/gas-kit-standalone.html.
+- Docs: README, USER-GUIDE, PROMPT-GUIDE, PROJECT-STRUCTURE, CONTEXT, AGENTS, CHANGES, MEMORY, VALIDATION-REPORT, research/*.
+- `node tests/run-all.mjs` → 75/75 pass; `--external` → 80/80 doc URLs reachable; both builds' --check up to date.
+- Verify this yourself first: run `node tests/run-all.mjs`, `node tools/build-catalog.mjs --check`, `node tools/build-standalone.mjs --check`. If anything fails, report it before starting new work.
+
+NON-NEGOTIABLE RULES (from the user's brief)
+- Don't invent Apps Script APIs, quotas or compatibility; cite official docs (catalog/src/docs.mjs, research/sources.md) or label it unverified.
+- No real customer data, no API keys or secrets anywhere in the repo.
+- Never present a mockup as a working Apps Script integration.
+- Don't report a test as passed unless you ran it; say what needs a real Google account.
+- Edit sources, not generated files (catalog/*.json, reference/*.md, previews/catalog-data.js, templates/frontend/UiKit.html, dist/*); then rebuild with `node tools/build-catalog.mjs` and `node tools/build-standalone.mjs`.
+- Apps Script: all .gs files share one global scope in file order — no top-level cross-file references; new server actions are routes in APP_ROUTES; helpers end with `_`; return ISO strings, never Date; writes under Db.withLock_; optional modules guarded with typeof / optionalModule_.
+- Use the file-edit tool for code changes (shell one-liners have corrupted escapes before).
+- Another Claude session may be working in this folder. Check before editing, agree on file ownership by folder, never revert someone else's edits, re-read files that changed under you.
+
+NEXT TASK: real server routes for actions that only exist in the mockups' fake server
+On 2026-10-17, 38 of the 68 actions the mockups call (gasRun('…')) had no route in Api.gs/AppRoutes.gs. Re-measure first (compare every gasRun('area.action') in mockups/**/*.html with the route keys in templates/backend/Api.gs and templates/data/AppRoutes.gs). Then work through the ordered list in MEMORY.md, starting with:
+  1. ops.quota, ops.jobTypes                     (mockups/automation/automation-control-center.html)
+  2. payments.summary/record/remind/link         (payment-tracker, sheets-sidebar, customer-portal)
+  3. users.list/save, permissions.matrix, attendance.today/checkIn  (user-management)
+For each action:
+  a. Read the mockup's MOCK ROUTES block (the contract: name, payload, return shape, error codes) and its gas-notes JSON.
+  b. Add the route to APP_ROUTES with the right role; logic in `_` functions; validation on the server; schemas in Schemas.gs if a new table is needed.
+  c. Be honest about platform limits (e.g. Apps Script exposes MailApp.getRemainingDailyQuota() but not most other quota usage — say "estimated" or omit, as the mockup notes do).
+  d. Add tests in tests/backend.test.mjs (happy path, permission denied, validation error).
+  e. Update the component's `functions` in catalog/src/components.mjs if needed; rebuild both bundles; run `node tests/run-all.mjs`.
+  f. Record it in CHANGES.md and remove it from MEMORY.md's list.
+Work in small batches (one mockup at a time). Before batch 1, show me a short plan: routes, roles, return shapes, any new sheets/scopes/Script Properties, anything that can't be done in Apps Script.
+
+WHEN YOU STOP
+Update MEMORY.md (open items + session log) and CHANGES.md, rebuild, run the tests, and tell me: what was done, test results, what's left, and anything that needs my Google account to verify.
