@@ -2,6 +2,18 @@
 
 All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "Keep a Changelog": Added, Changed, Fixed, Security, Known gaps.
 
+## [Unreleased]
+
+### Added
+
+- **Per-page standalone build** (`tools/build-standalone-mockups.mjs` → `dist/standalone/`): one self-contained HTML file per mockup — the shared assets (`ui.css` + `ui/charts/mock/shell.js`) are inlined so each opens from `file://` with mock data, no server and no `../shared/` dependencies. Files keep their `mockups/<area>/` path under `dist/standalone/` so the pages' own cross-links and `shell.js` nav links resolve between the generated files. Also an `index.html` gallery. (Companion to `build-standalone.mjs`, which bundles the whole catalog into one explorer.)
+- **Mock-backed previews of the real frontend templates**: `templates/frontend/Index.html` (web-app SPA) and `Sidebar.html` (Sheets sidebar) are emitted to `dist/standalone/templates/` with their Apps Script scriptlets resolved — `include('UiKit')`/`include('App')` inlined, `bootJson` replaced with a mock boot, and a mock backend injected (`mock.js` plus a `google.script` stub whose `api()` forwards to `MockServer`, so `ui.js`'s production `google.script.run` path runs; `google.script.host`/`showDialog` are no-ops; no `google.script.history`, so the router uses `location.hash`). The harness registers the routes the templates call (`session.get`, `dashboard.kpis`, `jobs.*`, `sheet.selection`, `auth.*`) and a seeded `Customers` table. Verified by headless render: dashboard KPIs + chart, Customers list (25 of 40, pagination), Background jobs, and the sidebar selected-row form all populate with zero page errors.
+- `tests/static.test.mjs`: `build-standalone-mockups --check` is now part of the suite, with a self-containment spot-check (no `../shared/`, no scriptlets, mock backend present).
+
+### Notes
+
+- These are developer/preview artifacts (like `dist/gas-kit-standalone.html`); no skill content changed, so `plugin.json` is unchanged. The kit still recommends iterating UI via the mockups — the template previews exist to see the production pages run without a deploy.
+
 ## [1.5.0] — 2026-10-19
 
 General-app structure (branding, sign-in accounts, blueprints) and twelve new skills, so a new user can stand up a branded app, add their own users, and reach the Workspace/platform features Apps Script offers.

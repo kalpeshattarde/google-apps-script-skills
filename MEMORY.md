@@ -19,6 +19,7 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 - `UiKit.html` is generated from `mockups/shared` — never edit it by hand.
 - Catalog JSON is generated from `catalog/src/*.mjs`; the browser reads `previews/catalog-data.js` because `file://` pages can't `fetch` local JSON.
 - The kit ships no third-party JavaScript. Libraries are documented options in [research/compatibility.md](research/compatibility.md).
+- Two standalone builds, not one: `tools/build-standalone.mjs` → `dist/gas-kit-standalone.html` (whole catalog in one explorer, mockups in iframe `srcdoc`); `tools/build-standalone-mockups.mjs` → `dist/standalone/**` (one self-contained file per mockup, plus mock-backed previews of `templates/frontend/Index.html` and `Sidebar.html`). The template previews work because `ui.js` `callServer` prefers `google.script.run` then falls back to `MockServer`: the tool injects a `google.script` stub routing `api()` to `MockServer` (and omits `google.script.history` so the router uses the hash). Both outputs are committed artifacts (no `.gitignore`); rebuild after changing `mockups/**`, `mockups/shared/*` or `templates/frontend/*.html`, and run `build-catalog` first so `UiKit.html` is current.
 
 ## Lessons learned (bugs we hit and how they were fixed)
 

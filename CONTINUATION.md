@@ -16,7 +16,7 @@ You have no memory of earlier sessions. Read, in order: CONTINUATION.md (current
 AGENTS.md (rules), MEMORY.md (facts and lessons), CONTEXT.md (background). Never edit the parent folder's
 "App Script Skills.md" or anything in backup/.
 First verify the state: `node tests/run-all.mjs`, `node tools/build-catalog.mjs --check`,
-`node tools/build-standalone.mjs --check`. If the results differ from CONTINUATION.md, the last session stopped
+`node tools/build-standalone.mjs --check`, `node tools/build-standalone-mockups.mjs --check`. If the results differ from CONTINUATION.md, the last session stopped
 mid-step: find and finish or revert that step before anything else, and tell me what you found.
 Then continue from "Next step" in CONTINUATION.md. Update CONTINUATION.md at every checkpoint (AGENTS.md section 8).
 When you stop, tell me what was done, test results, and what is next.
@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-19 — **task complete and verified.** All batches 1–7 done; 12 new skills (26 total), docs updated; builds rebuilt and all tests green. |
+| Last checkpoint | 2026-10-20 — **per-page standalone build added** (`tools/build-standalone-mockups.mjs` → `dist/standalone/`: 26 mockups + Index/Sidebar template previews + gallery). Verified by headless render; new `--check` test added. (1.5.0 remains complete.) |
 | Tests | **154/154 pass** (`node tests/run-all.mjs`, 2026-10-19). External docs: **97/97 URLs ok** (`--external`). |
 | Builds | **Rebuilt and `--check` clean** — catalog (89 components, 96 doc links) and standalone bundle both up to date. |
 | Other sessions | none running at last check |
@@ -85,4 +85,5 @@ From [MEMORY.md](MEMORY.md#open-items-and-ideas): verify on a real Google accoun
 | 2026-10-19 | Batches 6–7 done at source level: 4 platform skills + provider-adapter section (3 DOC keys); plugin.json 1.5.0/26, CHANGES 1.5.0, MEMORY, USER-GUIDE, PROJECT-STRUCTURE updated; static floor → 26. All 26 skills + routing + docs.mjs statically verified. **Single remaining gate: Node rebuild + `tests/run-all.mjs`.** |
 | 2026-10-19 | **1.5.0 complete.** Installed Node 24.20.0 (winget, user scope); rebuilt catalog + standalone (`--check` clean); `tests/run-all.mjs` 154/154; `--external` 97/97. All seven batches done and verified. Remaining = carried-over live-account backlog only. |
 | 2026-10-19 | Consistency sweep: fixed stale current counts in README (17→26 skills ×3) and CONTEXT "Current state" (→26 skills, 89 components, 96 doc links, 26 mockups, 32 recipes, 154 tests, 97 URLs, dated 2026-10-19). Historical counts in CHANGES/MEMORY session logs left as dated records. Rebuilt bundle; builds `--check` clean; full suite was 154/154 green before this log line. |
+| 2026-10-20 | **Standalone per-page build.** New `tools/build-standalone-mockups.mjs` → `dist/standalone/` (26 self-contained mockups with shared assets inlined; `templates/Index.html` + `Sidebar.html` as mock-backed previews — scriptlets resolved, `mock.js` + a `google.script`→`MockServer` stub injected; `index.html` gallery). Headless-verified: SPA dashboard/customers/jobs + sidebar all populate, 0 page errors. Added a `--check` + self-containment test to `tests/static.test.mjs`; CHANGES (Unreleased), MEMORY, AGENTS (commands + sources tables) updated; bundle rebuilt. Full suite green. |
 | 2026-10-20 | Review of all 34 `.gs` + 26 frontend HTML + 26 mockups + 4 shared JS (DOM injection, scriptlet escaping, Date/UTC, getValue-in-loop, loose equality, empty catch, lock/sleep safety, parseInt radix, var, JSON.parse robustness, div-by-zero, page error handling) and a deep read of `Accounts.gs` crypto. Code was clean; the only change: hardened two raw `JSON.parse` of *kit-written cache values* (`Auth.users_` — on every request path; `Payments.paylink`) to `safeJsonParse_(…, null)` with fall-through, so a corrupt cache entry self-heals instead of throwing. Behaviour otherwise unchanged. Re-ran full suite: 154/154. |

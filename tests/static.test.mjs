@@ -33,6 +33,18 @@ test('standalone bundle is up to date (build-standalone --check)', () => {
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
+test('standalone per-page files are up to date (build-standalone-mockups --check)', () => {
+  const r = node('tools/build-standalone-mockups.mjs', '--check');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  // Spot-check self-containment: a mockup and a template preview must carry no
+  // unresolved shared refs or Apps Script scriptlets once generated.
+  const mockup = read('dist/standalone/mockups/dashboards/dashboard-kpi.html');
+  assert.ok(!/\.\.\/shared\//.test(mockup), 'standalone mockup still references ../shared/');
+  const tpl = read('dist/standalone/templates/Index.html');
+  assert.ok(!/<\?[=!]/.test(tpl), 'template preview still has an Apps Script scriptlet');
+  assert.ok(/MockServer/.test(tpl) && /google\.script/.test(tpl), 'template preview missing its mock backend');
+});
+
 test('catalog JSON files parse and counts match items', () => {
   for (const f of ['components', 'ui-mapping', 'capabilities', 'integrations']) {
     const j = JSON.parse(read(`catalog/${f}.json`));
