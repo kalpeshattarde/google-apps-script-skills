@@ -142,6 +142,9 @@ function kitModules_() {
     typeof AnalyticsModule !== 'undefined' ? AnalyticsModule : null,
     typeof CampaignsModule !== 'undefined' ? CampaignsModule : null,
     typeof FormsModule !== 'undefined' ? FormsModule : null,
-    typeof AccountsModule !== 'undefined' ? AccountsModule : null
+    typeof AccountsModule !== 'undefined' ? AccountsModule : null,
+    typeof HelpdeskModule !== 'undefined' ? HelpdeskModule : null,
+    typeof HrModule !== 'undefined' ? HrModule : null,
+    typeof EventsModule !== 'undefined' ? EventsModule : null
   ].filter(Boolean);
 }

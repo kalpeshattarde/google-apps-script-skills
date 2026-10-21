@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { loadGs, BACKEND_FILES, ROOT } from './lib/load-gs.mjs';
 
-const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs']
+const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs']
   .map(f => 'templates/integrations/' + f);
 
 function fresh(options) {
@@ -236,4 +236,223 @@ test('MCP bridge speaks MCP over stdio (initialize, tools/list, tools/call error
   } finally {
     child.kill();
   }
+});
+
+// ------------------------------------------------------------ Stripe
+test('Stripe: amounts in cents, idempotency key header, settlePayment re-verifies API', () => {
+  const { run, state, setProp } = fresh();
+  setProp('STRIPE_SECRET_KEY', 'sk_test_123');
+  setProp('WEBHOOK_KEY_STRIPE', 'wh_stripe_key');
+  const row = run("Db.create('Payments', { customerName: 'Alex', amount: 49.99, dueDate: '2026-11-15' })");
+
+  let apiPaymentIntent = { id: 'pi_test1', status: 'succeeded', amount: 4999, amount_received: 4999, currency: 'usd', created: 1790000000 };
+  state.fetchResponder = (url, params) => {
+    if (url.endsWith('/payment_intents')) {
+      assert.equal(params.headers['Idempotency-Key'], 'idem_123');
+      assert.match(params.headers.Authorization, /^Bearer sk_test/);
+      assert.match(params.payload, /amount=4999/);
+      return { status: 200, body: apiPaymentIntent };
+    }
+    if (url.includes('/payment_intents/pi_test1')) {
+      return { status: 200, body: apiPaymentIntent };
+    }
+    return { status: 404, body: '{}' };
+  };
+
+  const created = run("Stripe.createPaymentIntent(49.99, 'USD', { paymentRowId: '" + row.id + "' }, 'idem_123')");
+  assert.equal(created.id, 'pi_test1');
+
+  // Webhook event with tampered amount
+  apiPaymentIntent = { ...apiPaymentIntent, amount_received: 100 };
+  const event = { id: 'evt_stripe1', type: 'payment_intent.succeeded', data: { object: { id: 'pi_test1', metadata: { paymentRowId: row.id } } } };
+  run("doPost({ parameter: { source: 'stripe', key: 'wh_stripe_key' }, postData: { type: 'application/json', contents: " + JSON.stringify(JSON.stringify(event)) + " } })");
+  run('processInbox()');
+  assert.equal(run("Db.get('Payments', '" + row.id + "').status"), 'Due', 'tampered Stripe amount must not mark Paid');
+
+  // Valid webhook event
+  state.cache.clear();
+  run("(() => { const s = getSpreadsheet_().getSheetByName('_Inbox'); s.deleteRows(2, s.getLastRow() - 1); })()");
+  apiPaymentIntent = { ...apiPaymentIntent, amount_received: 4999 };
+  run("doPost({ parameter: { source: 'stripe', key: 'wh_stripe_key' }, postData: { type: 'application/json', contents: " + JSON.stringify(JSON.stringify(event)) + " } })");
+  run('processInbox()');
+  const paid = run("Db.get('Payments', '" + row.id + "')");
+  assert.equal(paid.status, 'Paid');
+  assert.equal(paid.reference, 'pi_test1');
+});
+
+// ------------------------------------------------------------ Shopify
+test('Shopify: headers, orders list, inventory adjustment and webhook parsing', () => {
+  const { run, state, setProp } = fresh();
+  setProp('SHOPIFY_STORE_DOMAIN', 'my-shop.myshopify.com');
+  setProp('SHOPIFY_ACCESS_TOKEN', 'shpat_secret');
+  setProp('WEBHOOK_KEY_SHOPIFY', 'wh_shopify_key');
+
+  state.fetchResponder = (url, params) => {
+    assert.equal(params.headers['X-Shopify-Access-Token'], 'shpat_secret');
+    if (url.includes('/orders.json')) return { status: 200, body: { orders: [{ id: 101, order_number: 1001, total_price: '250.00' }] } };
+    if (url.includes('/inventory_levels/adjust.json')) {
+      const b = JSON.parse(params.payload);
+      assert.equal(b.inventory_item_id, 999);
+      assert.equal(b.available_adjustment, -2);
+      return { status: 200, body: { inventory_level: { available: 8 } } };
+    }
+    return { status: 404, body: '{}' };
+  };
+
+  const orders = run('Shopify.getOrders({ limit: 10 })');
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].order_number, 1001);
+
+  const adjusted = run('Shopify.adjustInventory(999, 1, -2)');
+  assert.equal(adjusted.inventory_level.available, 8);
+
+  const event = { id: 101, order_number: 1001, total_price: '250.00' };
+  const raw = run("doPost({ parameter: { source: 'shopify', key: 'wh_shopify_key', topic: 'orders/paid' }, postData: { type: 'application/json', contents: " + JSON.stringify(JSON.stringify(event)) + " } }).getContent()");
+  const res = JSON.parse(raw);
+  assert.equal(res.ok, true);
+  run('processInbox()');
+});
+
+// ------------------------------------------------------------ Slack
+test('Slack: postMessage, postApprovalCard Block Kit and url_verification handshake', () => {
+  const { run, state, setProp } = fresh();
+  setProp('SLACK_BOT_TOKEN', 'xoxb-test-token');
+  setProp('WEBHOOK_KEY_SLACK', 'wh_slack_key');
+
+  state.fetchResponder = (url, params) => {
+    assert.equal(params.headers.Authorization, 'Bearer xoxb-test-token');
+    const b = JSON.parse(params.payload);
+    assert.equal(b.channel, 'C12345');
+    return { status: 200, body: { ok: true, ts: '1234567890.123456' } };
+  };
+
+  const msg = run("Slack.postApprovalCard({ channel: 'C12345', title: 'Vacation Request', fields: [{ label: 'Employee', value: 'John' }], rowId: 'row_1', table: 'Customers' })");
+  assert.equal(msg.ok, true);
+
+  // url_verification handshake fast-path
+  const raw = run("doPost({ parameter: { source: 'slack', key: 'wh_slack_key' }, postData: { type: 'application/json', contents: JSON.stringify({ type: 'url_verification', challenge: 'challenge_abc123' }) } }).getContent()");
+  const handshake = JSON.parse(raw);
+  assert.equal(handshake.challenge, 'challenge_abc123');
+});
+
+// ------------------------------------------------------------ Twilio
+test('Twilio: sendSms E.164 phone normalization, Basic Auth and delivery callback', () => {
+  const { run, state, setProp } = fresh();
+  setProp('TWILIO_ACCOUNT_SID', 'AC_test_sid');
+  setProp('TWILIO_AUTH_TOKEN', 'auth_secret');
+  setProp('TWILIO_FROM_NUMBER', '+15551234567');
+  setProp('WEBHOOK_KEY_TWILIO', 'wh_twilio_key');
+
+  state.fetchResponder = (url, params) => {
+    assert.match(params.headers.Authorization, /^Basic /);
+    assert.match(params.payload, /To=%2B919876543210/);
+    assert.match(params.payload, /From=%2B15551234567/);
+    return { status: 200, body: { sid: 'SM_test_1', status: 'queued' } };
+  };
+
+  const sent = run("Twilio.sendSms('9876543210', 'Your verification code is 4455')");
+  assert.equal(sent.sid, 'SM_test_1');
+
+  // Webhook delivery status callback
+  const event = { MessageSid: 'SM_test_1', MessageStatus: 'delivered' };
+  const raw = run("doPost({ parameter: { source: 'twilio', key: 'wh_twilio_key' }, postData: { type: 'application/json', contents: " + JSON.stringify(JSON.stringify(event)) + " } }).getContent()");
+  const res = JSON.parse(raw);
+  assert.equal(res.ok, true);
+  run('processInbox()');
+});
+
+// ------------------------------------------------------------ AiTools
+test('AiTools: schema generation, safe tool dispatch, NL query and multimodal invoice parsing', () => {
+  const { run, state, setProp } = fresh();
+  setProp('ANTHROPIC_API_KEY', 'sk-ant-test');
+
+  // 1. Tool schema generation for Claude and Gemini
+  const claudeTools = run("AiTools.getToolsSchema('claude')");
+  assert.equal(Array.isArray(claudeTools), true);
+  const describeClaude = claudeTools.find(t => t.name === 'describe_tables');
+  assert.ok(describeClaude);
+  assert.ok(describeClaude.input_schema);
+
+  const geminiTools = run("AiTools.getToolsSchema('gemini')");
+  const describeGemini = geminiTools.find(t => t.name === 'describe_tables');
+  assert.ok(describeGemini);
+  assert.equal(describeGemini.parameters.type, 'OBJECT');
+
+  // 2. Safe tool dispatch: describe_tables
+  const descRes = run("AiTools.dispatch('describe_tables', {}, { role: 'viewer' })");
+  assert.equal(descRes.success, true);
+  assert.ok(descRes.data.length > 0);
+
+  // 3. Safe tool dispatch: create_record in writable Tasks table
+  const createRes = run("AiTools.dispatch('create_record', { table: 'Tasks', record: { title: 'AI Generated Task', status: 'To do' } }, { role: 'admin' })");
+  assert.equal(createRes.success, true);
+  assert.equal(createRes.data.title, 'AI Generated Task');
+  assert.ok(createRes.data.id);
+
+  // 4. Safe tool dispatch: forbidden write on read-only Customers table
+  const forbiddenRes = run("AiTools.dispatch('create_record', { table: 'Customers', record: { name: 'Hacker' } }, { role: 'admin' })");
+  assert.equal(forbiddenRes.success, false);
+  assert.equal(forbiddenRes.code, 'FORBIDDEN');
+
+  // 5. Safe tool dispatch: unknown tool
+  const unknownRes = run("AiTools.dispatch('execute_arbitrary_code', {}, { role: 'admin' })");
+  assert.equal(unknownRes.success, false);
+  assert.equal(unknownRes.code, 'NOT_FOUND');
+
+  // 6. Natural-language sheet querying
+  state.fetchResponder = (url, params) => {
+    return {
+      status: 200,
+      body: {
+        id: 'msg_test',
+        type: 'message',
+        role: 'assistant',
+        content: [{ type: 'text', text: JSON.stringify({ table: 'Tasks', search: 'AI' }) }],
+        stop_reason: 'end_turn',
+        usage: { input_tokens: 10, output_tokens: 10 }
+      }
+    };
+  };
+
+  const nlRes = run("AiTools.queryByNaturalLanguage('Find all tasks related to AI', {}, { role: 'admin' })");
+  assert.equal(nlRes.table, 'Tasks');
+  assert.ok(nlRes.count >= 1);
+  assert.equal(nlRes.records[0].title, 'AI Generated Task');
+
+  // 7. Multimodal invoice extraction
+  const invoicePayload = {
+    vendor: 'Cloud Services Inc',
+    invoiceNumber: 'INV-2026-99',
+    date: '2026-10-15',
+    currency: 'USD',
+    totalAmount: 450.00,
+    taxAmount: 40.91,
+    lineItems: [
+      { description: 'GPU Compute Hours', quantity: 10, unitPrice: 45.00, amount: 450.00 }
+    ]
+  };
+
+  state.fetchResponder = (url, params) => {
+    assert.equal(params.headers['x-api-key'], 'sk-ant-test');
+    assert.match(params.headers['anthropic-beta'], /pdfs-2024-09-25/);
+    const body = JSON.parse(params.payload);
+    assert.equal(body.messages[0].content[0].type, 'image');
+    return {
+      status: 200,
+      body: {
+        id: 'msg_inv',
+        type: 'message',
+        role: 'assistant',
+        content: [{ type: 'text', text: JSON.stringify(invoicePayload) }],
+        stop_reason: 'end_turn',
+        usage: { input_tokens: 50, output_tokens: 50 }
+      }
+    };
+  };
+
+  const extracted = run("AiTools.extractInvoice('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'image/png')");
+  assert.equal(extracted.vendor, 'Cloud Services Inc');
+  assert.equal(extracted.invoiceNumber, 'INV-2026-99');
+  assert.equal(extracted.totalAmount, 450.00);
+  assert.equal(extracted.lineItems.length, 1);
 });

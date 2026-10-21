@@ -427,6 +427,121 @@ const SCHEMAS = {
   },
 
   // Must stay first three columns email | role | active (Auth.gs reads them by position).
+  Tickets: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['ticketNumber', 'subject', 'customerEmail', 'customerName'],
+    fields: {
+      id: { type: 'id' },
+      ticketNumber: { type: 'string' },
+      subject: { type: 'string', required: true, max: 200 },
+      customerEmail: { type: 'email', required: true },
+      customerName: { type: 'string', max: 100 },
+      priority: { type: 'enum', values: ['Low', 'Medium', 'High', 'Urgent'], default: 'Medium' },
+      status: { type: 'enum', values: ['Open', 'Pending', 'Resolved', 'Closed'], default: 'Open' },
+      assignedTo: { type: 'email' },
+      slaHours: { type: 'integer', default: 24 },
+      slaDueAt: { type: 'datetime' },
+      slaBreached: { type: 'boolean', default: false },
+      resolvedAt: { type: 'datetime' },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' }
+    }
+  },
+
+  TicketComments: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['authorEmail', 'authorName', 'body'],
+    fields: {
+      id: { type: 'id' },
+      ticketId: { type: 'string', required: true },
+      authorEmail: { type: 'email', required: true },
+      authorName: { type: 'string', max: 100 },
+      isInternal: { type: 'boolean', default: false },
+      body: { type: 'text', required: true, max: 5000 },
+      createdAt: { type: 'datetime', auto: 'create' }
+    }
+  },
+
+  Employees: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['employeeId', 'name', 'email', 'department'],
+    fields: {
+      id: { type: 'id' },
+      employeeId: { type: 'string' },
+      name: { type: 'string', required: true, max: 120 },
+      email: { type: 'email', required: true, unique: true },
+      department: { type: 'enum', values: ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Operations'], default: 'Engineering' },
+      role: { type: 'string', max: 100 },
+      managerEmail: { type: 'email' },
+      status: { type: 'enum', values: ['Active', 'Onboarding', 'Leave', 'Terminated'], default: 'Active' },
+      annualLeaveQuota: { type: 'integer', default: 20 },
+      leaveUsed: { type: 'integer', default: 0 },
+      joinedAt: { type: 'date' },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' }
+    }
+  },
+
+  LeaveRequests: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['employeeEmail', 'employeeName', 'leaveType'],
+    fields: {
+      id: { type: 'id' },
+      employeeEmail: { type: 'email', required: true },
+      employeeName: { type: 'string', max: 120 },
+      leaveType: { type: 'enum', values: ['Vacation', 'Sick', 'Personal', 'Maternity/Paternity'], default: 'Vacation' },
+      startDate: { type: 'date', required: true },
+      endDate: { type: 'date', required: true },
+      days: { type: 'integer', required: true, min: 1 },
+      reason: { type: 'text', max: 1000 },
+      status: { type: 'enum', values: ['Pending', 'Approved', 'Rejected', 'Cancelled'], default: 'Pending' },
+      decidedBy: { type: 'email' },
+      decidedAt: { type: 'datetime' },
+      decisionNotes: { type: 'text', max: 1000 },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' }
+    }
+  },
+
+  Events: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['title', 'location', 'status'],
+    fields: {
+      id: { type: 'id' },
+      title: { type: 'string', required: true, max: 200 },
+      description: { type: 'text', max: 2000 },
+      location: { type: 'string', max: 200 },
+      eventDate: { type: 'datetime', required: true },
+      capacity: { type: 'integer', required: true, min: 1 },
+      registeredCount: { type: 'integer', default: 0 },
+      status: { type: 'enum', values: ['Draft', 'Open', 'Sold Out', 'Cancelled', 'Completed'], default: 'Open' },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' }
+    }
+  },
+
+  EventAttendees: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['ticketCode', 'name', 'email'],
+    fields: {
+      id: { type: 'id' },
+      eventId: { type: 'string', required: true },
+      ticketCode: { type: 'string', required: true, unique: true },
+      name: { type: 'string', required: true, max: 120 },
+      email: { type: 'email', required: true },
+      phone: { type: 'phone' },
+      checkedIn: { type: 'boolean', default: false },
+      checkedInAt: { type: 'datetime' },
+      createdAt: { type: 'datetime', auto: 'create' }
+    }
+  },
+
   Users: {
     sheet: '_Users', // = APP.USERS_SHEET
     key: 'email',

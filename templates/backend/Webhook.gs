@@ -41,6 +41,10 @@ function getWebhookSources_() {
   };
   if (typeof WHATSAPP_WEBHOOK_SOURCE !== 'undefined') sources.whatsapp = WHATSAPP_WEBHOOK_SOURCE;
   if (typeof RAZORPAY_WEBHOOK_SOURCE !== 'undefined') sources.razorpay = RAZORPAY_WEBHOOK_SOURCE;
+  if (typeof STRIPE_WEBHOOK_SOURCE !== 'undefined') sources.stripe = STRIPE_WEBHOOK_SOURCE;
+  if (typeof SHOPIFY_WEBHOOK_SOURCE !== 'undefined') sources.shopify = SHOPIFY_WEBHOOK_SOURCE;
+  if (typeof SLACK_WEBHOOK_SOURCE !== 'undefined') sources.slack = SLACK_WEBHOOK_SOURCE;
+  if (typeof TWILIO_WEBHOOK_SOURCE !== 'undefined') sources.twilio = TWILIO_WEBHOOK_SOURCE;
   return sources;
 }
 
@@ -54,6 +58,10 @@ function getInboxHandlers_() {
   };
   if (typeof WHATSAPP_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, WHATSAPP_INBOX_HANDLERS);
   if (typeof RAZORPAY_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, RAZORPAY_INBOX_HANDLERS);
+  if (typeof STRIPE_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, STRIPE_INBOX_HANDLERS);
+  if (typeof SHOPIFY_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, SHOPIFY_INBOX_HANDLERS);
+  if (typeof SLACK_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, SLACK_INBOX_HANDLERS);
+  if (typeof TWILIO_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, TWILIO_INBOX_HANDLERS);
   return handlers;
 }
 
@@ -82,6 +90,7 @@ function doPost(e) {
     const body = /json/i.test(type) || /^\s*[{[]/.test(raw) ? safeJsonParse_(raw, null) : Object.assign({}, params);
     if (body === null) return jsonOutput_({ ok: false, error: 'invalid_json' });
     delete body.key; // never store the secret
+    if (body.type === 'url_verification' && body.challenge) return jsonOutput_({ challenge: body.challenge });
 
     const def = sources[source];
     const eventId = def.eventId(body, params);

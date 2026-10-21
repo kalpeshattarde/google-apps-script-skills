@@ -2,7 +2,7 @@
   "description": "External libraries, services, backends and alternatives.",
   "generatedBy": "tools/build-catalog.mjs (edit catalog/src/*.mjs, not this file)",
   "verified": "2026-10-17",
-  "count": 38,
+  "count": 40,
   "items": [
     {
       "id": "google-charts",
@@ -483,10 +483,10 @@
       "id": "stripe",
       "name": "Stripe",
       "kind": "service",
-      "status": "caution",
+      "status": "recommended",
       "category": "payments",
-      "what": "Global payments, Checkout, subscriptions.",
-      "integration": "Create Checkout Sessions/Payment Links via UrlFetchApp. For webhooks, either fetch the event by id from the API or verify the Stripe-Signature header in a proxy.",
+      "what": "Global payments, PaymentIntents, Checkout Sessions, refunds and automated webhook reconciliation.",
+      "integration": "templates/integrations/Stripe.gs: PaymentIntents in subunits/cents, Idempotency-Key headers, checkout sessions, and API re-verified settlement on webhook events.",
       "contexts": {
         "sidebar": "limited",
         "dialog": "yes",
@@ -494,18 +494,18 @@
         "external": "yes"
       },
       "license": "Commercial service.",
-      "security": "Signature header cannot be read by doPost; never trust event bodies without an API re-fetch.",
-      "notes": "",
+      "security": "Signature header cannot be read by doPost; settlePayment_ always verifies status with the Stripe API before updating payment rows.",
+      "notes": "Amounts in cents/subunits.",
       "docs": []
     },
     {
       "id": "twilio",
       "name": "Twilio (SMS / voice / WhatsApp)",
       "kind": "service",
-      "status": "ok",
+      "status": "recommended",
       "category": "messaging",
-      "what": "SMS and voice APIs.",
-      "integration": "REST with Basic auth via UrlFetchApp; inbound webhooks to doPost with a URL key.",
+      "what": "Global SMS, MMS, and voice delivery with status callbacks.",
+      "integration": "templates/integrations/Twilio.gs: sendSms with E.164 phone normalization, Basic Auth via UrlFetchApp, and delivery status callback handling.",
       "contexts": {
         "sidebar": "yes",
         "dialog": "yes",
@@ -513,7 +513,7 @@
         "external": "yes"
       },
       "license": "Commercial service.",
-      "security": "X-Twilio-Signature is a header (unreadable) — use a URL key and validate payload fields.",
+      "security": "X-Twilio-Signature header is unreadable in Apps Script — URL token keys authenticate incoming delivery callbacks.",
       "notes": "",
       "docs": []
     },
@@ -657,21 +657,21 @@
       ]
     },
     {
-      "id": "slack-telegram",
-      "name": "Slack / Telegram notifications",
+      "id": "slack",
+      "name": "Slack (Web API & Block Kit)",
       "kind": "service",
-      "status": "ok",
+      "status": "recommended",
       "category": "messaging",
-      "what": "Team alerts from automations.",
-      "integration": "Slack incoming webhook or Telegram Bot API sendMessage via UrlFetchApp.",
+      "what": "Team notifications, interactive Block Kit approval cards, and url_verification handshake.",
+      "integration": "templates/integrations/Slack.gs: postMessage, postApprovalCard with Approve/Reject interactive buttons, and fast-path url_verification challenge handshake.",
       "contexts": {
         "sidebar": "yes",
         "dialog": "yes",
         "webapp": "yes",
         "external": "yes"
       },
-      "license": "Platform terms.",
-      "security": "Webhook URLs are secrets.",
+      "license": "Slack platform terms.",
+      "security": "Bot token stored in Script Properties; url_verification handshake verified with secret token.",
       "notes": "",
       "docs": [
         {
@@ -679,6 +679,44 @@
           "url": "https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app"
         }
       ]
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify Admin REST API",
+      "kind": "service",
+      "status": "recommended",
+      "category": "e-commerce",
+      "what": "E-commerce sync: orders, inventory adjustments, and order webhook ingestion.",
+      "integration": "templates/integrations/Shopify.gs: Admin REST API with X-Shopify-Access-Token, order listing, stock level adjustment, and orders/paid webhook handling.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Shopify partner terms.",
+      "security": "Access token stored in Script Properties; orders/paid webhook reconciled with API before marking paid.",
+      "notes": "",
+      "docs": []
+    },
+    {
+      "id": "ai-tools",
+      "name": "AI Tool-Calling & Document Extraction",
+      "kind": "service",
+      "status": "recommended",
+      "category": "ai",
+      "what": "Dynamic tool generation from SCHEMAS, safe tool execution dispatcher, natural-language querying, and multimodal OCR.",
+      "integration": "templates/integrations/AiTools.gs: dynamic Claude & Gemini tool schema generation, safe Db tool dispatcher, natural language sheet querying, and multimodal invoice OCR.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Commercial API.",
+      "security": "Role and table allowlists enforced; model output treated as untrusted input.",
+      "notes": "",
+      "docs": []
     },
     {
       "id": "cloud-run",

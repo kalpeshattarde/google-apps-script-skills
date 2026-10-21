@@ -6,10 +6,10 @@ Copy-ready Apps Script files — or let `node tools/create-app.mjs` copy exactly
 
 | Folder | Files | What they do |
 |---|---|---|
-| [`backend/`](backend) | `appsscript.json`, `Config.gs`, `Utils.gs`, `Branding.gs`, `Validate.gs`, `Auth.gs`, `Log.gs`, `Db.gs`, `Http.gs`, `Api.gs`, `Jobs.gs`, `Triggers.gs`, `Webhook.gs`, `WebApp.gs` | The core: settings (`APP`, incl. `BRAND`, `AUTH_MODE`, `HOME_PAGE`), helpers, company branding, schema validation, identity and roles, logging, Sheets-as-database, safe HTTP, the single `api()` entry point, background jobs, trigger installer, webhook inbox, `doGet` router, menu, sidebar and dialog |
+| [`backend/`](backend) | `appsscript.json`, `Config.gs`, `Utils.gs`, `Branding.gs`, `Validate.gs`, `Auth.gs`, `Log.gs`, `Db.gs`, `Http.gs`, `Api.gs`, `Jobs.gs`, `Triggers.gs`, `Webhook.gs`, `WebApp.gs`, `Migrations.gs` | The core: settings (`APP`, incl. `BRAND`, `AUTH_MODE`, `HOME_PAGE`), database schema migrations (`Migrations.gs`), (`APP`, incl. `BRAND`, `AUTH_MODE`, `HOME_PAGE`), helpers, company branding, schema validation, identity and roles, logging, Sheets-as-database, safe HTTP, the single `api()` entry point, background jobs, trigger installer, webhook inbox, `doGet` router, menu, sidebar and dialog |
 | [`data/`](data) | `Schemas.gs`, `AppRoutes.gs` | Example tables with `setupDatabase()` (business tables plus the system tables the modules use, including `_Credentials` and `_Sessions` for app sign-in), and domain routes (approvals, booking, kanban moves, KPIs, registrations, uploads, `sheet.selection`). `AppRoutes.gs` is where a project's own routes go |
-| [`modules/`](modules) | `Ops.gs`, `Payments.gs`, `People.gs`, `Settings.gs`, `Notifications.gs`, `Portal.gs`, `Inventory.gs`, `Analytics.gs`, `Campaigns.gs`, `Forms.gs`, `Accounts.gs` | Feature modules: the server side of the mockups, plus app accounts (login ID + password). Copy only the ones you need (table below) |
-| [`integrations/`](integrations) | `WhatsApp.gs`, `Razorpay.gs`, `Messaging.gs`, `Reports.gs`, `DriveFiles.gs`, `AiClient.gs`, `AgentApi.gs`, `mcp-bridge/server.mjs` | Optional modules; copy only what you use |
+| [`modules/`](modules) | `Ops.gs`, `Payments.gs`, `People.gs`, `Settings.gs`, `Notifications.gs`, `Portal.gs`, `Inventory.gs`, `Analytics.gs`, `Campaigns.gs`, `Forms.gs`, `Accounts.gs`, `Helpdesk.gs`, `HR.gs`, `Events.gs` | Feature modules: the server side of the mockups, plus app accounts (login ID + password). Copy only the ones you need (table below) |
+| [`integrations/`](integrations) | `WhatsApp.gs`, `Razorpay.gs`, `Messaging.gs`, `Reports.gs`, `DriveFiles.gs`, `AiClient.gs`, `AgentApi.gs`, `mcp-bridge/server.mjs`, `Stripe.gs`, `Shopify.gs`, `Slack.gs`, `Twilio.gs`, `AiTools.gs` | Optional modules; copy only what you use |
 | [`frontend/`](frontend) | `Index.html`, `App.html`, `Sidebar.html`, `UiKit.html`, `AppShell.html`, [`pages/`](frontend/pages) | Web app / dialog shell with dashboard, customers and jobs views; the Sheets sidebar; the generated design system (`UI.*`, `gasRun`, charts, `UI.brand`, `UI.signIn`); the production app shell (navigation by role, company branding, sign-in gate, account menu); and 21 pre-generated production pages (`Page<Name>.html` + `KitPages.gs`) ready to serve at `?page=Name` |
 
 ## Feature modules
@@ -28,6 +28,9 @@ Each file in `modules/` defines one object (`PaymentsModule`, …) with its rout
 | `Analytics.gs` | report-builder, dashboard-analytics | `reports.run`, `analytics.summary`, `analytics.drill` (viewer), `reports.schedule` (editor) | Payments, Customers, ReportSchedules (+ Deals, Appointments) | Messaging.gs | hourly `runScheduledReports` |
 | `Campaigns.gs` | campaign-manager | `campaigns.templates`, `.cities`, `.audienceCount`, `.quota`, `.launch`, `.stats` (editor) | Customers, Payments, Campaigns, CampaignSends | needs Jobs.gs + WhatsApp.gs; Messaging.gs (email fallback) | job `sendCampaign` |
 | `Forms.gs` | dynamic-form-builder | `forms.saveDefinition` (admin) + `FormsModule.schemaFor()` | FormDefinitions | — | — |
+| `Helpdesk.gs` | support-tickets | `helpdesk.createTicket`, `helpdesk.reply` (viewer), `helpdesk.assign`, `helpdesk.close` (editor), `helpdesk.slaAudit` (admin) | Tickets, TicketComments | Messaging.gs | — |
+| `HR.gs` | employee-onboarding | `hr.onboard`, `hr.decideLeave` (editor), `hr.requestLeave`, `hr.getBalance` (viewer) | Employees, LeaveRequests | Messaging.gs | — |
+| `Events.gs` | event-registration | `events.create`, `events.checkIn` (editor), `events.register`, `events.stats` (viewer) | Events, EventAttendees | Messaging.gs | — |
 | `Accounts.gs` | sign-in, user-management | `auth.config`, `auth.login`, `auth.me`, `auth.logout`, `auth.requestReset`, `auth.resetPassword` (none), `auth.changePassword` (customer), `accounts.setPassword`, `accounts.unlock`, `accounts.revokeSessions`, `accounts.removePassword` (admin) | Credentials, Sessions, Users | needs People.gs; Messaging.gs (reset emails, else MailApp) | daily `pruneSessions`; `measurePasswordHashing()` (run once in the editor) |
 
 Script Properties used only by modules: `ACCOUNT_TYPE` (Ops: `consumer` or `workspace`), `WHATSAPP_DAILY_LIMIT` (Campaigns: your Meta messaging tier), `AUTH_MODE`, `AUTH_PBKDF2_ITERATIONS`, `AUTH_ALLOW_RESET`, `AUTH_PEPPER` (Accounts; the pepper is generated on first use — never change it), the `SETTING_…` values written by Settings.gs (read by Branding.gs and others). Module triggers are installed by `installTriggers()` together with `TRIGGER_SPECS`; a trigger whose function is not in the project is skipped.
@@ -70,6 +73,11 @@ The generator does steps 1–4 for you: `node tools/create-app.mjs --blueprint <
 | `DriveFiles.gs` | `drive` (or `drive.file` for files the app created) | `UPLOAD_FOLDER_ID` |
 | `AiClient.gs` | `script.external_request` (+ `cloud-platform` for the Vertex AI service) | `ANTHROPIC_API_KEY`, optional `AI_MODEL`; Gemini: `GCP_PROJECT_ID`, `GCP_REGION` |
 | `AgentApi.gs` | — | `AGENT_API_KEY`, optional `AGENT_ROLE` |
+| `Stripe.gs` | `script.external_request` | `STRIPE_SECRET_KEY`, `WEBHOOK_KEY_STRIPE` |
+| `Shopify.gs` | `script.external_request` | `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_ACCESS_TOKEN`, `WEBHOOK_KEY_SHOPIFY` |
+| `Slack.gs` | `script.external_request` | `SLACK_BOT_TOKEN`, `WEBHOOK_KEY_SLACK` |
+| `Twilio.gs` | `script.external_request` | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `WEBHOOK_KEY_TWILIO` |
+| `AiTools.gs` | `script.external_request` (+ `cloud-platform` for Vertex AI) | `ANTHROPIC_API_KEY`, `GCP_PROJECT_ID`, `GCP_REGION` |
 
 All scope names are short forms of `https://www.googleapis.com/auth/<name>`. Each module's header comment has the details.
 

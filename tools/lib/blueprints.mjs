@@ -112,6 +112,55 @@ export const BLUEPRINTS = [
       'Let customers download their receipts as PDF from the portal.'
     ]
   }
+  ,
+  {
+    id: 'helpdesk',
+    name: 'Customer helpdesk & ticketing',
+    summary: 'Support ticket queues with SLA tracking, customer replies, assignment, and status workflows.',
+    home: 'Tasks',
+    pages: ['Tasks', 'Customers', ...ADMIN],
+    auth: 'google',
+    integrations: ['Messaging'],
+    tables: ['Tickets', 'TicketComments'],
+    rename: {},
+    toBuild: ['Ticket list & reply view (helpdesk.createTicket, helpdesk.reply routes are ready)'],
+    prompts: [
+      'Build a ticket inbox page using helpdesk.createTicket and helpdesk.reply.',
+      'Configure auto-reply notification emails on new ticket creation.'
+    ]
+  },
+  {
+    id: 'hr',
+    name: 'HR & employee management',
+    summary: 'Employee directory, onboarding checklists, leave requests and quota balance tracking.',
+    home: 'Approvals',
+    pages: ['Approvals', 'Customers', ...ADMIN],
+    auth: 'google',
+    integrations: ['Messaging'],
+    tables: ['Employees', 'LeaveRequests'],
+    rename: {},
+    toBuild: ['Employee portal and leave calendar view'],
+    prompts: [
+      'Connect leave requests to hr.requestLeave and hr.decideLeave.',
+      'Show annual leave balance for the active employee.'
+    ]
+  },
+  {
+    id: 'events',
+    name: 'Events & attendee ticketing',
+    summary: 'Event capacity management, attendee registrations with QR ticket codes, and check-in scanner.',
+    home: 'Register',
+    pages: ['Register', 'Customers', ...ADMIN],
+    auth: 'google',
+    integrations: ['Messaging'],
+    tables: ['Events', 'EventAttendees'],
+    rename: {},
+    toBuild: ['QR scanner check-in interface using events.checkIn'],
+    prompts: [
+      'Connect the registration form to events.register to issue ticket codes.',
+      'Build a mobile check-in scanner screen using the camera.'
+    ]
+  }
 ];
 
 export function blueprint(id) {

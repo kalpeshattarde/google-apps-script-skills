@@ -727,3 +727,166 @@ test('forms.saveDefinition: validated, cleaned, versioned; schemaFor() validates
   assert.deepEqual(Object.keys(bad.details).sort(), ['email', 'fullName', 'source']);
   assert.equal(env.as('ed@example.com').api('forms.saveDefinition', { title: 'x', fields }).error.code, 'FORBIDDEN');
 });
+
+// ------------------------------------------------------------ Helpdesk
+test('helpdesk: create ticket, SLA calculation, replies, assignment, SLA audit and close', () => {
+  const { api, as } = app();
+
+  // 1. Create ticket
+  const ticket = ok(api('helpdesk.createTicket', {
+    subject: 'Cannot login to account',
+    customerEmail: 'user@example.com',
+    customerName: 'Sam User',
+    priority: 'Urgent',
+    body: 'I get a 403 error whenever I try to log in.'
+  }));
+  assert.equal(ticket.subject, 'Cannot login to account');
+  assert.match(ticket.ticketNumber, /^TCK-\d+/);
+  assert.equal(ticket.priority, 'Urgent');
+  assert.equal(ticket.slaHours, 4);
+  assert.equal(ticket.status, 'Open');
+  assert.ok(ticket.slaDueAt);
+
+  // 2. Reply to ticket
+  const comment = ok(api('helpdesk.reply', {
+    ticketId: ticket.id,
+    body: 'We are investigating the 403 error on your account.'
+  }));
+  assert.equal(comment.ticketId, ticket.id);
+  assert.equal(comment.body, 'We are investigating the 403 error on your account.');
+
+  // 3. Assign ticket to agent
+  const assigned = ok(api('helpdesk.assign', {
+    ticketId: ticket.id,
+    assignedTo: 'agent@example.com'
+  }));
+  assert.equal(assigned.assignedTo, 'agent@example.com');
+
+  // 4. SLA audit
+  const audit = ok(api('helpdesk.slaAudit', {}));
+  assert.ok(audit.audited >= 1);
+
+  // 5. Close ticket
+  const closed = ok(api('helpdesk.close', {
+    ticketId: ticket.id,
+    resolutionNotes: 'Reset password link sent.'
+  }));
+  assert.equal(closed.status, 'Closed');
+  assert.ok(closed.resolvedAt);
+});
+
+// ------------------------------------------------------------ HR
+test('hr: employee onboarding, leave requests, manager decision and quota balance tracking', () => {
+  const { api } = app();
+
+  // 1. Onboard employee
+  const emp = ok(api('hr.onboard', {
+    name: 'Devon Miles',
+    email: 'devon@example.com',
+    department: 'Engineering',
+    role: 'Lead Architect',
+    quota: 15
+  }));
+  assert.equal(emp.name, 'Devon Miles');
+  assert.equal(emp.email, 'devon@example.com');
+  assert.equal(emp.annualLeaveQuota, 15);
+  assert.equal(emp.leaveUsed, 0);
+
+  // 2. Request leave
+  const req = ok(api('hr.requestLeave', {
+    employeeEmail: 'devon@example.com',
+    leaveType: 'Vacation',
+    startDate: '2026-11-01',
+    endDate: '2026-11-05',
+    days: 5,
+    reason: 'Family trip'
+  }));
+  assert.equal(req.employeeEmail, 'devon@example.com');
+  assert.equal(req.days, 5);
+  assert.equal(req.status, 'Pending');
+
+  // 3. Manager approves leave
+  const decided = ok(api('hr.decideLeave', {
+    requestId: req.id,
+    decision: 'Approved',
+    notes: 'Have a great trip!'
+  }));
+  assert.equal(decided.status, 'Approved');
+
+  // 4. Verify balance updated
+  const bal = ok(api('hr.getBalance', { employeeEmail: 'devon@example.com' }));
+  assert.equal(bal.quota, 15);
+  assert.equal(bal.used, 5);
+  assert.equal(bal.remaining, 10);
+
+  // 5. Requesting more than remaining fails
+  const over = api('hr.requestLeave', {
+    employeeEmail: 'devon@example.com',
+    leaveType: 'Vacation',
+    startDate: '2026-12-01',
+    endDate: '2026-12-20',
+    days: 15
+  });
+  assert.equal(over.ok, false);
+  assert.equal(over.error.code, 'VALIDATION');
+});
+
+// ------------------------------------------------------------ Events
+test('events: create event, capacity limit, ticket generation, check-in scanner and stats', () => {
+  const { api } = app();
+
+  // 1. Create event with capacity 2
+  const evt = ok(api('events.create', {
+    title: 'Annual Tech Summit',
+    eventDate: '2026-12-15T09:00:00Z',
+    capacity: 2,
+    location: 'Convention Center'
+  }));
+  assert.equal(evt.title, 'Annual Tech Summit');
+  assert.equal(evt.capacity, 2);
+  assert.equal(evt.registeredCount, 0);
+
+  // 2. Register attendee 1
+  const att1 = ok(api('events.register', {
+    eventId: evt.id,
+    name: 'Attendee One',
+    email: 'att1@example.com'
+  }));
+  assert.equal(att1.name, 'Attendee One');
+  assert.match(att1.ticketCode, /^EVT-[A-Z0-9]+-\d+/);
+
+  // 3. Register attendee 2 (event becomes sold out)
+  const att2 = ok(api('events.register', {
+    eventId: evt.id,
+    name: 'Attendee Two',
+    email: 'att2@example.com'
+  }));
+  assert.ok(att2.ticketCode);
+
+  // 4. Register attendee 3 should fail (sold out)
+  const att3 = api('events.register', {
+    eventId: evt.id,
+    name: 'Attendee Three',
+    email: 'att3@example.com'
+  });
+  assert.equal(att3.ok, false);
+  assert.equal(att3.error.code, 'CONFLICT');
+
+  // 5. Check in attendee 1
+  const check1 = ok(api('events.checkIn', { ticketCode: att1.ticketCode }));
+  assert.equal(check1.success, true);
+  assert.equal(check1.alreadyCheckedIn, false);
+  assert.equal(check1.attendee.checkedIn, true);
+
+  // 6. Double check-in attempt
+  const checkAgain = ok(api('events.checkIn', { ticketCode: att1.ticketCode }));
+  assert.equal(checkAgain.success, false);
+  assert.equal(checkAgain.alreadyCheckedIn, true);
+
+  // 7. Event stats
+  const stats = ok(api('events.stats', { eventId: evt.id }));
+  assert.equal(stats.capacity, 2);
+  assert.equal(stats.registered, 2);
+  assert.equal(stats.checkedIn, 1);
+  assert.equal(stats.percentCheckedIn, 50);
+});

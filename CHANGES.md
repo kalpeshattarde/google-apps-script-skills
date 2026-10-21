@@ -6,6 +6,26 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Third-Party Enterprise Adapters** (`templates/integrations/`):
+  - `Stripe.gs`: PaymentIntents with subunit/cent conversion, `Idempotency-Key` HTTP headers, Checkout Sessions, refunds, and API re-verified webhook settlement before updating payment records to `Paid`.
+  - `Shopify.gs`: Admin REST API client using `X-Shopify-Access-Token`, order querying, product catalog fetch, stock adjustments, and webhook handlers for `orders/create`, `orders/paid`, and inventory sync.
+  - `Slack.gs`: Web API client with `chat.postMessage`, interactive Block Kit cards with Approve/Reject buttons, and fast-path `url_verification` handshake in `doPost`.
+  - `Twilio.gs`: Outbound SMS via `messages.json` with automatic E.164 phone normalization (`normalizePhone_`), Basic Auth via `UrlFetchApp`, message status queries, and delivery status callback webhook handlers (`delivered`, `failed`, `undelivered`).
+  - `Webhook.gs` updated with `typeof` guards for Stripe, Shopify, Slack, and Twilio in `getWebhookSources_` and `getInboxHandlers_`.
+- **Next-Gen AI Capabilities & Multimodal OCR** (`templates/integrations/AiTools.gs`):
+  - Dynamic tool schema generation for Claude (`input_schema`) and Gemini (`parameters`) automatically derived from `SCHEMAS` and allowlisted tables.
+  - Safe tool execution dispatcher (`dispatch`) enforcing table permissions, field validation, and caller roles.
+  - Natural-language sheet querying (`queryByNaturalLanguage`) translating plain English requests into structured query plans and executing them via `Db.query`.
+  - Multimodal invoice and receipt OCR (`extractInvoice`) extracting vendor, invoice number, date, currency, line items, and taxes from PDF/image files using Gemini (Vertex AI) or Claude.
+- **Database Migrations & Security Tooling**:
+  - `templates/backend/Migrations.gs`: Declarative schema migration runner maintaining a hidden `_Migrations` audit sheet under `Db.withLock_`, providing safe transactional primitives (`renameColumn`, `addColumn`, `backfillColumn`, `transformRows`).
+  - `tools/security-scan.mjs`: Static security and quality scanner checking for hard-coded API keys/tokens (SEC-001), dynamic innerHTML injection (SEC-002), unescaped scriptlets (SEC-003), and cross-file class inheritance (SEC-005).
+- **Domain Blueprints & Modules** (`templates/modules/` & `tools/lib/blueprints.mjs`):
+  - `Helpdesk.gs` (`helpdesk` blueprint): Support ticket management, automatic ticket numbers, priority SLA countdown timers, reply threads, and periodic SLA breach audits.
+  - `HR.gs` (`hr` blueprint): Employee onboarding, annual leave quotas, balance tracking, and manager approval/rejection workflows.
+  - `Events.gs` (`events` blueprint): Event capacity limits, attendee registration issuing unique ticket codes, and duplicate-proof check-in scanner.
+  - Six new table schemas added to `templates/data/Schemas.gs` (`Tickets`, `TicketComments`, `Employees`, `LeaveRequests`, `Events`, `EventAttendees`).
+
 - **Advance level APIs, Webhooks, and Triggers**:
   - Updated skills/gas-api-integrations/SKILL.md: REST/JSON API architecture, parameter and path routing, standard RFC 7807 error envelopes, constant-time API key verification (safeEqual_), sliding-window rate limiting in CacheService, CORS simple request bypass and edge proxy relay patterns (Cloudflare Worker/Cloud Run), two-tier asynchronous webhook ingestion (<300ms ACK + _Inbox buffer + processInbox lease runner), HMAC signature verification via edge proxy or API re-verification, dead-letter queue (DLQ) with poison message isolation, and outbound signed webhook dispatching.
   - Updated skills/gas-automation-engine/SKILL.md: Simple vs installable trigger comparisons and platform quota management, Unified Dispatcher Pattern over _Schedules overcoming the 20-trigger cap, Cascading Continuation Triggers (fter(1000)) breaking the 6-minute execution limit without cron delays, high-performance onEdit optimization (line-1 guards, multi-cell paste handling, cache debouncing), onChange structural event handling, onFormSubmit concurrency mitigation, distributed mutex locks vs atomic property leases (cquireLease_), and self-healing trigger observability.

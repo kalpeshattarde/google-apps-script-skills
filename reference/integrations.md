@@ -234,23 +234,24 @@ Indian payments: orders, Standard Checkout, payment links, webhooks.
 - **Notes:** Amounts in paise.
 - **Docs:** [Razorpay payment links API](https://razorpay.com/docs/payments/payment-links/apis/) · [Razorpay Standard Checkout integration](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/build-integration/)
 
-### <a id="stripe"></a>Stripe — *caution*
+### <a id="stripe"></a>Stripe — *recommended*
 
-Global payments, Checkout, subscriptions.
+Global payments, PaymentIntents, Checkout Sessions, refunds and automated webhook reconciliation.
 
-- **Integration:** Create Checkout Sessions/Payment Links via UrlFetchApp. For webhooks, either fetch the event by id from the API or verify the Stripe-Signature header in a proxy.
+- **Integration:** templates/integrations/Stripe.gs: PaymentIntents in subunits/cents, Idempotency-Key headers, checkout sessions, and API re-verified settlement on webhook events.
 - **Contexts:** sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
 - **License:** Commercial service.
-- **Security:** Signature header cannot be read by doPost; never trust event bodies without an API re-fetch.
+- **Security:** Signature header cannot be read by doPost; settlePayment_ always verifies status with the Stripe API before updating payment rows.
+- **Notes:** Amounts in cents/subunits.
 
-### <a id="twilio"></a>Twilio (SMS / voice / WhatsApp) — *ok*
+### <a id="twilio"></a>Twilio (SMS / voice / WhatsApp) — *recommended*
 
-SMS and voice APIs.
+Global SMS, MMS, and voice delivery with status callbacks.
 
-- **Integration:** REST with Basic auth via UrlFetchApp; inbound webhooks to doPost with a URL key.
+- **Integration:** templates/integrations/Twilio.gs: sendSms with E.164 phone normalization, Basic Auth via UrlFetchApp, and delivery status callback handling.
 - **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
 - **License:** Commercial service.
-- **Security:** X-Twilio-Signature is a header (unreadable) — use a URL key and validate payload fields.
+- **Security:** X-Twilio-Signature header is unreadable in Apps Script — URL token keys authenticate incoming delivery callbacks.
 
 ### <a id="transactional-email"></a>Transactional email (SendGrid, Brevo, Postmark…) — *ok*
 
@@ -305,15 +306,33 @@ Sync contacts/deals with an external CRM.
 - **Notes:** Watch URL Fetch quotas on full syncs; use incremental sync cursors.
 - **Docs:** [UrlFetchApp](https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app)
 
-### <a id="slack-telegram"></a>Slack / Telegram notifications — *ok*
+### <a id="slack"></a>Slack (Web API & Block Kit) — *recommended*
 
-Team alerts from automations.
+Team notifications, interactive Block Kit approval cards, and url_verification handshake.
 
-- **Integration:** Slack incoming webhook or Telegram Bot API sendMessage via UrlFetchApp.
+- **Integration:** templates/integrations/Slack.gs: postMessage, postApprovalCard with Approve/Reject interactive buttons, and fast-path url_verification challenge handshake.
 - **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
-- **License:** Platform terms.
-- **Security:** Webhook URLs are secrets.
+- **License:** Slack platform terms.
+- **Security:** Bot token stored in Script Properties; url_verification handshake verified with secret token.
 - **Docs:** [UrlFetchApp](https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app)
+
+### <a id="shopify"></a>Shopify Admin REST API — *recommended*
+
+E-commerce sync: orders, inventory adjustments, and order webhook ingestion.
+
+- **Integration:** templates/integrations/Shopify.gs: Admin REST API with X-Shopify-Access-Token, order listing, stock level adjustment, and orders/paid webhook handling.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Shopify partner terms.
+- **Security:** Access token stored in Script Properties; orders/paid webhook reconciled with API before marking paid.
+
+### <a id="ai-tools"></a>AI Tool-Calling & Document Extraction — *recommended*
+
+Dynamic tool generation from SCHEMAS, safe tool execution dispatcher, natural-language querying, and multimodal OCR.
+
+- **Integration:** templates/integrations/AiTools.gs: dynamic Claude & Gemini tool schema generation, safe Db tool dispatcher, natural language sheet querying, and multimodal invoice OCR.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Commercial API.
+- **Security:** Role and table allowlists enforced; model output treated as untrusted input.
 
 ## Tools & libraries for Apps Script
 

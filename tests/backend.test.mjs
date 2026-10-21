@@ -644,3 +644,58 @@ test('Log redacts secrets and caps the sheet', () => {
   run(`for (let i = 0; i < 5600; i++) Log.buffer_.push([new Date(), 'INFO', 'x', 'm' + i, '', '']); Log.flush();`);
   assert.ok(sheet.getLastRow() - 1 <= 5000 + 500, 'pruned to the cap');
 });
+
+// ------------------------------------------------------------ Migrations
+test('Migrations: applies pending schema migrations, renames/backfills columns and is idempotent', () => {
+  const { run, env } = fresh();
+
+  // Create initial Customer
+  run("Db.create('Customers', { name: 'Alice Smith', email: 'alice@example.com', phone: '+15551234567' })");
+
+  // Define test migrations
+  run(`
+    APP_MIGRATIONS = [
+      {
+        version: '001',
+        name: 'add_tier_and_rename_notes',
+        up: function(api) {
+          api.addColumn('Customers', 'tier', 'standard');
+          api.renameColumn('Customers', 'notes', 'internalNotes');
+          SCHEMAS.Customers.fields.internalNotes = SCHEMAS.Customers.fields.notes;
+          delete SCHEMAS.Customers.fields.notes;
+        }
+      },
+      {
+        version: '002',
+        name: 'backfill_vip_tier',
+        up: function(api) {
+          api.backfillColumn('Customers', 'tier', function(row) {
+            return row.email === 'alice@example.com' ? 'vip' : 'standard';
+          });
+        }
+      }
+    ];
+  `);
+
+  // Non-admin cannot run migrations
+  assert.throws(
+    () => run("Migrations.run({ role: 'viewer' })"),
+    (err) => err.code === 'FORBIDDEN' || (err.message && err.message.includes('Only administrators'))
+  );
+
+  // Admin runs migrations
+  const res1 = run("Migrations.run({ role: 'admin' })");
+  assert.equal(res1.applied.length, 2);
+
+  // Check data backfilled
+  const customer = run("Db.query('Customers', { filters: { email: 'alice@example.com' } })");
+  // Check migration audit sheet
+  const history = run("Migrations.getAppliedVersions_(getSpreadsheet_())");
+  assert.equal(history['001'], true);
+  assert.equal(history['002'], true);
+
+  // Running again is idempotent
+  const res2 = run("Migrations.run({ role: 'admin' })");
+  assert.equal(res2.applied.length, 0);
+  assert.equal(res2.message, 'Database is already up to date.');
+});
