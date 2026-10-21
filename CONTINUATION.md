@@ -72,7 +72,7 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-The browser wizard UI: a "New project" tab in `previews/app.js` using `KitPlanner.plan(G.planner, opts)` and `KitPlanner.command(G.planner, form)`; load `previews/planner.js` before `app.js` in `previews/index.html` and inline it in `tools/build-standalone.mjs` like `app.js`; browser test in `tests/browser.test.mjs`. Branch `standalone-per-page-build` (commit 5b42b68) is superseded — its emulator was folded in here; it can be deleted after the user agrees.
+The browser wizard UI: a "New project" tab in `previews/app.js` using `KitPlanner.plan(G.planner, opts)` and `KitPlanner.command(G.planner, form)`; load `previews/planner.js` before `app.js` in `previews/index.html` and inline it in `tools/build-standalone.mjs` like `app.js`; browser test in `tests/browser.test.mjs`. Branch `standalone-per-page-build` was deleted (local and GitHub) on 2026-10-21 at the user's request; its emulator lives on inside `gas-local`.
 
 ### Decisions (this task)
 
