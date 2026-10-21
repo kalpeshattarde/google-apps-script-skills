@@ -78,7 +78,7 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 - **Done 2026-10-19:** every mockup action has a server route (ten feature modules in `templates/modules/`; only `projects.list` is demo-only). `tests/modules.test.mjs` fails if a new mockup action has no route.
 - **Done 2026-10-21:** scheduled external-link check — `.github/workflows/doc-links.yml` (weekly + on demand). It runs once pushed; a red run means a URL in `catalog/src/docs.mjs` moved.
 - Re-check the WhatsApp Graph API version and Apps Script release notes quarterly.
-- In progress: a guided "mockup → project" wizard in the browser. Planner data + logic done 2026-10-21 (`previews/planner.js`, equal to `planApp` by test); the UI tab is next. When `planApp` changes, mirror the change in `planner.js` (the test fails until you do).
+- **Done 2026-10-21:** the "mockup → project" wizard — catalog tab **New project** (`renderProject` in `previews/app.js`) over `previews/planner.js`. When `planApp` changes, mirror the change in `planner.js` (the test fails until you do).
 - Gaps ranked in [research/google-ecosystem-review.md](research/google-ecosystem-review.md#4-what-to-build-next) (2026-10-21): Workspace Studio steps, a Chat add-on template, link previews, a Looker Studio connector, AppSheet tasks, Docs tabs in `Reports.gs`, Workspace Events, Marketplace publishing.
 - Try the skills inside Codex, Antigravity, Gemini CLI, Cursor and Copilot (only the install folders are tested) and run `claude plugin validate .` on the marketplace file.
 - `.github/workflows/ci-cd.yml` (claimed in the Phase 3 changelog) does not exist; build a CI workflow only if the user wants one.

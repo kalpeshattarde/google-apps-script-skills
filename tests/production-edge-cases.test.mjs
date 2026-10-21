@@ -103,7 +103,9 @@ test('Edge Case: 6-minute execution limit pauses background job and resumes from
       },
       step: function(job, params) {
         const t = Date.now();
-        while (Date.now() - t < 50) {} // burn 50ms to consume 40ms budget after 1 chunk
+        // Burn longer than the budget so exactly one chunk fits; the budget leaves room for
+        // claiming the job on a busy machine (a 40 ms budget made this test flaky under load).
+        while (Date.now() - t < 600) {}
         const cursor = Number(job.cursor || 0);
         // Process 2 items per step
         const nextCursor = Math.min(cursor + 2, 5);
@@ -129,8 +131,8 @@ test('Edge Case: 6-minute execution limit pauses background job and resumes from
   assert.equal(start.ok, true);
   const jobId = start.data.id;
 
-  // Simulate 6-minute deadline hit by setting budget to 40ms before runJobs
-  sb.injectExecutionBudget(40);
+  // Simulate the 6-minute deadline: a 400 ms budget ends during the first 600 ms chunk
+  sb.injectExecutionBudget(400);
   sb.trigger('runJobs');
 
   // Inspect job state in _Jobs sheet

@@ -211,3 +211,24 @@ a { color: var(--primary); }
   .pv-header, .pv-filters, .pv-demo, .pv-notice { display: none !important; }
   .pv-detail-grid, .pv-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* New project tab (renderProject in app.js) */
+.pv-step-h { margin: 0; font-size: var(--fs-md); }
+.pv-bp-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.pv-bp { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; cursor: pointer; }
+.pv-bp input { margin-top: 3px; accent-color: var(--primary); flex: none; }
+.pv-bp > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pv-bp.is-selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.pv-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pv-fieldset legend { padding: 0; margin-bottom: 6px; }
+.pv-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.pv-stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.pv-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
+.pv-stat strong { font-size: var(--fs-lg); }
+.pv-review-block h3 { margin: 0 0 4px; font-size: var(--fs); }
+.pv-review-block p { margin: 0 0 6px; }
+.pv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pv-chip { display: inline-block; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: var(--fs-xs); overflow-wrap: anywhere; max-width: 100%; }
+.pv-tight { margin: 4px 0 0; padding-left: 18px; }
+.pv-cmd { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.pv-color { padding: 2px; height: 38px; max-width: 120px; }

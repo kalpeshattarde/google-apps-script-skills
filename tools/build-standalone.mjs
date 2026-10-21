@@ -5,7 +5,7 @@
 //   node tools/build-standalone.mjs          write dist/gas-kit-standalone.html
 //   node tools/build-standalone.mjs --check  exit 1 if it is missing or stale
 //
-// Inputs:  previews/{index.html,styles.css,app.js,catalog-data.js,assets/icon.svg},
+// Inputs:  previews/{index.html,styles.css,app.js,planner.js,catalog-data.js,assets/icon.svg},
 //          mockups/**/*.html, mockups/shared/*, *.md docs (see DOCS below).
 // Run node tools/build-catalog.mjs first when catalog sources changed.
 //
@@ -96,6 +96,7 @@ html = replaceOnce(html, '<script src="../mockups/shared/ui.js"></script>', '<sc
 html = replaceOnce(html, '<script src="catalog-data.js"></script>',
   '<script>\nwindow.GAS_STANDALONE = ' + safeJson({ builtFrom: 'google-apps-script-skills', mockups, shared, docs }) + ';\n</script>\n' +
   '<script>\nwindow.GAS_CATALOG = ' + safeJson(catalog) + ';\n</script>', 'catalog-data.js script');
+html = replaceOnce(html, '<script src="planner.js"></script>', '<script>\n' + inlineSafe('previews/planner.js', read('previews/planner.js'), 'script') + '</script>', 'planner.js script');
 html = replaceOnce(html, '<script src="app.js"></script>', '<script>\n' + inlineSafe('previews/app.js', read('previews/app.js'), 'script') + '</script>', 'app.js script');
 
 // Nothing may still point at a local file the single file cannot carry (README/noscript links are rewritten or harmless).

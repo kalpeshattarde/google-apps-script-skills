@@ -266,7 +266,8 @@
       ['mapping', 'UI → Apps Script', G.mapping.length],
       ['capabilities', 'Capabilities', G.capabilities.length],
       ['integrations', 'Integrations', G.integrations.length],
-      ['skills', 'Skills & workflow', G.skills.length]
+      ['skills', 'Skills & workflow', G.skills.length],
+      ['project', 'New project', G.planner ? G.planner.blueprints.length : 0]
     ];
     if (SA) {
       // Standalone bundle: in-page detail view and embedded docs.
@@ -318,7 +319,7 @@
         }
       }
     }
-    const RENDER = { components: renderComponents, mapping: renderMapping, capabilities: renderCapabilities, integrations: renderIntegrations, skills: renderSkills };
+    const RENDER = { components: renderComponents, mapping: renderMapping, capabilities: renderCapabilities, integrations: renderIntegrations, skills: renderSkills, project: renderProject };
 
     // ---------------------------------------------------------- components tab
     function renderComponents(panel) {
@@ -570,6 +571,166 @@
         }))));
     }
 
+    // ---------------------------------------------------------- new project (wizard)
+    // The plan comes from previews/planner.js over G.planner (facts read from the kit's files at
+    // build time); tests/planner.test.mjs keeps it equal to tools/create-app.mjs. Nothing is
+    // generated here: the result is the create-app command to run in the kit folder.
+    function renderProject(panel) {
+      const KP = window.KitPlanner, D = G.planner;
+      if (!KP || !D) { UI.mount(panel, UI.emptyState('Planner data missing', 'Run node tools/build-catalog.mjs in the kit folder, then reload.')); return; }
+      const DEF = { blueprint: 'starter', pages: null, home: '', name: '', company: '', color: '#0f766e', logo: '', locale: 'en-IN', currency: 'INR', timeZone: 'Asia/Kolkata', supportEmail: '', auth: '', standalone: false };
+      const f = Object.assign({}, DEF, UI.storage.get('pv-project', {}));
+      const bpOf = function (id) { return D.blueprints.filter(function (b) { return b.id === id; })[0] || D.blueprints[0]; };
+      if (!D.blueprints.some(function (b) { return b.id === f.blueprint; })) f.blueprint = DEF.blueprint;
+      const save = function () { UI.storage.set('pv-project', f); };
+      const pageNames = D.pages.map(function (p) { return p.name; });
+      const pagesOf = function () { return (f.pages || bpOf(f.blueprint).pages).filter(function (n) { return pageNames.indexOf(n) !== -1; }); };
+
+      // #project/<Page> (from a component page): make sure that page is in the plan.
+      function applyHash() {
+        const want = decodeURIComponent((location.hash.split('/')[1] || ''));
+        if (want && pageNames.indexOf(want) !== -1 && pagesOf().indexOf(want) === -1) { f.pages = pagesOf().concat([want]); save(); }
+      }
+      applyHash();
+
+      const field = function (id, label, input, help, span) {
+        input.id = id;
+        return h('div', { class: 'field' + (span ? ' span-2' : '') }, h('label', { class: 'label', for: id }, label), input, help ? h('span', { class: 'help', id: id + '-help' }, help) : null);
+      };
+      const text = function (key, attrs) {
+        const el = h('input', Object.assign({ class: 'input', type: 'text', autocomplete: 'off' }, attrs || {}));
+        el.value = f[key] || '';
+        el.addEventListener('input', function () { f[key] = el.value.trim(); save(); update(); });
+        return el;
+      };
+
+      // Step 1: blueprint
+      const bpList = h('div', { class: 'pv-bp-list', role: 'radiogroup', 'aria-label': 'Blueprint' });
+      function renderBlueprints() {
+        UI.mount(bpList, D.blueprints.map(function (b) {
+          const input = h('input', { type: 'radio', name: 'pv-bp', value: b.id, checked: b.id === f.blueprint, on: { change: function () {
+            f.blueprint = b.id; f.pages = null; f.home = ''; f.auth = ''; save();
+            applyHash(); // keep the page a component link asked for
+            renderPages(); syncAuth(); update();
+          } } });
+          return h('label', { class: 'card pv-bp' + (b.id === f.blueprint ? ' is-selected' : '') }, input,
+            h('span', null, h('strong', null, b.name), h('span', { class: 'muted small' }, b.summary), h('span', { class: 'small' }, b.pages.length + ' pages · sign-in: ' + b.auth)));
+        }));
+      }
+
+      // Step 2: pages and home page
+      const pagesBox = h('div', { class: 'stack-sm' });
+      const homeSel = h('select', { class: 'select' });
+      function renderPages() {
+        const chosen = pagesOf();
+        const sections = [];
+        D.pages.forEach(function (p) { if (sections.indexOf(p.section) === -1) sections.push(p.section); });
+        UI.mount(pagesBox, sections.map(function (sec) {
+          return h('fieldset', { class: 'pv-fieldset' }, h('legend', { class: 'label' }, sec),
+            h('div', { class: 'pv-checks' }, D.pages.filter(function (p) { return p.section === sec; }).map(function (p) {
+              return h('label', { class: 'check' }, h('input', { type: 'checkbox', value: p.name, checked: chosen.indexOf(p.name) !== -1, on: { change: function (e) {
+                const now = pagesOf().filter(function (n) { return n !== p.name; });
+                if (e.target.checked) now.push(p.name);
+                f.pages = now; // navigation order: the blueprint's, new pages at the end
+                save(); renderHome(); update();
+              } } }), h('span', null, p.title), p.minRole === 'none' ? h('span', { class: 'badge' }, 'public') : null);
+            })));
+        }), h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { f.pages = null; f.home = ''; save(); renderPages(); update(); } } }, 'Reset to the blueprint\'s pages')));
+        renderHome();
+      }
+      function renderHome() {
+        const chosen = pagesOf(), bp = bpOf(f.blueprint);
+        if (f.home && chosen.indexOf(f.home) === -1) f.home = '';
+        const def = chosen.indexOf(bp.home) !== -1 ? bp.home : chosen[0];
+        UI.mount(homeSel, chosen.map(function (n) { return h('option', { value: n, selected: n === (f.home || def) }, n + (n === def ? ' (default)' : '')); }));
+      }
+      homeSel.addEventListener('change', function () { f.home = homeSel.value; save(); update(); });
+
+      // Step 3: details
+      const authSel = h('select', { class: 'select' }, [['google', 'Google accounts'], ['password', 'App accounts (ID + password)'], ['both', 'Both']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
+      function syncAuth() { authSel.value = f.auth || bpOf(f.blueprint).auth; }
+      authSel.addEventListener('change', function () { f.auth = authSel.value === bpOf(f.blueprint).auth ? '' : authSel.value; save(); update(); });
+      const color = h('input', { class: 'input pv-color', type: 'color' });
+      color.value = /^#[0-9a-fA-F]{6}$/.test(f.color) ? f.color : DEF.color;
+      color.addEventListener('input', function () { f.color = color.value; save(); update(); });
+      const standalone = h('input', { type: 'checkbox', checked: !!f.standalone, on: { change: function (e) { f.standalone = e.target.checked; save(); update(); } } });
+      const details = h('div', { class: 'form-grid' },
+        field('pj-name', 'App name *', text('name', { placeholder: 'Acme CRM', maxlength: '60', required: true }), 'What people see in the header and tab title.'),
+        field('pj-company', 'Company', text('company', { placeholder: 'Acme Ltd', maxlength: '120' }), 'On invoices, receipts and emails.'),
+        field('pj-color', 'Brand colour', color, 'Readable shades are derived for light and dark themes.'),
+        field('pj-logo', 'Logo URL', text('logo', { placeholder: 'https://…/logo.png', type: 'url' }), 'Optional; you can upload one later in Settings → Branding.'),
+        field('pj-locale', 'Locale', text('locale', { placeholder: 'en-IN' }), 'Number and date format, e.g. en-US, fr-FR.'),
+        field('pj-currency', 'Currency', text('currency', { placeholder: 'INR', maxlength: '3' }), 'ISO 4217 code.'),
+        field('pj-tz', 'Time zone', text('timeZone', { placeholder: 'Asia/Kolkata' }), 'IANA name for appsscript.json.'),
+        field('pj-support', 'Support email', text('supportEmail', { placeholder: 'help@example.com', type: 'email' }), 'Optional; shown to users.'),
+        field('pj-auth', 'How people sign in', authSel, 'App accounts let people without Google accounts sign in (the web app then runs as you, for anyone).'),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Spreadsheet'), h('label', { class: 'check' }, standalone, h('span', null, 'Standalone script (not bound to a spreadsheet)')), h('span', { class: 'help' }, 'Then set the Script Property SPREADSHEET_ID.')));
+
+      // Review
+      const review = h('div', { class: 'stack' });
+      const cmdBox = h('pre', { class: 'code-block pv-cmd', 'aria-live': 'polite' });
+      const problems = function () {
+        const out = [];
+        if (!f.name) out.push('Give the app a name.');
+        else if (f.name.length > 60 || /[<>]/.test(f.name)) out.push('App name: at most 60 characters, no < or >.');
+        if (f.logo && !/^https:\/\/[^\s"'<>]+$/i.test(f.logo)) out.push('Logo: an https:// image URL.');
+        if (f.locale && !/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/.test(f.locale)) out.push('Locale: a tag such as en-IN, en-US or fr-FR.');
+        if (f.currency && !/^[A-Z]{3}$/.test(f.currency)) out.push('Currency: three capital letters, e.g. INR, USD, EUR.');
+        if (f.timeZone) { try { new Intl.DateTimeFormat('en', { timeZone: f.timeZone }); } catch (e) { out.push('Time zone: an IANA name such as Asia/Kolkata.'); } }
+        if (f.supportEmail && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(f.supportEmail)) out.push('Support email: a valid address.');
+        if (!pagesOf().length) out.push('Choose at least one page.');
+        return out;
+      };
+      const base = function (p) { return p.slice(p.lastIndexOf('/') + 1); };
+      const chips = function (list, mono) { return list.length ? h('div', { class: 'pv-chips' }, list.map(function (x) { return h(mono ? 'code' : 'span', { class: 'pv-chip' }, x); })) : h('span', { class: 'muted small' }, 'None'); };
+      const block = function (title, help, body) { return h('section', { class: 'pv-review-block' }, h('h3', null, title), help ? h('p', { class: 'muted small' }, help) : null, body); };
+      function update() {
+        const bad = problems();
+        let plan = null, err = '';
+        const chosen = pagesOf();
+        if (chosen.length) {
+          try { plan = KP.plan(D, { blueprint: f.blueprint, pages: chosen, home: f.home || undefined, auth: f.auth || undefined, standalone: f.standalone }); }
+          catch (e) { err = e.message; }
+        }
+        const form = { blueprint: f.blueprint, name: f.name || 'My app', company: f.company, color: f.color, logo: f.logo, locale: f.locale, currency: f.currency, timeZone: f.timeZone,
+          supportEmail: f.supportEmail, auth: f.auth || undefined, pages: chosen, home: f.home || undefined, standalone: f.standalone };
+        const cmd = KP.command(D, form);
+        UI.mount(cmdBox, '# 1. See the plan without writing anything\n' + cmd + ' --dry-run\n\n# 2. Write the project folder\n' + cmd);
+        const notes = [];
+        if (bad.length) notes.push(h('div', { class: 'alert alert-warning', role: 'status' }, h('span', { class: 'alert-icon' }, '!'), h('div', null, h('strong', null, 'Before you run it'), h('ul', { class: 'pv-tight' }, bad.map(function (b) { return h('li', null, b); })))));
+        if (err) notes.push(h('div', { class: 'alert alert-danger', role: 'alert' }, h('span', { class: 'alert-icon' }, '!'), h('span', null, err)));
+        if (!plan) { UI.mount(review, notes); return; }
+        const o = plan.options;
+        const toBuild = bpOf(f.blueprint).toBuild || [];
+        UI.mount(review, notes,
+          h('div', { class: 'pv-stats' }, [['Pages', o.pages.length], ['Server modules', plan.modules.length], ['Tables', plan.tables.length], ['Google permissions', plan.scopes.length], ['Script Properties', plan.properties.required.length + plan.properties.optional.length], ['Triggers', plan.triggers.length]].map(function (s) {
+            return h('div', { class: 'card pv-stat' }, h('strong', null, String(s[1])), h('span', { class: 'muted small' }, s[0]));
+          })),
+          block('Deployment', 'Web app settings written to appsscript.json.', h('p', { class: 'small', style: { margin: 0 } }, 'Sign-in: ', h('strong', null, o.auth), ' · execute as ', h('code', null, o.executeAs), ' · access ', h('code', null, o.access), ' · home page ', h('strong', null, o.home), o.standalone ? ' · standalone' : ' · bound to a spreadsheet')),
+          block('Server files', 'Copied unchanged from the kit (Config.gs, Schemas.gs and AppRoutes.gs are written for this app).', chips(plan.backend.concat(plan.modules, plan.integrations).map(base), true)),
+          block('Spreadsheet tables', 'Created by setupDatabase().', chips(plan.tables)),
+          block('Google permissions (OAuth scopes)', 'People are asked to allow exactly these the first time.', chips(plan.scopes.map(function (s) { return s.replace('https://www.googleapis.com/auth/', ''); }), true)),
+          block('Script Properties to set', 'Project Settings → Script properties (secrets can also be set in the app\'s Settings → Integrations).',
+            h('div', { class: 'stack-sm' }, h('div', null, h('span', { class: 'small' }, 'Needed by included features: '), chips(plan.properties.required, true)), h('div', null, h('span', { class: 'small' }, 'Optional: '), chips(plan.properties.optional, true)))),
+          block('Triggers', 'Installed by installTriggers(), run from the account that should own automations.', chips(plan.triggers, true)),
+          toBuild.length ? block('Usually still to build', 'This kind of app normally needs screens the kit has no page for yet.', h('ul', { class: 'pv-tight' }, toBuild.map(function (t) { return h('li', { class: 'small' }, t); }))) : null);
+      }
+
+      UI.mount(panel, h('div', { class: 'stack' },
+        h('p', { class: 'pv-section-intro' }, 'Plan a new branded app from the kit: choose a blueprint, adjust the pages, add your company details. The list below is worked out from the kit\'s own files — the same way tools/create-app.mjs does it — so you can see the Google permissions and settings before anything is created. Nothing is generated in the browser: copy the command and run it in the kit folder.'),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h1' }, h('h2', { id: 'pj-h1', class: 'pv-step-h' }, '1. Blueprint'), bpList),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h2' }, h('h2', { id: 'pj-h2', class: 'pv-step-h' }, '2. Pages'), pagesBox, field('pj-home', 'Home page', homeSel, 'The page the web app opens.')),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h3' }, h('h2', { id: 'pj-h3', class: 'pv-step-h' }, '3. Your app'), details),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h4' }, h('h2', { id: 'pj-h4', class: 'pv-step-h' }, '4. What you get'), review),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h5' },
+          h('div', { class: 'row-between' }, h('h2', { id: 'pj-h5', class: 'pv-step-h' }, '5. Create it'), copyBtn(function () { return cmdBox.textContent; }, 'Copy commands', 'Commands')),
+          cmdBox,
+          h('p', { class: 'muted small', style: { margin: 0 } }, 'Then follow the README in the new folder: run its tests, clasp push, setupDatabase(), deploy. To try it first on your computer: node tools/gas-local.mjs serve --project <the new folder>.'))));
+      renderBlueprints(); renderPages(); syncAuth(); update();
+      bpList.addEventListener('change', renderBlueprints);
+      window.addEventListener('hashchange', function () { if (location.hash.indexOf('#project/') === 0) { applyHash(); renderPages(); update(); } });
+    }
+
     window.addEventListener('hashchange', route);
     route();
   }
@@ -594,6 +755,10 @@
         h('div', { class: 'row' }, implBadge(x.implementation), UI.badge(cap(x.complexity)), ctxBadges(x.contexts))),
       h('div', { class: 'row' },
         x.mockup ? openMockupControl(x.mockup) : null,
+        (function () { // the mockup is a production page → plan an app that includes it
+          const page = G.planner && G.planner.pages.filter(function (p) { return p.mockup === x.mockup; })[0];
+          return page ? h('a', { class: 'btn', href: (SA ? '#project/' : 'index.html#project/') + encodeURIComponent(page.name) }, 'Start a project with this page') : null;
+        })(),
         h('button', { type: 'button', class: 'btn btn-primary', on: { click: function () {
           const target = document.getElementById('prompt');
           if (!target) return;

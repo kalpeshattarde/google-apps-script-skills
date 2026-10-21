@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-21 — parallel emulator folded into `gas-local`, planner + link-check workflow added; 215/215; pushed to `origin/main`. |
-| Tests | **215/215 pass** (`node tests/run-all.mjs`, 2026-10-21). External URLs last checked by the 1.6.0 session (120/120). |
+| Last checkpoint | 2026-10-21 — **browser project wizard done**: catalog tab "New project" + "Start a project with this page" on component pages; 216/216; pushed to `origin/main`. |
+| Tests | **216/216 pass** (`node tests/run-all.mjs`, 2026-10-21). External URLs last checked by the 1.6.0 session (120/120). |
 | Builds | All three rebuilt after the last doc edits; `--check` clean. |
 | Other sessions | Last commit 813fbe5 (Phase 4) at 15:57; that session's hand-off said "ready for user instructions". No other session seen since. |
 
@@ -72,7 +72,7 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-The browser wizard UI: a "New project" tab in `previews/app.js` using `KitPlanner.plan(G.planner, opts)` and `KitPlanner.command(G.planner, form)`; load `previews/planner.js` before `app.js` in `previews/index.html` and inline it in `tools/build-standalone.mjs` like `app.js`; browser test in `tests/browser.test.mjs`. Branch `standalone-per-page-build` was deleted (local and GitHub) on 2026-10-21 at the user's request; its emulator lives on inside `gas-local`.
+No task in progress. Suggested next work, from MEMORY.md open items and `research/google-ecosystem-review.md` §4: a real-account pass (deploy a generated app, `node tools/live-check.mjs --url …`, then record results); try the installed skills in Codex/Antigravity; a Workspace Studio custom-step or Chat add-on template. Ask the user which.
 
 ### Decisions (this task)
 
@@ -91,5 +91,6 @@ The browser wizard UI: a "New project" tab in `previews/app.js` using `KitPlanne
 | 2026-10-21 | Comprehensive documentation synchronization across all Markdown files (Phases 1–4, tools, recipes, skills); 204/204 tests and all builds verified clean; committing and pushing to main (1.6.0) |
 | 2026-10-21 | Folded the parallel emulator into gas-local (I1–I5); 215/215; rebuilt stale generated pages; pushed to main. |
 | 2026-10-21 | Deleted branch standalone-per-page-build (user). Added `.gitattributes` (LF): fresh checkouts were failing `--check`; rebuilt pages from LF sources; 215/215. |
+| 2026-10-21 | Wizard UI done: `renderProject` in `previews/app.js`, `planner.js` loaded in `previews/index.html` and inlined in the bundle, component link, styles, browser test (catalog 1366 light + bundle 390 dark, numbers equal `planApp`); 216/216. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

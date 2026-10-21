@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch, findBrowser, fileUrl } from './lib/cdp.mjs';
 import { ROOT } from './lib/load-gs.mjs';
+import { planApp } from '../tools/lib/create-app.mjs';
 
 const rel = (...p) => path.join(ROOT, ...p);
 const read = p => fs.readFileSync(rel(p), 'utf8');
@@ -405,4 +406,42 @@ test('users mockup: add a person with an app password shows the temporary passwo
   assert.equal(await overflow(p), 0, 'users table stacks at 390 px');
   assert.deepEqual(p.errors, []);
   await p.close();
+});
+
+test('New project tab: deep link from a component, blueprint switch, live plan equal to planApp, command, 390 px dark bundle', opts, async () => {
+  const comp = JSON.parse(read('catalog/components.json')).items.find(c => c.mockup === 'mockups/business/payment-tracker.html');
+  assert.ok(comp, 'a component uses the payment-tracker mockup');
+  const want = planApp({ blueprint: 'crm', name: 'Acme CRM', pages: [...planApp({ blueprint: 'crm', name: 'x' }).options.pages, 'Payments'] });
+  for (const [file, w, theme] of [['previews/index.html', 1366, 'light'], ['dist/gas-kit-standalone.html', 390, 'dark']]) {
+    const p = await page(w, 900, theme);
+    await p.goto(url(file), 600);
+    await clearStorage(p);
+    if (file.startsWith('previews')) { // the component page links to the wizard with its page preselected
+      await p.goto(url('previews/component-details.html', '?id=' + encodeURIComponent(comp.id)), 600);
+      const href = await p.eval(`(function () { var a = [...document.querySelectorAll('a.btn')].find(function (x) { return /Start a project/.test(x.textContent); }); return a && a.getAttribute('href'); })()`);
+      assert.equal(href, 'index.html#project/Payments');
+    }
+    await p.goto(url(file, '#project/Payments'), 900);
+    assert.equal(await p.eval(`document.getElementById('tab-project').getAttribute('aria-selected')`), 'true', file);
+    await p.eval(`document.querySelector('input[name=pv-bp][value=crm]').click()`);
+    await p.eval(`(function () { var n = document.getElementById('pj-name'); n.value = 'Acme CRM'; n.dispatchEvent(new Event('input')); })()`);
+    await p.wait(150);
+    assert.equal(await p.eval(`document.querySelector('#panel-project input[type=checkbox][value=Payments]').checked`), true, 'the linked page survives the blueprint switch');
+    const stats = await p.eval(`Object.fromEntries([...document.querySelectorAll('.pv-stat')].map(function (s) { return [s.querySelector('.muted').textContent, Number(s.querySelector('strong').textContent)]; }))`);
+    assert.deepEqual(stats, { Pages: want.options.pages.length, 'Server modules': want.modules.length, Tables: want.tables.length, 'Google permissions': want.scopes.length,
+      'Script Properties': want.properties.required.length + want.properties.optional.length, Triggers: want.triggers.length }, file);
+    const cmd = await p.eval(`document.querySelector('.pv-cmd').textContent`);
+    assert.match(cmd, /--dry-run/);
+    assert.ok(cmd.trim().endsWith('node tools/create-app.mjs --blueprint crm --name "Acme CRM" --pages ' + want.options.pages.join(',') + ' --out ../acme-crm'), cmd);
+
+    await p.eval(`(function () { var s = document.getElementById('pj-auth'); s.value = 'password'; s.dispatchEvent(new Event('change')); })()`);
+    assert.match(await p.eval(`document.querySelector('#panel-project .pv-review-block').textContent`), /ANYONE_ANONYMOUS/, 'app accounts → anyone, even anonymous');
+    assert.match(await p.eval(`document.querySelector('.pv-cmd').textContent`), /--auth password/);
+    await p.eval(`(function () { var c = document.getElementById('pj-currency'); c.value = 'rupees'; c.dispatchEvent(new Event('input')); })()`);
+    assert.match(await p.eval(`document.querySelector('#panel-project .alert-warning').textContent`), /Currency/);
+    assert.equal(await overflow(p), 0, file + ' horizontal overflow');
+    assert.deepEqual(p.errors, [], file);
+    await clearStorage(p);
+    await p.close();
+  }
 });
