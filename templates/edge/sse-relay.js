@@ -141,3 +141,4 @@ function connectLiveSync(relayUrl, channel, onMessage) {
 export default {
   fetch: handleSseRequest
 };
+
