@@ -5,7 +5,7 @@ description: Build Apps Script dashboards and analytics - KPI cards, date-range 
 
 # Dashboards
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `mockups/shared/charts.js` (inlined in `templates/frontend/UiKit.html`), `templates/data/AppRoutes.gs` (`dashboard.kpis`). Recipe 23. Mockups: `mockups/dashboards/*`, `mockups/charts/chart-gallery.html`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `mockups/shared/charts.js` (inlined in `templates/frontend/UiKit.html`), `templates/data/AppRoutes.gs` (`dashboard.kpis`). Recipe 23. Mockups: `mockups/dashboards/*`, `mockups/charts/chart-gallery.html`.
 
 ## Pick the rendering option
 | Option | Use when | Notes |

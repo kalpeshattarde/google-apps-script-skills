@@ -6,7 +6,7 @@ Data source: {{dataSource}}
 Users and identity: {{identity}}
 Extra requirements: {{notes}}
 
-Use the Google Apps Script kit (skill /gas:gas-ui-ux-builder, kit root "google-apps-script-skills"):
+Use the Google Apps Script kit's gas-ui-ux-builder skill (kit folder "google-apps-script-skills"; any agent — see AGENT-SETUP.md in the kit):
 - Visual reference: {{mockup}} — open it, use "Implementation notes", and copy its page logic (the part after "PAGE LOGIC").
 - Implementation mapping: {{mappings}} (reference/ui-mapping.md)
 - Recipes: {{recipes}}

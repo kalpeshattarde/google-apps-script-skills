@@ -1,20 +1,25 @@
 ---
 name: gas-advanced-services
-description: Use Apps Script advanced Google services - the built-in wrappers for Google REST APIs (Sheets, Docs, Slides, Drive, Calendar, Gmail, Admin SDK, BigQuery, People, Vertex AI and more) enabled per project via enabledAdvancedServices in the manifest. Use when the built-in app services (SpreadsheetApp, DriveApp…) lack a method you need and you want API features without a raw UrlFetch client.
+description: Use Apps Script advanced Google services - wrappers for Google REST APIs (Sheets, Docs, Slides, Drive, Calendar, Gmail, Chat, Admin SDK, BigQuery, People, Workspace Events, Vertex AI and more) enabled per project in the manifest. Use when SpreadsheetApp, DriveApp and other built-in services lack a method you need.
 ---
 
 # Advanced Google services
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. An advanced service lets a script call a Google REST API with autocomplete and OAuth handled by Apps Script, with less setup than a raw `UrlFetchApp` client. Docs: `advancedServices`, `scopes`, `manifest`, `quotas`. For non-Google APIs use `gas-api-integrations`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. An advanced service lets a script call a Google REST API with autocomplete and OAuth handled by Apps Script, with less setup than a raw `UrlFetchApp` client. Docs: `advancedServices`, `scopes`, `manifest`, `quotas`. For non-Google APIs use `gas-api-integrations`.
 
 ## 1. Built-in service → advanced service → raw REST
 | Layer | When | Cost |
 |---|---|---|
 | Built-in (`SpreadsheetApp`, `DriveApp`, `CalendarApp`, `GmailApp`, `DocumentApp`, `SlidesApp`) | Covers the task; simplest, no enabling | — |
-| **Advanced service** (`Sheets`, `Drive`, `Docs`, `Slides`, `Calendar`, `Gmail`, `AdminDirectory`, `AdminReports`, `BigQuery`, `People`, `Vertex AI`, `Tasks`, `YouTube`, …) | Built-in lacks a method; you want `batchUpdate`, specific fields, or admin/reporting APIs | Enable per project; **may expose a subset** of the full API (`advancedServices`) |
+| **Advanced service** (`Sheets`, `Drive`, `Docs`, `Slides`, `Calendar`, `Gmail`, `AdminDirectory`, `AdminReports`, `BigQuery`, `People`, `Tasks`, `YouTube`, Vertex AI, Chat, Workspace Events, Drive Labels, Drive Activity, Analytics Data/Admin, Classroom, Cloud Identity Groups, …) | Built-in lacks a method; you want `batchUpdate`, specific fields, or admin/reporting APIs | Enable per project; **may expose a subset** of the full API (`advancedServices`) |
 | Raw `UrlFetchApp` to the REST API | You need a feature the advanced service doesn't expose (full access) | You manage the token/scope and requests (`gas-api-integrations`) |
 
 Try the built-in service first; drop to the advanced service for scale or missing methods; only go raw when the advanced service is a subset that misses what you need.
+
+**Changes to know (release notes, checked 2026-10-21 — `releaseNotes`):**
+- The Google Analytics Management/Reporting advanced service is deprecated (2025-06-04); use the **Analytics Data** service (`analyticsData`).
+- The **Vertex AI** service is generally available (2026-01-12). Its page now calls the product "Agent Platform API"; it needs a Cloud project with billing (`vertexAi`). The kit's `AiClient.gs` calls `VertexAI.Endpoints.generateContent` for Gemini.
+- New in the service list since the kit's first check: **Chat** (post messages, manage spaces — `chatAdvanced`), **Workspace Events** (subscriptions to Workspace resource events — `workspaceEvents`), **Drive Labels** (`driveLabels`). Their quotas and event delivery details are unverified here.
 
 ## 2. Enable one (two edits + Cloud)
 1. **Editor:** project → **Services** → Add a service → pick it → Add. This writes the manifest for you.

@@ -4,15 +4,16 @@ A Claude Code skill library plus a visual component catalog for building Google 
 
 You pick a screen you want from a visual browser (or a whole app type), the kit tells you how Apps Script can (or can't) build it, and Claude Code implements it in your project using tested templates.
 
-- **89 UI components** with honest compatibility for sidebar, dialog, web app and external pages
-- **26 interactive mockups** with a mock server, loading/empty/error states and implementation notes
-- **21 production pages** generated from the mockups, served by one `doGet` router with role-based navigation
-- **6 app blueprints** (starter, CRM, service business, inventory, approvals, client portal) and a generator: `node tools/create-app.mjs`
+- **93 UI components** with honest compatibility for sidebar, dialog, web app and external pages
+- **30 interactive mockups** with a mock server, loading/empty/error states and implementation notes
+- **25 production pages** generated from the mockups, served by one `doGet` router with role-based navigation
+- **9 app blueprints** (starter, CRM, service business, inventory, approvals, client portal, helpdesk, HR, events) and a generator: `node tools/create-app.mjs`
 - **Company branding** (name, logo, colours, address, tax id, locale, currency) changed by admins in the app — no code changes
 - **Users and sign-in**: Google accounts by default, optional app accounts with login ID + password for people without Google accounts
-- **51 UI → Apps Script mappings**, **31 capability references**, **38 libraries/services/alternatives**
-- **26 specialized skills** + a master skill that routes to them
-- **Tested templates** (backend, data, feature modules, integrations, frontend) and **32 recipes**
+- **51 UI → Apps Script mappings**, **31 capability references**, **40 libraries/services/alternatives**
+- **27 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
+- **Every kind of app and its build flow** — frontend, server code and skills, step by step: [APP-FLOWS.md](APP-FLOWS.md)
+- **Tested templates** (backend, data, feature modules, integrations, frontend) and **33 recipes**
 - Facts checked against official documentation ([research/sources.md](research/sources.md)); every claim carries a status label (Documented / Kit convention / Community pattern / Unverified)
 
 > The mockups are static HTML with fake data. They show what to build; they are not working Apps Script integrations. Server code runs only after you add it to an Apps Script project and deploy it.
@@ -25,7 +26,7 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 - **Changes to existing Apps Script projects** — audit, fix, extend, or rebuild step by step onto the kit's structure (`gas-project-audit`).
 - **Not every feature comes pre-built.** The catalog, the templates and the recipes cover the common building blocks; for anything else the skills guide the assistant to build it with the same rules, from Apps Script features that exist.
 - **Some things Apps Script can't do** — live push updates, offline apps, logins that need 2-step verification or serve many users, verifying signed webhook headers, very large or busy tables. The catalog marks them and suggests what to use instead ([research/limitations.md](research/limitations.md)).
-- **Best with Claude Code**, where the skills load automatically and tests can run. Other assistants (Cursor, Copilot, ChatGPT, Gemini) can use the Markdown files as context — see [PROMPT-GUIDE.md](PROMPT-GUIDE.md#1-which-tool-and-how-it-uses-the-kit); that route hasn't been tested.
+- **Works in the agent you use.** The skills follow the open Agent Skills format, so Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot load them once installed (`node tools/install-skills.mjs --agent all`, [AGENT-SETUP.md](AGENT-SETUP.md)). The kit was built and tested with Claude Code; for the other agents the install folders follow their documentation and the installer is tested, but the skills have not yet been exercised inside each of those agents. Chat-only assistants can use the Markdown files as context ([PROMPT-GUIDE.md](PROMPT-GUIDE.md#1-which-tool-and-how-it-uses-the-kit)).
 
 ## Start here
 
@@ -39,7 +40,9 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 | Learn the workflow step by step | [USER-GUIDE.md](USER-GUIDE.md) |
 | Write prompts that get good results (any AI tool) | [PROMPT-GUIDE.md](PROMPT-GUIDE.md) |
 | Set up and organise my own app projects | [PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md) |
-| Use the kit from Claude Code | [Install](#install-in-claude-code) below |
+| Use the kit from Claude Code, Codex, Antigravity, Gemini CLI, Cursor or Copilot | [Install](#install-for-your-ai-agent) below, details in [AGENT-SETUP.md](AGENT-SETUP.md) |
+| See what kinds of apps I can build, and the steps for each | [APP-FLOWS.md](APP-FLOWS.md) |
+| Know how the kit compares with what Google offers today | [research/google-ecosystem-review.md](research/google-ecosystem-review.md) |
 | Understand the project and its decisions | [CONTEXT.md](CONTEXT.md) |
 | Maintain or extend the kit (people and AI agents) | [AGENTS.md](AGENTS.md), [CONTINUATION.md](CONTINUATION.md) (where work stopped) |
 | See what changed | [CHANGES.md](CHANGES.md), [research/audit-original.md](research/audit-original.md) |
@@ -53,46 +56,47 @@ node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd"
 node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd" --color "#1d4ed8" --locale en-US --currency USD --timezone America/New_York --out ..\acme-crm
 ```
 
-The generator works out the modules, tables, integrations and OAuth scopes from the pages you choose, writes a clasp-ready project (`src/`, `README.md` with setup steps, `CLAUDE.md`, local tests) and never writes inside the kit or over existing work. Then `cd ..\acme-crm`, `node --test "tests/*.test.mjs"`, and follow its README (`clasp push`, `setupDatabase`, deploy, **Settings → Branding**).
+The generator works out the modules, tables, integrations and OAuth scopes from the pages you choose, writes a clasp-ready project (`src/`, `README.md` with setup steps, `AGENTS.md` for any AI agent plus a one-line `CLAUDE.md`, local tests) and never writes inside the kit or over existing work. Then `cd ..\acme-crm`, `node --test "tests/*.test.mjs"`, and follow its README (`clasp push`, `setupDatabase`, deploy, **Settings → Branding**).
 
 ## What's inside
 
 | Folder / file | Contents |
 |---|---|
 | [SKILL.md](SKILL.md) | Master skill `google-apps-script`: routing table, 11 platform rules, resource map |
-| [skills/](skills/) | 26 skills (see the table below) |
+| [skills/](skills/) | 27 skills (see the table below) |
 | [previews/](previews/) | Visual catalog: search, filters, detail pages with live demos, prompt generator |
-| [mockups/](mockups/) | 26 standalone mockups; shared design system in [mockups/shared/](mockups/shared/) |
-| [templates/](templates/README.md) | `backend/` (Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, appsscript.json), `data/` (Schemas, AppRoutes), `modules/` (the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts), `integrations/` (WhatsApp, Razorpay, Messaging, Reports, DriveFiles, AiClient, AgentApi, MCP bridge), `frontend/` (Index, App, Sidebar, AppShell, generated UiKit, 21 generated pages) |
-| [recipes/](recipes/README.md) | 32 task recipes with complete code, scopes, tests and failure modes |
-| [tools/](tools/) | `create-app.mjs` (new app from a blueprint), `sandbox.mjs` (staging and fault-injection CLI), `build-catalog.mjs`, `build-standalone.mjs`, `screenshot.mjs` |
+| [mockups/](mockups/) | 30 standalone mockups; shared design system in [mockups/shared/](mockups/shared/) |
+| [templates/](templates/README.md) | `backend/` (Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, Migrations, EventBus, WebhooksOut, DbSharding, SheetsPower, I18n), `data/` (Schemas, AppRoutes), `modules/` (the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts, Helpdesk, HR, Events), `integrations/` (WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports, PdfEngine, DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient, AiTools, AgentApi, MCP bridge), `edge/` (worker.js, sse-relay.js), `frontend/` (Index, App, Sidebar, AppShell, generated UiKit, 25 generated pages) |
+| [recipes/](recipes/README.md) | 33 task recipes with complete code, scopes, tests and failure modes |
+| [tools/](tools/) | `install-skills.mjs` (skills for any AI agent), `create-app.mjs` (new app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `deploy-app.mjs` (clasp deployment wizard), `gas-cli.mjs`, `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, `build-catalog.mjs`, `build-standalone.mjs`, `build-standalone-mockups.mjs`, `screenshot.mjs` |
+| [AGENT-SETUP.md](AGENT-SETUP.md), [APP-FLOWS.md](APP-FLOWS.md) | Using the skills in each AI agent; every kind of app with its frontend, code and skill steps |
 | [catalog/](catalog/) | Machine-readable JSON (generated from `catalog/src/*.mjs`) |
 | [reference/](reference/) | The same catalogs as Markdown |
 | [research/](research/) | Sources, compatibility, limitations, audit of the original, market patterns |
 | [tests/](tests/) | Node tests on in-memory Apps Script fakes; headless-browser helpers; the staging sandbox |
 | [backup/](backup/) | Untouched copy of the original `App Script Skills.md` |
 
-## Install in Claude Code
+## Install for your AI agent
 
-Pick one. Both work on Windows, macOS and Linux; the examples use this kit's Windows path.
-
-### Option A — personal skill
-
-One command to invoke: `/google-apps-script`.
-
-Link or copy the kit folder into your personal skills folder under the name `google-apps-script`.
-
-PowerShell (junction, so edits to the kit apply immediately):
+One command installs all 28 skills (the master `google-apps-script` + 27 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
 
 ```powershell
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\google-apps-script" -Target "D:\Wellness Vibe Automation\google-apps-script-skills"
+node tools/install-skills.mjs --agent all --dry-run   # show what would change
+node tools/install-skills.mjs --agent all             # claude, codex, antigravity, gemini, cursor, copilot
+node tools/install-skills.mjs --agent all --check     # verify later
 ```
 
-Then in any project: type `/google-apps-script` or just ask an Apps Script question. The master skill reads the matching file under `skills/` itself.
+Choose agents with `--agent claude,codex,antigravity`; one project only with `--scope project --project ..\my-app`; real copies for sandboxes with `--mode copy`; undo with `--uninstall`. Where each agent looks, how to call a skill there, and troubleshooting: [AGENT-SETUP.md](AGENT-SETUP.md).
+
+### Option A — personal skill (Claude Code)
+
+`node tools/install-skills.mjs --agent claude` links the master skill and the 27 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
+
+An older manual install (a junction named `google-apps-script` in `~/.claude/skills` pointing at the kit) still works and is recognised by the installer.
 
 ### Option B — plugin
 
-All 26 skills as `/gas:<skill-name>`.
+All 27 skills as `/gas:<skill-name>`.
 
 The kit contains a plugin manifest at `.claude-plugin/plugin.json` with the name `gas`. Start Claude Code with the kit as a plugin directory:
 
@@ -100,7 +104,7 @@ The kit contains a plugin manifest at `.claude-plugin/plugin.json` with the name
 claude --plugin-dir "D:\Wellness Vibe Automation\google-apps-script-skills"
 ```
 
-Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`, and so on.
+Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`, and so on. The repository also contains `.claude-plugin/marketplace.json`, so anyone with access to it on GitHub can run `/plugin marketplace add kalpeshattarde/google-apps-script-skills` and `/plugin install gas@gas-kit`. Use option A or B, not both, or every skill appears twice.
 
 ### The skills
 
@@ -132,6 +136,17 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | `gas-data-scale` | Data that outgrows a Sheet: BigQuery, Cloud SQL/JDBC, and when to leave Sheets |
 | `gas-sheets-power` | Sheets power features: pivots, conditional formats, data validation, developer metadata, onEdit |
 | `gas-migration` | Migrate Rhino→V8, adopt clasp/git, replace deprecated services, rebuild onto the kit |
+| `gas-deployment-emulator` | Rehearse a deployment on your computer — `/exec` and `/dev`, versions, `google.script.run`, webhooks through Google's redirect, the Execution API, triggers, access rules — then check the real one |
+
+## Test like a real deployment, without Google
+
+```powershell
+node tools/gas-local.mjs serve --project ..\acme-crm                 # dashboard: http://127.0.0.1:8484/__gas/
+node tools/gas-local.mjs deploy --project ..\acme-crm --description "v1"
+node tools/live-check.mjs --url https://script.google.com/macros/s/<id>/exec   # after a real deploy
+```
+
+The emulator serves your project like an Apps Script deployment: web app URLs for each version and for the saved code, real pages talking to the server, webhooks answered through a one-time redirect, the Execution API, triggers on demand or on a clock, and who-may-open-what from `appsscript.json` — with an execution log, the sheets' data and an outbox on a dashboard. It runs on the kit's in-memory fakes and never contacts Google or anyone else, so it rehearses a deployment but doesn't replace checking the real one ([recipe 33](recipes/33-local-deployment-emulator.md)).
 
 ## The visual-first workflow in 60 seconds
 
@@ -179,11 +194,14 @@ node tools/sandbox.mjs run-suite    # the production edge-case battery on its ow
 | `tests/production-edge-cases.test.mjs` | The staging sandbox: lock contention, 6-minute cut-offs, webhook replays, upstream outages, quota exhaustion, formula injection, schema drift |
 | `tests/static.test.mjs` | Generated files are fresh, JSON and skill structure valid, every relative link resolves, no unsafe HTML patterns, no secrets or real personal data, no top-level cross-file references |
 | `tests/browser.test.mjs` | Headless Chrome/Edge: all mockups at 1366 px light and 390 px dark, the catalog and detail pages, the standalone bundle, the frontend templates, branding contrast and live preview, the sign-in and users screens (skipped — not passed — when no browser is installed) |
-| `tests/pages.test.mjs` | All 21 production pages rendered with the real server modules: no script errors, no failed calls, no broken values (`undefined`, `NaN`…), branding and navigation present, no horizontal scroll at 390 px; password sign-in end to end on the Users page |
+| `tests/pages.test.mjs` | All 25 production pages rendered with the real server modules: no script errors, no failed calls, no broken values (`undefined`, `NaN`…), branding and navigation present, no horizontal scroll at 390 px; password sign-in end to end on the Users page |
+| `tests/gas-local.test.mjs` | The deployment emulator: event object, one-time redirects, reserved parameters, access and identity per manifest, versions vs saved code, `google.script.run` and `scripts.run` contracts, time limit, fresh globals, triggers, fixtures, generated apps end to end, a page in headless Chrome, `live-check` against it |
+| `tests/install-skills.test.mjs` | The skill installer: every agent's folders, links and marked copies, `--check`, never touching folders it did not create, project scope |
+| `tests/edge.test.mjs` | The edge-worker relays in `templates/edge/` (signature checks, Slack handshake, server-sent events) |
 
 Results of the latest full run and what still needs a Google account: [VALIDATION-REPORT.md](VALIDATION-REPORT.md).
 
-Not covered by local tests — needs a real Google account and deployment: real deployments and `/exec` behaviour, trigger execution and quotas, Drive/Calendar/Docs-to-PDF behaviour, provider webhooks and redirect handling, the external CORS pattern, camera/geolocation inside HTML Service, and for app accounts the real hashing speed and browser-storage behaviour inside HTML Service.
+Not covered by local tests — needs a real Google account and deployment (the emulator rehearses these against documented behaviour, but only a real deployment proves them): real deployments and `/exec` behaviour, trigger execution and quotas, Drive/Calendar/Docs-to-PDF behaviour, provider webhooks and redirect handling, the external CORS pattern, camera/geolocation inside HTML Service, and for app accounts the real hashing speed and browser-storage behaviour inside HTML Service.
 
 ## Requirements and limits
 

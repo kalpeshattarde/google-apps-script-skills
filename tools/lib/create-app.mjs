@@ -87,6 +87,10 @@ export function planApp(options) {
   modules.forEach(m => G.needs(m).forEach(n => needed.add(n)));
   (o.blueprint.integrations || []).forEach(n => needed.add(n + '.gs'));
   const integrations = G.INTEGRATIONS.filter(f => needed.has(base(f)) || ar.integrations.includes(f));
+  for (let i = 0; i < integrations.length; i++) { // integrations another one's header "Needs:" (AiTools.gs → AiClient.gs)
+    G.needs(integrations[i]).forEach(n => { const f = G.INTEGRATIONS.find(x => base(x) === n); if (f && !integrations.includes(f)) integrations.push(f); });
+  }
+  integrations.sort((a, b) => G.INTEGRATIONS.indexOf(a) - G.INTEGRATIONS.indexOf(b));
   const integrationSrc = integrations.map(G.read).join('\n');
   const moduleSrc = modules.map(G.read).join('\n');
   const useJobs = needed.has('Jobs.gs') || /^\s+jobs:\s*\{/m.test(moduleSrc) || o.pages.includes('Automations') || [...actions].some(a => a.startsWith('jobs.'));
@@ -230,15 +234,20 @@ Kit used to generate this app: \`${kitDir}\` (catalog: \`previews/index.html\`, 
 ## Tests
 
 \`node --test "tests/*.test.mjs"\` runs \`tests/app.test.mjs\` against your \`src/\` files on in-memory fakes of the Google services — no Google account needed. Node.js 22+.
+
+Try it like a deployment, still without Google: \`node "${kitDir}/tools/gas-local.mjs" serve --project .\` serves the pages, webhooks and triggers locally (kit recipe 33). After a real deploy: \`node "${kitDir}/tools/live-check.mjs" --url <your /exec URL>\`.
 `;
 }
 
-function claudeMd(plan, kitDir) {
-  return `# ${plan.options.name} — instructions for Claude
+// AGENTS.md is read by Codex, Copilot, Cursor and others (Gemini CLI via context.fileName or a GEMINI.md
+// import); CLAUDE.md points Claude Code at the same file, so the rules live in one place.
+function agentsMd(plan, kitDir) {
+  return `# ${plan.options.name} — instructions for AI coding agents
 
 Google Apps Script project generated from the kit at \`${kitDir}\` (blueprint ${plan.options.blueprint.id}; choices in \`app.json\`).
 Code to push lives in \`src/\`; tests in \`tests/\` (\`node --test "tests/*.test.mjs"\`).
 Use the kit's skills (\`google-apps-script\`, \`gas-app-blueprints\`, \`gas-ui-ux-builder\`, \`gas-user-accounts\`, \`gas-app-branding\`) and its templates and recipes instead of inventing patterns.
+Install them for your agent once: \`node "${kitDir}/tools/install-skills.mjs" --agent <claude|codex|antigravity|gemini|cursor|copilot|all>\` (kit file AGENT-SETUP.md). Without skills support, read \`${kitDir}/SKILL.md\` first; it routes to the right skill file.
 
 Rules
 - Inspect before editing; keep working behaviour; smallest change; explain removals.
@@ -248,6 +257,13 @@ Rules
 - No secrets in code. New Script Properties and scopes must be listed in README.md.
 - Ask before sending messages, changing sharing, deleting data or adding broad scopes.
 - After changes: run the tests, then list what to deploy (new version on the existing deployment) and how to roll back.
+`;
+}
+
+function claudeMd(plan) {
+  return `# ${plan.options.name} — instructions for Claude
+
+Read [AGENTS.md](AGENTS.md) before any change: it holds this project's rules for every AI agent, and the kit's skills to use.
 `;
 }
 
@@ -321,9 +337,12 @@ export function projectFiles(plan, { kitDir = G.ROOT, date = new Date().toISOStr
   plan.specs.forEach(s => copy('templates/frontend/pages/Page' + s.name + '.html', 'src/Page' + s.name + '.html'));
 
   write('README.md', readme(plan, kitDir, date));
-  write('CLAUDE.md', claudeMd(plan, kitDir));
+  write('AGENTS.md', agentsMd(plan, kitDir));
+  write('CLAUDE.md', claudeMd(plan));
   write('.clasp.json.example', JSON.stringify({ scriptId: 'PASTE_YOUR_SCRIPT_ID', rootDir: 'src' }, null, 2) + '\n');
-  write('.gitignore', 'node_modules/\n.clasp.json\n*.log\n.DS_Store\n');
+  // Project-scope skill links (tools/install-skills.mjs --scope project) point at one computer's kit folder.
+  const skillLinks = ['.agents/skills', '.claude/skills'].flatMap(d => [d + '/google-apps-script/', d + '/gas-*/']);
+  write('.gitignore', ['node_modules/', '.clasp.json', '*.log', '.DS_Store', ...skillLinks].join('\n') + '\n');
   write('app.json', JSON.stringify({
     generatedBy: 'google-apps-script-skills tools/create-app.mjs', date,
     blueprint: o.blueprint.id, name: o.name, company: o.company, color: o.color, logo: o.logo, locale: o.locale, currency: o.currency,

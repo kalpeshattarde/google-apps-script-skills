@@ -5,8 +5,9 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 ## Facts to rely on (verified 2026-10-17)
 
 - Location: `D:\Wellness Vibe Automation\google-apps-script-skills` (kit root). The user's original playbook sits one folder up and must stay untouched; the backup is `backup/App Script Skills.original.md`.
-- Install names: personal skill folder `google-apps-script` → `/google-apps-script`; plugin `gas` → `/gas:<skill>` via `claude --plugin-dir <kit>`.
-- Counts (2026-10-19, 1.5.0, built & tested): 26 skills, 89 components, 51 mappings, 31 capabilities, 38 integrations, 96 doc links, 26 mockups, 32 recipes, 21 generated production pages, **154 automated tests passing** (`node tests/run-all.mjs`), 97/97 documentation URLs reachable (`--external`). No new test *file* was added for the 12 new skills — they are validated by the existing "plugin manifest and skills have valid structure" static test, which loops every skill dir.
+- Install names: personal skill folder `google-apps-script` → `/google-apps-script`; plugin `gas` → `/gas:<skill>` via `claude --plugin-dir <kit>`. Any agent: `node tools/install-skills.mjs --agent <id|all>` (2026-10-21).
+- Counts (2026-10-21, 1.6.0): 27 skills + master, 93 components, 51 mappings, 31 capabilities, 40 integrations, 115 doc links, 30 mockups, 33 recipes, 25 generated production pages, 9 blueprints. Test totals: VALIDATION-REPORT.md.
+- Where agents load skills (checked 2026-10-21, sources in research/sources.md): project `.agents/skills/` (Codex, Antigravity, Gemini CLI, Cursor, Copilot) and `.claude/skills/` (Claude Code); user `~/.agents/skills/`, `~/.claude/skills/`, `~/.gemini/config/skills/` (Antigravity). Outside Claude Code only six frontmatter keys are valid (name, description, license, compatibility, metadata, allowed-tools). Gemini CLI's docs say it was replaced by Antigravity CLI on 2026-06-18.
 - Platform facts the design depends on are tabulated with sources in [research/sources.md](research/sources.md). Most important: V8 only; files share one global scope in file order; `google.script.run` rejects `Date`; `_` suffix = private; `doPost` has no headers and no status codes; 6-minute runtime; 20 triggers per user per script; web app releases = new version on the same deployment.
 - Locale defaults are India (`Asia/Kolkata`, country code 91, INR, Razorpay) and live in configuration only.
 - `AiClient.gs` uses model `claude-opus-5-5` with `fallbacks: 'default'` and the beta header `server-side-fallback-2026-07-01`; remove both to disable automatic fallback.
@@ -19,6 +20,8 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 - `UiKit.html` is generated from `mockups/shared` — never edit it by hand.
 - Catalog JSON is generated from `catalog/src/*.mjs`; the browser reads `previews/catalog-data.js` because `file://` pages can't `fetch` local JSON.
 - The kit ships no third-party JavaScript. Libraries are documented options in [research/compatibility.md](research/compatibility.md).
+- Skills are portable (2026-10-21, user's choice "portable pack" over a deep move): standard frontmatter only, the kit-root line `../google-apps-script/` else `../../`, no `/gas:` inside skills, descriptions ≤ 400 characters — `tests/static.test.mjs` enforces it. The installer links the kit root as `google-apps-script` next to the `gas-*` skills; it never installs inside the kit (a link back to the kit would make every directory walk loop).
+- The deployment emulator (`tools/gas-local.mjs`) reuses `tests/lib/gas-mocks.mjs`: one shared fake state, a fresh VM context per execution, its own HtmlService/ContentService (`tools/lib/gas-html.mjs`). Requests without the dashboard cookie or `X-Gas-Local-User` header are anonymous — like webhook providers — so a domain-only app visibly refuses them.
 - Two standalone builds, not one: `tools/build-standalone.mjs` → `dist/gas-kit-standalone.html` (whole catalog in one explorer, mockups in iframe `srcdoc`); `tools/build-standalone-mockups.mjs` → `dist/standalone/**` (one self-contained file per mockup, plus mock-backed previews of `templates/frontend/Index.html` and `Sidebar.html`). The template previews work because `ui.js` `callServer` prefers `google.script.run` then falls back to `MockServer`: the tool injects a `google.script` stub routing `api()` to `MockServer` (and omits `google.script.history` so the router uses the hash). Both outputs are committed artifacts (no `.gitignore`); rebuild after changing `mockups/**`, `mockups/shared/*` or `templates/frontend/*.html`, and run `build-catalog` first so `UiKit.html` is current.
 
 ## Lessons learned (bugs we hit and how they were fixed)
@@ -49,6 +52,9 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 | Cross-VM context assertions with `assert.deepEqual` fail on `Object.prototype` mismatch | Serialize breadcrumbs/objects with `JSON.stringify` before deep equality checks |
 | `Validate.record` strips `field.type === 'id'` on `create` mode, causing custom seed IDs to be replaced by UUIDs | `seedTable` writes directly to sheet cells using `Db.table_` and `Db.toCell_` to preserve explicit IDs for deterministic test assertions |
 | The page test passed (no errors, no error states) while pages showed "Infinity%", "NaN%" and "1/undefined": mock fixtures had fields and non-zero values that real rows don't | `tests/pages.test.mjs` fails on those words in page text. When a page reads a field, check the schema has it; when it divides, guard the 0 |
+| The AI Copilot route answered every question with a made-up "Processed request" text: wrong argument order into `AiTools`, a `catch (_) {}` that hid the error, and a fallback reply; no test sent a chat message (2026-10-21) | Routes throw `CONFIG` instead of inventing answers; tests send a message through `api('ai.chat')` with a faked model reply. Never write a fallback that looks like the real feature |
+| A Phase 3 session wrote CHANGES.md through a PowerShell double-quoted string: backtick + `a`/`t` became BEL/TAB and other backticks vanished; it also described a CI workflow file that was never created | Write Markdown with the file tools; check claims about files with `git ls-files` before recording them |
+| An emulator request without identity defaulted to the owner, so a webhook into a domain-only app "worked" — hiding the exact failure a real provider hits | Unidentified requests are anonymous; only the dashboard's cookie signs a browser in |
 
 ## Tooling lessons
 
@@ -59,6 +65,8 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 - Headless screenshots (`tools/screenshot.mjs`, `tests/lib/cdp.mjs`) catch layout problems that tests miss: check 1366 px light and 390 px dark for every changed page.
 - Inline `<script>` content must not contain `</script` or `<!--`; the standalone build refuses such input.
 - If `node tests/run-all.mjs` seems stuck, check for an old `tests/browser.test.mjs` or `pages.test.mjs` process with its headless Chrome (`--remote-debugging-port`), and kill only processes your own run started. Since 2026-10-19 a CDP command fails after 60 s, so a run should not hang any more; if one does, the file and command in the failure tell you where.
+- The Write tool once turned ` ` inside a regular-expression literal into the raw character, which JavaScript treats as a line break ("Invalid regular expression: missing /"). Build such characters at run time (`String.fromCharCode(0x2028)`).
+- Windows directory junctions: Node reports them as symbolic links, `fs.realpathSync` resolves them, `fs.unlinkSync` removes only the link, and `fs.rmSync(…, { recursive: true })` does not follow them (checked 2026-10-21) — the installer and its tests rely on this.
 
 ## Open items and ideas
 
@@ -67,6 +75,9 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 - Add a small external-link checker run (network) on a schedule; URLs in `catalog/src/docs.mjs` move occasionally.
 - Re-check the WhatsApp Graph API version and Apps Script release notes quarterly.
 - Possible next improvement: a guided "mockup → project" wizard inside the browser that also lists the Script Properties and scopes each component needs.
+- Gaps ranked in [research/google-ecosystem-review.md](research/google-ecosystem-review.md#4-what-to-build-next) (2026-10-21): Workspace Studio steps, a Chat add-on template, link previews, a Looker Studio connector, AppSheet tasks, Docs tabs in `Reports.gs`, Workspace Events, Marketplace publishing.
+- Try the skills inside Codex, Antigravity, Gemini CLI, Cursor and Copilot (only the install folders are tested) and run `claude plugin validate .` on the marketplace file.
+- `.github/workflows/ci-cd.yml` (claimed in the Phase 3 changelog) does not exist; build a CI workflow only if the user wants one.
 
 ## Session log
 
@@ -78,3 +89,4 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 | 2026-10-19 (later) | Production pages generated from mockups (`Page<Name>.html` + `KitPages.gs`), production `AppShell.html`, `WebApp.gs` `?page=Name` router, and `tests/pages.test.mjs` running all 21 pages end-to-end against real server modules via CDP bridge. Added Orders schema. 116/116 tests. |
 | 2026-10-19 (evening) | Page test now catches undefined/NaN/Infinity text; fixed the funnel (Analytics, Pipeline), Payments installments and receipt, Dashboard goal without `SETTING_MONTHLY_GOAL`. One full run hung in `browser.test.mjs` (not reproduced); CDP commands now time out after 60 s. |
 | 2026-10-19 (1.5.0) | General-app work: new-app generator + blueprints, company branding, app-account sign-in, and 12 new skills (3 app-shape, 5 Workspace, 4 platform) + a provider-adapter section in `gas-api-integrations`. Skills + 11 doc links were authored on a machine without Node; facts WebFetch-verified against official pages. Node 24.20.0 was then installed (winget, user scope) and the full gate ran green: builds + `--check` clean, **154/154 tests**, **97/97 external URLs**. Lessons: (1) unused `DOC` keys are allowed (e.g. `rfc8018`), so doc links referenced only in skill prose don't break `build-catalog`; (2) **CONTINUATION.md is embedded in the standalone bundle — edit all hand-off docs first, then rebuild the bundle last**, or the "standalone up to date" static test fails. |
+| 2026-10-21 | Another session (Phase 2–4: edge relays, adapters, PDF engine, sharding, AI copilot, I18n, SheetsPower…) committed and left; its CHANGES entry had mangled characters and a CI file that doesn't exist. Then (1.6.0): skills made portable for six agents + installer; APP-FLOWS.md; Google ecosystem review with 14 skill corrections; AI Copilot route fix; local deployment emulator + live check + skill + recipe 33. **204/204 tests, 120/120 URLs.** Committed and pushed at the user's request. |

@@ -67,11 +67,11 @@
   "summary": "Natural language conversational assistant with dynamic tool calling derived from SCHEMAS, structured query translation, and action confirmation.",
   "contexts": ["Web app conversational assistant", "Embedded sidebar copilot"],
   "services": ["AiClient", "AiTools", "Db", "Session"],
-  "server": ["api('ai.chat', { message, history })", "api('ai.query', { prompt })", "api('ai.executeTool', { tool, args })", "api('records.list', { table })"],
+  "server": ["api('ai.chat', { message }) → { answer, table, count, records } — a read-only query of the tables in AGENT_TABLES, summarised by the model", "api('ai.query', { prompt }) → the raw query result", "api('ai.executeTool', { tool, args }) — editor role; tools from AiTools.getToolsSchema"],
   "client": ["Conversational message stream", "Tool call confirmation cards", "Quick prompt suggestion chips"],
-  "files": ["AiTools.gs", "AiClient.gs", "AppRoutes.gs", "PageAiCopilot.html"],
-  "production": ["Store conversation history per user", "Enforce role permissions before tool execution"],
-  "limits": ["Subject to AI provider API quota"]
+  "files": ["AiTools.gs", "AiClient.gs", "AppRoutes.gs (ai.*, aiTools_)", "AgentApi.gs or your own file for the AGENT_TABLES allowlist", "PageAiCopilot.html"],
+  "production": ["List the tables the AI may read or write in AGENT_TABLES; without it the routes answer CONFIG", "Set ANTHROPIC_API_KEY, or enable the Vertex AI service and set GCP_PROJECT_ID for Gemini", "Not built: the server never proposes a tool call from chat (the demo's confirmation card shows the intended flow), and conversation history is not stored"],
+  "limits": ["Each answer costs one or two model calls (plan + summary) and runs within the 6-minute execution limit", "Model output is untrusted input: tool arguments are validated by Db and the table allowlist", "Subject to the AI provider's quota and pricing"]
 }
 </script>
 <script src="../shared/ui.js"></script>

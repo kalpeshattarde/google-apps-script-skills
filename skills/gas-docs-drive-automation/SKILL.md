@@ -5,7 +5,7 @@ description: Automate Google Docs, Slides and Drive from Apps Script - generate 
 
 # Docs, Slides and Drive automation
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code already in the kit: `templates/integrations/Reports.gs` (`pdfFromDocTemplate`, `pdfFromSheet`), `DriveFiles.gs` (upload allowlist + magic bytes, list, trash). Recipes 15 (PDF), 22 (file uploads/CSV). Docs: `documentApp`, `slidesApp`, `driveApp`, `docsAdvanced`, `slidesAdvanced`, `driveAdvanced`, `quotas`, `scopes`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code already in the kit: `templates/integrations/Reports.gs` (`pdfFromDocTemplate`, `pdfFromSheet`), `DriveFiles.gs` (upload allowlist + magic bytes, list, trash). Recipes 15 (PDF), 22 (file uploads/CSV). Docs: `documentApp`, `slidesApp`, `driveApp`, `docsAdvanced`, `slidesAdvanced`, `driveAdvanced`, `quotas`, `scopes`.
 
 ## 1. Built-in service vs advanced service
 | Use the built-in service when… | Use the advanced service when… |
@@ -25,6 +25,7 @@ The kit generates PDFs by copying a Google Doc template and replacing placeholde
 
 - **Mail-merge:** loop rows from a sheet (`gas-sheets-database`), one copy per row; do it as a **checkpointed job** (`gas-automation-engine`) when there are many — each copy+export costs time against the 6-minute limit.
 - Replacement values are untrusted — escape/clean them; a value starting with `=` is only a formula risk in Sheets, not Docs, but still validate.
+- **Docs with tabs:** `Document.getBody()` and the other pre-tabs methods act on the active tab (bound scripts) or the **first tab** only (`docsTabs`). `Reports.gs` replaces text through `doc.getBody()`, header and footer, so keep templates to one tab — or walk `doc.getTabs()` (and each tab's `getChildTabs()`) and replace in `tab.asDocumentTab().getBody()`.
 
 ## 3. Slides from a template
 Copy a deck, then `Slides.Presentations.batchUpdate(presentationId, { requests: [{ replaceAllText: {...} }, { replaceAllShapesWithImage: {...} }] })` — batch all replacements into one call. `SlidesApp` works for simple per-slide edits.

@@ -36,3 +36,4 @@ Task-focused guides. Each has: problem → recommended solution → prerequisite
 | 30 | [Company branding: name, logo, colours, locale, currency](30-company-branding.md) | Branding.gs, Settings.gs, UiKit (UI.brand) |
 | 31 | [Sign-in with app accounts (login ID + password)](31-password-sign-in.md) | Accounts.gs, Auth.gs, AppShell.html, UiKit (UI.signIn) |
 | 32 | [A new app from a blueprint](32-new-app-from-blueprint.md) | tools/create-app.mjs |
+| 33 | [Rehearse a deployment locally, then check the real one](33-local-deployment-emulator.md) | tools/gas-local.mjs, tools/live-check.mjs |

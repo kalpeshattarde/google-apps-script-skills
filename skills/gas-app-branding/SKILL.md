@@ -5,7 +5,7 @@ description: White-label an Apps Script app - app and company name, logo upload 
 
 # Company branding
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/Branding.gs` (`getBranding_`, `appName_`, logo storage), `Config.gs` (`APP.NAME`, `APP.BRAND`), `modules/Settings.gs` (allowlist, `settings.uploadLogo`), `mockups/shared/ui.js` → `UiKit.html` (`UI.brand`, `UI.format`), `AppShell.html`. Mockup: `mockups/admin/settings-configuration.html`. Recipe 30.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Branding.gs` (`getBranding_`, `appName_`, logo storage), `Config.gs` (`APP.NAME`, `APP.BRAND`), `modules/Settings.gs` (allowlist, `settings.uploadLogo`), `mockups/shared/ui.js` → `UiKit.html` (`UI.brand`, `UI.format`), `AppShell.html`. Mockup: `mockups/admin/settings-configuration.html`. Recipe 30.
 
 ## 1. Where things live
 | Value | Admins change it in | Stored as | Default |

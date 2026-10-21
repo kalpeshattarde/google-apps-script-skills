@@ -1,12 +1,11 @@
 ---
 name: gas-project-audit
 description: Audit and improve an EXISTING Google Apps Script project - inspect manifest, files, triggers and UI-to-server wiring, find bugs, slow code, security risks and missing error handling, then make the smallest safe fix with tests and a deployment/rollback note. Use when fixing, extending or reviewing Apps Script code.
-argument-hint: "[project folder or script id] [goal]"
 ---
 
 # Existing project: audit → plan → smallest fix
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Detailed checks with search commands: `audit-checklist.md` (same folder).
+Input: `[project folder or script id] [goal]`. Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Detailed checks with search commands: `audit-checklist.md` (same folder).
 
 **Principle:** preserve working behaviour. Prefer a focused fix over a rewrite; justify every removal. Do not paste kit modules over existing code that works — adapt.
 

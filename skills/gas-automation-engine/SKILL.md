@@ -1,19 +1,20 @@
 ---
 name: gas-automation-engine
-description: Build advance level automations and triggers in Google Apps Script — simple vs installable triggers, overcoming the 20-trigger quota with unified dispatchers, cascading continuation triggers (after(ms)) breaking the 6-minute limit, high-performance onEdit/onChange/onFormSubmit event-driven handlers, third-party sync & webhook kick triggers, distributed mutex and leases, durable checkpointed background jobs, and self-healing trigger observability.
+description: Build Apps Script automations - simple vs installable triggers, one dispatcher instead of many triggers (20 per user per script), checkpointed background jobs that outlast the 6-minute limit, onEdit/onChange/onFormSubmit handlers, leases vs locks, polling syncs and trigger health checks. Use for schedules, triggers, queues and long-running work.
 ---
 
 # Advance level automations: triggers, jobs, queues
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/Triggers.gs`, `Jobs.gs`, `Utils.gs` (leases), `Webhook.gs` (`processInbox`). Recipes: `recipes/10-checkpointed-batch-jobs.md`, `recipes/11-trigger-management.md`, `recipes/14-idempotency-dedup.md`, `recipes/18-job-status-tracking.md`. Mockups: `mockups/automation/*`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Triggers.gs`, `Jobs.gs`, `Utils.gs` (leases), `Webhook.gs` (`processInbox`). Recipes: `recipes/10-checkpointed-batch-jobs.md`, `recipes/11-trigger-management.md`, `recipes/14-idempotency-dedup.md`, `recipes/18-job-status-tracking.md`. Mockups: `mockups/automation/*`.
 
 ## 1. Triggers comparison & platform quotas
 
 | Trigger Type | How Installed | Execution Identity | Permissions & Context | Execution Limit |
 |---|---|---|---|---|
-| **Simple** (`onOpen`, `onEdit`, `onSelectionChange`, `onInstall`, `doGet`, `doPost`) | Function name in script | Current user accessing file | Restricted: cannot call services needing authorization (`MailApp`, `UrlFetchApp`, other files) | 30 seconds |
+| **Simple** (`onOpen`, `onEdit`, `onSelectionChange`, `onInstall`) | Function name in script | Current user accessing file | Restricted: cannot call services needing authorization (`MailApp`, `UrlFetchApp`, other files) | 30 seconds |
+| **Web app entry points** (`doGet`, `doPost`) | Function name + a web app deployment | Per the deployment's "Execute as" | Google lists them with the simple triggers, but "these restrictions don't apply to `doGet(e)` or `doPost(e)`" (`triggers`) | 6 minutes |
 | **Installable Spreadsheet** (`open`, `edit`, `change`, `formSubmit`) | Programmatic via `ScriptApp.newTrigger()` | **Account that created the trigger** | Full permissions of creator; fires for human edits (not script/API writes) | 6 minutes |
-| **Installable Time-driven** | `ScriptApp.newTrigger().timeBased()` | Account that created trigger | Runs autonomously in background; `atHour` runs randomized within that hour | 6 minutes |
+| **Installable Time-driven** | `ScriptApp.newTrigger().timeBased()` | Account that created trigger | Runs autonomously in background; without `nearMinute()` "a random minute value is used" (`clockTrigger`) | 6 minutes |
 | **Installable Calendar / Form / Docs** | `.forUserCalendar()`, `.forForm()` | Account that created trigger | Listens to external Workspace events | 6 minutes |
 
 ### Hard platform quotas
@@ -26,7 +27,7 @@ Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/Triggers.gs`, `J
 
 ## 2. Overcoming the 20-trigger quota: unified dispatcher pattern
 
-Creating separate triggers for every scheduled task quickly exhausts the 20-trigger quota. In advance architectures, use **one single time-driven dispatcher trigger** (e.g. running every 15 minutes) scanning an active `_Schedules` configuration table:
+Creating separate triggers for every scheduled task quickly exhausts the 20-trigger quota. **The kit already avoids it:** one recurring `runJobs` worker (`TRIGGER_SPECS` in `Triggers.gs`) runs every queued job, and `Jobs.enqueue(type, payload, ctx, { notBefore })` schedules work for later without a new trigger. When users must edit schedules themselves, add a dispatcher like the one below — **a pattern, not a kit file** (there is no `_Schedules` table or `dispatchSchedules` in `templates/`):
 
 ```
 [Time Trigger: every 15 min]
@@ -70,15 +71,17 @@ Use the **Cascading Continuation Trigger ("Cascade Pattern")**:
                           3. Store continuationTriggerId in properties
                           4. Exit cleanly before 6 min limit
                                  │
-                                 ▼ (Fires in ~1-30 seconds)
+                                 ▼ (after() is a minimum delay — the start time varies)
                      [Continuation Trigger Wakes Up]
                           1. Delete self (ScriptApp.deleteTrigger)
                           2. Restore state from checkpoint
                           3. Resume execution immediately
 ```
 
+`Jobs.gs` implements this already (`Jobs.kick_`: one one-off `after(1000)` trigger tracked in the `JOBS_KICK` property and deleted when it runs, plus the recurring worker as a fallback). Per `clockTrigger`, `after()` "specifies the minimum duration … the actual duration might vary" — never promise users a start within seconds.
+
 ### Core implementation rules:
-1. **Safety margin:** Always check execution budget against `BUDGET_MS = 270000` (4.5 minutes). Never attempt to run until 5.9 minutes.
+1. **Safety margin:** Always check execution budget against `BUDGET_MS = 270000` (4.5 minutes, `JOBS_CONFIG.BUDGET_MS`). Never attempt to run until 5.9 minutes.
 2. **Clean up continuation triggers:** On wake-up, the handler must immediately delete the one-shot trigger ID to avoid trigger leaks against the 20-trigger limit.
 3. **Idempotency per step:** Record completion markers on each item (e.g. `remindedOn` column) within the same transaction so crash recovery never repeats work.
 
@@ -131,7 +134,7 @@ In distributed Google Apps Script automations, concurrent executions can corrupt
 
 | Mechanism | Tool | Duration | Scope | Best For |
 |---|---|---|---|---|
-| **Short Mutex Lock** | `LockService.getScriptLock()` | Max 30 seconds | In-memory distributed lock | Atomic read-modify-write, incrementing counters, claiming a queue item |
+| **Short Mutex Lock** | `LockService.getScriptLock()` | Seconds — no maximum hold time is documented; keeping it short is the kit's rule | Script-wide lock | Atomic read-modify-write, incrementing counters, claiming a queue item |
 | **Distributed Lease** | Script Properties (`acquireLease_`) | 5 to 15 minutes | Durable property with auto-expiry | Long-running background jobs, queue processors (`processInbox`, `runJobs`) |
 
 ### Lease pattern (`Utils.gs`):
@@ -194,7 +197,7 @@ When orchestrating automations that connect to third-party apps:
    ```js
    ScriptApp.newTrigger('processInbox').timeBased().after(1000).create();
    ```
-   This wakes up background workers within seconds without holding up third-party HTTP timeouts.
+   This wakes the background worker soon after (a minimum delay, not a guarantee) without holding up the provider's request. `Jobs.kick_` already does this for jobs; the kit's `Webhook.gs` instead relies on the recurring `processInbox` trigger (every 5 minutes in `TRIGGER_SPECS`) — add a kick only if that delay matters, and keep within the 20-trigger limit.
 2. **Polling Fallback Triggers for Non-Webhook APIs:**
    For third parties without webhooks (e.g. legacy ERPs, Airtable, accounting software):
    - Set an installable 15-minute time trigger.
@@ -202,7 +205,7 @@ When orchestrating automations that connect to third-party apps:
    - Query third-party endpoints using `?updated_since=` or `?modified_after=`.
    - Update watermark only after rows are durably written to the sheet.
 3. **Pacing Outbound Triggers against Third-Party Rate Limits:**
-   When outbound triggers push data to rate-limited third-party endpoints (e.g. Twilio 1 msg/sec, SendGrid 100 msg/batch, WhatsApp 80 msg/sec):
+   When outbound triggers push data to rate-limited third-party endpoints (every provider publishes its own limits and they change — read the provider's current page; the kit does not verify these numbers):
    - Enqueue records into `_Jobs`.
    - The job runner steps through bounded batches, applying micro-delays (`Utilities.sleep`) to respect provider rate limits without blowing up trigger execution quotas.
 
@@ -235,5 +238,5 @@ When orchestrating automations that connect to third-party apps:
 | `onEdit` fails on email / HTTP calls | Simple trigger used for privileged service | Switch to Installable Edit Trigger (`ScriptApp.newTrigger().onEdit()`) |
 | `onEdit` silent failure on cell paste | Handler only checked `e.value` which is undefined on paste | Check `e.range.getValues()` when `e.value` is undefined |
 | Triggers stopped firing after departure | Creator left company / account deactivated | Re-run `installTriggers()` from shared service account |
-| Third-party webhook timeouts (408/504) | Business logic or sheet writes executed inside `doPost` | Fast ACK (<300ms) with `_Inbox` buffer + one-shot Kick Trigger (`after(1000)`) |
+| Third-party webhook timeouts (408/504) | Business logic or sheet writes executed inside `doPost` | Acknowledge at once (append to `_Inbox`, return) + one-shot kick trigger (`after(1000)`); if the provider still times out, put an edge relay in front (`templates/edge/`) |
 | Trigger running at unexpected minute | `atHour()` randomizes minute within the target hour | Expected Google behavior; use `nearMinute()` or time-driven dispatcher with hour matching |

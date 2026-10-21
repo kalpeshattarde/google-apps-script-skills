@@ -2,9 +2,49 @@
 
 All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "Keep a Changelog": Added, Changed, Fixed, Security, Known gaps.
 
-## [Unreleased]
+## [1.6.0] — 2026-10-21
+
+Skills that work in any AI agent, a local deployment emulator, an app-and-flow guide, and a review of the skills against Google's current platform. Also releases the Phase 2–4 additions listed further down (previously "Unreleased").
 
 ### Added
+
+- **Skills for any agent** — the 28 skills follow the [Agent Skills](https://agentskills.io/specification) standard and install where Claude Code, OpenAI Codex, Google Antigravity, Gemini CLI, Cursor and GitHub Copilot look for them:
+  - `tools/install-skills.mjs` (+ `tools/lib/install-skills.mjs`, `tools/lib/agent-targets.mjs`): `--agent <ids|all>`, user or project scope, links (directory junctions on Windows) or marked copies, `--dry-run`, `--check`, `--uninstall`; never replaces or deletes a folder it did not create (an edited copy is reported, not overwritten); refuses to install inside the kit.
+  - Installed layout: `<skills folder>/google-apps-script` = the kit, `<skills folder>/gas-*` = `skills/gas-*`; every skill finds the kit at `../google-apps-script/` (installed) or `../../` (in the repo).
+  - [AGENT-SETUP.md](AGENT-SETUP.md): folders, invocation and instruction files per agent, with sources checked 2026-10-21; `GEMINI.md` (imports AGENTS.md); `.claude-plugin/marketplace.json` (`/plugin marketplace add …`, `/plugin install gas@gas-kit`; written to the documented format, not yet run through `claude plugin validate`).
+  - Generated apps get `AGENTS.md` (rules for every agent) with a one-line `CLAUDE.md`, and `.gitignore` rules for project-scope skill links.
+- **Local deployment emulator** — `tools/gas-local.mjs` (+ `tools/lib/gas-local.mjs`, `gas-html.mjs`, `gas-local-dashboard.mjs`): serves a clasp project on the kit's fakes like an Apps Script deployment — versions and deployments, `/exec` (pinned version) vs `/dev` (saved code, editors only), the documented `doGet`/`doPost` event object without headers, ContentService replies through a one-time redirect, reserved `c`/`sid` → 405, access and "execute as" rules with an emulated sign-in, `google.script.run` (private `_` functions refused; a `Date` result becomes `null`), the Execution API (`scripts.run` request/reply shapes, `devMode` owner-only), the 6-minute limit, fresh globals per execution, triggers on demand or with `--clock`, `UrlFetchApp` answered from `.gas-local/fetch-fixtures.json`, an outbox, an execution log and a dashboard. Binds to 127.0.0.1; never contacts Google or anyone else; its data folder ignores itself in git.
+- **`tools/live-check.mjs`** (+ `tools/lib/live-check.mjs`): read-only check of a real deployment from outside — the kit's `?health=1` route through Google's redirect, the home page or a sign-in redirect, a named page; `--post` (runs `doPost` for real) only on request; `key` values masked.
+- **Skill `gas-deployment-emulator`** and **recipe 33** (rehearse locally, then check the real deployment).
+- **[APP-FLOWS.md](APP-FLOWS.md)**: the kinds of app the kit builds, a 12-stage flow for every app, frontend/code/skill flows, a card per blueprint and per non-blueprint app type, possible apps by business, runtime flows and where each app type hits Apps Script's limits.
+- **[research/google-ecosystem-review.md](research/google-ecosystem-review.md)**: coverage of 41 Apps Script/Workspace areas (16 built, 6 guided, 5 advisory, 13 gaps), the release notes from 2025-01 to 2026-09-14 and what they mean for the kit, the corrections below, and a ranked list of what to build next.
+- 19 documentation links in `catalog/src/docs.mjs` (agent skill folders; Chat apps as add-ons, Workspace Studio, link previews, Looker Studio connectors, AppSheet tasks, Docs tabs, Chat/Workspace Events/Drive Labels/Analytics Data services), mirrored in `research/sources.md` with the facts they support.
+- Tests: `tests/install-skills.test.mjs` (5), `tests/gas-local.test.mjs` (12, one in headless Chrome); `tests/edge.test.mjs` (6) now runs in `run-all`; Agent Skills conformance in `tests/static.test.mjs` (standard frontmatter keys only, name rules, description ≤ 400 characters, ≤ 500 lines, no `${CLAUDE_…}` variables, no `/gas:` commands inside skills, portable kit-root line); marketplace manifest checks; AI route and generator tests.
+
+### Changed
+
+- All skills: frontmatter limited to the standard keys (`argument-hint` moved into an `Input:` line), `${CLAUDE_SKILL_DIR}` replaced by the portable kit-root line, no `/gas:` commands inside skills; nine overlong descriptions trimmed (all 27 together: 9,823 → 8,979 characters at that point) so agents that budget the skill list (Codex: 2 % of context, 8,000 characters when unknown) keep them all.
+- README install section covers every agent; PROJECT-STRUCTURE §6, PROMPT-GUIDE §1 and §3, USER-GUIDE and AGENTS.md updated; master skill routing rows for the emulator, for Workspace surfaces the kit doesn't build yet, and for APP-FLOWS.md.
+- Counts corrected everywhere: 93 components, 30 mockups, 25 production pages, 9 blueprints, 40 integrations, 33 recipes, 27 skills + master.
+
+### Fixed
+
+- **AI Copilot answered with made-up text.** `ai.chat` passed the caller's context as the options argument of `AiTools.queryByNaturalLanguage(question, opts, ctx)`, swallowed every error and replied `Processed request: "…"`; `ai.query` did the same. Both now call `AiTools` correctly (with a model-written summary), return `{ answer, table, plan, count, records }`, and report `CONFIG` when `AiTools.gs` or the `AGENT_TABLES` allowlist is missing; model errors reach the page as errors. The generator now copies `AiTools.gs` and `AiClient.gs` (and the `script.external_request` scope) with the AI Copilot page. The mockup's notes now say what the server does and what isn't built.
+- Skill content corrected against Google's documentation (details in the ecosystem review): `gas-chat-apps` rewritten for Chat apps built as Workspace add-ons (`addOns.chat`, `AddOnsResponseService`); `gas-automation-engine` (`doGet`/`doPost` are not under the simple-trigger limits; `after()` is a minimum delay; no documented lock maximum; the `_Schedules` dispatcher is a pattern, not kit code); `gas-api-integrations` (no "<300 ms ACK", no invented provider limits, no "native C++" `fetchAll`, accurate spoofing wording, Graph validation unverified); `gas-migration` (Rhino dates); `gas-advanced-services` (current list, Analytics deprecation, Vertex AI naming); `gas-docs-drive-automation` (Docs tabs: `Reports.gs` fills only the first tab); `gas-forms-workflows` (`setPublished`); `gas-workspace-addons` (link previews, Workspace Studio).
+- `templates/README.md`: duplicated sentence, missing Phase 2–4 files, wrong mockup names for Helpdesk/HR/Events, page count.
+- This file: three spots in the Phase 3 entry where a PowerShell string had turned a backtick plus `a` or `t` into a control character (around `after(1000)`, `acquireLease_` and `tools/lib/kit-graph.mjs`).
+
+### Removed
+
+- `mockups/admin/x` (an unreferenced code fragment) and `temp propmpt.txt` (a 2026-10-17 hand-off prompt superseded by CONTINUATION.md; an agent reading an installed copy of the kit could have taken its "next task" as current). Both remain in git history.
+
+### Known gaps
+
+- The Phase 3 entry below lists a "Production CI/CD GitHub Actions Pipeline (`.github/workflows/ci-cd.yml`)". **That file is not in the repository** (the folder is empty, checked 2026-10-21): treat the item as not delivered.
+- The skills were installed and resolved in folders for every agent, but not yet exercised inside Codex, Antigravity, Gemini CLI, Cursor or Copilot themselves.
+- The emulator models documented behaviour; it is not a substitute for a real deployment (see recipe 33, "Limits").
+
+### Earlier additions released with 1.6.0 (Phase 2–4, 2026-10-21)
 
 - **Phase 4 Enterprise Frontiers**:
   - **Zero-Dependency Edge Real-Time SSE Relay** (`templates/edge/sse-relay.js`): Persistent Server-Sent Events (SSE) and pub/sub broadcast engine running on Cloudflare Workers and Node.js Edge Runtimes. Provides `/subscribe?channel=...` stream connections, authenticated `/publish` endpoint with secret key authentication, CORS preflight handling, automatic subscriber cleanup on client disconnect, and `SseClientSnippet` drop-in frontend helper for sub-50ms live synchronization without polling. Tested in `tests/edge.test.mjs`.
@@ -53,8 +93,8 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 - **Advance level APIs, Webhooks, and Triggers**:
   - Updated skills/gas-api-integrations/SKILL.md: REST/JSON API architecture, parameter and path routing, standard RFC 7807 error envelopes, constant-time API key verification (safeEqual_), sliding-window rate limiting in CacheService, CORS simple request bypass and edge proxy relay patterns (Cloudflare Worker/Cloud Run), two-tier asynchronous webhook ingestion (<300ms ACK + _Inbox buffer + processInbox lease runner), HMAC signature verification via edge proxy or API re-verification, dead-letter queue (DLQ) with poison message isolation, and outbound signed webhook dispatching.
-  - Updated skills/gas-automation-engine/SKILL.md: Simple vs installable trigger comparisons and platform quota management, Unified Dispatcher Pattern over _Schedules overcoming the 20-trigger cap, Cascading Continuation Triggers (fter(1000)) breaking the 6-minute execution limit without cron delays, high-performance onEdit optimization (line-1 guards, multi-cell paste handling, cache debouncing), onChange structural event handling, onFormSubmit concurrency mitigation, distributed mutex locks vs atomic property leases (cquireLease_), and self-healing trigger observability.
-  - Fixed Windows CRLF newline splitting in 	ools/lib/kit-graph.mjs (splitObject and splitFunctions using /\r?\n/).
+  - Updated skills/gas-automation-engine/SKILL.md: Simple vs installable trigger comparisons and platform quota management, Unified Dispatcher Pattern over _Schedules overcoming the 20-trigger cap, Cascading Continuation Triggers (`after(1000)`) breaking the 6-minute execution limit without cron delays, high-performance onEdit optimization (line-1 guards, multi-cell paste handling, cache debouncing), onChange structural event handling, onFormSubmit concurrency mitigation, distributed mutex locks vs atomic property leases (`acquireLease_`), and self-healing trigger observability.
+  - Fixed Windows CRLF newline splitting in `tools/lib/kit-graph.mjs` (splitObject and splitFunctions using /\r?\n/).
 - **Per-page standalone build** (`tools/build-standalone-mockups.mjs` → `dist/standalone/`): one self-contained HTML file per mockup — the shared assets (`ui.css` + `ui/charts/mock/shell.js`) are inlined so each opens from `file://` with mock data, no server and no `../shared/` dependencies. Files keep their `mockups/<area>/` path under `dist/standalone/` so the pages' own cross-links and `shell.js` nav links resolve between the generated files. Also an `index.html` gallery. (Companion to `build-standalone.mjs`, which bundles the whole catalog into one explorer.)
 - **Mock-backed previews of the real frontend templates**: `templates/frontend/Index.html` (web-app SPA) and `Sidebar.html` (Sheets sidebar) are emitted to `dist/standalone/templates/` with their Apps Script scriptlets resolved — `include('UiKit')`/`include('App')` inlined, `bootJson` replaced with a mock boot, and a mock backend injected (`mock.js` plus a `google.script` stub whose `api()` forwards to `MockServer`, so `ui.js`'s production `google.script.run` path runs; `google.script.host`/`showDialog` are no-ops; no `google.script.history`, so the router uses `location.hash`). The harness registers the routes the templates call (`session.get`, `dashboard.kpis`, `jobs.*`, `sheet.selection`, `auth.*`) and a seeded `Customers` table. Verified by headless render: dashboard KPIs + chart, Customers list (25 of 40, pagination), Background jobs, and the sidebar selected-row form all populate with zero page errors.
 - `tests/static.test.mjs`: `build-standalone-mockups --check` is now part of the suite, with a self-containment spot-check (no `../shared/`, no scriptlets, mock backend present).

@@ -5,7 +5,7 @@ description: Start a new, branded Apps Script app from a blueprint (starter, CRM
 
 # New app from a blueprint
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Tool: `tools/create-app.mjs` (logic in `tools/lib/create-app.mjs`, `blueprints.mjs`, `kit-graph.mjs`). Recipe 32. Tests: `tests/create-app.test.mjs`. Related skills: `gas-app-branding`, `gas-user-accounts`, `gas-ui-ux-builder` (add screens), `gas-project-scaffolding` (apps that fit no blueprint).
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Tool: `tools/create-app.mjs` (logic in `tools/lib/create-app.mjs`, `blueprints.mjs`, `kit-graph.mjs`). Recipe 32. Tests: `tests/create-app.test.mjs`. Related skills: `gas-app-branding`, `gas-user-accounts`, `gas-ui-ux-builder` (add screens), `gas-project-scaffolding` (apps that fit no blueprint).
 
 ## 1. Pick the blueprint
 | The app is mainly about… | Blueprint | Home page | Sign-in |

@@ -5,15 +5,17 @@ description: Ship and maintain Apps Script projects - clasp v3 workflow with git
 
 # Deploy & maintain
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Recipe 21 (full release steps). Release notes and quotas: links in `research/sources.md`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Recipe 21 (full release steps). Release notes and quotas: links in `research/sources.md`.
 
 ## Tooling
 - `npm install -g @google/clasp` (v3, Node ≥ 22); enable the Apps Script API at script.google.com/home/usersettings; `clasp login`.
 - Start: `clasp clone-script <SCRIPT_ID>` or `clasp create-script --type sheets --title "My App"`.
 - `.clasp.json` (`scriptId`, `rootDir`, optional `filePushOrder`) and `appsscript.json` are committed; `.clasprc.json` (credentials) never is.
 - Commands differ between clasp versions — run `clasp --help` and use the names it prints (v3 renamed several, e.g. `create-version`, `update-deployment`, `list-deployments`).
+- Automated deployment wizard: `node tools/deploy-app.mjs` (or `node tools/gas-cli.mjs deploy`) automates clasp project creation, container binding, `.claspignore` generation, and code pushing.
 
 ## Release flow
+Rehearse it first without Google: `node tools/gas-local.mjs deploy --project <app> [--deployment <id>]` reproduces versions, `/dev` vs `/exec` and the same-URL release (skill `gas-deployment-emulator`).
 ```
 git commit → clasp push (updates HEAD = /dev) → test /dev + smoke test
 → clasp create-version "vX.Y description"
@@ -32,6 +34,7 @@ Separate script projects (or copies) for dev and prod, each with its own spreads
 2. Triggers installed from the **service/owner account** (`installTriggers()`), verified on the Triggers page.
 3. Webhook providers point at the `/exec` URL with the correct key.
 4. Smoke test; watch Executions for an hour (or the next trigger cycle).
+5. From outside: `node tools/live-check.mjs --url <…/exec>` (read-only; add `--expect-public` for webhook receivers and public forms).
 
 ## Rollback
 Manage deployments → Edit → select the previous version → Deploy (or the clasp equivalent). Data migrations must be backward compatible (add columns, don't rename/delete) so rolling back code is safe. If a schema change is unavoidable, export a copy of the sheet first.

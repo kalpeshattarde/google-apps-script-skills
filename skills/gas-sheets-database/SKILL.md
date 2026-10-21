@@ -5,7 +5,7 @@ description: Use Google Sheets as an app database from Apps Script - schema-driv
 
 # Sheets as a database
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/Db.gs`, `Validate.gs`, `templates/data/Schemas.gs`. Recipes 01 (I/O), 02 (CRUD), 03 (pagination), 07 (validation), 08 (dates), 09 (locks), 22 (import/upload), 24 (row security).
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Db.gs`, `Validate.gs`, `templates/data/Schemas.gs`. Recipes 01 (I/O), 02 (CRUD), 03 (pagination), 07 (validation), 08 (dates), 09 (locks), 22 (import/upload), 24 (row security).
 
 ## Model
 - One sheet = one table (sheet name = schema key, or `sheet: '_Users'` to override); row 1 = field names; one `type: 'id'` column (UUID on create). Human-readable numbers (`REG-000123`) come from `Db.nextNumber_` inside the lock.

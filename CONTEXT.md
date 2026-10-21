@@ -74,18 +74,21 @@ Agents ─► mcp-bridge/server.mjs (stdio MCP) ─► doPost ?source=agent ─�
 | Charts follow a fixed, validated palette with table views | Accessibility and consistency in light and dark mode | Library defaults |
 | Tests on in-memory fakes with Node's test runner | Fast, no Google account, catches load-order and logic bugs | Only manual testing in the editor |
 | AI client via raw HTTP (`AiClient.gs`, model `claude-opus-5-5`, structured JSON output, `fallbacks: 'default'`) | Apps Script has no Anthropic SDK; fallbacks keep jobs running during capacity events | — |
+| Skills follow the open Agent Skills format; the kit root *is* the master skill; installs put it next to the `gas-*` skills (`tools/install-skills.mjs`) | Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot all read `SKILL.md` folders; Claude-only variables (`${CLAUDE_SKILL_DIR}`) and keys (`argument-hint`) break the others; one portable line (`../google-apps-script/` else `../../`) reaches the shared library from any install | Moving templates, recipes and catalog under `skills/google-apps-script/` (a deep move of every path; the user chose the portable pack, 2026-10-21) |
+| A local deployment emulator on the same fakes (`tools/gas-local.mjs`) | URLs, redirects, identity rules, versions and triggers could only be tried on a real account; the emulator rehearses them against documented behaviour and labels the rest | Testing deployment behaviour only by hand on `/dev` |
 
-## Current state (2026-10-19, kit 1.5.0)
+## Current state (2026-10-21, kit 1.6.0)
 
 Built and checked locally:
 
-- Master skill + 26 skills; plugin manifest (`gas`). The 1.5.0 additions: app blueprints, company branding and app-account sign-in, plus Workspace (add-ons, Docs/Drive, Gmail, Chat apps, admin) and platform (advanced services, data at scale, Sheets power features, migration) skills.
-- Catalog: 89 components, 51 mappings, 31 capabilities, 38 integrations, 96 verified doc links; build validation passes and `--check` is deterministic.
-- 26 mockups; visual browser with search, filters, detail pages, demos at four widths, prompt generator, light/dark; standalone single-file bundle.
-- Templates: backend, data, integrations, frontend; 32 recipes; research docs.
-- Tests: 154 passing on 2026-10-19 (`node tests/run-all.mjs`: unit, modules, accounts, integration, playbook, production edge cases, static, headless browser, production pages); all 97 documentation URLs reachable on 2026-10-19 (`--external`). Details: [VALIDATION-REPORT.md](VALIDATION-REPORT.md).
+- Master skill + 27 skills in the Agent Skills format, installable for six agents ([AGENT-SETUP.md](AGENT-SETUP.md)); plugin manifest (`gas`) and a marketplace file.
+- Catalog: 93 components, 51 mappings, 31 capabilities, 40 integrations, 115 doc links; build validation passes and `--check` is deterministic.
+- 30 mockups and 25 generated production pages; visual browser; two standalone builds.
+- Templates: backend, data, modules, integrations, edge relays, frontend; 33 recipes; research docs including the [Google ecosystem review](research/google-ecosystem-review.md); [APP-FLOWS.md](APP-FLOWS.md).
+- Tools: app generator (9 blueprints), skill installer, local deployment emulator, live check, staging sandbox, security scanner, builds.
+- Tests: see [VALIDATION-REPORT.md](VALIDATION-REPORT.md) for the latest full run.
 
-Needs a real Google account to verify (not claimed as tested): deployments and `/exec` behaviour, triggers firing and quotas, Drive/Calendar/Docs PDF behaviour, provider webhooks and redirect handling, the external CORS pattern, camera/geolocation in HTML Service.
+Needs a real Google account to verify (not claimed as tested — the emulator rehearses some of these against documented behaviour, which is not proof): deployments and `/exec` behaviour, triggers firing and quotas, Drive/Calendar/Docs PDF behaviour, provider webhooks and redirect handling, the external CORS pattern, camera/geolocation in HTML Service; the skills inside agents other than Claude Code.
 
 Since 2026-10-19 every action the mockups call has a server route: ten feature modules in `templates/modules/` (Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms). Only `projects.list` (app-shell navigation demo) is mock-only, and a test enforces that no new mockup action appears without a route.
 
@@ -97,6 +100,8 @@ The templates default to India: time zone `Asia/Kolkata` in `appsscript.json`, c
 
 - [README.md](README.md) — install and overview
 - [USER-GUIDE.md](USER-GUIDE.md) — the visual-first workflow for users
+- [APP-FLOWS.md](APP-FLOWS.md) — the kinds of app the kit builds, and the frontend, code and skill steps for each
+- [AGENT-SETUP.md](AGENT-SETUP.md) — the skills in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot
 - [PROMPT-GUIDE.md](PROMPT-GUIDE.md) — how to brief an AI assistant, per stage and per app type
 - [PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md) — how to lay out each app project that uses the kit
 - [AGENTS.md](AGENTS.md) — rules for maintaining the kit

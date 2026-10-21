@@ -13,6 +13,10 @@
  *  - No Node SDKs. Calls Anthropic Messages API or Gemini via Vertex AI / UrlFetchApp.
  *  - Strict 6-minute execution limit: LLM calls are bounded with sensible timeouts and token caps.
  *  - Security: LLM never executes arbitrary code; all data mutations route through Db validation.
+ *
+ * Needs: core backend and AiClient.gs. Tables are open to the AI only when listed in the AGENT_TABLES
+ * allowlist (defined in AgentApi.gs; without that file, declare it once in a file of your own).
+ * Script Properties: ANTHROPIC_API_KEY (Claude), or GCP_PROJECT_ID / GCP_REGION for Gemini via Vertex AI.
  */
 
 const AiTools = {
@@ -226,7 +230,9 @@ const AiTools = {
     const o = opts || {};
     const schemas = typeof SCHEMAS !== 'undefined' ? SCHEMAS : {};
     const agentTables = typeof AGENT_TABLES !== 'undefined' ? AGENT_TABLES : {};
-    const allowed = Object.keys(agentTables).filter(t => agentTables[t].read);
+    const allowed = Object.keys(agentTables).filter(t => agentTables[t].read && schemas[t]);
+    // An empty list would send the model an empty enum and fail upstream with an unclear message.
+    if (!allowed.length) throw new AppError('CONFIG', 'No table is open to the AI: list tables with read: true in AGENT_TABLES.');
 
     // 1. Build schema context for LLM
     const tableSummaries = allowed.map(name => {

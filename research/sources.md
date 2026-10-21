@@ -67,6 +67,39 @@ The single list of documentation URLs used by the catalog lives in `catalog/src/
 | `google.script.run` maximum payload size | Unverified | Not documented; the kit caps uploads at 5 MB and recommends Google Picker for larger files |
 | Camera and geolocation work inside the HTML Service iframe | Unverified | Depends on browser permission policy; the kit marks it unsupported and offers `<input type="file" capture>` |
 
+### Added 2026-10-21: Apps Script and Workspace changes since the first check
+
+Used by [google-ecosystem-review.md](google-ecosystem-review.md) and the skill corrections made that day.
+
+| Fact | Status | Source |
+|---|---|---|
+| Release notes, 2025-01-08 → 2026-09-14: granular OAuth consent GA and `ScriptApp.requireScopes`/`getAuthorizationInfo` GA (2025-01-08); Rhino deprecated (2025-02-20) and stopped after 2026-01-31; Forms `setPublished` (2025-04-08); Analytics Management/Reporting advanced service deprecated for the Analytics Data API (2025-06-04); Vertex AI advanced service GA (2026-01-12); Maps service API-key auth GA and `setAuthentication(clientId, signingKey)` deprecated (2026-03-05); `AddOnsResponseService` GA for Chat add-on responses (2026-03-12); Apps Script GA as a core Workspace service (2026-06-22); Gemini side panel in the editor, Beta (2026-08-03); data regions supported, Rhino not allowed under them (2026-09-14) | Documented | [Release notes](https://developers.google.com/apps-script/release-notes) |
+| Interactive Chat apps are built as Google Workspace add-ons that extend Chat; add-on Chat apps receive add-on event objects, non-add-on apps receive Chat API interaction events; a conversion guide exists; custom authorization cards and sidebar homepages are not supported in Chat (page updated 2026-10-09) | Documented | [Chat apps as add-ons](https://developers.google.com/workspace/add-ons/chat) |
+| Manifest: "For new Chat apps, use the `addOns.chat` field instead"; an existing app's top-level `chat` field should be an empty object (page updated 2026-09-03) | Documented | [Manifest](https://developers.google.com/apps-script/manifest) |
+| Workspace Studio flows can be extended with custom steps and custom starters built on the add-ons platform; the quickstart builds a step with Apps Script | Documented | [Extend Workspace Studio](https://developers.google.com/workspace/add-ons/studio) |
+| Link previews (smart chips) in Docs, Sheets and Slides: `linkPreviewTriggers` under `addOns.docs/sheets/slides`, scope `workspace.linkpreview`; Slides shows linked titles, not third-party smart chips (page updated 2026-10-09) | Documented | [Preview links with smart chips](https://developers.google.com/workspace/add-ons/editors/gsao/preview-links) |
+| Looker Studio community connectors are Apps Script projects with `getAuthType`, `getConfig`, `getSchema`, `getData` and a `dataStudio` manifest section (page updated 2026-04-30) | Documented | [Build a community connector](https://developers.google.com/looker-studio/connector/build) |
+| AppSheet automations can call functions of a standalone Apps Script project; they always run the head deployment, as the app owner; AppSheet Core plan or higher | Documented | [AppSheet: call Apps Script](https://support.google.com/appsheet/answer/11997142) |
+| Docs tabs: `Document.getTabs()`, `Tab.getChildTabs()`, `Tab.asDocumentTab().getBody()`; older `Document` methods act on the active tab (bound scripts) or the first tab (page updated 2026-09-03) | Documented | [Work with tabs](https://developers.google.com/apps-script/guides/docs/tabs) |
+| Advanced services include Chat, Workspace Events, Drive Labels, Drive Activity, Analytics Data and Admin, Tasks, Classroom, Cloud Identity Groups, People, YouTube, BigQuery and Vertex AI (the Vertex AI page calls the product "Agent Platform API"; it needs a billed Cloud project) | Documented | [Vertex AI advanced service](https://developers.google.com/apps-script/advanced/vertex-ai) (navigation), [Advanced services guide](https://developers.google.com/apps-script/guides/services/advanced) |
+
+### Added 2026-10-21: AI agents and Agent Skills
+
+Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
+
+| Fact | Status | Source |
+|---|---|---|
+| A skill is a folder with `SKILL.md`; frontmatter `name` (≤ 64 chars, lowercase letters, digits and single hyphens, must match the folder) and `description` (≤ 1024 chars) are required; `license`, `compatibility`, `metadata`, `allowed-tools` are optional; keep `SKILL.md` under 500 lines; reference files by relative path | Documented | [Agent Skills specification](https://agentskills.io/specification) |
+| Claude Code loads `~/.claude/skills/`, `.claude/skills/` (start folder up to the repo root) and plugin `skills/`; follows symlinks; follows the Agent Skills standard; outside Claude Code only the six standard fields are allowed; `${CLAUDE_SKILL_DIR}` is a Claude Code substitution | Documented | [Claude Code skills](https://code.claude.com/docs/en/skills) |
+| A Claude Code marketplace is `.claude-plugin/marketplace.json` with `name`, `owner` and `plugins[{ name, source }]`; a relative `source` is written from the repo root; the entry name should equal the plugin's `name` | Documented | [Plugin marketplaces](https://code.claude.com/docs/en/plugin-marketplaces) |
+| Codex scans `.agents/skills` from the current folder up to the repo root, `~/.agents/skills` and `/etc/codex/skills`; follows symlinked skill folders; `$skill` or `/skills`; the skills list is budgeted at 2 % of the context window (8,000 characters if unknown) | Documented | [Codex: Agent Skills](https://developers.openai.com/codex/skills) |
+| Codex reads `AGENTS.md` (global `~/.codex`, then project root down to the current folder), 32 KiB by default | Documented | [Codex: AGENTS.md](https://developers.openai.com/codex/guides/agents-md) |
+| Antigravity: workspace skills in `<project-root>/.agents/skills/`, global skills in `~/.gemini/config/skills/` (all Antigravity products); only `description` is mandatory | Documented (codelab) | [Antigravity skills codelab](https://codelabs.developers.google.com/getting-started-with-antigravity-skills) |
+| Gemini CLI: workspace `.gemini/skills/` or `.agents/skills/`, user `~/.gemini/skills/` or `~/.agents/skills/` (the alias wins); `/skills list`, `/skills reload`; `GEMINI.md` is the default context file and supports `@file.md` imports; the docs say Gemini CLI was replaced by Antigravity CLI on 2026-06-18 | Documented | [Gemini CLI skills](https://geminicli.com/docs/cli/skills/), [GEMINI.md](https://geminicli.com/docs/cli/gemini-md) |
+| Cursor: `.agents/skills/`, `.cursor/skills/`, `~/.agents/skills/`, `~/.cursor/skills/`, and also the Claude and Codex folders; `name` must match the folder | Documented | [Cursor skills](https://cursor.com/docs/skills) |
+| GitHub Copilot: project `.github/skills`, `.claude/skills` or `.agents/skills`; personal `~/.copilot/skills` or `~/.agents/skills`; support varies by surface | Documented | [Copilot agent skills](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) |
+| Claude Code loaded this repository's `AGENTS.md` as project instructions (observed in a session on 2026-10-21) | Kit observation | Not stated on the skills page; `CLAUDE.md` is Claude Code's documented file |
+
 ## Where each kind of fact is recorded
 
 - Quotas and limits that shape design: `SKILL.md` (rule 10), `skills/gas-performance-quotas/SKILL.md`, `research/limitations.md`.
@@ -167,6 +200,16 @@ The single list of documentation URLs used by the catalog lives in `catalog/src/
 | [Advanced Google services guide](https://developers.google.com/apps-script/guides/services/advanced) | advancedServices |
 | [Migrate scripts to the V8 runtime](https://developers.google.com/apps-script/guides/v8-runtime/migration) | v8Migration |
 | [DeveloperMetadata (Spreadsheet service)](https://developers.google.com/apps-script/reference/spreadsheet/developer-metadata) | developerMetadata |
+| [Google Chat apps as Google Workspace add-ons](https://developers.google.com/workspace/add-ons/chat) | chatAddOns |
+| [Extend Google Workspace Studio (custom steps and starters)](https://developers.google.com/workspace/add-ons/studio) | workspaceStudio |
+| [Preview links with smart chips (Workspace add-ons)](https://developers.google.com/workspace/add-ons/editors/gsao/preview-links) | linkPreviews |
+| [Build a Looker Studio community connector](https://developers.google.com/looker-studio/connector/build) | lookerConnectors |
+| [AppSheet: call Apps Script from an automation](https://support.google.com/appsheet/answer/11997142) | appsheetAppsScript |
+| [Work with tabs in Google Docs (Apps Script)](https://developers.google.com/apps-script/guides/docs/tabs) | docsTabs |
+| [Advanced Chat service](https://developers.google.com/apps-script/advanced/chat) | chatAdvanced |
+| [Workspace Events advanced service](https://developers.google.com/apps-script/advanced/events) | workspaceEvents |
+| [Drive Labels advanced service](https://developers.google.com/apps-script/advanced/drive-labels) | driveLabels |
+| [Analytics Data advanced service](https://developers.google.com/apps-script/advanced/analyticsdata) | analyticsData |
 
 ### Charts, BI and no-code alternatives
 
@@ -194,6 +237,20 @@ The single list of documentation URLs used by the catalog lives in `catalog/src/
 | [Claude Code skills](https://code.claude.com/docs/en/skills) | claudeSkills |
 | [Create a Claude Code plugin](https://code.claude.com/docs/en/plugins/create) | claudePlugins |
 | [Model Context Protocol](https://modelcontextprotocol.io) | mcp |
+
+### AI agents and skills
+
+| Source | Key in docs.mjs |
+|---|---|
+| [Agent Skills specification](https://agentskills.io/specification) | agentSkillsSpec |
+| [Claude Code: create a plugin marketplace](https://code.claude.com/docs/en/plugin-marketplaces) | claudeMarketplaces |
+| [OpenAI Codex: Agent Skills](https://developers.openai.com/codex/skills) | codexSkills |
+| [OpenAI Codex: AGENTS.md](https://developers.openai.com/codex/guides/agents-md) | codexAgentsMd |
+| [Authoring Google Antigravity Skills (codelab)](https://codelabs.developers.google.com/getting-started-with-antigravity-skills) | antigravitySkills |
+| [Gemini CLI: Agent Skills](https://geminicli.com/docs/cli/skills/) | geminiCliSkills |
+| [Gemini CLI: GEMINI.md context files](https://geminicli.com/docs/cli/gemini-md) | geminiMd |
+| [Cursor: Agent Skills](https://cursor.com/docs/skills) | cursorSkills |
+| [GitHub Copilot: about agent skills](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) | copilotSkills |
 
 ### Web platform, accessibility and security
 

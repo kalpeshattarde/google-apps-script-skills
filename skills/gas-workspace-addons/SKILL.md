@@ -5,7 +5,7 @@ description: Build Google Workspace add-ons in Apps Script - a Card Service UI t
 
 # Google Workspace add-ons
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. **This is a different front end from the rest of the kit.** The kit's pages are HtmlService (web app / bound sidebar, `UiKit.html`); an add-on's UI is built with **Card Service** (no HTML, no `UiKit.html`). The server side still benefits from the kit — put your logic in modules/routes and call them from the add-on's trigger functions. Docs: `addonsOverview`, `addonTypes`, `cardService`, `gmailAddonManifest`, `scopes`, `manifest`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. **This is a different front end from the rest of the kit.** The kit's pages are HtmlService (web app / bound sidebar, `UiKit.html`); an add-on's UI is built with **Card Service** (no HTML, no `UiKit.html`). The server side still benefits from the kit — put your logic in modules/routes and call them from the add-on's trigger functions. Docs: `addonsOverview`, `addonTypes`, `cardService`, `gmailAddonManifest`, `scopes`, `manifest`.
 
 ## 1. Is an add-on the right shape?
 | Want | Build | Skill |
@@ -16,6 +16,13 @@ Kit root: `${CLAUDE_SKILL_DIR}/../..`. **This is a different front end from the 
 | A chatbot in Google Chat | Chat app | `gas-chat-apps` |
 
 A **Workspace add-on** shows one add-on across the host apps you declare; an **Editor add-on** is the older per-editor type. Google's guidance is to build new work as Workspace add-ons and upgrade old Gmail/Editor add-ons to them (`gmailAddonManifest`).
+
+**The add-ons platform now also carries three other surfaces** (checked 2026-10-21; the kit has no templates for them yet — see `research/google-ecosystem-review.md`):
+| Surface | What it is | Where it is declared |
+|---|---|---|
+| **Chat app** | A bot in Google Chat, built as an add-on that extends Chat | `addOns.chat` → `gas-chat-apps` (`chatAddOns`) |
+| **Link previews (smart chips)** | A card when someone pastes your app's link in Docs, Sheets or Slides (Slides shows a linked title, not a chip) | `linkPreviewTriggers` under `addOns.docs/sheets/slides`, scope `workspace.linkpreview` (`linkPreviews`) |
+| **Workspace Studio steps and starters** | Your functions as steps (and event starters) in users' no-code flows | A flow section in the add-on manifest; Google's quickstart builds a step in Apps Script (`workspaceStudio`) |
 
 ## 2. Manifest (`appsscript.json` → `addOns`)
 ```json

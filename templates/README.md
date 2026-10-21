@@ -6,11 +6,12 @@ Copy-ready Apps Script files — or let `node tools/create-app.mjs` copy exactly
 
 | Folder | Files | What they do |
 |---|---|---|
-| [`backend/`](backend) | `appsscript.json`, `Config.gs`, `Utils.gs`, `Branding.gs`, `Validate.gs`, `Auth.gs`, `Log.gs`, `Db.gs`, `Http.gs`, `Api.gs`, `Jobs.gs`, `Triggers.gs`, `Webhook.gs`, `WebApp.gs`, `Migrations.gs` | The core: settings (`APP`, incl. `BRAND`, `AUTH_MODE`, `HOME_PAGE`), database schema migrations (`Migrations.gs`), (`APP`, incl. `BRAND`, `AUTH_MODE`, `HOME_PAGE`), helpers, company branding, schema validation, identity and roles, logging, Sheets-as-database, safe HTTP, the single `api()` entry point, background jobs, trigger installer, webhook inbox, `doGet` router, menu, sidebar and dialog |
+| [`backend/`](backend) | `appsscript.json`, `Config.gs`, `Utils.gs`, `Branding.gs`, `Validate.gs`, `Auth.gs`, `Log.gs`, `Db.gs`, `Http.gs`, `Api.gs`, `Jobs.gs`, `Triggers.gs`, `Webhook.gs`, `WebApp.gs`; optional `Migrations.gs`, `EventBus.gs`, `WebhooksOut.gs`, `DbSharding.gs`, `I18n.gs`, `SheetsPower.gs` | The core: settings (`APP`, incl. `BRAND`, `AUTH_MODE`, `HOME_PAGE`), helpers, company branding, schema validation, identity and roles, logging, Sheets-as-database, safe HTTP, the single `api()` entry point, background jobs, trigger installer, webhook inbox, `doGet` router, menu, sidebar and dialog. Optional: schema migrations, an in-app event bus with signed outbound webhooks, spreadsheet sharding, translations and number formats, native pivots/charts/conditional formats |
 | [`data/`](data) | `Schemas.gs`, `AppRoutes.gs` | Example tables with `setupDatabase()` (business tables plus the system tables the modules use, including `_Credentials` and `_Sessions` for app sign-in), and domain routes (approvals, booking, kanban moves, KPIs, registrations, uploads, `sheet.selection`). `AppRoutes.gs` is where a project's own routes go |
 | [`modules/`](modules) | `Ops.gs`, `Payments.gs`, `People.gs`, `Settings.gs`, `Notifications.gs`, `Portal.gs`, `Inventory.gs`, `Analytics.gs`, `Campaigns.gs`, `Forms.gs`, `Accounts.gs`, `Helpdesk.gs`, `HR.gs`, `Events.gs` | Feature modules: the server side of the mockups, plus app accounts (login ID + password). Copy only the ones you need (table below) |
-| [`integrations/`](integrations) | `WhatsApp.gs`, `Razorpay.gs`, `Messaging.gs`, `Reports.gs`, `DriveFiles.gs`, `AiClient.gs`, `AgentApi.gs`, `mcp-bridge/server.mjs`, `Stripe.gs`, `Shopify.gs`, `Slack.gs`, `Twilio.gs`, `AiTools.gs` | Optional modules; copy only what you use |
-| [`frontend/`](frontend) | `Index.html`, `App.html`, `Sidebar.html`, `UiKit.html`, `AppShell.html`, [`pages/`](frontend/pages) | Web app / dialog shell with dashboard, customers and jobs views; the Sheets sidebar; the generated design system (`UI.*`, `gasRun`, charts, `UI.brand`, `UI.signIn`); the production app shell (navigation by role, company branding, sign-in gate, account menu); and 21 pre-generated production pages (`Page<Name>.html` + `KitPages.gs`) ready to serve at `?page=Name` |
+| [`integrations/`](integrations) | `WhatsApp.gs`, `Razorpay.gs`, `Stripe.gs`, `Shopify.gs`, `Slack.gs`, `Twilio.gs`, `Messaging.gs`, `Reports.gs`, `PdfEngine.gs`, `DriveFiles.gs`, `GmailSync.gs`, `CalendarSync.gs`, `FormsBridge.gs`, `ExcelBridge.gs`, `OAuth2Client.gs`, `AiClient.gs`, `AiTools.gs`, `AgentApi.gs`, `mcp-bridge/server.mjs` | Optional modules; copy only what you use |
+| [`edge/`](edge) | `worker.js`, `sse-relay.js` ([README](edge/README.md)) | Not Apps Script: small edge-worker relays for what Apps Script cannot do itself — verifying header-signed webhooks, pushing server-sent events |
+| [`frontend/`](frontend) | `Index.html`, `App.html`, `Sidebar.html`, `UiKit.html`, `AppShell.html`, [`pages/`](frontend/pages) | Web app / dialog shell with dashboard, customers and jobs views; the Sheets sidebar; the generated design system (`UI.*`, `gasRun`, charts, `UI.brand`, `UI.signIn`); the production app shell (navigation by role, company branding, sign-in gate, account menu); and 25 pre-generated production pages (`Page<Name>.html` + `KitPages.gs`) ready to serve at `?page=Name` |
 
 ## Feature modules
 
@@ -28,9 +29,9 @@ Each file in `modules/` defines one object (`PaymentsModule`, …) with its rout
 | `Analytics.gs` | report-builder, dashboard-analytics | `reports.run`, `analytics.summary`, `analytics.drill` (viewer), `reports.schedule` (editor) | Payments, Customers, ReportSchedules (+ Deals, Appointments) | Messaging.gs | hourly `runScheduledReports` |
 | `Campaigns.gs` | campaign-manager | `campaigns.templates`, `.cities`, `.audienceCount`, `.quota`, `.launch`, `.stats` (editor) | Customers, Payments, Campaigns, CampaignSends | needs Jobs.gs + WhatsApp.gs; Messaging.gs (email fallback) | job `sendCampaign` |
 | `Forms.gs` | dynamic-form-builder | `forms.saveDefinition` (admin) + `FormsModule.schemaFor()` | FormDefinitions | — | — |
-| `Helpdesk.gs` | support-tickets | `helpdesk.createTicket`, `helpdesk.reply` (viewer), `helpdesk.assign`, `helpdesk.close` (editor), `helpdesk.slaAudit` (admin) | Tickets, TicketComments | Messaging.gs | — |
-| `HR.gs` | employee-onboarding | `hr.onboard`, `hr.decideLeave` (editor), `hr.requestLeave`, `hr.getBalance` (viewer) | Employees, LeaveRequests | Messaging.gs | — |
-| `Events.gs` | event-registration | `events.create`, `events.checkIn` (editor), `events.register`, `events.stats` (viewer) | Events, EventAttendees | Messaging.gs | — |
+| `Helpdesk.gs` | helpdesk-tickets | `helpdesk.createTicket`, `helpdesk.reply` (viewer), `helpdesk.assign`, `helpdesk.close` (editor), `helpdesk.slaAudit` (admin) | Tickets, TicketComments | Messaging.gs | — |
+| `HR.gs` | hr-portal | `hr.onboard`, `hr.decideLeave` (editor), `hr.requestLeave`, `hr.getBalance` (viewer) | Employees, LeaveRequests | Messaging.gs | — |
+| `Events.gs` | event-checkin | `events.create`, `events.checkIn` (editor), `events.register`, `events.stats` (viewer) | Events, EventAttendees | Messaging.gs | — |
 | `Accounts.gs` | sign-in, user-management | `auth.config`, `auth.login`, `auth.me`, `auth.logout`, `auth.requestReset`, `auth.resetPassword` (none), `auth.changePassword` (customer), `accounts.setPassword`, `accounts.unlock`, `accounts.revokeSessions`, `accounts.removePassword` (admin) | Credentials, Sessions, Users | needs People.gs; Messaging.gs (reset emails, else MailApp) | daily `pruneSessions`; `measurePasswordHashing()` (run once in the editor) |
 
 Script Properties used only by modules: `ACCOUNT_TYPE` (Ops: `consumer` or `workspace`), `WHATSAPP_DAILY_LIMIT` (Campaigns: your Meta messaging tier), `AUTH_MODE`, `AUTH_PBKDF2_ITERATIONS`, `AUTH_ALLOW_RESET`, `AUTH_PEPPER` (Accounts; the pepper is generated on first use — never change it), the `SETTING_…` values written by Settings.gs (read by Branding.gs and others). Module triggers are installed by `installTriggers()` together with `TRIGGER_SPECS`; a trigger whose function is not in the project is skipped.
@@ -78,6 +79,17 @@ The generator does steps 1–4 for you: `node tools/create-app.mjs --blueprint <
 | `Slack.gs` | `script.external_request` | `SLACK_BOT_TOKEN`, `WEBHOOK_KEY_SLACK` |
 | `Twilio.gs` | `script.external_request` | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `WEBHOOK_KEY_TWILIO` |
 | `AiTools.gs` | `script.external_request` (+ `cloud-platform` for Vertex AI) | `ANTHROPIC_API_KEY`, `GCP_PROJECT_ID`, `GCP_REGION` |
+| `PdfEngine.gs` | `script.container.ui` (none / `drive` if saved) | — |
+| `GmailSync.gs` | `gmail.readonly`, `gmail.send`, `gmail.modify` | — |
+| `CalendarSync.gs` | `calendar` | — |
+| `FormsBridge.gs` | `forms` | — |
+| `ExcelBridge.gs` | `drive`, `spreadsheets` | — |
+| `OAuth2Client.gs` | `script.external_request` | provider secrets (`OAUTH_*`) |
+| `DbSharding.gs` | `spreadsheets` (`openById`) | — |
+| `SheetsPower.gs` | `spreadsheets.currentonly` or `spreadsheets` | — |
+| `I18n.gs` | — | `APP_DEFAULT_LOCALE` |
+| `edge/worker.js` | Edge runtime (Cloudflare / Vercel) | `GAS_WEBAPP_URL`, `STRIPE_WEBHOOK_SECRET`, `SHOPIFY_WEBHOOK_SECRET`, `SLACK_SIGNING_SECRET`, `RELAY_SECRET` |
+| `edge/sse-relay.js` | Edge runtime (Cloudflare / Vercel) | `RELAY_SECRET` |
 
 All scope names are short forms of `https://www.googleapis.com/auth/<name>`. Each module's header comment has the details.
 
@@ -91,5 +103,5 @@ All scope names are short forms of `https://www.googleapis.com/auth/<name>`. Eac
 
 ## Where the UI comes from
  
-- **Pre-generated production pages (`frontend/pages/`):** 21 ready-to-run pages (`Page<Name>.html` + `KitPages.gs`), generated directly from [`../mockups`](../mockups) by `tools/build-catalog.mjs`. `WebApp.gs` routes `?page=<Name>` to the matching page, rendering it with `AppShell.html` (navigation built from user role permissions) and `UiKit.html`. All 21 pages are tested end-to-end against real server modules in headless Chrome/Edge, re-branded from Script Properties, with their navigation, and one with password sign-in.
+- **Pre-generated production pages (`frontend/pages/`):** 25 ready-to-run pages (`Page<Name>.html` + `KitPages.gs`), generated directly from [`../mockups`](../mockups) by `tools/build-catalog.mjs`. `WebApp.gs` routes `?page=<Name>` to the matching page, rendering it with `AppShell.html` (navigation built from user role permissions) and `UiKit.html`. All 25 pages are tested end-to-end against real server modules in headless Chrome/Edge, re-branded from Script Properties, with their navigation, and one with password sign-in.
 - **Single-page view inside `App.html`:** The page logic in `frontend/App.html` uses the same `gasRun(action, payload)` contract as every mockup in [`../mockups`](../mockups). To add a screen, copy the PAGE LOGIC block of the matching mockup into a new view in `App.html`, add its routes on the server, and drop the mockup's MOCK ROUTES block. The visual browser ([`../previews/index.html`](../previews/index.html)) shows each component's routes, files and a prompt you can paste into Claude Code.

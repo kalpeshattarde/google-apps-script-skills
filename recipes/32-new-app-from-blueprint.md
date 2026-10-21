@@ -41,7 +41,7 @@ acme-crm/
 │                       KitPages.gs (only your pages), Page*.html, UiKit.html, AppShell.html, Sidebar.html
 ├── tests/app.test.mjs  smoke tests on the kit's fakes (+ tests/lib copied from the kit)
 ├── README.md           setup steps, Script Properties, sign-in, next steps
-├── CLAUDE.md           rules for the AI assistant
+├── AGENTS.md           rules for any AI agent (CLAUDE.md: one line pointing Claude Code at it)
 ├── app.json            the choices (blueprint, branding, pages, scopes) for later upgrades
 └── .clasp.json.example, .gitignore
 ```

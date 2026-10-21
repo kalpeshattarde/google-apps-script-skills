@@ -1,0 +1,12 @@
+{
+  "name": "gas-kit",
+  "description": "Google Apps Script Visual Skills Kit",
+  "owner": { "name": "Wellness Vibe" },
+  "plugins": [
+    {
+      "name": "gas",
+      "source": "./",
+      "description": "27 Google Apps Script skills with a visual UI catalog, tested templates, recipes and an app generator."
+    }
+  ]
+}

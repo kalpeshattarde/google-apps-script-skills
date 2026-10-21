@@ -5,7 +5,7 @@ description: Find the right UI pattern for a Google Apps Script feature from the
 
 # Pick the component (and say honestly if Apps Script can do it)
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Sources: `catalog/components.json` (machine), `reference/components.md` (readable), `previews/index.html` (visual browser for the user).
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Sources: `catalog/components.json` (machine), `reference/components.md` (readable), `previews/index.html` (visual browser for the user).
 
 ## Procedure
 1. Extract from the request: **job** (view/edit/approve/book/notify/analyze), **data** (entity, volume), **context** (inside Sheets sidebar, dialog, web app, external site), **users** (internal/external, Google accounts?), **constraints** (mobile, offline, realtime).
@@ -29,7 +29,7 @@ Mockup: <mockups/...html> (open "Implementation notes")
 Server: <services + main routes>
 Files: <files>; in kit: <filesInKit>
 Watch out: <top 2 limitations/security notes>
-Next: /gas:gas-ui-ux-builder <id> <project>
+Next: the gas-ui-ux-builder skill with <id> <project>
 ```
 
 ## Quick map of common asks

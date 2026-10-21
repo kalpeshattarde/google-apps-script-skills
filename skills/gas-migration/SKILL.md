@@ -1,14 +1,14 @@
 ---
 name: gas-migration
-description: Migrate and modernize Apps Script projects - move legacy Rhino scripts to the V8 runtime (fixing const reassignment, for-each, reserved-word names, XML literals, date/locale changes), adopt clasp and version control, replace deprecated services, and rebuild an ad-hoc script onto the kit's tested modules in safe steps. Use when upgrading an old script, fixing V8 breakages, or bringing an existing project onto the kit.
+description: Migrate and modernize Apps Script projects - fix legacy Rhino scripts for V8, move from the online editor to clasp and git, replace deprecated services, and rebuild an ad-hoc script onto the kit's tested modules in safe, deployable steps. Use when upgrading an old script, fixing V8 breakages or bringing a project onto the kit.
 ---
 
 # Migration and modernization
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Three kinds of migration: **runtime** (Rhino → V8), **workflow** (editor → clasp + git), and **architecture** (ad-hoc script → the kit's modules). Docs: `v8`, `v8Migration`, `clasp`, `claspGuide`, `releaseNotes`, `libraries`, `contactsDeprecated`. Rebuild-onto-the-kit detail: `PROJECT-STRUCTURE.md`, `gas-project-audit`, `gas-project-scaffolding`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Three kinds of migration: **runtime** (Rhino → V8), **workflow** (editor → clasp + git), and **architecture** (ad-hoc script → the kit's modules). Docs: `v8`, `v8Migration`, `clasp`, `claspGuide`, `releaseNotes`, `libraries`, `contactsDeprecated`. Rebuild-onto-the-kit detail: `PROJECT-STRUCTURE.md`, `gas-project-audit`, `gas-project-scaffolding`.
 
 ## 1. Rhino → V8 runtime
-**Rhino was deprecated on 2026-01-31** (`v8Migration`); all kit code is V8 only. If an old script still declares Rhino, switch the runtime (Project Settings, or `"runtimeVersion": "V8"` in `appsscript.json`) and fix these documented breakages:
+**Rhino was deprecated on 2025-02-20 and stopped running scripts after 2026-01-31** (`releaseNotes`, `v8Migration`); all kit code is V8 only. Since 2026-09-14 Workspace data-region policies also exclude Rhino scripts (`releaseNotes`). If an old script still declares Rhino, switch the runtime (Project Settings, or `"runtimeVersion": "V8"` in `appsscript.json`) and fix these documented breakages:
 
 | Rhino behaviour | V8 behaviour → fix |
 |---|---|

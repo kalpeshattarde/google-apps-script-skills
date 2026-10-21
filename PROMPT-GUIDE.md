@@ -10,8 +10,9 @@ Written for vibe coders: you describe the app; the assistant writes the code. Yo
 
 | Tool | How the kit reaches the assistant | Status |
 |---|---|---|
-| **Claude Code** (terminal, VS Code or JetBrains extension, desktop) | Skills load automatically: `/google-apps-script` (personal skill) or `/gas:<skill-name>` (plugin). Claude reads the templates, recipes and catalog itself and can run the tests | Built and tested for this |
-| **Other coding assistants that read files** (Cursor, GitHub Copilot, Codex, Gemini in an IDE) | No slash commands. Point the assistant at the kit's Markdown: `App Script Skills.md` plus the relevant `skills/<name>/SKILL.md`, and keep the kit folder open in the workspace or add a rules file (see [PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md#6-tell-your-ai-tool-about-the-kit)) | Should work as context; not tested with these tools |
+| **Claude Code** (terminal, VS Code or JetBrains extension, desktop) | Skills load automatically once installed: `/google-apps-script`, `/gas-<name>` (personal skills) or `/gas:<skill-name>` (plugin). Claude reads the templates, recipes and catalog itself and can run the tests | Built and tested for this |
+| **Agents that load Agent Skills** (OpenAI Codex, Google Antigravity, Gemini CLI, Cursor, GitHub Copilot) | Same skills, installed with `node tools/install-skills.mjs --agent <name>` ([AGENT-SETUP.md](AGENT-SETUP.md)). Call one by name where the agent supports it (Codex `$gas-project-audit`, Cursor `/gas-project-audit`) or name it in the prompt ("use the gas-project-audit skill") | Install folders follow each vendor's docs and the installer is tested; the skills have not been run inside each agent yet |
+| **Other coding assistants that read files** | Point the assistant at the kit's Markdown: `SKILL.md` (routing table) plus the `skills/<name>/SKILL.md` it names, and keep the kit folder open in the workspace or add a rules file (see [PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md#6-tell-your-ai-tool-about-the-kit)) | Should work as context; not tested |
 | **Chat assistants without file access** (ChatGPT, Gemini, Claude.ai chat) | Upload or paste `App Script Skills.md` (one self-contained file) and the files you're working on. The assistant can't see your project or run tests — you paste results back | Works as reference material; you do the copying and testing |
 
 Whatever the tool, the prompt structure below is the same.
@@ -68,13 +69,13 @@ HOW TO WORK
 Ask before anything that sends messages, changes sharing, deletes data, or needs broad Google permissions.
 ```
 
-In Claude Code, put the skill command on the first line (`/gas:gas-project-scaffolding` for a new app, `/gas:gas-ui-ux-builder` for a screen, `/gas:gas-project-audit` for an existing project). The skill already contains the working instructions, so you can shorten that block — keep the brief.
+In Claude Code, put the skill command on the first line (`/gas:gas-project-scaffolding` for a new app, `/gas:gas-ui-ux-builder` for a screen, `/gas:gas-project-audit` for an existing project; without the plugin, `/gas-project-scaffolding` and so on). In Codex write `$gas-project-scaffolding`; in Antigravity, Gemini CLI, Cursor or Copilot name the skill in the first line ("Use the gas-project-scaffolding skill."). The skill already contains the working instructions, so you can shorten that block — keep the brief.
 
 ---
 
 ## 3. Prompts by stage
 
-Copy, fill the `<…>` parts, delete what doesn't apply. Claude Code commands are shown; in other tools drop the command and keep the text.
+Copy, fill the `<…>` parts, delete what doesn't apply. Claude Code plugin commands are shown; in other agents swap the first line for the skill's name (Codex `$gas-…`, others "Use the gas-… skill.") and keep the text.
 
 ### 3.1 Decide the architecture (before any code)
 
@@ -160,6 +161,15 @@ Measure first (log timings), then fix the biggest cost. If it can exceed 6 minut
 Prepare release <name>: checklist of Script Properties, triggers (owner account: <who>),
 scopes that changed, the deployment to update (new version, same URL), smoke test steps and rollback.
 Write it into the project README.
+```
+
+Before that, rehearse it locally:
+
+```text
+/gas:gas-deployment-emulator
+Rehearse this release in the local emulator: deploy the current version, then show me /dev vs /exec,
+the pages as <owner | staff@our-domain | an outsider | anonymous>, a test webhook from <provider> through
+the redirect into _Inbox and processInbox, and the triggers. Tell me what the emulator cannot prove.
 ```
 
 ### 3.10 Security review

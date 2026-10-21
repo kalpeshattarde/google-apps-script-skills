@@ -67,16 +67,37 @@ test('plugin manifest and skills have valid structure', () => {
   const plugin = JSON.parse(read('.claude-plugin/plugin.json'));
   assert.equal(plugin.name, 'gas');
   assert.ok(plugin.description && plugin.version);
+  // Claude Code marketplace (code.claude.com/docs/en/plugin-marketplaces): the entry name must equal
+  // the plugin.json name, and a relative source is written from the repo root without "..".
+  const market = JSON.parse(read('.claude-plugin/marketplace.json'));
+  assert.ok(market.name && market.owner && market.owner.name && Array.isArray(market.plugins), 'marketplace.json needs name, owner.name, plugins');
+  assert.equal(market.plugins.length, 1);
+  assert.equal(market.plugins[0].name, plugin.name, 'marketplace entry name must match plugin.json');
+  assert.equal(market.plugins[0].source, './');
   const fm = text => {
     const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
     assert.ok(m, 'frontmatter missing');
     const get = k => { const x = new RegExp('^' + k + ':\\s*(.*)$', 'm').exec(m[1]); return x ? x[1].trim() : ''; };
-    return { name: get('name'), description: get('description'), body: text.slice(m[0].length) };
+    const keys = [...m[1].matchAll(/^([A-Za-z][\w-]*):/gm)].map(x => x[1]);
+    return { name: get('name'), description: get('description'), keys, body: text.slice(m[0].length), lines: text.split(/\r?\n/).length };
+  };
+  // Agent Skills standard (agentskills.io/specification): only these frontmatter keys, so the
+  // skills load in every agent (Claude Code's docs: other keys fail outside Claude Code).
+  const STANDARD_KEYS = ['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools'];
+  const portable = (label, s) => {
+    assert.deepEqual(s.keys.filter(k => !STANDARD_KEYS.includes(k)), [], `${label}: non-standard frontmatter keys`);
+    assert.match(s.name, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${label}: name must be lowercase letters, digits and single hyphens`);
+    assert.ok(s.name.length <= 64, `${label}: name longer than 64`);
+    // Spec max is 1024; the kit keeps 400 because every description is always in context.
+    assert.ok(s.description.length >= 80 && s.description.length <= 400, `${label}: description length ${s.description.length} (80–400)`);
+    assert.ok(s.lines <= 500, `${label}: ${s.lines} lines (spec: keep SKILL.md under 500)`);
+    assert.ok(!/\$\{CLAUDE_/.test(s.body), `${label}: uses a Claude-only variable; use the portable kit-root line`);
   };
   const root = fm(read('SKILL.md'));
   assert.equal(root.name, 'google-apps-script');
+  portable('SKILL.md', root);
   const dirs = fs.readdirSync(rel('skills')).filter(d => fs.statSync(rel('skills', d)).isDirectory());
-  assert.ok(dirs.length >= 26, 'expected at least 26 skills, found ' + dirs.length);
+  assert.ok(dirs.length >= 27, 'expected at least 27 skills, found ' + dirs.length);
   // Both directions: every folder is routed (loop below) and every route names an existing skill.
   const routed = [...new Set([...root.body.matchAll(/skills\/([a-z0-9-]+)\/SKILL\.md/g)].map(m => m[1]))];
   assert.deepEqual(routed.filter(r => !dirs.includes(r)), [], 'root SKILL.md routes to skills that do not exist');
@@ -85,10 +106,15 @@ test('plugin manifest and skills have valid structure', () => {
   for (const d of dirs) {
     const s = fm(read(`skills/${d}/SKILL.md`));
     assert.equal(s.name, d, `skills/${d}: name must match folder`);
-    assert.match(s.name, /^[a-z0-9-]{1,64}$/);
-    assert.ok(s.description.length >= 80 && s.description.length <= 1024, `skills/${d}: description length ${s.description.length}`);
+    portable(`skills/${d}`, s);
     assert.ok(s.body.trim().length > 400, `skills/${d}: body too short`);
     assert.ok(root.body.includes(`skills/${d}/SKILL.md`), `root SKILL.md does not route to ${d}`);
+    // Installed side by side the kit is ../google-apps-script/; inside this repo it is ../../
+    assert.ok(s.body.includes('Kit root: `../google-apps-script/`'), `skills/${d}: missing the portable kit-root line`);
+    assert.ok(!/\/gas:/.test(s.body), `skills/${d}: names a /gas: plugin command; name the skill instead`);
+    for (const f of fs.readdirSync(rel('skills', d)).filter(f => f.endsWith('.md'))) {
+      assert.ok(!/\$\{CLAUDE_/.test(read(`skills/${d}/${f}`)), `skills/${d}/${f}: uses a Claude-only variable`);
+    }
   }
 });
 

@@ -1,12 +1,11 @@
 ---
 name: gas-ui-ux-builder
 description: Visual-first feature building for Google Apps Script - pick a UI pattern or mockup, understand what it needs, map it to Apps Script services, generate client and server code, connect Sheets data, test and deploy. Use when the user shows/names a screen, mockup or component they want in their Apps Script app.
-argument-hint: "[component id or mockup path] [project folder]"
 ---
 
 # Choose UI → understand → select implementation → generate → connect data → test → deploy
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Reusable prompt: `feature-prompt-template.md` (the visual browser's "Use in my project" button fills it in).
+Input: `[component id or mockup path] [project folder]`. Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Reusable prompt: `feature-prompt-template.md` (the visual browser's "Use in my project" button fills it in).
 
 ## 1. Choose the UI
 - If the user gave an id/mockup: open `catalog/components.json` entry (or `reference/components.md#<id>`) and the mockup HTML.

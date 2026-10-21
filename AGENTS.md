@@ -29,6 +29,9 @@ Node.js 22+. Run from the kit root.
 | `node tests/run-all.mjs` | Unit, integration, static and headless-browser tests in one run (`--external` adds a network check of the documentation URLs) |
 | `node --test "tests/*.test.mjs"` | The test files directly (quote the glob on Windows) |
 | `node tools/screenshot.mjs <page.html> <out.png> [width] [height] [light\|dark] [full]` | Screenshot a page with local Chrome/Edge (headless) |
+| `node tools/install-skills.mjs --agent <claude\|codex\|antigravity\|gemini\|cursor\|copilot\|all>` | Install the skills where each agent looks (`--scope project`, `--mode copy`, `--check`, `--uninstall`, `--dry-run`); never inside the kit ([AGENT-SETUP.md](AGENT-SETUP.md)) |
+| `node tools/gas-local.mjs serve --project <app>` | Local deployment emulator for an app project (dashboard `/__gas/`; `deploy`, `deployments`, `run <fn>`) — recipe 33 |
+| `node tools/live-check.mjs --url <…/exec>` | Read-only check of a real deployment from outside (`--post` runs `doPost` for real: ask first) |
 
 Run both builds and the tests before you finish any change that touches their inputs.
 
@@ -81,8 +84,9 @@ Add the page to `NAV` in `mockups/shared/shell.js` and reference it from a compo
 
 ### Skills (`skills/<name>/SKILL.md`)
 
-- Frontmatter: `name` (matches the folder) and a `description` that says what it does and when to use it. Keep descriptions short — every skill description is loaded into the model's context.
-- Refer to kit files relative to the kit root: `${CLAUDE_SKILL_DIR}/../..`.
+- Skills follow the [Agent Skills](https://agentskills.io/specification) standard so every agent can load them (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot — see [AGENT-SETUP.md](AGENT-SETUP.md)). Frontmatter: only `name` (matches the folder: lowercase letters, digits, single hyphens) and a `description` that says what it does and when to use it (≤ 400 characters, kit convention — every description is loaded into the model's context, and Codex budgets the whole list). Optional standard keys: `license`, `compatibility`, `metadata`. **No tool-specific keys** such as Claude Code's `argument-hint` — other agents reject them; write inputs in the body (`Input: …`).
+- Refer to kit files relative to the kit root, opening with the standard line: "Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` …". Never `${CLAUDE_SKILL_DIR}` or other agent-specific variables, and never `/gas:<skill>` commands inside a skill — name the skill (`the gas-ui-ux-builder skill`).
+- Keep `SKILL.md` under 500 lines; move long reference material to a file next to it.
 - Procedures, decision tables and checklists over prose; code only where it is tested in `templates/` or a recipe.
 - Add the skill to the routing table in [SKILL.md](SKILL.md) and to the README table.
 

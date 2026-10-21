@@ -21,6 +21,26 @@ function loadApp(dir, order = (a) => a) {
   return loadGs(order(files), { activeUser: () => 'owner@example.com' });
 }
 
+test('the AI copilot page brings AiTools.gs, AiClient.gs, their scope and key — and loads in any order', () => {
+  const plan = planApp({ blueprint: 'starter', name: 'Copilot Demo', pages: ['AiCopilot', 'Customers'], home: 'AiCopilot' });
+  const names = plan.integrations.map(f => path.basename(f));
+  assert.ok(names.includes('AiTools.gs') && names.includes('AiClient.gs'), names.join(', '));
+  assert.ok(plan.scopes.includes(SCOPE('script.external_request')));
+  assert.ok(plan.properties.required.includes('ANTHROPIC_API_KEY'));
+  assert.match(plan.appRoutesCode, /function aiTools_\(/);
+  const dir = path.join(tmp, 'copilot');
+  const written = writeApp(plan, dir, { date: '2026-10-21' });
+  assert.ok(written.includes('AGENTS.md') && written.includes('CLAUDE.md'));
+  assert.match(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /\.agents\/skills\/gas-\*\//);
+  assert.ok(loadApp(dir, (f) => [...f].reverse()));
+  const { run } = loadApp(dir);
+  run('setupDatabase()');
+  // No AGENT_TABLES allowlist in this app yet: a clear setup error, not an invented answer.
+  const res = JSON.parse(JSON.stringify(run("api('ai.chat', { message: 'How many customers?' })")));
+  assert.equal(res.ok, false);
+  assert.equal(res.error.code, 'CONFIG');
+});
+
 for (const bp of BLUEPRINTS) {
   test(`blueprint ${bp.id}: generated project loads in any order, sets up, and serves every page with its branding`, () => {
     const plan = planApp({ blueprint: bp.id, name: 'Demo ' + bp.id, company: 'Demo Example Ltd', color: '#7c3aed', locale: 'en-US', currency: 'USD', timeZone: 'America/New_York' });

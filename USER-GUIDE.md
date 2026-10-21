@@ -2,7 +2,7 @@
 
 For people who build Google Apps Script tools with Claude Code and want to start from "I want a screen like this" rather than from code. You don't need to know Apps Script well; you do need a Google account, a spreadsheet to work with, and Claude Code.
 
-If you only want to install the kit, see [README.md](README.md#install-in-claude-code). For how to phrase requests (and use other AI tools), see [PROMPT-GUIDE.md](PROMPT-GUIDE.md); for how to lay out each app's folder, see [PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md).
+If you only want to install the kit, see [README.md](README.md#install-for-your-ai-agent) (any agent: [AGENT-SETUP.md](AGENT-SETUP.md)); to see which apps you can build and the steps for each, [APP-FLOWS.md](APP-FLOWS.md). For how to phrase requests (and use other AI tools), see [PROMPT-GUIDE.md](PROMPT-GUIDE.md); for how to lay out each app's folder, see [PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md).
 
 ---
 
@@ -131,6 +131,10 @@ The app is white-label — nothing says "Kit Wellness". In the running app, open
 
 Two ways people get in: **Google sign-in** (best for staff in your Google Workspace) or **app accounts** — a login ID and password for customers or staff who don't have a Google account the app can see. Open **Users** to add a person and set their role; to turn on app accounts give someone an app password there, then switch `AUTH_MODE` to `both`. Passwords are stored hashed (salted, peppered PBKDF2) with lockout and emailed reset codes; this is a small-portal auth, not a replacement for an identity provider with 2-step verification. Ask `/gas:gas-user-accounts`. See [skills/gas-user-accounts/SKILL.md](skills/gas-user-accounts/SKILL.md).
 
+### Try the app as a deployment before Google sees it
+
+`node tools/gas-local.mjs serve --project <your app folder>` opens a dashboard at `http://127.0.0.1:8484/__gas/`. From there you can make versions and deployments, open the real pages as different people (owner, a colleague, an outsider, anonymous), send a test webhook and watch it arrive in `_Inbox`, run triggers, and read an execution log — all on your computer, with nothing sent anywhere. It answers the way an Apps Script deployment does (redirects, `/exec` versus `/dev`, who may open what), but it is a rehearsal: after the real deploy, run `node tools/live-check.mjs --url <your /exec URL>` and click through `/dev`. Recipe: [recipes/33-local-deployment-emulator.md](recipes/33-local-deployment-emulator.md).
+
 ### Fix or extend an existing project
 
 Ask Claude Code: `/gas:gas-project-audit` (plugin install) or "audit this Apps Script project" (personal-skill install). It reads everything, ranks problems (critical → low) with file and line, and proposes the smallest fix. Typical finds: slow cell-by-cell loops, formulas wiped by bulk writes, duplicate triggers, webhook events lost when busy, missing error handlers in the UI, secrets in code.
@@ -170,7 +174,7 @@ Every action the mockups call has a real server route in the kit's feature modul
 |---|---|---|
 | Catalog page is blank | `previews/catalog-data.js` missing | Run `node tools/build-catalog.mjs` in the kit folder |
 | A demo frame is blank | Mockup file moved or blocked by the browser | Open the mockup file directly from `mockups/` |
-| `/google-apps-script` not found | Skill folder not linked, or named differently | Check `%USERPROFILE%\.claude\skills\google-apps-script\SKILL.md` exists; restart Claude Code |
+| `/google-apps-script` not found | Skills not installed for this agent, or installed after the session started | `node tools/install-skills.mjs --agent claude --check` (any agent: `--agent all`), then start a new session — [AGENT-SETUP.md](AGENT-SETUP.md#6-troubleshooting) |
 | `/gas:…` not found | Claude Code not started with `--plugin-dir` | See [README](README.md#option-b--plugin) |
 | Page works in `/dev` but not for users | Old version on the deployment | Deploy → Manage deployments → Edit → New version |
 | Server call returns `null` in the UI | A `Date` in the returned data | Return ISO strings (the kit's `toClientSafe_` does this) |

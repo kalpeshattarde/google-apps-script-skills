@@ -91,40 +91,28 @@ const APP_ROUTES = {
   },
 
   // ---- AI Copilot & Sheet Assistant (mockups/business/ai-copilot.html)
+  // Needs AiTools.gs + AiClient.gs and the AGENT_TABLES allowlist. Errors reach the page as errors:
+  // a made-up answer would look like a working AI.
   'ai.chat': {
     role: 'viewer',
     handler: (p, ctx) => {
-      const msg = String(p.message || '').trim();
-      if (!msg) throw new AppError('VALIDATION', 'Message is required.');
-      if (typeof AiTools !== 'undefined') {
-        try {
-          return AiTools.queryByNaturalLanguage(msg, ctx);
-        } catch (_) {}
-      }
-      return { answer: 'Processed request: "' + msg + '".', plan: null };
+      const msg = aiPrompt_(p.message, 'Message');
+      const out = aiTools_().queryByNaturalLanguage(msg, { summarize: true }, ctx);
+      const answer = out.summary || (out.count
+        ? 'Found ' + out.count + ' record(s) in ' + out.table + '.'
+        : 'No matching records in ' + out.table + '.');
+      return { answer: answer, table: out.table, plan: out.query, count: out.count, records: (out.records || []).slice(0, 10) };
     }
   },
   'ai.query': {
     role: 'viewer',
-    handler: (p, ctx) => {
-      const prompt = String(p.prompt || '').trim();
-      if (!prompt) throw new AppError('VALIDATION', 'Prompt is required.');
-      if (typeof AiTools !== 'undefined') {
-        try {
-          return AiTools.queryByNaturalLanguage(prompt, ctx);
-        } catch (_) {}
-      }
-      return { answer: prompt, data: [] };
-    }
+    handler: (p, ctx) => aiTools_().queryByNaturalLanguage(aiPrompt_(p.prompt, 'Prompt'), {}, ctx)
   },
   'ai.executeTool': {
     role: 'editor',
     handler: (p, ctx) => {
       if (!p.tool || !p.args) throw new AppError('VALIDATION', 'tool and args are required.');
-      if (typeof AiTools !== 'undefined') {
-        return AiTools.dispatch(p.tool, p.args, ctx);
-      }
-      throw new AppError('CONFIG', 'AiTools is not available.');
+      return aiTools_().dispatch(p.tool, p.args, ctx);
     }
   },
 
@@ -142,6 +130,22 @@ const APP_ROUTES = {
  * a web app there is no selection and this returns { row: null }.
  * Sidebars receive no selection events: the client refreshes on demand.
  */
+/** AiTools when the project has it (resolved at call time); otherwise a CONFIG error, never a stand-in answer. */
+function aiTools_() {
+  if (typeof AiTools === 'undefined') {
+    throw new AppError('CONFIG', 'AI is not set up: add AiTools.gs and AiClient.gs, and set ANTHROPIC_API_KEY (or enable the Vertex AI service).');
+  }
+  return AiTools;
+}
+
+/** The user's question: required, at most 2,000 characters (AiTools truncates at that length anyway). */
+function aiPrompt_(value, label) {
+  const text = String(value || '').trim();
+  if (!text) throw new AppError('VALIDATION', label + ' is required.');
+  if (text.length > 2000) throw new AppError('VALIDATION', label + ' is too long (2,000 characters at most).');
+  return text;
+}
+
 function sheetSelection_(ctx) {
   const empty = { sheet: '', row: null, table: null, record: null, reason: 'no_selection' };
   const active = SpreadsheetApp.getActiveSpreadsheet();

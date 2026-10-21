@@ -1,11 +1,11 @@
 ---
 name: gas-workspace-admin
-description: Automate Google Workspace administration from Apps Script with the Admin SDK advanced services - AdminDirectory (manage users, groups, group members, org units, aliases) and AdminReports (login/usage/activity reports) - run from a Workspace super-admin account with the service enabled. Use for user provisioning/offboarding, group management and usage/audit reporting across a domain.
+description: Automate Google Workspace administration with the Admin SDK advanced services - users, groups, members, org units and aliases (Directory) and login, usage and audit reports (Reports), run from an admin account. Use for provisioning, offboarding, group management and domain-wide usage or audit reporting.
 ---
 
 # Google Workspace admin automation
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. These are **advanced services** that wrap the Admin SDK REST APIs: enable them in the project first, and run as a **Google Workspace administrator** (they fail for ordinary users). Docs: `adminDirectory`, `adminReports`, `scopes`, `quotas`. For sign-in *inside* an app (not domain admin), use `gas-user-accounts`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. These are **advanced services** that wrap the Admin SDK REST APIs: enable them in the project first, and run as a **Google Workspace administrator** (they fail for ordinary users). Docs: `adminDirectory`, `adminReports`, `scopes`, `quotas`. For sign-in *inside* an app (not domain admin), use `gas-user-accounts`.
 
 ## 1. Two services
 | Service | Symbol | For |

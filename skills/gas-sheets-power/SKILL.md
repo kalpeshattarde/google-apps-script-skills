@@ -1,11 +1,11 @@
 ---
 name: gas-sheets-power
-description: Use advanced Google Sheets features from Apps Script beyond basic CRUD - the advanced Sheets service batchUpdate for pivot tables, conditional formatting, data validation and banding; developer metadata for hidden keyed data that survives edits; named ranges; custom functions; and simple/installable onEdit triggers. Use for spreadsheet power features the schema-driven Db layer does not cover.
+description: Advanced Google Sheets features from Apps Script beyond CRUD - Sheets API batchUpdate for pivot tables, conditional formatting, data validation and banding; developer metadata; named ranges; custom functions; onEdit triggers. Use for spreadsheet-native power features the schema-driven Db layer does not cover.
 ---
 
 # Sheets power features
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. The kit's `Db.gs` + `SCHEMAS` handle validation, row-level access and plain CRUD (`gas-sheets-database`) — stay there for app data. This skill is for spreadsheet-native features on top. Docs: `sheetsAdvanced`, `developerMetadata`, `embeddedChart`, `customFunctions`, `range`, `sheet`, `events`, `quotas`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. The kit's `Db.gs` + `SCHEMAS` handle validation, row-level access and plain CRUD (`gas-sheets-database`) — stay there for app data. This skill is for spreadsheet-native features on top. Docs: `sheetsAdvanced`, `developerMetadata`, `embeddedChart`, `customFunctions`, `range`, `sheet`, `events`, `quotas`.
 
 ## 1. Built-in vs advanced Sheets service
 | Do with `SpreadsheetApp` | Do with the advanced `Sheets` service (`batchUpdate`) |
@@ -13,7 +13,7 @@ Kit root: `${CLAUDE_SKILL_DIR}/../..`. The kit's `Db.gs` + `SCHEMAS` handle vali
 | Read/write values, add sheets, set a few formats, native charts (`embeddedChart`) | Pivot tables, conditional-format rules, data-validation rules, banding, frozen rows, filter views, protected ranges at scale |
 | A handful of edits | Many structural edits in **one** `Sheets.Spreadsheets.batchUpdate({ requests: [...] }, id)` call |
 
-Enable the advanced Sheets service first (`gas-advanced-services`). Batch all requests into one call — not a loop — to stay fast and under the 6-minute limit.
+Enable the advanced Sheets service first (`gas-advanced-services`). Batch all requests into one call — not a loop — to stay fast and under the 6-minute limit. The kit provides `templates/backend/SheetsPower.gs` for native Sheets pivots (`createPivotTable`), embedded charts (`insertChart`), heatmap conditional formatting (`addHeatmapRule`), and slicers (`insertSlicer`).
 
 ## 2. Structural edits via batchUpdate
 ```js

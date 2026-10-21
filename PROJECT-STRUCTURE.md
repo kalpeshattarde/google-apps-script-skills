@@ -31,7 +31,8 @@ studio-bookings/
 ├── .clasp.json            { "scriptId": "…", "rootDir": "src" }      — links the folder to the Apps Script project
 ├── .gitignore             node_modules/, *.log, local notes with secrets (none should exist)
 ├── README.md              the app's own facts (template in section 9)
-├── CLAUDE.md              instructions for the AI assistant (template in section 6)
+├── AGENTS.md              instructions for every AI agent (template in section 6)
+├── CLAUDE.md              one line for Claude Code: "read AGENTS.md"
 ├── src/                   ← everything clasp pushes to Apps Script, and nothing else
 │   ├── appsscript.json        manifest: V8, timeZone, oauthScopes, webapp settings
 │   │
@@ -94,8 +95,8 @@ Copy only what the app uses. ✓ = needed, ○ = optional, blank = leave out.
 | Jobs + Triggers | ○ | ○ | ○ | ○ | ✓ | ✓ |
 | Http | ○ | ○ | ○ | ○ | ✓ | ✓ |
 | Webhook (`doPost`, inbox) | | ○ | ○ | ○ | | ✓ |
-| Messaging / WhatsApp / Razorpay / Reports / DriveFiles / AiClient | as needed | as needed | as needed | as needed | as needed | as needed |
-| Feature modules (`templates/modules/`) — Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Ops | per screen | per screen | Portal, Payments, Notifications | — | Payments / Campaigns (jobs) | — |
+| Messaging / WhatsApp / Razorpay / Stripe / Shopify / Slack / Twilio / Reports / PdfEngine / DriveFiles / GmailSync / CalendarSync / FormsBridge / ExcelBridge / OAuth2Client / AiClient / AiTools | as needed | as needed | as needed | as needed | as needed | as needed |
+| Feature modules (`templates/modules/`) — Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts, Helpdesk, HR, Events | per screen | per screen | Portal, Payments, Notifications, Helpdesk | — | Payments / Campaigns (jobs) | — |
 
 Feature modules are the server side of the catalog's mockups: pick the module for each screen you use (the table in [templates/README.md](templates/README.md#feature-modules) lists routes, tables and dependencies). Copy them unchanged, like the other kit files; your own routes still go in `AppRoutes.gs`.
 
@@ -109,7 +110,7 @@ Things one Apps Script project should not try to be (move that part elsewhere): 
 
 ## 4. Set up a new project (step by step)
 
-**Fastest path — let the generator do this section for you.** For a common app type, `node tools/create-app.mjs --blueprint <starter|crm|services|inventory|approvals|portal> --name "<App>" --company "<Co>" --out ../<folder>` writes the folder below with only the modules, tables, pages and scopes that app needs (and `Accounts.gs` when sign-in isn't Google-only), then its own tests. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md). The manual steps below are for an app that fits no blueprint, or to understand what the generator produced.
+**Fastest path — let the generator do this section for you.** For a common app type, `node tools/create-app.mjs --blueprint <starter|crm|services|inventory|approvals|portal|helpdesk|hr|events> --name "<App>" --company "<Co>" --out ../<folder>` writes the folder below with only the modules, tables, pages and scopes that app needs (and `Accounts.gs` when sign-in isn't Google-only), then its own tests. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md). The manual steps below are for an app that fits no blueprint, or to understand what the generator produced.
 
 PowerShell, from your Projects folder. Replace `<KIT>` with the kit path, e.g. `D:\Wellness Vibe Automation\google-apps-script-skills`.
 
@@ -180,12 +181,16 @@ Paths in `loadGs` are relative to the project folder (the folder that contains `
 
 ## 6. Tell your AI tool about the kit
 
-### Claude Code
+### Install the skills once
 
-Install the kit once (README: personal skill or plugin). Then add a `CLAUDE.md` to each project so every session starts with the right context:
+`node <KIT>/tools/install-skills.mjs --agent all` makes the kit's skills available to Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot in every project ([AGENT-SETUP.md](AGENT-SETUP.md)); `--scope project --project .` limits them to one project.
+
+### The project's rules file
+
+Put the rules in `AGENTS.md` at the project root — Codex, Copilot and Cursor read it, Gemini CLI can import it from `GEMINI.md` (`@./AGENTS.md`), and a one-line `CLAUDE.md` ("Read AGENTS.md before any change") covers Claude Code. `tools/create-app.mjs` writes both for you.
 
 ```markdown
-# <App name> — instructions for Claude
+# <App name> — instructions for AI coding agents
 
 Google Apps Script project. Code to push lives in `src/`; tests in `tests/` (`node --test "tests/*.test.mjs"`).
 Kit: <KIT> — use the `google-apps-script` skill (or `/gas:*` skills). Read the kit's templates and recipes
@@ -204,7 +209,7 @@ Rules
 
 ### Other assistants
 
-The same text works as the project's rules file for other tools. Common locations (check your tool's current documentation — they change): `AGENTS.md` at the project root (read by several coding agents), `.github/copilot-instructions.md` (GitHub Copilot), a rule file under `.cursor/rules/` (Cursor). Because those tools don't load Claude Code skills, also tell them to read `<KIT>\App Script Skills.md` and the relevant `<KIT>\skills\<name>\SKILL.md` files, or add the kit folder to the workspace.
+Tools that read a rules file but not skills: point them at `<KIT>\SKILL.md` (the routing table) and the `<KIT>\skills\<name>\SKILL.md` it names, or at `<KIT>\App Script Skills.md`. Other rules-file locations exist (`.github/copilot-instructions.md`, `.cursor/rules/`) — check the tool's current documentation.
 
 For chat-only assistants (no file access), upload `App Script Skills.md` and paste the files you're changing; paste test output back yourself.
 
@@ -285,5 +290,5 @@ Open issues: …
 - [ ] `appsscript.json`: V8, time zone, narrow scopes, web app settings
 - [ ] Your tables in `Schemas.gs`, your actions in `AppRoutes.gs`, your jobs in `AppJobs.gs`
 - [ ] `tests/lib` copied; at least the load-order test and one test per route you wrote
-- [ ] `CLAUDE.md` (or your tool's rules file) pointing at the kit
+- [ ] `AGENTS.md` (plus a one-line `CLAUDE.md`) pointing at the kit; skills installed for your agent ([AGENT-SETUP.md](AGENT-SETUP.md))
 - [ ] App README with ids, Script Properties (names only), triggers and owner, release log

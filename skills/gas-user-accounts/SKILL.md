@@ -1,11 +1,11 @@
 ---
 name: gas-user-accounts
-description: Add people to an Apps Script app and choose how they sign in - Google accounts or app accounts with login ID and password (Accounts.gs - salted, peppered PBKDF2, sessions, lockout, emailed reset codes, temporary passwords), roles in _Users and the matching web app access setting. Use for user management, login, password or auth systems, and portals for people without Google accounts.
+description: Add people to an Apps Script app and choose how they sign in - Google accounts, or app accounts with login ID and password (salted, peppered PBKDF2, sessions, lockout, reset codes, temporary passwords), roles in _Users and the matching web app access setting. Use for user management, login and portals for people without Google accounts.
 ---
 
 # People, roles and sign-in
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/Auth.gs` (`context(token)`, `require`), `Api.gs` (`api(action, payload, token)`), `modules/People.gs` (users), `modules/Accounts.gs` (app accounts), `AppShell.html` (sign-in gate), `UiKit.html` (`UI.signIn`, `UI.session`, `UI.changePassword`). Mockups: `mockups/admin/user-management.html`, `mockups/admin/sign-in.html`. Recipes 24, 31. Security background: `gas-auth-security`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Auth.gs` (`context(token)`, `require`), `Api.gs` (`api(action, payload, token)`), `modules/People.gs` (users), `modules/Accounts.gs` (app accounts), `AppShell.html` (sign-in gate), `UiKit.html` (`UI.signIn`, `UI.session`, `UI.changePassword`). Mockups: `mockups/admin/user-management.html`, `mockups/admin/sign-in.html`. Recipes 24, 31. Security background: `gas-auth-security`.
 
 ## 1. Choose how people sign in
 | Who uses the app | `AUTH_MODE` | Deploy (manifest `webapp`) | Notes |

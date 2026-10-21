@@ -5,7 +5,7 @@ description: Diagnose and fix slow or failing Apps Script - per-call cost model,
 
 # Performance & quotas
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. References: `research/limitations.md`, `research/sources.md` (quotas verified 2026-10-17 — re-check the official quotas page for anything critical). Recipes 01, 03, 09, 10, 12.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. References: `research/limitations.md`, `research/sources.md` (quotas verified 2026-10-17 — re-check the official quotas page for anything critical). Recipes 01, 03, 09, 10, 12.
 
 ## Diagnose first
 1. Find the slow execution in **Executions** (duration per run) or add timing: `const t = Date.now(); … console.log('step', Date.now() - t)`.

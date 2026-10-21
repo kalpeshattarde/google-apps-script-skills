@@ -5,7 +5,7 @@ description: Automate Gmail from Apps Script - send and reply with MailApp/Gmail
 
 # Gmail automation
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/integrations/Messaging.gs` (`sendEmail` with a recipient-quota guard, `render` with escaped `{{x}}`, `notify` WhatsApp→email fallback). Recipe 16 (email/WhatsApp). Docs: `mailApp`, `gmailApp`, `gmailAdvanced`, `quotas`, `scopes`. Inbound email (Gmail add-on panel) → `gas-workspace-addons`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/integrations/Messaging.gs` (`sendEmail` with a recipient-quota guard, `render` with escaped `{{x}}`, `notify` WhatsApp→email fallback). Recipe 16 (email/WhatsApp). Docs: `mailApp`, `gmailApp`, `gmailAdvanced`, `quotas`, `scopes`. Inbound email (Gmail add-on panel) → `gas-workspace-addons`.
 
 ## 1. Which API
 | Need | Use |

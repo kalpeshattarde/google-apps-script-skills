@@ -1,11 +1,11 @@
 ---
 name: gas-data-scale
-description: Handle data that outgrows a Sheet from Apps Script - know the Sheets cell/row ceilings, query BigQuery (advanced service) for analytics-scale data, read/write Cloud SQL and other databases over JDBC, and decide when to move hot data off Sheets to a real database or Looker Studio/AppSheet. Use when tables get large/slow, for analytics over big datasets, or to connect an external database.
+description: Data that outgrows a Sheet - Sheets size ceilings, BigQuery (advanced service) for analytics, Cloud SQL and other databases over JDBC, and when to move hot data to a real database, Looker Studio or AppSheet. Use when tables get large or slow, for analytics over big datasets, or to connect an external database.
 ---
 
 # Data at scale
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Sheets is the kit's default store (`gas-sheets-database`) and is fine for small operational tables; this skill is for when data outgrows it. Docs: `sheetsLimits`, `bigquery`, `jdbc`, `quotas`, `lookerStudio`, `appsheet`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Sheets is the kit's default store (`gas-sheets-database`) and is fine for small operational tables; this skill is for when data outgrows it. Docs: `sheetsLimits`, `bigquery`, `jdbc`, `quotas`, `lookerStudio`, `appsheet`.
 
 ## 1. When a Sheet is no longer the store
 Signs you've outgrown Sheets: a hot table pushing tens of thousands of rows, slow full-table reads, analytics across millions of rows, or many concurrent writers. The kit's guidance (`research/limitations.md`): keep Sheets for operational data, move **analytics-scale and very large hot tables** elsewhere.
@@ -37,6 +37,8 @@ stmt.setBoolean(1, true);
 | Situation | Move to |
 |---|---|
 | Operational data, thousands of rows, a few writers | Stay on Sheets (`gas-sheets-database`) |
+| Multi-tenant or partitioned sheets | Sheet Sharding (`templates/backend/DbSharding.gs`) |
+| Bi-directional Excel conversion | Excel Bridge (`templates/integrations/ExcelBridge.gs`) |
 | Millions of rows, analytics/aggregation | BigQuery (`bigquery`) + Looker Studio |
 | Relational data, transactions, an existing DB | Cloud SQL / external DB over `Jdbc` |
 | Form-like CRUD app over big data, low/no code | AppSheet (`appsheet`) |

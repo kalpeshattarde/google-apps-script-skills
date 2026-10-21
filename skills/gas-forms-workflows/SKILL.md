@@ -5,7 +5,7 @@ description: Forms and business workflows in Apps Script - Google Forms with onF
 
 # Forms & workflows
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/data/AppRoutes.gs` (registrations.submit, requests.submit/list/decide, files.upload), `templates/backend/Triggers.gs`, `templates/integrations/Messaging.gs`, `DriveFiles.gs`. Recipes 27 (forms/workflows), 22 (uploads), 07 (validation), 16 (messages). Mockups: `mockups/forms/*`, `mockups/business/approval-workflow.html`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/data/AppRoutes.gs` (registrations.submit, requests.submit/list/decide, files.upload), `templates/backend/Triggers.gs`, `templates/integrations/Messaging.gs`, `DriveFiles.gs`. Recipes 27 (forms/workflows), 22 (uploads), 07 (validation), 16 (messages). Mockups: `mockups/forms/*`, `mockups/business/approval-workflow.html`.
 
 ## Choose the form technology
 | Need | Use |
@@ -20,6 +20,7 @@ Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/data/AppRoutes.gs` (regi
 - Bound to the form: `.forForm(form).onFormSubmit()` → `e.response.getItemResponses()`, `e.response.getRespondentEmail()` (only when the form collects emails).
 - Do work idempotently (the same submission can be retried); mark processed rows in a status column you own (not in the response columns Forms writes).
 - Build/modify forms with `FormApp` (`FormApp.create`, `addMultipleChoiceItem()`, …) — useful for generating forms from config.
+- Forms have a **published state**: since 2025-04-08 the Forms service can publish a form and control who can respond (`setPublished`, `releaseNotes`). Before sending anyone the link to a form your script made, check that it is published and who may answer — test it from an account that isn't the owner.
 
 ## HTML forms (kit flow)
 Client: `UI.formData(form)` → `gasRun('registrations.submit', data)` → show `UI.showFieldErrors(err.details)` or a success screen with the reference number.

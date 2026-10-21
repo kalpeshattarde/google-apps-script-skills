@@ -5,7 +5,7 @@ description: Test and debug Apps Script - local Node tests of .gs files on in-me
 
 # Testing & debugging
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `tests/lib/load-gs.mjs`, `tests/lib/gas-mocks.mjs`, `tests/lib/sandbox.mjs`, `tools/sandbox.mjs`, `tests/lib/cdp.mjs`, `tests/*.test.mjs`, `tools/screenshot.mjs`. Recipes 19 (errors/logging), 20 (testing), 29 (safe staging sandbox, fault injection & edge cases).
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `tests/lib/load-gs.mjs`, `tests/lib/gas-mocks.mjs`, `tests/lib/sandbox.mjs`, `tools/sandbox.mjs`, `tests/lib/cdp.mjs`, `tests/*.test.mjs`, `tools/screenshot.mjs`. Recipes 19 (errors/logging), 20 (testing), 29 (safe staging sandbox, fault injection & edge cases).
 
 ## 1. Local unit tests (fast, no Google account)
 `loadGs(files)` evaluates `.gs` files in one V8 context in the given order (like Apps Script) with fakes for SpreadsheetApp, LockService, CacheService, PropertiesService, ScriptApp triggers, UrlFetchApp, MailApp, DriveApp, CalendarApp, Utilities, Session.
@@ -30,6 +30,9 @@ Use `tests/lib/sandbox.mjs` (`createSandbox`) for safe testing with fault inject
 - **Fault Injection Knobs**: `sb.injectLockContention(true)` (BUSY errors), `sb.injectExecutionBudget(ms)` (simulates 6-minute deadline cutoff & checkpointing), `sb.injectQuota({ mail: 0 })` (quota depletion), `sb.injectHttp(responder)` (503 retries & 4xx fail-fast).
 - **CLI Runner**: `node tools/sandbox.mjs {api|webhook|job|mcp|migrate-check|run-suite}`.
 - **Chaos Test Suite**: `tests/production-edge-cases.test.mjs` verifies 13 critical production failure scenarios.
+
+### 1.2 Emulated deployment (URLs, redirects, identity, versions)
+To see the app *as a deployment* — `/exec` vs `/dev`, webhooks through Google's one-time redirect, who may open it, `google.script.run`, `scripts.run`, triggers — run `node tools/gas-local.mjs serve --project <app>` (skill `gas-deployment-emulator`, recipe 33). It reports into an execution log like the Executions page; report its results as "emulated", never as deployed and verified.
 
 ## 2. UI checks (mockups / your HTML)
 Pages using the kit run outside Apps Script with `MockServer`. `tests/lib/cdp.mjs` drives local Chrome/Edge headless: load page, collect console errors, check horizontal overflow at 390 px, toggle dark mode, click through flows, screenshot (`node tools/screenshot.mjs <file.html> <out.png> 390 844 dark`).

@@ -1,11 +1,11 @@
 ---
 name: gas-auth-security
-description: Secure Apps Script apps - identity per deployment type (execute as me vs user accessing, blank emails), server-side roles and row-level access, private functions, minimal OAuth scopes and granular consent, secrets in Script Properties, XSS/formula/CSV injection, webhook keys, logging hygiene and a security review checklist. Use for auth, permissions, secrets or security reviews.
+description: Secure Apps Script apps - identity per deployment type, server-side roles and row-level access, private functions, minimal OAuth scopes and granular consent, secrets in Script Properties, XSS/formula/CSV injection, webhook keys, log hygiene and a security review checklist. Use for auth, permissions, secrets or security reviews.
 ---
 
 # Identity, permissions, secrets, injection
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/Auth.gs`, `Api.gs`, `Db.gs` (`access_`), `Config.gs` (`getSecret_`), `Utils.gs` (`escapeHtml_`, `sanitizeCellValue_`, `safeEqual_`), `Log.gs` (redaction). Recipes 07, 24. Mockups: `mockups/admin/user-management.html`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Auth.gs`, `Api.gs`, `Db.gs` (`access_`), `Config.gs` (`getSecret_`), `Utils.gs` (`escapeHtml_`, `sanitizeCellValue_`, `safeEqual_`), `Log.gs` (redaction). Recipes 07, 24. Mockups: `mockups/admin/user-management.html`.
 
 ## 1. Identity: know what `Session` gives you
 | Context | `Session.getActiveUser().getEmail()` |

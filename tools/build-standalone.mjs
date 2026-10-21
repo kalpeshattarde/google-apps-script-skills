@@ -69,7 +69,7 @@ for (const p of walk('mockups', p => p.endsWith('.html') && !p.startsWith('mocku
 
 // ------------------------------------------------------------ docs (Markdown, rendered by app.js)
 const DOCS = [
-  'README.md', 'USER-GUIDE.md', 'PROMPT-GUIDE.md', 'PROJECT-STRUCTURE.md', 'CONTEXT.md', 'AGENTS.md', 'CONTINUATION.md', 'CHANGES.md', 'MEMORY.md', 'VALIDATION-REPORT.md',
+  'README.md', 'USER-GUIDE.md', 'APP-FLOWS.md', 'AGENT-SETUP.md', 'PROMPT-GUIDE.md', 'PROJECT-STRUCTURE.md', 'CONTEXT.md', 'AGENTS.md', 'CONTINUATION.md', 'CHANGES.md', 'MEMORY.md', 'VALIDATION-REPORT.md',
   'SKILL.md', 'App Script Skills.md', 'templates/README.md'
 ].filter(exists)
   .concat(walk('skills', p => p.endsWith('.md')))

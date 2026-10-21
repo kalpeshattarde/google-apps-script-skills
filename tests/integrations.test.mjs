@@ -457,6 +457,50 @@ test('AiTools: schema generation, safe tool dispatch, NL query and multimodal in
   assert.equal(extracted.lineItems.length, 1);
 });
 
+// ------------------------------------------------------------ AI copilot routes (AppRoutes.gs ai.*)
+test('ai.chat answers from AiTools with the caller\'s context, and never invents a reply', () => {
+  const { run, state, setProp } = fresh();
+  setProp('ANTHROPIC_API_KEY', 'sk-ant-test');
+  run("AiTools.dispatch('create_record', { table: 'Tasks', record: { title: 'Call the AI vendor', status: 'To do' } }, { role: 'admin' })");
+  let calls = 0;
+  state.fetchResponder = () => {
+    calls++; // 1: the query plan (structured output), 2: the one-line summary
+    const text = calls === 1 ? JSON.stringify({ table: 'Tasks', search: 'AI vendor' }) : 'One open task mentions the AI vendor.';
+    return { status: 200, body: { id: 'msg_' + calls, type: 'message', role: 'assistant', content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 5, output_tokens: 5 } } };
+  };
+  const res = plain(run("api('ai.chat', { message: 'Which tasks mention the AI vendor?' })"));
+  assert.equal(res.ok, true, JSON.stringify(res.error));
+  assert.equal(calls, 2);
+  assert.equal(res.data.answer, 'One open task mentions the AI vendor.');
+  assert.equal(res.data.table, 'Tasks');
+  assert.equal(res.data.records[0].title, 'Call the AI vendor');
+
+  for (const message of ['', 'x'.repeat(2001)]) {
+    assert.equal(plain(run(`api('ai.chat', { message: ${JSON.stringify(message)} })`)).error.code, 'VALIDATION');
+  }
+  // The model's API is down: the page gets an error, not a stand-in answer.
+  state.fetchResponder = () => ({ status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } });
+  const down = plain(run("api('ai.chat', { message: 'Which tasks mention the AI vendor?' })"));
+  assert.equal(down.ok, false);
+  assert.doesNotMatch(JSON.stringify(down), /Processed request/);
+});
+
+test('ai.* routes say what is missing instead of answering without AI', () => {
+  const noAi = loadGs(BACKEND_FILES);
+  noAi.run('setupDatabase()');
+  const r1 = plain(noAi.run("api('ai.chat', { message: 'How many customers?' })"));
+  assert.equal(r1.error.code, 'CONFIG');
+  assert.match(r1.error.message, /AiTools\.gs and AiClient\.gs/);
+  assert.equal(plain(noAi.run("api('ai.executeTool', { tool: 'describe_tables', args: {} })")).error.code, 'CONFIG');
+
+  const noAllowlist = loadGs([...BACKEND_FILES, 'templates/integrations/AiClient.gs', 'templates/integrations/AiTools.gs']);
+  noAllowlist.run('setupDatabase()');
+  noAllowlist.run("PropertiesService.getScriptProperties().setProperty('ANTHROPIC_API_KEY', 'sk-ant-test')");
+  const r2 = plain(noAllowlist.run("api('ai.chat', { message: 'How many customers?' })"));
+  assert.equal(r2.error.code, 'CONFIG');
+  assert.match(r2.error.message, /AGENT_TABLES/);
+});
+
 // ------------------------------------------------------------ PdfEngine
 test('PdfEngine: generates high-speed PDF blobs, branded invoices, and event passes without temp files', () => {
   const { run } = fresh();

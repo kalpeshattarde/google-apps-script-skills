@@ -5,7 +5,7 @@ description: Master guide for Google Apps Script work (Sheets automations, sideb
 
 # Google Apps Script kit — master skill
 
-Kit root: `${CLAUDE_SKILL_DIR}` (this folder). Facts below were verified against official docs on **2026-10-17**; quotas and APIs change — re-check `research/sources.md` links for anything critical.
+Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `google-apps-script/` in an installed skill pack ([AGENT-SETUP.md](AGENT-SETUP.md)); paths below are relative to it. Facts below were verified against official docs on **2026-10-17** (Apps Script release notes re-checked **2026-10-21**); quotas and APIs change — re-check `research/sources.md` links for anything critical.
 
 ## Route the task
 
@@ -28,6 +28,7 @@ Kit root: `${CLAUDE_SKILL_DIR}` (this folder). Facts below were verified against
 | Slow scripts, quota errors, "exceeded maximum execution time" | `skills/gas-performance-quotas/SKILL.md` | `research/limitations.md` |
 | Tests, debugging, error messages | `skills/gas-testing-debugging/SKILL.md` | recipe 20, `tests/` |
 | clasp, deployments, versions, rollback, ownership | `skills/gas-deployment-maintenance/SKILL.md` | recipe 21 |
+| Try the app like a real deployment without Google (/exec vs /dev, webhooks and redirects, access rules, Execution API, triggers), or check a live deployment | `skills/gas-deployment-emulator/SKILL.md` | `tools/gas-local.mjs`, `tools/live-check.mjs`, recipe 33 |
 | A side panel/add-on inside Gmail, Calendar, Drive, Docs, Sheets or Slides (Card Service) | `skills/gas-workspace-addons/SKILL.md` | `DOC.addonsOverview`, `DOC.cardService` |
 | Generate Docs/Slides, mail-merge, export PDF, organize Drive files and sharing | `skills/gas-docs-drive-automation/SKILL.md` | recipes 15, 22 |
 | Send/process email, search threads, labels, drafts, attachments | `skills/gas-gmail-automation/SKILL.md` | recipe 16 |
@@ -37,8 +38,10 @@ Kit root: `${CLAUDE_SKILL_DIR}` (this folder). Facts below were verified against
 | Data outgrowing a Sheet: BigQuery, Cloud SQL/JDBC, when to leave Sheets | `skills/gas-data-scale/SKILL.md` | `DOC.bigquery`, `DOC.jdbc` |
 | Sheets power features: pivots, conditional formats, data validation, developer metadata, onEdit | `skills/gas-sheets-power/SKILL.md` | `DOC.sheetsAdvanced`, `DOC.developerMetadata` |
 | Migrate Rhino→V8, adopt clasp/git, replace deprecated services, rebuild onto the kit | `skills/gas-migration/SKILL.md` | `DOC.v8Migration`, recipe 21 |
+| Workspace Studio steps/starters, smart-chip link previews, Looker Studio connectors, AppSheet → Apps Script tasks (no kit templates yet) | `skills/gas-workspace-addons/SKILL.md` (add-on surfaces) | `research/google-ecosystem-review.md`, `DOC.workspaceStudio`, `DOC.linkPreviews`, `DOC.lookerConnectors`, `DOC.appsheetAppsScript` |
+| Which kinds of app the kit builds, and the step-by-step flow for each (frontend, code, skills) | — | `APP-FLOWS.md` |
 
-When installed as a plugin, the same skills are invocable as `/gas:<skill-name>` (e.g. `/gas:gas-project-audit`).
+Load a row's skill by reading its file. Where the agent has the skills installed, they can also be called by name — e.g. Claude Code `/gas-project-audit` (plugin: `/gas:gas-project-audit`), Codex `$gas-project-audit`; Antigravity, Gemini CLI, Cursor and Copilot pick a skill from its description ([AGENT-SETUP.md](AGENT-SETUP.md)).
 
 ## Non-negotiable platform rules
 
@@ -58,18 +61,21 @@ When installed as a plugin, the same skills are invocable as `/gas:<skill-name>`
 
 | Path | What |
 |---|---|
-| `templates/backend/` | Tested modules: Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, appsscript.json |
-| `templates/data/` | `Schemas.gs` (example tables + `setupDatabase`), `AppRoutes.gs` (approvals, booking, kanban, KPIs, registration, uploads) |
-| `templates/modules/` | Feature modules = the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts (app sign-in) (routes, jobs, triggers; table in `templates/README.md`) |
-| `templates/integrations/` | WhatsApp, Razorpay, AiClient (Claude/Gemini), Messaging, Reports (PDF), DriveFiles, AgentApi, `mcp-bridge/` |
-| `templates/frontend/` | `Index.html`, `Sidebar.html`, `App.html`, `AppShell.html` (navigation, branding, sign-in gate), generated `UiKit.html` (design system + gasRun + charts + UI.brand + UI.signIn), `pages/` (21 production pages + `KitPages.gs`) |
+| `templates/backend/` | Tested modules: Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, appsscript.json; optional extras: Migrations, EventBus + WebhooksOut (outbound signed webhooks), DbSharding, I18n, SheetsPower |
+| `templates/data/` | `Schemas.gs` (example tables + `setupDatabase`), `AppRoutes.gs` (approvals, booking, kanban, KPIs, registration, uploads, AI copilot) |
+| `templates/modules/` | Feature modules = the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Helpdesk, HR, Events, Accounts (app sign-in) (routes, jobs, triggers; table in `templates/README.md`) |
+| `templates/integrations/` | WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports and PdfEngine (PDF), DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient (Claude/Gemini), AiTools, AgentApi, `mcp-bridge/` |
+| `templates/edge/` | Edge relays outside Apps Script: signed-webhook verifier (`worker.js`), server-sent-events relay (`sse-relay.js`) |
+| `templates/frontend/` | `Index.html`, `Sidebar.html`, `App.html`, `AppShell.html` (navigation, branding, sign-in gate), generated `UiKit.html` (design system + gasRun + charts + UI.brand + UI.signIn), `pages/` (25 production pages + `KitPages.gs`) |
 | `catalog/*.json` | Components, UI→Apps Script mapping, capabilities, integrations (generated from `catalog/src`) |
 | `reference/*.md` | Same catalogs as readable Markdown |
 | `previews/index.html` | Visual component browser (open in a browser) |
 | `dist/gas-kit-standalone.html` | The same browser + all mockups + docs in one offline file (`node tools/build-standalone.mjs`) |
-| `mockups/**` | 26 standalone mockups with mock server and implementation notes |
-| `recipes/` | 32 task recipes |
-| `tools/` | `create-app.mjs` (new branded app from a blueprint), `sandbox.mjs` (staging and fault-injection CLI), catalog/bundle builds, screenshots |
+| `mockups/**` | 30 standalone mockups with mock server and implementation notes |
+| `recipes/` | 33 task recipes |
+| `tools/` | `create-app.mjs` (new branded app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `install-skills.mjs` (these skills for any AI agent), `deploy-app.mjs` (clasp wizard), `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, catalog/bundle builds, screenshots |
+| `APP-FLOWS.md` | Every kind of app the kit builds, with the frontend, code and skill steps for each |
+| `AGENT-SETUP.md` | Installing and calling these skills in Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot |
 | `research/` | Sources, compatibility, limitations, audit of the original playbook, market patterns |
 | `tests/` | Node tests on fakes + headless browser tests (`node tests/run-all.mjs`) |
 | `PROJECT-STRUCTURE.md` | Layout for the user's app projects (kit vs project folders, `src/` + clasp, module choice per app type, project `CLAUDE.md` template, rebuilding an existing project) |

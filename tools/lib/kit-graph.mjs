@@ -65,7 +65,8 @@ const INTEGRATION_GLOBALS = {
   'templates/integrations/Razorpay.gs': /\bRazorpay\./,
   'templates/integrations/Reports.gs': /\bReports\./,
   'templates/integrations/DriveFiles.gs': /\bDriveFiles\b|optionalModule_\('DriveFiles'\)/,
-  'templates/integrations/AiClient.gs': /\bAi\.\w+\(/
+  'templates/integrations/AiClient.gs': /\bAi\.\w+\(/,
+  'templates/integrations/AiTools.gs': /\bAiTools\b/ // ai.* routes reach it through aiTools_() in AppRoutes.gs
 };
 export function integrationsUsed(files) {
   const out = new Set();

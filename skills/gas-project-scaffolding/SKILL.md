@@ -1,12 +1,11 @@
 ---
 name: gas-project-scaffolding
 description: Start a NEW Google Apps Script project the right way - requirements, architecture choice (sidebar vs web app vs add-on vs AppSheet vs external backend), UI mockup selection, sheet schema, kit templates, tests and first deployment. Use when creating an Apps Script app or automation from scratch.
-argument-hint: "[short description of the app]"
 ---
 
 # New project: requirements → architecture → mockup → schema → build → test → deploy
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`.
+Input: `[short description of the app]`. Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it.
 
 ## 1. Requirements (ask only what you can't infer; max 5 questions)
 - Who uses it, where (inside Sheets, browser, phone), Google accounts or not?
@@ -30,7 +29,7 @@ Kit root: `${CLAUDE_SKILL_DIR}/../..`.
 Record the decision and why in the project README.
 
 ## 3. Pick the UI from the catalog
-Open `previews/index.html` (or search `catalog/components.json`) and pick 1–3 components; note their mockups and `contexts` compatibility (sidebar/dialog/webapp). Use `/gas:gas-visual-component-selector` if unsure.
+Open `previews/index.html` (or search `catalog/components.json`) and pick 1–3 components; note their mockups and `contexts` compatibility (sidebar/dialog/webapp). Use the `gas-visual-component-selector` skill if unsure.
 
 ## 4. Design the data
 - One sheet per entity; header row = field names (camelCase); add to `templates/data/Schemas.gs` with types, `required`, `unique`, `access`, `ownRows`, `archivedAt` for soft delete, `createdAt/updatedAt`.

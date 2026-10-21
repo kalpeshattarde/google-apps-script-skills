@@ -5,7 +5,7 @@ description: Build Apps Script HTML Service UIs - Sheets/Docs sidebars and dialo
 
 # HTML Service: sidebars, dialogs, web app pages
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/WebApp.gs`, `templates/frontend/*.html`, `templates/frontend/UiKit.html`. Recipes 04 (menus/sidebars/dialogs), 05 (templated web app), 06 (client↔server calls), 17 (search), 18 (live status).
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/WebApp.gs`, `templates/frontend/*.html`, `templates/frontend/UiKit.html`. Recipes 04 (menus/sidebars/dialogs), 05 (templated web app), 06 (client↔server calls), 17 (search), 18 (live status).
 
 ## Choose the surface
 | Surface | Open with | Size | Notes |
