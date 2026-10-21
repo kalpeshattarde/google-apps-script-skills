@@ -528,6 +528,30 @@ add({
   mockup: 'mockups/business/approval-workflow.html', mappings: ['approval-workflow', 'user-identity-roles'], recipes: ['recipes/27-forms-workflows.md'], docs: [DOC.lock, DOC.mailApp], keywords: ['approval', 'workflow', 'request', 'leave', 'purchase']
 });
 add({
+  id: 'helpdesk-ticketing', name: 'Helpdesk & support ticketing', category: 'business', thumb: 'list', complexity: 'intermediate', implementation: 'custom', contexts: WIDE,
+  summary: 'Ticket queues with SLA countdowns, customer thread replies, internal notes, and staff assignment.', problem: 'Customer support inquiries get lost in raw inboxes without accountable SLAs.',
+  ux: 'Inbox split view, status/priority badges, SLA countdown pills, thread messages with internal notes.', whenToUse: ['Customer support', 'Internal IT helpdesk'], whenNotToUse: ['Enterprise call center with multi-tier telephony'],
+  services: ['SpreadsheetApp', 'Session', 'LockService'], functions: ["api('helpdesk.createTicket' | 'helpdesk.reply' | 'helpdesk.assign' | 'helpdesk.close' | 'helpdesk.slaAudit')"], client: ['Split list/detail layout', 'Internal note checkbox'], files: ['Helpdesk.gs', 'Schemas.gs (Tickets, TicketComments)'],
+  connect: ['Pair with GmailSync for automated inbound email ingestion.'], production: ['Hourly SLA audit job with breach notifications', 'Lock-protected comment thread writes'], limitations: [], security: ['Field validation on customer input', 'Admin-only SLA audit'], performance: ['Paginated ticket lists'],
+  mockup: 'mockups/business/helpdesk-tickets.html', mappings: ['searchable-table', 'approval-workflow'], recipes: ['recipes/27-forms-workflows.md'], docs: [DOC.session, DOC.lock], keywords: ['helpdesk', 'tickets', 'support', 'sla', 'comments', 'inbox']
+});
+add({
+  id: 'hr-portal', name: 'HR directory & leave portal', category: 'business', thumb: 'users', complexity: 'intermediate', implementation: 'custom', contexts: WIDE,
+  summary: 'Employee directory with annual leave quota tracking, request submission, and manager approval workflows.', problem: 'Leave balances and employee records scattered across spreadsheets without quota enforcement.',
+  ux: 'Directory roster, leave quota progress bars, approval/rejection modals with note prompts.', whenToUse: ['Small-to-medium team HR', 'Employee leave management'], whenNotToUse: ['Complex payroll-grade tax deductions'],
+  services: ['SpreadsheetApp', 'Session', 'LockService'], functions: ["api('hr.requestLeave' | 'hr.decideLeave' | 'hr.onboardEmployee' | 'hr.getQuota')"], client: ['Leave quota fill bars', 'Approval decision modals'], files: ['HR.gs', 'Schemas.gs (Employees, LeaveRequests)'],
+  connect: ['Sync approved leaves to team Google Calendar with CalendarSync.'], production: ['Deduct days under lock upon approval', 'Annual quota reset background job'], limitations: [], security: ['Server identity validation', 'No self-approval of leave'], performance: [],
+  mockup: 'mockups/business/hr-portal.html', mappings: ['approval-workflow', 'user-identity-roles'], recipes: ['recipes/24-auth-roles-row-security.md'], docs: [DOC.session, DOC.lock], keywords: ['hr', 'employees', 'leave', 'vacation', 'directory', 'quota']
+});
+add({
+  id: 'event-checkin', name: 'Event registration & check-in', category: 'business', thumb: 'workflow', complexity: 'intermediate', implementation: 'custom', contexts: WIDE,
+  summary: 'Live attendee check-in console, unique ticket code validation, venue capacity tracking, and PDF passes.', problem: 'Long registration queues and duplicate event check-ins without live synchronization.',
+  ux: 'Rapid ticket code scan input, live capacity utilization gauge, attendee roster with verified status.', whenToUse: ['Conferences, workshops, meetups'], whenNotToUse: ['Reserved seating stadium ticketing'],
+  services: ['SpreadsheetApp', 'HtmlService', 'LockService'], functions: ["api('events.createEvent' | 'events.register' | 'events.checkIn' | 'events.stats')"], client: ['Rapid barcode/ticket scan input', 'Real-time capacity gauge'], files: ['Events.gs', 'Schemas.gs (Events, EventAttendees)', 'PdfEngine.gs'],
+  connect: ['Issue branded PDF ticket passes via PdfEngine.'], production: ['Enforce venue capacity under lock during registration', 'One-time check-in validation'], limitations: [], security: ['Ticket code uniqueness enforcement', 'Honeypot protection on public registration'], performance: [],
+  mockup: 'mockups/business/event-checkin.html', mappings: ['submit-form', 'pdf-generation'], recipes: ['recipes/27-forms-workflows.md'], docs: [DOC.lock], keywords: ['events', 'check-in', 'attendees', 'tickets', 'capacity', 'qr code']
+});
+add({
   id: 'booking-registration', name: 'Booking & registration', category: 'business', thumb: 'wizard', complexity: 'intermediate', implementation: 'custom', contexts: WIDE,
   summary: 'Public sign-up or event registration with confirmation email and reference number.', problem: 'Collect structured registrations without spam.',
   ux: 'Wizard or single form; success screen; email confirmation.', whenToUse: ['Programs, workshops, events'], whenNotToUse: ['Ticketing with seat maps/payments-first'],

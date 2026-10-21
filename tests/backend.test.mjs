@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 // Unit tests for templates/backend + templates/data running on in-memory
 // fakes (tests/lib/gas-mocks.mjs). Run: node --test tests/
 import test from 'node:test';
@@ -698,4 +699,126 @@ test('Migrations: applies pending schema migrations, renames/backfills columns a
   const res2 = run("Migrations.run({ role: 'admin' })");
   assert.equal(res2.applied.length, 0);
   assert.equal(res2.message, 'Database is already up to date.');
+});
+
+// ------------------------------------------------------------ EventBus & WebhooksOut
+test('EventBus & WebhooksOut: in-app event pub/sub, HMAC-signed outbound delivery, and circuit breaker', () => {
+  const { run, state } = fresh();
+
+  // 1. In-process listener & wildcard
+  run(`
+    exactFired = false;
+    wildFired = false;
+    EventBus.on('ticket.created', function(p) {
+      if (p.id === 'tck_1') exactFired = true;
+    });
+    EventBus.on('*', function(p, name) {
+      if (name === 'ticket.created') wildFired = true;
+    });
+  `);
+
+  // 2. Register outbound webhook subscription
+  const sub = run(`
+    WebhooksOut.subscribe({
+      name: 'External Zapier Bridge',
+      url: 'https://api.example.com/hooks/catch',
+      secret: 'super_secret_webhook_key',
+      events: 'ticket.*'
+    }, { role: 'admin' })
+  `);
+  assert.equal(sub.name, 'External Zapier Bridge');
+  assert.equal(sub.active, true);
+
+  // 3. Mock fetch responder to verify HMAC-SHA256 signature and headers
+  let receivedHeaderSig = '';
+  let receivedPayload = '';
+  state.fetchResponder = (url, params) => {
+    assert.equal(url, 'https://api.example.com/hooks/catch');
+    assert.equal(params.headers['X-App-Event'], 'ticket.created');
+    assert.match(params.headers['X-App-Delivery'], /^del_/);
+    receivedHeaderSig = params.headers['X-App-Signature-256'];
+    receivedPayload = params.payload;
+    return { status: 200, body: { success: true } };
+  };
+
+  // 4. Emit event
+  const emitRes = run("EventBus.emit('ticket.created', { id: 'tck_1', subject: 'Server reboot' }, { role: 'admin' })");
+  assert.ok(emitRes.delivered >= 1);
+  assert.equal(run('exactFired'), true);
+  assert.equal(run('wildFired'), true);
+
+  // 5. Verify HMAC-SHA256 signature matches
+  const expectedSig = 'sha256=' + crypto.createHmac('sha256', 'super_secret_webhook_key').update(receivedPayload).digest('hex');
+  assert.equal(receivedHeaderSig, expectedSig);
+
+  // 6. Test circuit breaker on repeated failures
+  state.fetchResponder = () => {
+    return { status: 500, body: 'Internal Server Error' };
+  };
+
+  for (let i = 0; i < 10; i++) {
+    run("EventBus.emit('ticket.created', { id: 'tck_fail' }, { role: 'admin' })");
+  }
+
+  const updatedSub = run(`Db.get('WebhookSubscriptions', '${sub.id}', { role: 'admin' })`);
+  assert.equal(updatedSub.active, false);
+  assert.ok(updatedSub.failureCount >= 10);
+});
+
+// ------------------------------------------------------------ DbSharding
+test('DbSharding: multi-tenant and partitioned sheet routing, isolated CRUD and queryAll aggregation', () => {
+  const { run, state } = fresh();
+
+  // 1. Setup two distinct fake shard spreadsheets
+  const ss2025 = state.createFakeSpreadsheet();
+  const ss2026 = state.createFakeSpreadsheet();
+  state.spreadsheetsById['ss_2025_id'] = ss2025;
+  state.spreadsheetsById['ss_2026_id'] = ss2026;
+
+  // 2. Register shards in master catalog
+  run(`
+    DbSharding.registerShard('year_2025', 'ss_2025_id', { description: '2025 Data Partition' }, { role: 'admin' });
+    DbSharding.registerShard('year_2026', 'ss_2026_id', { description: '2026 Data Partition' }, { role: 'admin' });
+  `);
+
+  // Initialize schema sheets on both shard spreadsheets
+  run(`
+    DbSharding.withSpreadsheet_(DbSharding.getSpreadsheet('year_2025'), function() { setupDatabase(); });
+    DbSharding.withSpreadsheet_(DbSharding.getSpreadsheet('year_2026'), function() { setupDatabase(); });
+  `);
+
+  // 3. Insert record into year_2025 shard
+  const c2025 = run(`
+    DbSharding.create('year_2025', 'Customers', {
+      name: 'Historical Customer 2025',
+      email: 'c2025@example.com'
+    }, { role: 'admin' })
+  `);
+  assert.equal(c2025.name, 'Historical Customer 2025');
+
+  // 4. Insert record into year_2026 shard
+  const c2026 = run(`
+    DbSharding.create('year_2026', 'Customers', {
+      name: 'Current Customer 2026',
+      email: 'c2026@example.com'
+    }, { role: 'admin' })
+  `);
+  assert.equal(c2026.name, 'Current Customer 2026');
+
+  // 5. Verify isolated shard reads
+  const read2025 = run(`DbSharding.get('year_2025', 'Customers', '${c2025.id}', { role: 'admin' })`);
+  assert.equal(read2025.name, 'Historical Customer 2025');
+
+  const read2026 = run(`DbSharding.get('year_2026', 'Customers', '${c2026.id}', { role: 'admin' })`);
+  assert.equal(read2026.name, 'Current Customer 2026');
+
+  // 6. Fan-out query across all shards
+  const allResult = run("DbSharding.queryAll('Customers', {}, { role: 'admin' })");
+  assert.equal(allResult.shardCount, 2);
+  assert.equal(allResult.total, 2);
+  const names = allResult.rows.map(r => r.name);
+  assert.ok(names.includes('Historical Customer 2025'));
+  assert.ok(names.includes('Current Customer 2026'));
+  assert.ok(allResult.rows.some(r => r._shardKey === 'year_2025'));
+  assert.ok(allResult.rows.some(r => r._shardKey === 'year_2026'));
 });

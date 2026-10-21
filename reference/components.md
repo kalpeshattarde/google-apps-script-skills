@@ -1,6 +1,6 @@
 # Component catalog
 
-Generated from `catalog/src/components.mjs` (verified 2026-10-17). 89 components. Open the visual browser at [previews/index.html](../previews/index.html).
+Generated from `catalog/src/components.mjs` (verified 2026-10-17). 92 components. Open the visual browser at [previews/index.html](../previews/index.html).
 
 Implementation types: **native** = Native Apps Script / Google Workspace feature; **custom** = Custom HTML/CSS/JS in HTML Service (this kit); **library** = Needs an external JavaScript library; **backend** = Needs a separate backend or service; **unsupported** = Not supported in Apps Script.
 
@@ -2651,6 +2651,9 @@ Google’s BI tool connected to the sheet; embed or share the report.
 | [Invoice & receipt](#invoice-receipt) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/payment-tracker.html) |
 | [Employee attendance](#employee-attendance) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/admin/user-management.html) |
 | [Approval workflow](#approval-workflow) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/approval-workflow.html) |
+| [Helpdesk & support ticketing](#helpdesk-ticketing) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/helpdesk-tickets.html) |
+| [HR directory & leave portal](#hr-portal) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/hr-portal.html) |
+| [Event registration & check-in](#event-checkin) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/event-checkin.html) |
 | [Booking & registration](#booking-registration) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/multi-step-form.html) |
 | [Campaign & messaging manager](#campaign-messaging) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/automation/campaign-manager.html) |
 | [Settings & admin control panel](#admin-control-panel) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/admin/settings-configuration.html) |
@@ -3256,6 +3259,170 @@ Submit → approve/reject with notes, no self-approval, email notifications, tim
 **Recipes:** [27-forms-workflows.md](../recipes/27-forms-workflows.md)
 
 **Docs:** [LockService](https://developers.google.com/apps-script/reference/lock/lock-service) · [MailApp](https://developers.google.com/apps-script/reference/mail/mail-app)
+
+---
+
+### <a id="helpdesk-ticketing"></a>Helpdesk & support ticketing
+
+Ticket queues with SLA countdowns, customer thread replies, internal notes, and staff assignment.
+
+**Problem:** Customer support inquiries get lost in raw inboxes without accountable SLAs.
+
+**UX:** Inbox split view, status/priority badges, SLA countdown pills, thread messages with internal notes.
+
+**Implementation:** Custom HTML/CSS/JS in HTML Service (this kit) · **Complexity:** intermediate · sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+
+**Use when**
+- Customer support
+- Internal IT helpdesk
+
+**Avoid when**
+- Enterprise call center with multi-tier telephony
+
+**Apps Script services:** SpreadsheetApp, Session, LockService
+
+**Server functions**
+- `api('helpdesk.createTicket' | 'helpdesk.reply' | 'helpdesk.assign' | 'helpdesk.close' | 'helpdesk.slaAudit')`
+
+**Client techniques**
+- Split list/detail layout
+- Internal note checkbox
+
+**Files:** `Helpdesk.gs`, `Schemas.gs (Tickets, TicketComments)`
+
+**Connect to data**
+- Pair with GmailSync for automated inbound email ingestion.
+
+**Make it production-ready**
+- Hourly SLA audit job with breach notifications
+- Lock-protected comment thread writes
+
+**Limitations**
+- —
+
+**Security**
+- Field validation on customer input
+- Admin-only SLA audit
+
+**Performance**
+- Paginated ticket lists
+
+**Mockup:** [mockups/business/helpdesk-tickets.html](../mockups/business/helpdesk-tickets.html)
+
+**Mappings:** [searchable-table](ui-mapping.md#searchable-table), [approval-workflow](ui-mapping.md#approval-workflow)
+
+**Recipes:** [27-forms-workflows.md](../recipes/27-forms-workflows.md)
+
+**Docs:** [Session (identity, time zone)](https://developers.google.com/apps-script/reference/base/session) · [LockService](https://developers.google.com/apps-script/reference/lock/lock-service)
+
+---
+
+### <a id="hr-portal"></a>HR directory & leave portal
+
+Employee directory with annual leave quota tracking, request submission, and manager approval workflows.
+
+**Problem:** Leave balances and employee records scattered across spreadsheets without quota enforcement.
+
+**UX:** Directory roster, leave quota progress bars, approval/rejection modals with note prompts.
+
+**Implementation:** Custom HTML/CSS/JS in HTML Service (this kit) · **Complexity:** intermediate · sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+
+**Use when**
+- Small-to-medium team HR
+- Employee leave management
+
+**Avoid when**
+- Complex payroll-grade tax deductions
+
+**Apps Script services:** SpreadsheetApp, Session, LockService
+
+**Server functions**
+- `api('hr.requestLeave' | 'hr.decideLeave' | 'hr.onboardEmployee' | 'hr.getQuota')`
+
+**Client techniques**
+- Leave quota fill bars
+- Approval decision modals
+
+**Files:** `HR.gs`, `Schemas.gs (Employees, LeaveRequests)`
+
+**Connect to data**
+- Sync approved leaves to team Google Calendar with CalendarSync.
+
+**Make it production-ready**
+- Deduct days under lock upon approval
+- Annual quota reset background job
+
+**Limitations**
+- —
+
+**Security**
+- Server identity validation
+- No self-approval of leave
+
+**Performance**
+- —
+
+**Mockup:** [mockups/business/hr-portal.html](../mockups/business/hr-portal.html)
+
+**Mappings:** [approval-workflow](ui-mapping.md#approval-workflow), [user-identity-roles](ui-mapping.md#user-identity-roles)
+
+**Recipes:** [24-auth-roles-row-security.md](../recipes/24-auth-roles-row-security.md)
+
+**Docs:** [Session (identity, time zone)](https://developers.google.com/apps-script/reference/base/session) · [LockService](https://developers.google.com/apps-script/reference/lock/lock-service)
+
+---
+
+### <a id="event-checkin"></a>Event registration & check-in
+
+Live attendee check-in console, unique ticket code validation, venue capacity tracking, and PDF passes.
+
+**Problem:** Long registration queues and duplicate event check-ins without live synchronization.
+
+**UX:** Rapid ticket code scan input, live capacity utilization gauge, attendee roster with verified status.
+
+**Implementation:** Custom HTML/CSS/JS in HTML Service (this kit) · **Complexity:** intermediate · sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+
+**Use when**
+- Conferences, workshops, meetups
+
+**Avoid when**
+- Reserved seating stadium ticketing
+
+**Apps Script services:** SpreadsheetApp, HtmlService, LockService
+
+**Server functions**
+- `api('events.createEvent' | 'events.register' | 'events.checkIn' | 'events.stats')`
+
+**Client techniques**
+- Rapid barcode/ticket scan input
+- Real-time capacity gauge
+
+**Files:** `Events.gs`, `Schemas.gs (Events, EventAttendees)`, `PdfEngine.gs`
+
+**Connect to data**
+- Issue branded PDF ticket passes via PdfEngine.
+
+**Make it production-ready**
+- Enforce venue capacity under lock during registration
+- One-time check-in validation
+
+**Limitations**
+- —
+
+**Security**
+- Ticket code uniqueness enforcement
+- Honeypot protection on public registration
+
+**Performance**
+- —
+
+**Mockup:** [mockups/business/event-checkin.html](../mockups/business/event-checkin.html)
+
+**Mappings:** [submit-form](ui-mapping.md#submit-form), [pdf-generation](ui-mapping.md#pdf-generation)
+
+**Recipes:** [27-forms-workflows.md](../recipes/27-forms-workflows.md)
+
+**Docs:** [LockService](https://developers.google.com/apps-script/reference/lock/lock-service)
 
 ---
 

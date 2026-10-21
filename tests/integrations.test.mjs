@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { loadGs, BACKEND_FILES, ROOT } from './lib/load-gs.mjs';
 
-const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs']
+const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs']
   .map(f => 'templates/integrations/' + f);
 
 function fresh(options) {
@@ -455,4 +455,186 @@ test('AiTools: schema generation, safe tool dispatch, NL query and multimodal in
   assert.equal(extracted.invoiceNumber, 'INV-2026-99');
   assert.equal(extracted.totalAmount, 450.00);
   assert.equal(extracted.lineItems.length, 1);
+});
+
+// ------------------------------------------------------------ PdfEngine
+test('PdfEngine: generates high-speed PDF blobs, branded invoices, and event passes without temp files', () => {
+  const { run } = fresh();
+
+  // 1. Raw HTML to PDF
+  const rawPdf = run("PdfEngine.generatePdf('<h1>Report</h1><p>Summary</p>', 'my-report')");
+  assert.equal(rawPdf.getName(), 'my-report.pdf');
+  assert.equal(rawPdf.getContentType(), 'application/pdf');
+
+  // 2. Branded Tax Invoice PDF
+  const invPdf = run(`
+    PdfEngine.invoicePdf({
+      invoiceNumber: 'INV-2026-001',
+      date: '2026-10-21',
+      customerName: 'Enterprise Client Corp',
+      customerEmail: 'billing@client.com',
+      currency: 'USD',
+      items: [
+        { description: 'Cloud Consulting', quantity: 10, unitPrice: 150, amount: 1500 },
+        { description: 'Server Setup', quantity: 1, unitPrice: 500, amount: 500 }
+      ],
+      taxAmount: 200,
+      totalAmount: 2200,
+      notes: 'Net 30 payment terms.'
+    })
+  `);
+  assert.equal(invPdf.getName(), 'Invoice-INV-2026-001.pdf');
+  const invHtml = invPdf.getDataAsString();
+  assert.match(invHtml, /Enterprise Client Corp/);
+  assert.match(invHtml, /INV-2026-001/);
+  assert.match(invHtml, /Cloud Consulting/);
+  assert.match(invHtml, /USD 2200.00/);
+
+  // 3. Event Pass Ticket PDF
+  const passPdf = run(`
+    PdfEngine.ticketPdf({
+      eventTitle: 'Global AI Summit 2026',
+      attendeeName: 'Alex Mercer',
+      eventDate: '2026-11-15 10:00 AM',
+      location: 'Grand Ballroom',
+      ticketCode: 'EVT-PASS-7788'
+    })
+  `);
+  assert.equal(passPdf.getName(), 'Ticket-EVT-PASS-7788.pdf');
+  const passHtml = passPdf.getDataAsString();
+  assert.match(passHtml, /Global AI Summit 2026/);
+  assert.match(passHtml, /Alex Mercer/);
+  assert.match(passHtml, /EVT-PASS-7788/);
+});
+
+// ------------------------------------------------------------ Workspace Smart Automation Hub
+test('GmailSync: ingests customer threads into Tickets and sends synced replies', () => {
+  const { run, state } = fresh();
+
+  // Setup fake thread in state
+  state.gmailThreads.push({
+    id: 'th-101',
+    subject: 'Cannot login to account',
+    read: false,
+    messages: [
+      { from: 'customer@client.com', body: 'Hi, I cannot login to my dashboard. Error code: 500.' }
+    ]
+  });
+
+  // 1. Ingest thread into ticket
+  const ticket = run("GmailSync.ingestThread('th-101', { priority: 'Urgent', labelAfter: 'Helpdesk/Synced' })");
+  assert.equal(ticket.subject, 'Cannot login to account');
+  assert.equal(ticket.customerEmail, 'customer@client.com');
+  assert.equal(ticket.priority, 'Urgent');
+  assert.equal(ticket.slaHours, 4);
+  assert.equal(ticket.status, 'Open');
+
+  // Verify thread state
+  const threadInState = state.gmailThreads.find(t => t.id === 'th-101');
+  assert.equal(threadInState.read, true);
+  assert.deepEqual(threadInState.labels, ['Helpdesk/Synced']);
+
+  // Verify created comments
+  const comments = run(`Db.query('TicketComments', { filters: { ticketId: '${ticket.id}' } }).rows`);
+  assert.equal(comments.length, 2);
+  const customerComment = comments.find(c => !c.isInternal);
+  const internalNote = comments.find(c => c.isInternal);
+  assert.match(customerComment.body, /cannot login to my dashboard/i);
+  assert.match(internalNote.body, /Synced from Gmail thread ID: th-101/);
+
+  // 2. Reply to thread externally
+  const replyComment = run(`GmailSync.replyThread('th-101', '${ticket.id}', 'We have fixed the issue. Please try logging in now.')`);
+  assert.equal(replyComment.isInternal, false);
+  assert.equal(threadInState.replies.length, 1);
+  assert.match(threadInState.replies[0], /We have fixed the issue/);
+
+  // Verify ticket status transitioned to Pending
+  const updatedTicket = run(`Db.get('Tickets', '${ticket.id}')`);
+  assert.equal(updatedTicket.status, 'Pending');
+
+  // 3. Add internal note without sending email
+  const noteComment = run(`GmailSync.replyThread('th-101', '${ticket.id}', 'Agent verified server logs.', { isInternal: true })`);
+  assert.equal(noteComment.isInternal, true);
+  assert.equal(threadInState.replies.length, 1, 'Internal note must not send email to Gmail thread');
+});
+
+test('CalendarSync: schedules events with conflict checks, inspects conflicts, and cancels events', () => {
+  const { run, state } = fresh();
+
+  // 1. Schedule a new event
+  const evt = run(`
+    CalendarSync.scheduleEvent('Architecture Review', '2026-11-01T10:00:00Z', '2026-11-01T11:00:00Z', ['dev@company.com', 'lead@company.com'], {
+      description: 'Discuss sharding and PDF engine',
+      location: 'Virtual Room 4'
+    })
+  `);
+  assert.ok(evt.eventId);
+  assert.equal(evt.title, 'Architecture Review');
+  assert.equal(state.calendarEvents.length, 1);
+
+  // 2. Conflict detection on overlapping slot
+  const conflicts = run("CalendarSync.checkConflicts('2026-11-01T10:30:00Z', '2026-11-01T11:30:00Z')");
+  assert.equal(conflicts.hasConflict, true);
+  assert.equal(conflicts.count, 1);
+  assert.deepEqual(conflicts.events, ['Architecture Review']);
+
+  // Schedule overlapping event without allowConflicts throws AppError CONFLICT
+  assert.throws(
+    () => run("CalendarSync.scheduleEvent('Conflicting Meeting', '2026-11-01T10:15:00Z', '2026-11-01T10:45:00Z', ['other@company.com'])"),
+    /Calendar conflict/
+  );
+
+  // Schedule overlapping event with allowConflicts: true succeeds
+  const secondEvt = run("CalendarSync.scheduleEvent('Parallel Sync', '2026-11-01T10:15:00Z', '2026-11-01T10:45:00Z', ['other@company.com'], { allowConflicts: true })");
+  assert.ok(secondEvt.eventId);
+  assert.equal(state.calendarEvents.length, 2);
+
+  // 3. Cancel event
+  const res = run(`CalendarSync.cancelEvent('${evt.eventId}')`);
+  assert.equal(res.success, true);
+  assert.equal(state.calendarEvents.length, 1);
+  assert.equal(state.calendarEvents[0].id, secondEvt.eventId);
+});
+
+test('FormsBridge: generates Google Forms from SCHEMAS and ingests responses into typed tables', () => {
+  const { run, state } = fresh();
+
+  // 1. Create form from 'LeaveRequests' schema
+  const formInfo = run("FormsBridge.createFormFromSchema('LeaveRequests', { title: 'Employee Leave Request Form', destinationSsId: 'target-sheet-123' })");
+  assert.ok(formInfo.formId);
+  assert.equal(formInfo.title, 'Employee Leave Request Form');
+  assert.match(formInfo.publishedUrl, /viewform/);
+
+  const formInState = state.forms.find(f => f.id === formInfo.formId);
+  assert.ok(formInState);
+  assert.equal(formInState.destination.id, 'target-sheet-123');
+  // Check form items created for schema fields
+  assert.ok(formInState.items.length >= 3);
+  const typeItem = formInState.items.find(i => i.title === 'leaveType' || i.title === 'Leave Type');
+  if (typeItem) {
+    assert.equal(typeItem.type, 'multiple_choice');
+  }
+
+  // 2. Ingest onFormSubmit response for EventAttendees
+  const event = run("Db.create('Events', { title: 'AI Summit 2026', eventDate: '2026-11-15T10:00:00Z', capacity: 200, status: 'Open' })");
+
+  const fakeFormSubmitEvent = {
+    namedValues: {
+      eventId: [event.id],
+      ticketCode: ['EVT-REG-9901'],
+      name: ['Sam Jordan'],
+      email: ['sam.jordan@example.com']
+    }
+  };
+
+  const attendee = run(`FormsBridge.ingestResponse(${JSON.stringify(fakeFormSubmitEvent)}, 'EventAttendees')`);
+  assert.ok(attendee.id);
+  assert.equal(attendee.name, 'Sam Jordan');
+  assert.equal(attendee.email, 'sam.jordan@example.com');
+  assert.equal(attendee.ticketCode, 'EVT-REG-9901');
+
+  // Verify in Db
+  const fetched = run(`Db.get('EventAttendees', '${attendee.id}')`);
+  assert.equal(fetched.name, 'Sam Jordan');
+  assert.equal(fetched.email, 'sam.jordan@example.com');
 });

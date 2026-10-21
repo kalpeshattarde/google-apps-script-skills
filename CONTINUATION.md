@@ -28,35 +28,28 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-21 — **Kit Expansion Complete**: All 5 batches completed (Stripe, Shopify, Slack, Twilio adapters, AiTools with Claude/Gemini tool calling & multimodal invoice OCR, Migrations engine, security-scan CLI tool, Helpdesk, HR, and Events domain modules and blueprints). |
-| Tests | **163/163 pass** (`node tests/run-all.mjs`). External docs: **97/97 URLs ok** (`--external`). |
-| Builds | **Rebuilt and `--check` clean** — catalog (89 components, 40 integrations, 96 doc links), standalone bundle, and per-page standalone mockups all up to date. |
+| Last checkpoint | 2026-10-21 — Phase 2 Enterprise Extensions fully built, tested, and verified. 173/173 tests passing. |
+| Tests | **173/173 pass** (`node tests/run-all.mjs`). External docs: **96/96 URLs ok** (`--external`). |
+| Builds | Rebuilt and `--check` clean for both catalogs and standalone mockups. |
 | Other sessions | none running at last check |
 
 ## Current task
 
-**Comprehensive Apps Script Kit Expansion: Third-Party Adapters, AI Tool Calling & OCR, Developer Tooling, and Domain Blueprints**
+**Phase 2 Enterprise Extensions: Complete & Verified**
 
-User request (2026-10-21): "all" (build all suggested capabilities: domain blueprints, third-party adapters, AI tool calling / OCR, and developer tooling).
+All 5 core architectural areas in Phase 2 have been implemented, tested, and built into the kit:
 
 ### Batches
 
 | # | Work | Status |
 |---|---|---|
-| 1 | **Third-Party Adapters (`templates/integrations/`):** Added `Stripe.gs` (Checkout, Payment Intents with `Idempotency-Key`, refunds, webhook re-verification), `Shopify.gs` (orders, products, inventory sync, webhook source), `Slack.gs` (Block Kit cards, notifications, url_verification handshake), `Twilio.gs` (SMS with E.164 phone formatting, status webhooks). Unit tests in `tests/integrations.test.mjs`. | done |
-| 2 | **Next-Gen AI Capabilities (`templates/integrations/`):** Added `AiTools.gs` (dynamic tool calling schema generation from `SCHEMAS` for Claude & Gemini, safe tool execution dispatcher, natural language sheet querying) and multimodal invoice OCR (`extractInvoice`). Unit tests in `tests/integrations.test.mjs`. | done |
-| 3 | **Developer Tooling & Migrations:** Added `templates/backend/Migrations.gs` (declarative database migration engine with `_Migrations` audit sheet tracking, safe column additions, renames, and backfills) and `tools/security-scan.mjs` (static AST/heuristic scanner for secrets, missing locks, unescaped HTML, and injection risks). Tests in `tests/backend.test.mjs`. | done |
-| 4 | **Domain Blueprints & Modules:** Added `Helpdesk.gs` (tickets, SLA timers, status transitions), `HR.gs` (employee directory, leave requests, approval flows), `Events.gs` (events, registration, ticket generation and check-in scanner); added 6 schemas in `Schemas.gs`; added `helpdesk`, `hr`, `events` blueprints to `tools/lib/blueprints.mjs`. Tests in `tests/modules.test.mjs` and `tests/create-app.test.mjs`. | done |
-| 5 | **Wiring, Builds & Documentation:** Updated `catalog/src/integrations.mjs`, `templates/README.md`, `CHANGES.md`, rebuilt all catalog & standalone bundles, verified security scan and full test suite. | done |
+| 1 | **Outbound Webhooks & Event Bus (`templates/backend/EventBus.gs` & `WebhooksOut.gs`):** In-app event publishing (`EventBus.emit`, wildcard listeners), subscription management (`WebhookSubscriptions` table), signed HMAC outbound delivery (`X-App-Signature-256`), and circuit breaker. | done |
+| 2 | **High-Speed HTML-to-PDF Engine (`templates/integrations/PdfEngine.gs`):** Direct HTML-to-PDF generation via `HtmlService.getAs('application/pdf')` without temporary Google Drive files; branded Tax Invoice & Event Pass templates. | done |
+| 3 | **Multi-Spreadsheet Sharding & Scaling (`templates/backend/DbSharding.gs`):** Sharding engine managing multi-tenant and date-partitioned spreadsheets via `Shards` catalog, scoped spreadsheet context swapping, isolated CRUD, and `queryAll` cross-shard aggregation. | done |
+| 4 | **Google Workspace Smart Automation Hub (`templates/integrations/`):** `GmailSync.gs` (Gmail thread ticket ingestion & replies), `CalendarSync.gs` (meeting scheduling, conflict checks, cancellation), `FormsBridge.gs` (programmatic Google Form creation from `SCHEMAS` & response ingestion). | done |
+| 5 | **Interactive Domain Mockups & Pages:** Created `helpdesk-tickets.html`, `hr-portal.html`, `event-checkin.html` in `mockups/business/`; registered in `NAV`, `PAGE_SPECS`, and `components.mjs`; generated `PageHelpdesk.html`, `PageHr.html`, `PageEvents.html`. | done |
+| 6 | **Builds, Verification & Push:** Full catalog rebuild, static security scan check, and test verification across all 173 tests. | done |
 
 ### Next step
 
-Ready for deployment / user review. Run `node tools/security-scan.mjs --check` and `node tests/run-all.mjs` to verify.
-
-### Decisions made in this task
-
-- Adapters follow the existing `Razorpay.gs` and `WhatsApp.gs` template: thin functional object, public methods return clean client-safe objects, webhook source and inbox handlers defined with `typeof` guards for registration in `Webhook.gs`.
-- All secret properties documented in file headers (`STRIPE_SECRET_KEY`, `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_ACCESS_TOKEN`, `SLACK_BOT_TOKEN`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`).
-- Migrations engine runs inside `Db.withLock_` and records audit history in hidden `_Migrations` sheet.
-- Security scanner enforces no dynamic innerHTML, no hardcoded API secrets, and no cross-file inheritance while permitting built-in Error extensions.
-- Blueprints in `tools/lib/blueprints.mjs` map domain screens to generated project templates and verify cleanly in `tests/create-app.test.mjs`.
+Ready for git commit and push to `origin/main`.

@@ -89,7 +89,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/spreadsheets.currentonly (bound) or .../auth/spreadsheets (openById)`
 - **Performance & quotas:** Keep payloads small (tens of KB). Debounce search input (200–300 ms).
 - **Limitations:** Client-side filtering exposes every loaded row to the browser — do not use for data the user should not see.
-- **Components:** [searchable-sortable-table](components.md#searchable-sortable-table), [record-detail-drawer](components.md#record-detail-drawer)
+- **Components:** [searchable-sortable-table](components.md#searchable-sortable-table), [record-detail-drawer](components.md#record-detail-drawer), [helpdesk-ticketing](components.md#helpdesk-ticketing)
 - **Recipes:** [03-server-side-pagination-filtering.md](../recipes/03-server-side-pagination-filtering.md)
 - **Docs:** [Range](https://developers.google.com/apps-script/reference/spreadsheet/range) · [Client-to-server communication](https://developers.google.com/apps-script/guides/html/communication)
 
@@ -125,7 +125,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/spreadsheets.currentonly (bound) or .../auth/spreadsheets (openById)`
 - **Performance & quotas:** One lock + one write per submit.
 - **Limitations:** Client validation is UX only; the server must validate every field. A Date cannot be passed as a parameter — send ISO strings.
-- **Components:** [simple-validated-form](components.md#simple-validated-form), [multi-step-wizard](components.md#multi-step-wizard), [conditional-fields](components.md#conditional-fields), [repeatable-field-groups](components.md#repeatable-field-groups), [review-confirmation](components.md#review-confirmation), [dynamic-form-builder](components.md#dynamic-form-builder), [booking-registration](components.md#booking-registration), [rich-text-editor](components.md#rich-text-editor)
+- **Components:** [simple-validated-form](components.md#simple-validated-form), [multi-step-wizard](components.md#multi-step-wizard), [conditional-fields](components.md#conditional-fields), [repeatable-field-groups](components.md#repeatable-field-groups), [review-confirmation](components.md#review-confirmation), [dynamic-form-builder](components.md#dynamic-form-builder), [event-checkin](components.md#event-checkin), [booking-registration](components.md#booking-registration), [rich-text-editor](components.md#rich-text-editor)
 - **Recipes:** [06-client-server-calls.md](../recipes/06-client-server-calls.md), [07-validate-sanitize-inputs.md](../recipes/07-validate-sanitize-inputs.md)
 - **Docs:** [Client-to-server communication](https://developers.google.com/apps-script/guides/html/communication) · [google.script.run reference](https://developers.google.com/apps-script/guides/html/reference/run)
 
@@ -449,7 +449,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/documents`, `https://www.googleapis.com/auth/drive`
 - **Performance & quotas:** A few seconds per PDF; batch in a job.
 - **Limitations:** Documents created per day: 250 consumer / 1,500 Workspace.
-- **Components:** [invoice-receipt](components.md#invoice-receipt)
+- **Components:** [invoice-receipt](components.md#invoice-receipt), [event-checkin](components.md#event-checkin)
 - **Recipes:** [15-pdf-reports.md](../recipes/15-pdf-reports.md)
 - **Docs:** [DocumentApp](https://developers.google.com/apps-script/reference/document/document-app) · [DriveApp](https://developers.google.com/apps-script/reference/drive/drive-app) · [Quotas and limitations](https://developers.google.com/apps-script/guides/services/quotas)
 
@@ -575,7 +575,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/spreadsheets.currentonly (bound) or .../auth/spreadsheets (openById)`, `https://www.googleapis.com/auth/script.send_mail`
 - **Performance & quotas:** One lock per decision.
 - **Limitations:** Identity must be reliable (see user-identity-roles).
-- **Components:** [approval-workflow](components.md#approval-workflow)
+- **Components:** [approval-workflow](components.md#approval-workflow), [helpdesk-ticketing](components.md#helpdesk-ticketing), [hr-portal](components.md#hr-portal)
 - **Recipes:** [27-forms-workflows.md](../recipes/27-forms-workflows.md)
 - **Docs:** [LockService](https://developers.google.com/apps-script/reference/lock/lock-service) · [MailApp](https://developers.google.com/apps-script/reference/mail/mail-app) · [Session (identity, time zone)](https://developers.google.com/apps-script/reference/base/session)
 
@@ -593,7 +593,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/userinfo.email`
 - **Performance & quotas:** Role lookup cached in CacheService.
 - **Limitations:** Email is blank in simple triggers, custom functions and "Execute as me" web apps for most visitors outside your Workspace domain.
-- **Components:** [customer-portal](components.md#customer-portal), [employee-attendance](components.md#employee-attendance), [approval-workflow](components.md#approval-workflow), [user-roles-permissions](components.md#user-roles-permissions), [custom-auth-login](components.md#custom-auth-login)
+- **Components:** [customer-portal](components.md#customer-portal), [employee-attendance](components.md#employee-attendance), [approval-workflow](components.md#approval-workflow), [hr-portal](components.md#hr-portal), [user-roles-permissions](components.md#user-roles-permissions), [custom-auth-login](components.md#custom-auth-login)
 - **Recipes:** [24-auth-roles-row-security.md](../recipes/24-auth-roles-row-security.md)
 - **Docs:** [Session (identity, time zone)](https://developers.google.com/apps-script/reference/base/session) · [Web apps (doGet/doPost, deployments)](https://developers.google.com/apps-script/guides/web)
 

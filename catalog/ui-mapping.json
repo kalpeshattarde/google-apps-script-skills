@@ -109,7 +109,8 @@
       ],
       "components": [
         "searchable-sortable-table",
-        "record-detail-drawer"
+        "record-detail-drawer",
+        "helpdesk-ticketing"
       ],
       "filesInKit": [
         "Api.gs",
@@ -234,6 +235,7 @@
         "repeatable-field-groups",
         "review-confirmation",
         "dynamic-form-builder",
+        "event-checkin",
         "booking-registration",
         "rich-text-editor"
       ],
@@ -1194,7 +1196,8 @@
         "recipes/15-pdf-reports.md"
       ],
       "components": [
-        "invoice-receipt"
+        "invoice-receipt",
+        "event-checkin"
       ],
       "filesInKit": [
         "Reports.gs"
@@ -1568,7 +1571,9 @@
         "recipes/27-forms-workflows.md"
       ],
       "components": [
-        "approval-workflow"
+        "approval-workflow",
+        "helpdesk-ticketing",
+        "hr-portal"
       ],
       "filesInKit": [
         "AppRoutes.gs",
@@ -1624,6 +1629,7 @@
         "customer-portal",
         "employee-attendance",
         "approval-workflow",
+        "hr-portal",
         "user-roles-permissions",
         "custom-auth-login"
       ],

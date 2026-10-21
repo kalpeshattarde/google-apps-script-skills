@@ -23,6 +23,9 @@ export const BACKEND_FILES = [
   'templates/backend/Webhook.gs',
   'templates/backend/WebApp.gs',
   'templates/backend/Migrations.gs',
+  'templates/backend/EventBus.gs',
+  'templates/backend/WebhooksOut.gs',
+  'templates/backend/DbSharding.gs',
   'templates/data/Schemas.gs',
   'templates/data/AppRoutes.gs'
 ];
@@ -34,7 +37,7 @@ export const MODULE_FILES = fs.existsSync(MODULES_DIR)
   : [];
 
 /** Optional integrations some modules call (Messaging, WhatsApp, Razorpay …). */
-export const INTEGRATION_FILES = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs']
+export const INTEGRATION_FILES = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs']
   .map(f => 'templates/integrations/' + f);
 
 /**

@@ -15,6 +15,7 @@ const EventsModule = {
 
   routes: {
     'events.create': { role: 'editor', handler: (p, ctx) => EventsModule.create_(p, ctx) },
+    'events.createEvent': { role: 'editor', handler: (p, ctx) => EventsModule.create_(p, ctx) },
     'events.register': { role: 'viewer', handler: (p, ctx) => EventsModule.register_(p, ctx) },
     'events.checkIn': { role: 'editor', handler: (p, ctx) => EventsModule.checkIn_(p, ctx) },
     'events.stats': { role: 'viewer', handler: (p, ctx) => EventsModule.stats_(p, ctx) }

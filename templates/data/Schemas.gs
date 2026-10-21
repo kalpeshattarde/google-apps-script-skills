@@ -542,6 +542,46 @@ const SCHEMAS = {
     }
   },
 
+  Shards: {
+    sheet: '_Shards',
+    internal: true,
+    key: 'id',
+    access: { read: 'admin', write: 'admin', delete: 'admin' },
+    searchable: ['shardKey', 'description'],
+    fields: {
+      id: { type: 'id' },
+      shardKey: { type: 'string', required: true, unique: true, max: 80 },
+      spreadsheetId: { type: 'string', required: true },
+      description: { type: 'string', max: 200 },
+      status: { type: 'enum', values: ['Active', 'ReadOnly', 'Archived'], default: 'Active' },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' }
+    }
+  },
+
+  WebhookSubscriptions: {
+    sheet: '_WebhookSubscriptions',
+    internal: true,
+    key: 'id',
+    access: { read: 'admin', write: 'admin', delete: 'admin' },
+    searchable: ['name', 'url'],
+    fields: {
+      id: { type: 'id' },
+      name: { type: 'string', required: true, max: 100 },
+      url: { type: 'string', required: true, max: 500 },
+      secret: { type: 'string', required: true, max: 200 },
+      events: { type: 'string', default: '*' },
+      active: { type: 'boolean', default: true },
+      failureCount: { type: 'integer', default: 0 },
+      lastDeliveredAt: { type: 'datetime' },
+      lastError: { type: 'string', max: 500 },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' }
+    }
+  },
+
+  
+
   Users: {
     sheet: '_Users', // = APP.USERS_SHEET
     key: 'email',

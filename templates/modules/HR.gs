@@ -15,6 +15,7 @@ const HrModule = {
 
   routes: {
     'hr.onboard': { role: 'editor', handler: (p, ctx) => HrModule.onboard_(p, ctx) },
+    'hr.onboardEmployee': { role: 'editor', handler: (p, ctx) => HrModule.onboard_(p, ctx) },
     'hr.requestLeave': { role: 'viewer', handler: (p, ctx) => HrModule.requestLeave_(p, ctx) },
     'hr.decideLeave': { role: 'editor', handler: (p, ctx) => HrModule.decideLeave_(p, ctx) },
     'hr.getBalance': { role: 'viewer', handler: (p, ctx) => HrModule.getBalance_(p, ctx) }

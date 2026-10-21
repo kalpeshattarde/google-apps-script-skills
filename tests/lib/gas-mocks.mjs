@@ -227,6 +227,8 @@ export function createGasEnvironment(options = {}) {
     timeZone: options.timeZone || 'Asia/Kolkata',
     activeUser: options.activeUser === undefined ? 'owner@example.com' : options.activeUser,
     spreadsheet: new FakeSpreadsheet(),
+    spreadsheetsById: {},
+    createFakeSpreadsheet: () => new FakeSpreadsheet(),
     scriptProps: new Map(),
     cache: new Map(),
     lockHeld: false,
@@ -240,6 +242,9 @@ export function createGasEnvironment(options = {}) {
     mail: [],
     mailQuota: 100,
     calendarEvents: [],
+    gmailThreads: [],
+    gmailLabels: [],
+    forms: [],
     logs: [],
     flushes: 0
   };
@@ -325,7 +330,8 @@ export function createGasEnvironment(options = {}) {
       setMimeType(m) { o.mime = m; return o; }, getContent: () => o.content, setTitle(t) { o.title = t; return o; },
       setFaviconUrl(u) { o.favicon = u; return o; },
       addMetaTag(n, c) { o.meta[n] = c; return o; }, setXFrameOptionsMode(m) { o.xfo = m; return o; },
-      setWidth(w) { o.width = w; return o; }, setHeight(h) { o.height = h; return o; }, setSandboxMode() { return o; }
+      setWidth(w) { o.width = w; return o; }, setHeight(h) { o.height = h; return o; }, setSandboxMode() { return o; },
+      getAs(type) { let bName = 'document.pdf'; return { contentType: type, getContentType: () => type, getBytes: () => Buffer.from(o.content || ''), getDataAsString: () => o.content, setName(n) { bName = n; return this; }, getName: () => bName }; }
     };
     return o;
   }
@@ -371,10 +377,81 @@ export function createGasEnvironment(options = {}) {
     };
   }
 
+  const gmail = {
+    getThreadById: (id) => {
+      const found = state.gmailThreads.find(t => t.id === id);
+      if (!found) return null;
+      return wrapThread(found);
+    },
+    getUserLabelByName: (name) => {
+      const l = state.gmailLabels ? state.gmailLabels.find(x => x.name === name) : null;
+      return l ? { getName: () => l.name } : null;
+    },
+    createLabel: (name) => {
+      if (!state.gmailLabels) state.gmailLabels = [];
+      const l = { name };
+      state.gmailLabels.push(l);
+      return { getName: () => l.name };
+    }
+  };
+  function wrapThread(t) {
+    return {
+      getId: () => t.id,
+      getFirstMessageSubject: () => t.subject || '',
+      getMessages: () => (t.messages || []).map(m => ({
+        getFrom: () => m.from || '',
+        getPlainBody: () => m.body || ''
+      })),
+      addLabel: (l) => {
+        t.labels = t.labels || [];
+        t.labels.push(typeof l.getName === 'function' ? l.getName() : l);
+      },
+      markRead: () => { t.read = true; },
+      reply: (body) => {
+        t.replies = t.replies || [];
+        t.replies.push(body);
+      }
+    };
+  }
+
+  const formApp = {
+    create: (title) => {
+      const f = {
+        id: 'form-' + (state.forms.length + 1),
+        title,
+        description: '',
+        destination: null,
+        items: []
+      };
+      state.forms.push(f);
+      const makeItem = (type) => ({
+        type,
+        title: '',
+        choices: [],
+        required: false,
+        setTitle(t) { this.title = t; return this; },
+        setChoiceValues(v) { this.choices = v; return this; },
+        setRequired(r) { this.required = r; return this; }
+      });
+      return {
+        getId: () => f.id,
+        setDescription: (d) => { f.description = d; },
+        setDestination: (destType, destId) => { f.destination = { type: destType, id: destId }; },
+        getEditUrl: () => 'https://docs.google.com/forms/d/' + f.id + '/edit',
+        getPublishedUrl: () => 'https://docs.google.com/forms/d/' + f.id + '/viewform',
+        addMultipleChoiceItem: () => { const it = makeItem('multiple_choice'); f.items.push(it); return it; },
+        addDateItem: () => { const it = makeItem('date'); f.items.push(it); return it; },
+        addParagraphTextItem: () => { const it = makeItem('paragraph'); f.items.push(it); return it; },
+        addTextItem: () => { const it = makeItem('text'); f.items.push(it); return it; }
+      };
+    },
+    DestinationType: { SPREADSHEET: 'SPREADSHEET' }
+  };
+
   const globals = {
     SpreadsheetApp: {
       getActiveSpreadsheet: () => state.spreadsheet,
-      openById: () => state.spreadsheet,
+      openById: (id) => (state.spreadsheetsById && state.spreadsheetsById[id]) ? state.spreadsheetsById[id] : state.spreadsheet,
       flush: () => { state.flushes++; state.spreadsheet.stats.flushes++; },
       newDataValidation: validationBuilder,
       getUi: () => {
@@ -445,6 +522,8 @@ export function createGasEnvironment(options = {}) {
       getRemainingDailyQuota: () => state.mailQuota
     },
     CalendarApp: { getDefaultCalendar: () => calendar, getCalendarById: () => calendar },
+    GmailApp: gmail,
+    FormApp: formApp,
     DriveApp: {
       getFolderById(id) {
         const f = state.driveFolders.get(id);

@@ -6,6 +6,19 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Phase 2 Enterprise Extensions**:
+  - **Outbound Webhooks & In-App Event Bus** (`templates/backend/EventBus.gs`, `WebhooksOut.gs`): In-app event pub/sub with exact and wildcard listener dispatching (`EventBus.emit`, `EventBus.on`), subscription management (`WebhookSubscriptions` schema), HMAC-SHA256 signature generation (`X-App-Signature-256`), automatic retry tracking, and circuit breaker protection after 10 consecutive delivery failures.
+  - **High-Speed HTML-to-PDF Engine** (`templates/integrations/PdfEngine.gs`): Direct PDF blob creation via `HtmlService.createHtmlOutput(html).getAs('application/pdf')` bypassing Google Drive file creation overhead. Includes pre-styled, branded Tax Invoice templates (GST/VAT compliant, itemized lines) and Event Attendee Pass tickets.
+  - **Multi-Spreadsheet Sharding & Partitioning** (`templates/backend/DbSharding.gs`): Multi-tenant and date-partitioned spreadsheet scaling via `Shards` catalog, scoped `withSpreadsheet_` swapping with automated cache preservation and invalidation, isolated shard CRUD, and `queryAll` cross-shard aggregation.
+  - **Google Workspace Smart Automation Hub** (`templates/integrations/`):
+    - `GmailSync.gs`: Two-way Gmail thread synchronization, automatic thread-to-ticket ingestion with SLA calculations, label tracking, and support agent thread replies.
+    - `CalendarSync.gs`: Google Calendar event scheduler with attendee invites, conflict detection (`checkConflicts`), and event cancellation.
+    - `FormsBridge.gs`: Programmatic Google Form generator derived from `SCHEMAS` field definitions (`createFormFromSchema`), and `onFormSubmit` trigger response ingestion (`ingestResponse`).
+  - **Interactive Business Mockups & Production Pages**:
+    - `mockups/business/helpdesk-tickets.html` → `PageHelpdesk.html`: Split-view ticket queue with urgency badges, SLA timer status, conversation thread, and staff reply/assignment dialogs.
+    - `mockups/business/hr-portal.html` → `PageHr.html`: Employee directory roster with leave quota fill bars, leave request creation, and manager approval/rejection workflows.
+    - `mockups/business/event-checkin.html` → `PageEvents.html`: Live attendee check-in console with ticket code scanning, capacity utilization gauge, and attendee verification.
+    - Registered 3 new catalog components (`helpdesk-ticketing`, `hr-portal`, `event-checkin`) and updated blueprints (`helpdesk`, `hr`, `events`) to load their dedicated pages.
 - **Third-Party Enterprise Adapters** (`templates/integrations/`):
   - `Stripe.gs`: PaymentIntents with subunit/cent conversion, `Idempotency-Key` HTTP headers, Checkout Sessions, refunds, and API re-verified webhook settlement before updating payment records to `Paid`.
   - `Shopify.gs`: Admin REST API client using `X-Shopify-Access-Token`, order querying, product catalog fetch, stock adjustments, and webhook handlers for `orders/create`, `orders/paid`, and inventory sync.
