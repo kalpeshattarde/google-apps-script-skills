@@ -72,6 +72,8 @@ test('link install for every agent: dry run writes nothing; each skill finds the
   assert.ok(fs.existsSync(path.join(ROOT, 'templates', 'backend', 'Api.gs')), 'uninstall never touches the kit');
 });
 
+// These two use Gemini CLI: it shares .agents/skills with Codex but is not known to find nested
+// skills, so it gets the per-skill layout (a Codex-only folder gets the master alone — test below).
 test('never replaces or removes what it did not install', () => {
   const home = fresh('home-foreign');
   const mine = path.join(home, '.agents', 'skills', 'gas-html-service');
@@ -81,23 +83,23 @@ test('never replaces or removes what it did not install', () => {
   fs.mkdirSync(other);
   fs.symlinkSync(other, path.join(home, '.agents', 'skills', 'gas-migration'), process.platform === 'win32' ? 'junction' : 'dir');
 
-  const r = cli('--agent', 'codex', '--home', home);
+  const r = cli('--agent', 'gemini', '--home', home);
   assert.equal(r.status, 1, 'conflicts make the run fail');
   assert.match(r.stdout, /gas-html-service exists and is not from this kit \(foreign\)/);
   assert.match(r.stdout, /gas-migration exists and is not from this kit \(foreign-link\)/);
   assert.match(fs.readFileSync(path.join(mine, 'SKILL.md'), 'utf8'), /my own/);
   assert.equal(inspect(path.join(home, '.agents', 'skills', 'gas-sheets-database'), path.join(KIT, 'skills', 'gas-sheets-database')), 'linked');
 
-  const check = cli('--agent', 'codex', '--home', home, '--check');
+  const check = cli('--agent', 'gemini', '--home', home, '--check');
   assert.equal(check.status, 1);
-  const un = cli('--agent', 'codex', '--home', home, '--uninstall');
+  const un = cli('--agent', 'gemini', '--home', home, '--uninstall');
   assert.match(un.stdout, /left alone \(not from this kit, foreign\)/);
   assert.ok(fs.existsSync(path.join(mine, 'SKILL.md')) && fs.existsSync(other), 'foreign entries survive uninstall');
 });
 
 test('copy mode: marked copies that --check compares with the kit; edited copies are left alone', () => {
   const home = fresh('home-copy');
-  const r = cli('--agent', 'codex', '--mode', 'copy', '--skills', 'gas-sheets-database', '--home', home);
+  const r = cli('--agent', 'gemini', '--mode', 'copy', '--skills', 'gas-sheets-database', '--home', home);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const dir = path.join(home, '.agents', 'skills');
   assert.deepEqual(fs.readdirSync(dir).sort(), ['gas-sheets-database', MASTER], 'the master skill always comes along');
@@ -107,7 +109,7 @@ test('copy mode: marked copies that --check compares with the kit; edited copies
   assert.equal(marker.skill, 'gas-sheets-database');
   assert.ok(fs.existsSync(path.join(copy, '..', MASTER, 'templates', 'backend', 'Db.gs')), 'kit reachable from the copy');
   for (const skipped of ['.git', 'dist', 'backup', 'node_modules']) assert.ok(!fs.existsSync(path.join(dir, MASTER, skipped)), skipped + ' not copied');
-  assert.equal(cli('--agent', 'codex', '--mode', 'copy', '--skills', 'gas-sheets-database', '--home', home, '--check').status, 0);
+  assert.equal(cli('--agent', 'gemini', '--mode', 'copy', '--skills', 'gas-sheets-database', '--home', home, '--check').status, 0);
 
   // The kit changed since the copy: compare the copy with a changed source folder.
   const changed = fresh('changed-source');
@@ -117,14 +119,14 @@ test('copy mode: marked copies that --check compares with the kit; edited copies
 
   // Someone edited the installed copy: reported, never overwritten or deleted.
   fs.appendFileSync(path.join(copy, 'SKILL.md'), '\nLocal edit.\n');
-  const check = cli('--agent', 'codex', '--mode', 'copy', '--skills', 'gas-sheets-database', '--home', home, '--check');
+  const check = cli('--agent', 'gemini', '--mode', 'copy', '--skills', 'gas-sheets-database', '--home', home, '--check');
   assert.equal(check.status, 1);
   assert.match(check.stdout, /modified-copy\s+gas-sheets-database/);
-  const again = cli('--agent', 'codex', '--mode', 'copy', '--skills', 'gas-sheets-database', '--home', home);
+  const again = cli('--agent', 'gemini', '--mode', 'copy', '--skills', 'gas-sheets-database', '--home', home);
   assert.equal(again.status, 1);
   assert.match(again.stdout, /was edited after it was installed/);
   assert.match(fs.readFileSync(path.join(copy, 'SKILL.md'), 'utf8'), /Local edit\./);
-  cli('--agent', 'codex', '--skills', 'gas-sheets-database', '--home', home, '--uninstall');
+  cli('--agent', 'gemini', '--skills', 'gas-sheets-database', '--home', home, '--uninstall');
   assert.ok(fs.existsSync(copy), 'edited copy kept by uninstall');
   assert.ok(!fs.existsSync(path.join(dir, MASTER)), 'unedited master copy removed');
 });
@@ -143,4 +145,27 @@ test('project scope: writes .agents/skills and .claude/skills in the project; re
   assert.throws(() => plan({ agents: ['claude'], scope: 'project', project: path.join(tmp, 'missing') }), /--project folder not found/);
   assert.throws(() => plan({ agents: ['claude'], skills: ['gas-nope'] }), /unknown skill gas-nope/);
   assert.throws(() => plan({ agents: ['claude'], mode: 'zip' }), /--mode must be link or copy/);
+});
+
+test('a folder only Codex uses gets the master alone (Codex finds the nested gas-* skills); old gas-* entries are removed', () => {
+  const home = fresh('codex-only');
+  assert.equal(targetsFor({ agents: ['codex'], scope: 'user', home })[0].masterOnly, true);
+  assert.equal(targetsFor({ agents: ['codex', 'gemini'], scope: 'user', home })[0].masterOnly, false, 'shared with an agent not known to recurse');
+  const skills = path.join(home, '.agents', 'skills');
+  // An older install put every skill next to the master.
+  const shared = cli('--agent', 'codex,gemini', '--home', home);
+  assert.equal(shared.status, 0, shared.stderr);
+  assert.match(shared.stdout, /OpenAI Codex will list each gas-\* skill twice/);
+  assert.equal(fs.readdirSync(skills).length, NAMES.length);
+  const codex = cli('--agent', 'codex', '--home', home, '--check');
+  assert.equal(codex.status, 1, 'left-over gas-* entries are reported as duplicates');
+  assert.match(codex.stdout, /duplicate/);
+  const fix = cli('--agent', 'codex', '--home', home);
+  assert.equal(fix.status, 0, fix.stderr);
+  assert.match(fix.stdout, new RegExp('removed ' + (NAMES.length - 1) + ' duplicate'));
+  assert.deepEqual(fs.readdirSync(skills), [MASTER]);
+  assert.ok(fs.existsSync(path.join(skills, MASTER, 'skills', 'gas-chat-apps', 'SKILL.md')), 'nested skills reachable through the master');
+  const ok = cli('--agent', 'codex', '--home', home, '--check');
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.match(ok.stdout, /all 1 ok \(master only/);
 });

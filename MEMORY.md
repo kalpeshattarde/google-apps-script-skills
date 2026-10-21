@@ -72,6 +72,8 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 - **Line endings (fixed 2026-10-21):** `.gitattributes` forces LF in working copies. Before it, `core.autocrlf=true` on Windows gave files CRLF on checkout, the page generator turned that into an extra blank line, and `--check` failed on every fresh checkout. If a check fails right after a clone, look at `git ls-files --eol` before rebuilding.
 - In shell pipelines, never let `grep` decide whether to commit or push: `cmd | grep …` exits 0 when it finds "FAILED". Capture the test command's own exit code (`rc=$?`) and gate on that.
 
+- **Check what an agent really sees before trusting an install:** `codex debug prompt-input` prints the model-visible skills list offline (no login needed). It showed Codex listing nested skills twice and cutting descriptions — invisible from `--check`.
+
 ## Open items and ideas
 
 - Verify on a real Google account and record results: `/exec` behaviour and redirects, trigger timing, Drive/Calendar/Docs-to-PDF, provider webhooks (Meta, Razorpay), the `text/plain` CORS pattern, MailApp quota reporting; for the modules also WhatsApp template sends + status webhooks (campaigns, reminders), Razorpay payment links, Calendar event deletion on cancel, the two settings connection checks.

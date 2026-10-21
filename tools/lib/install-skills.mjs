@@ -1,10 +1,12 @@
 // Installs the kit's skills into the folders AI agents load Agent Skills from
 // (tools/lib/agent-targets.mjs). Used by tools/install-skills.mjs and tests/install-skills.test.mjs.
 //
-// Installed layout, the same for every agent:
+// Installed layout:
 //   <skills folder>/google-apps-script   the kit root (master skill + templates, recipes, catalog…)
 //   <skills folder>/gas-*                 the kit's skills/gas-*
 // Each gas-* skill finds the kit at ../google-apps-script/ (installed) or ../../ (inside the kit).
+// A folder used only by agents that find nested skills (agent-targets.mjs `nested`, e.g. Codex)
+// gets the master alone: they discover google-apps-script/skills/gas-* themselves.
 //
 // mode "link" makes symlinks (junctions on Windows — no admin rights needed), so kit updates apply
 // at once. mode "copy" copies files (for sandboxes and agents that don't follow links) and leaves a
@@ -51,12 +53,18 @@ export function targetsFor({ agents, scope = 'user', project, home } = {}) {
     for (const rel of AGENTS[id][scope]) {
       const dir = path.join(root, ...rel.split('/'));
       const key = norm(dir);
-      if (!byDir.has(key)) byDir.set(key, { dir, agents: [] });
+      if (!byDir.has(key)) byDir.set(key, { dir, agents: [], ids: [] });
       byDir.get(key).agents.push(AGENTS[id].label);
+      byDir.get(key).ids.push(id);
     }
   }
+  // Only agents that find nested skills use this folder → the master alone (see agent-targets.mjs).
+  for (const t of byDir.values()) t.masterOnly = t.ids.every(id => AGENTS[id].nested);
   return [...byDir.values()];
 }
+
+/** The entries one folder gets: the master alone where every agent finds the nested skills itself. */
+export function entriesFor(p, t) { return t.masterOnly ? p.entries.filter(e => e.name === MASTER) : p.entries; }
 
 /** Everything an install, check or uninstall acts on; throws on unsafe or invalid options. */
 export function plan({ agents, scope = 'user', project, home, mode = 'link', skills, kit = KIT } = {}) {
@@ -152,7 +160,16 @@ export function install(p, { dryRun = false } = {}) {
   const out = { done: [], conflicts: [] };
   for (const t of p.targets) {
     if (!dryRun) fs.mkdirSync(t.dir, { recursive: true });
-    for (const e of p.entries) {
+    if (t.masterOnly) { // gas-* entries this kit made earlier would make these agents list every skill twice
+      for (const e of p.entries.filter(x => x.name !== MASTER)) {
+        const dest = path.join(t.dir, e.name);
+        const state = inspect(dest, e.source, p.kit);
+        if (!OURS.has(state)) continue;
+        if (!dryRun) remove(dest, state);
+        out.done.push({ dest, target: t.dir, action: 'removed', from: state });
+      }
+    }
+    for (const e of entriesFor(p, t)) {
       const dest = path.join(t.dir, e.name);
       const state = inspect(dest, e.source, p.kit);
       if (!OURS.has(state) && state !== 'missing') { out.conflicts.push({ dest, state }); continue; }
@@ -168,10 +185,17 @@ export function install(p, { dryRun = false } = {}) {
 export function check(p) {
   const out = { ok: [], problems: [] };
   for (const t of p.targets) {
-    for (const e of p.entries) {
+    for (const e of entriesFor(p, t)) {
       const dest = path.join(t.dir, e.name);
       const state = inspect(dest, e.source, p.kit);
       (state === 'linked' || state === 'copied' ? out.ok : out.problems).push({ dest, target: t.dir, state });
+    }
+    if (t.masterOnly) { // left-over gas-* entries from an older install: duplicates for these agents
+      for (const e of p.entries.filter(x => x.name !== MASTER)) {
+        const dest = path.join(t.dir, e.name);
+        const state = inspect(dest, e.source, p.kit);
+        if (OURS.has(state)) out.problems.push({ dest, target: t.dir, state: 'duplicate' });
+      }
     }
   }
   return out;

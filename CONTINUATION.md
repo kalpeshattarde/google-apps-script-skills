@@ -28,12 +28,25 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-21 — **browser project wizard done**: catalog tab "New project" + "Start a project with this page" on component pages; 216/216; pushed to `origin/main`. |
+| Last checkpoint | 2026-10-22 — A1–A2 done (Codex finding + installer fix); next T1 (verify Workspace Studio / Chat add-on facts). |
 | Tests | **216/216 pass** (`node tests/run-all.mjs`, 2026-10-21). External URLs last checked by the 1.6.0 session (120/120). |
 | Builds | All three rebuilt after the last doc edits; `--check` clean. |
 | Other sessions | Last commit 813fbe5 (Phase 4) at 15:57; that session's hand-off said "ready for user instructions". No other session seen since. |
 
-## Current task — fold a second emulator's features into `gas-local` (2026-10-21)
+## Current task — try the skills in other agents; a new Workspace template (2026-10-21)
+
+User: "Other AI tools: try the installed skills in Codex or Antigravity. New template: a Workspace Studio custom step or a Google Chat add-on."
+
+Found on this machine: Codex (VS Code extension `openai.chatgpt-26.1007.21434`, CLI `codex.exe` 0.162.0-alpha in its `bin/windows-x86_64/`, not on PATH); Antigravity VS Code extension `google.google-antigravity-1.8.0` (no CLI). No Gemini CLI, Cursor or Copilot CLI.
+
+| # | Work | Status |
+|---|---|---|
+| A1 | Codex: `install-skills --agent codex --scope project --mode copy` into a scratch project; `codex exec` read-only: does it list the skills and follow one? Record findings | done — Codex found the skills but listed each gas-* twice (nested discovery) and cut descriptions to ~300 chars; installer now gives Codex-only folders the master alone → 28 skills once, full descriptions. A conversation could not be run: the CLI is not signed in (`codex login` needs the user) |
+| A2 | Antigravity: install to its folder, `--check`; can't run it here (no CLI) — say so | done as far as possible — installed + `--check` in `~/gas-antigravity-trial` (28 ok); Antigravity has no CLI, so the user must open that folder in Antigravity to try it |
+| T1 | Verify Workspace Studio custom steps and Chat add-on facts on official pages; pick the template; plan files | planned |
+| T2 | Template + tests + skill/recipe wiring; builds; full suite; push | planned |
+
+## Previous task (done) — fold a second emulator's features into `gas-local` (2026-10-21)
 
 Context: another session built a parallel emulator (`tools/gas-emulator.mjs`, skill `gas-deployment-testing`) on branch `standalone-per-page-build` (commit 5b42b68, not on main). The user chose: **keep `gas-local` as the only emulator, port the other one's unique parts into it, drop the duplicate**, merge the unrelated work too, then commit and push to `main`. Work branch: `integrate-emulator` (from origin/main 62e1d37).
 

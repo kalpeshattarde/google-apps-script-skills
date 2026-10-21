@@ -5,6 +5,11 @@
 //
 // project: folders relative to a project (the agents also look in parent folders up to the repo root)
 // user:    folders relative to the user's home folder (all projects)
+// nested:  the agent also finds skills in sub-folders of a skill, so the master skill (the kit
+//          root, which contains skills/gas-*) already gives it every skill. Observed, not documented:
+//          Codex 0.162 (2026-10-21) listed each gas-* skill twice when they were installed next to
+//          the master, and its docs say duplicates are not merged and long lists get shorter
+//          descriptions. The installer then puts only the master in a folder that only such agents use.
 export const AGENTS = {
   claude: {
     label: 'Claude Code',
@@ -16,6 +21,7 @@ export const AGENTS = {
     label: 'OpenAI Codex',
     project: ['.agents/skills'],
     user: ['.agents/skills'],
+    nested: true,
     use: 'type $<skill-name> or /skills, or just ask'
   },
   gemini: {

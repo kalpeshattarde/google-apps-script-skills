@@ -14,7 +14,7 @@
 // and only ever replaces or removes entries it made itself. Details: AGENT-SETUP.md.
 import path from 'node:path';
 import { AGENTS, AGENT_IDS, parseAgents } from './lib/agent-targets.mjs';
-import { KIT, plan, install, check, uninstall } from './lib/install-skills.mjs';
+import { KIT, plan, install, check, uninstall, entriesFor } from './lib/install-skills.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes('--' + name);
@@ -62,8 +62,8 @@ try {
     const r = check(p);
     for (const t of p.targets) {
       const bad = r.problems.filter(x => x.target === t.dir);
-      console.log(`${where(t)}: ${bad.length ? bad.length + ' problem(s)' : 'all ' + p.entries.length + ' ok'}`);
-      for (const x of bad) console.log(`    ${x.state.padEnd(12)} ${path.basename(x.dest)}`);
+      console.log(`${where(t)}: ${bad.length ? bad.length + ' problem(s)' : 'all ' + entriesFor(p, t).length + ' ok'}${t.masterOnly ? ' (master only: these agents find the gas-* skills inside it)' : ''}`);
+      for (const x of bad) console.log(`    ${x.state.padEnd(12)} ${path.basename(x.dest)}${x.state === 'duplicate' ? ' (left from an older install; listed twice)' : ''}`);
     }
     if (r.problems.length) { console.log('\nFix: run the same command without --check (foreign entries: remove or rename them first).'); process.exit(1); }
     process.exit(0);
@@ -80,7 +80,10 @@ try {
   for (const t of p.targets) {
     const mine = r.done.filter(x => x.target === t.dir);
     const count = (a) => mine.filter(x => x.action === a).length;
-    console.log(`${where(t)}: ${dry ? 'would add' : 'added'} ${count('added')}, ${dry ? 'would replace' : 'replaced'} ${count('replaced')}, unchanged ${count('kept')}`);
+    console.log(`${where(t)}: ${dry ? 'would add' : 'added'} ${count('added')}, ${dry ? 'would replace' : 'replaced'} ${count('replaced')}, unchanged ${count('kept')}` +
+      (count('removed') ? `, ${dry ? 'would remove' : 'removed'} ${count('removed')} duplicate(s)` : ''));
+    if (t.masterOnly) console.log('    master skill only — ' + t.agents.join(', ') + ' also finds the gas-* skills inside it (installing them next to it would list each twice)');
+    else if (t.ids.some(id => AGENTS[id].nested)) console.log('    note: this folder is shared, so ' + t.ids.filter(id => AGENTS[id].nested).map(id => AGENTS[id].label).join(', ') + ' will list each gas-* skill twice (harmless; install for it alone to avoid it)');
   }
   for (const x of r.conflicts) {
     console.log(x.state === 'modified-copy'

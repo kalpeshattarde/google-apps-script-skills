@@ -71,6 +71,7 @@ The master skill (`google-apps-script`) is the router: its table sends each kind
 ### OpenAI Codex
 
 - `node tools/install-skills.mjs --agent codex` (→ `~/.agents/skills/`). Codex follows symlinked skill folders.
+- **Codex gets the master skill only.** Codex also finds skills inside sub-folders, so with the usual layout it listed every `gas-*` skill twice (once next to the master, once inside it) — and with 60 entries it shortened every description to about 300 characters, cutting off the "Use when…" part. Its docs say duplicates are not merged and that long lists get shorter descriptions. A skills folder used only by Codex therefore gets `google-apps-script/` alone, and Codex still lists all 28 skills once, with full descriptions (checked with `codex debug prompt-input`, Codex CLI 0.162, 2026-10-21). If you also install for Gemini CLI, Antigravity, Cursor or Copilot into the same `.agents/skills/` folder, the full layout is used and Codex shows duplicates (harmless).
 - Call a skill with `$gas-sheets-database` or pick it from `/skills`; Codex also chooses one from its description.
 - Codex reads only the names and descriptions until it uses a skill. That list is budgeted at 2 % of the context window (8,000 characters when the window is unknown); the kit keeps each description under 400 characters for this reason.
 - In an app project, put your project rules in `AGENTS.md` ([PROJECT-STRUCTURE.md](PROJECT-STRUCTURE.md#6-tell-your-ai-tool-about-the-kit)). Codex reads up to 32 KiB of `AGENTS.md` files by default.
