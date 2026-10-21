@@ -822,3 +822,126 @@ test('DbSharding: multi-tenant and partitioned sheet routing, isolated CRUD and 
   assert.ok(allResult.rows.some(r => r._shardKey === 'year_2025'));
   assert.ok(allResult.rows.some(r => r._shardKey === 'year_2026'));
 });
+
+test('SheetsPower: Programmatic Pivot Tables, Charts, Heatmaps, Slicers & Header Formatting', () => {
+  const { run, state } = fresh({ activeUser: () => 'admin@example.com' });
+  const ss = state.spreadsheet;
+  const rawSheet = ss.insertSheet('SalesData');
+
+  // Populate sample sales data
+  rawSheet.appendRow(['Region', 'Category', 'Revenue', 'Units']);
+  rawSheet.appendRow(['North', 'Electronics', 1200, 10]);
+  rawSheet.appendRow(['South', 'Electronics', 850, 7]);
+  rawSheet.appendRow(['North', 'Furniture', 450, 3]);
+  rawSheet.appendRow(['East', 'Furniture', 600, 5]);
+
+  const reportSheet = ss.insertSheet('Dashboard');
+
+  // 1. Format Headers on SalesData
+  run(`SheetsPower.formatHeaders(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SalesData'), 1, { bgColor: '#0f9d58', fontColor: '#ffffff', bold: true, freeze: true })`);
+  assert.equal(rawSheet.frozen, 1);
+
+  // 2. Create Pivot Table
+  run(`(() => {
+    const raw = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SalesData');
+    const dest = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Dashboard');
+    SheetsPower.createPivotTable(dest, raw.getDataRange(), {
+      anchorCell: { row: 1, col: 1 },
+      rows: [{ colIndex: 1, showTotals: true }],
+      columns: [{ colIndex: 2, showTotals: false }],
+      values: [{ colIndex: 3, summarizeFunction: 'SUM', name: 'Total Revenue' }],
+      filters: [{ colIndex: 1, criteria: 'North' }]
+    });
+  })()`);
+  assert.equal(reportSheet.pivotTables.length, 1);
+  assert.equal(reportSheet.pivotTables[0].rowGroups.length, 1);
+  assert.equal(reportSheet.pivotTables[0].rowGroups[0].col, 1);
+  assert.equal(reportSheet.pivotTables[0].columnGroups.length, 1);
+  assert.equal(reportSheet.pivotTables[0].values.length, 1);
+  assert.equal(reportSheet.pivotTables[0].values[0].displayName, 'Total Revenue');
+
+  // 3. Insert Embedded Chart
+  run(`(() => {
+    const raw = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SalesData');
+    const dest = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Dashboard');
+    SheetsPower.insertChart(dest, {
+      chartType: 'COLUMN',
+      dataRange: raw.getDataRange(),
+      title: 'Quarterly Sales by Category',
+      posRow: 10,
+      posCol: 2
+    });
+  })()`);
+  assert.equal(reportSheet.charts.length, 1);
+  assert.equal(reportSheet.charts[0].getChartType(), 'COLUMN');
+  assert.equal(reportSheet.charts[0].getOptions().title, 'Quarterly Sales by Category');
+  assert.equal(reportSheet.charts[0].getPosition().row, 10);
+
+  // 4. Add Heatmap Rule
+  run(`(() => {
+    const raw = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SalesData');
+    SheetsPower.addHeatmapRule(raw, raw.getRange(2, 3, 4, 1), '#e8f0fe', '#1a73e8', '#8ab4f8');
+  })()`);
+  assert.equal(rawSheet.conditionalFormatRules.length, 1);
+  assert.equal(rawSheet.conditionalFormatRules[0].min, '#e8f0fe');
+  assert.equal(rawSheet.conditionalFormatRules[0].max, '#1a73e8');
+  assert.equal(rawSheet.conditionalFormatRules[0].mid.color, '#8ab4f8');
+
+  // 5. Insert Slicer
+  run(`(() => {
+    const raw = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SalesData');
+    SheetsPower.insertSlicer(raw, raw.getDataRange(), 1, 1, 6, 'Region Slicer');
+  })()`);
+  assert.equal(rawSheet.slicers.length, 1);
+  assert.equal(rawSheet.slicers[0].getTitle(), 'Region Slicer');
+});
+
+test('I18n: Multi-Language translations, pluralization, token interpolation, RTL and locale bundles', () => {
+  const { run } = fresh();
+
+  // 1. Basic translation with default and explicit locales
+  assert.equal(run("I18n.t('common.save')"), 'Save');
+  assert.equal(run("I18n.t('common.save', null, 'es')"), 'Guardar');
+  assert.equal(run("I18n.t('common.save', null, 'fr')"), 'Enregistrer');
+  assert.equal(run("I18n.t('common.save', null, 'ar')"), 'حفظ');
+
+  // 2. Token interpolation
+  assert.equal(run("I18n.t('greeting', { name: 'Maria' }, 'es')"), '¡Hola, Maria!');
+  assert.equal(run("I18n.t('greeting', { name: 'Amine' }, 'ar')"), 'مرحباً، Amine!');
+
+  // 3. Pluralization
+  assert.equal(run("I18n.t('items.count', { count: 0 }, 'en')"), 'No items');
+  assert.equal(run("I18n.t('items.count', { count: 1 }, 'en')"), '1 item');
+  assert.equal(run("I18n.t('items.count', { count: 42 }, 'en')"), '42 items');
+
+  assert.equal(run("I18n.t('items.count', { count: 0 }, 'es')"), 'Ningún elemento');
+  assert.equal(run("I18n.t('items.count', { count: 1 }, 'es')"), '1 elemento');
+  assert.equal(run("I18n.t('items.count', { count: 5 }, 'es')"), '5 elementos');
+
+  // 4. Custom registration and regional fallback
+  run(`I18n.registerTranslations('de', { 'invoice.paid': 'Rechnung bezahlt für {{client}}' })`);
+  assert.equal(run("I18n.t('invoice.paid', { client: 'Müller GmbH' }, 'de')"), 'Rechnung bezahlt für Müller GmbH');
+
+  // Missing key in de falls back to en
+  assert.equal(run("I18n.t('common.ok', null, 'de')"), 'OK');
+
+  // 5. RTL and text direction
+  assert.equal(run("I18n.isRtl('ar')"), true);
+  assert.equal(run("I18n.getDir('ar')"), 'rtl');
+  assert.equal(run("I18n.isRtl('he')"), true);
+  assert.equal(run("I18n.isRtl('en')"), false);
+  assert.equal(run("I18n.getDir('en')"), 'ltr');
+
+  // 6. Currency and number formatting
+  const currEn = run("I18n.formatCurrency(1250.5, 'USD', 'en-US')");
+  assert.ok(currEn.includes('1,250.50') || currEn.includes('1250.5'));
+
+  // 7. Client bundle generation
+  const bundleAr = run("I18n.getClientBundle('ar')");
+  assert.equal(bundleAr.locale, 'ar');
+  assert.equal(bundleAr.dir, 'rtl');
+  assert.equal(bundleAr.strings['common.ok'], 'موافق');
+  assert.ok(bundleAr.strings['common.save']);
+});
+
+

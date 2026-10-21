@@ -103,3 +103,39 @@ test('a generated app runs its own tests (tests/app.test.mjs + copied tests/lib)
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /pass 4/);
 });
+
+test('deploy-app: validates project manifest, generates .claspignore, and executes dry run', async () => {
+  const { runDeployWizard, validateProjectDirectory, ensureClaspIgnore } = await import('../tools/deploy-app.mjs');
+
+  const testDir = path.join(tmp, 'deploy-target');
+  fs.mkdirSync(testDir, { recursive: true });
+
+  // 1. Fails without appsscript.json
+  const invalidVal = validateProjectDirectory(testDir);
+  assert.equal(invalidVal.ok, false);
+  assert.match(invalidVal.error, /Missing appsscript\.json/);
+
+  // 2. Add appsscript.json
+  fs.writeFileSync(path.join(testDir, 'appsscript.json'), JSON.stringify({ timeZone: 'America/New_York' }), 'utf8');
+  const validVal = validateProjectDirectory(testDir);
+  assert.equal(validVal.ok, true);
+
+  // 3. ensureClaspIgnore
+  const ign = ensureClaspIgnore(testDir, false);
+  assert.equal(ign.created, true);
+  assert.ok(fs.existsSync(path.join(testDir, '.claspignore')));
+
+  // 4. Run deploy wizard in dry-run mode
+  const res = runDeployWizard({
+    dir: testDir,
+    title: 'Deployment Test App',
+    type: 'sheets',
+    dryRun: true,
+    push: true,
+    silent: true
+  });
+
+  assert.equal(res.success, true);
+  assert.equal(res.type, 'sheets');
+  assert.ok(res.logs.some(l => l.includes('Deployment setup complete')));
+});

@@ -78,7 +78,15 @@ class FakeRange {
   }
   setNumberFormat(f) { this.sheet.formats.push({ row: this.row, col: this.col, f }); return this; }
   setFontWeight() { return this; }
+  setFontColor() { return this; }
+  setWrap() { return this; }
   setBackground() { return this; }
+  createPivotTable(anchorCell) {
+    const pt = new FakePivotTable(this, anchorCell);
+    const targetSheet = (anchorCell && anchorCell.getSheet) ? anchorCell.getSheet() : this.sheet;
+    targetSheet.pivotTables.push(pt);
+    return pt;
+  }
   setDataValidation(rule) { this.sheet.validations.push({ row: this.row, col: this.col, rule }); return this; }
   getSheet() { return this.sheet; }
   getRow() { return this.row; }
@@ -89,9 +97,18 @@ class FakeRange {
 
 class FakeSheet {
   constructor(ss, name) {
-    this.ss = ss; this.name = name; this.rows = []; this.frozen = 0; this.formats = []; this.validations = [];
+    this.ss = ss; this.name = name; this.rows = []; this.frozen = 0; this.formats = []; this.validations = []; this.charts = []; this.conditionalFormatRules = []; this.slicers = []; this.pivotTables = [];
   }
   getName() { return this.name; }
+  setName(name) { this.name = name; return this; }
+  copyTo(targetSpreadsheet) {
+    const copyName = 'Copy of ' + this.name;
+    const copied = targetSpreadsheet.insertSheet(copyName);
+    this.rows.forEach(r => {
+      copied.appendRow(r.map(c => readValue(c)));
+    });
+    return copied;
+  }
   cell_(r, c) {
     while (this.rows.length < r) this.rows.push([]);
     const row = this.rows[r - 1];
@@ -128,11 +145,110 @@ class FakeSheet {
   deleteRow(r) { this.rows.splice(r - 1, 1); this.ss.stats.writes++; return this; }
   deleteRows(start, n) { this.rows.splice(start - 1, n); this.ss.stats.writes++; return this; }
   setFrozenRows(n) { this.frozen = n; return this; }
+  getCharts() { return this.charts.slice(); }
+  insertChart(chart) { this.charts.push(chart); return this; }
+  newChart() { return new FakeChartBuilder(this); }
+  getConditionalFormatRules() { return this.conditionalFormatRules.slice(); }
+  setConditionalFormatRules(rules) { this.conditionalFormatRules = rules.slice(); return this; }
+  insertSlicer(range, row, col) {
+    const s = new FakeSlicer(range, row, col);
+    this.slicers.push(s);
+    return s;
+  }
+  getSlicers() { return this.slicers.slice(); }
+  getPivotTables() { return this.pivotTables.slice(); }
   // Test helpers
   toObjects() {
     const v = this.getDataRange().getValues();
     const h = v[0];
     return v.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]])));
+  }
+}
+
+class FakeChartBuilder {
+  constructor(sheet) {
+    this.sheet = sheet;
+    this.chartType = 'COLUMN';
+    this.ranges = [];
+    this.options = {};
+    this.position = { row: 1, col: 1, offsetX: 0, offsetY: 0 };
+  }
+  setChartType(type) { this.chartType = type; return this; }
+  addRange(range) { this.ranges.push(range); return this; }
+  setPosition(row, col, offsetX, offsetY) { this.position = { row, col, offsetX, offsetY }; return this; }
+  setOption(key, val) { this.options[key] = val; return this; }
+  build() {
+    return new FakeChart(this.chartType, this.ranges, this.options, this.position);
+  }
+}
+
+class FakeChart {
+  constructor(chartType, ranges, options, position) {
+    this.chartType = chartType;
+    this.ranges = ranges;
+    this.options = options;
+    this.position = position;
+  }
+  getChartType() { return this.chartType; }
+  getOptions() { return this.options; }
+  getPosition() { return this.position; }
+}
+
+class FakePivotTable {
+  constructor(sourceRange, anchorCell) {
+    this.sourceRange = sourceRange;
+    this.anchorCell = anchorCell;
+    this.rowGroups = [];
+    this.columnGroups = [];
+    this.values = [];
+    this.filters = [];
+  }
+  addRowGroup(col) {
+    const group = { col, totals: true, sortAsc: true, showTotals(s) { this.totals = s; return this; }, sortAscending() { this.sortAsc = true; return this; }, sortDescending() { this.sortAsc = false; return this; } };
+    this.rowGroups.push(group);
+    return group;
+  }
+  addColumnGroup(col) {
+    const group = { col, totals: true, showTotals(s) { this.totals = s; return this; } };
+    this.columnGroups.push(group);
+    return group;
+  }
+  addPivotValue(col, func) {
+    const val = { col, func, displayName: '' };
+    this.values.push(val);
+    return { setDisplayName(n) { val.displayName = n; return this; } };
+  }
+  addFilter(col, criteria) {
+    const f = { col, criteria };
+    this.filters.push(f);
+    return f;
+  }
+}
+
+class FakeSlicer {
+  constructor(range, anchorRow, anchorCol) {
+    this.range = range;
+    this.anchorRow = anchorRow;
+    this.anchorCol = anchorCol;
+    this.title = '';
+  }
+  setTitle(t) { this.title = t; return this; }
+  getTitle() { return this.title; }
+}
+
+class FakeConditionalFormatRuleBuilder {
+  constructor() {
+    this.ranges = [];
+    this.min = null;
+    this.mid = null;
+    this.max = null;
+  }
+  setRanges(ranges) { this.ranges = ranges; return this; }
+  setGradientMinpoint(color) { this.min = color; return this; }
+  setGradientMidpointWithValue(color, type, val) { this.mid = { color, type, val }; return this; }
+  setGradientMaxpoint(color) { this.max = color; return this; }
+  build() {
+    return { ranges: this.ranges, min: this.min, mid: this.mid, max: this.max };
   }
 }
 
@@ -351,7 +467,10 @@ export function createGasEnvironment(options = {}) {
     return {
       getId: () => folder.id,
       createFile(blob) {
-        const f = { id: 'file' + (state.driveFiles.size + 1), name: blob.name, mime: blob.type, bytes: blob.data, parents: [folder.id], trashed: false, created: new Date(), description: '' };
+        const name = (blob && blob.getName) ? blob.getName() : (blob && blob.name);
+        const mime = (blob && blob.getContentType) ? blob.getContentType() : (blob && blob.type);
+        const bytes = (blob && blob.getBytes) ? blob.getBytes() : (blob && blob.data);
+        const f = { id: 'file' + (state.driveFiles.size + 1), name, mime, bytes, parents: [folder.id], trashed: false, created: new Date(), description: '' };
         state.driveFiles.set(f.id, f);
         folder.files.push(f.id);
         return fileObj(f);
@@ -454,6 +573,31 @@ export function createGasEnvironment(options = {}) {
       openById: (id) => (state.spreadsheetsById && state.spreadsheetsById[id]) ? state.spreadsheetsById[id] : state.spreadsheet,
       flush: () => { state.flushes++; state.spreadsheet.stats.flushes++; },
       newDataValidation: validationBuilder,
+      newConditionalFormatRule: () => new FakeConditionalFormatRuleBuilder(),
+      ChartType: {
+        COLUMN: 'COLUMN',
+        BAR: 'BAR',
+        LINE: 'LINE',
+        PIE: 'PIE',
+        AREA: 'AREA',
+        SCATTER: 'SCATTER'
+      },
+      PivotTableSummarizeFunction: {
+        SUM: 'SUM',
+        COUNTA: 'COUNTA',
+        COUNT: 'COUNT',
+        AVERAGE: 'AVERAGE',
+        MAX: 'MAX',
+        MIN: 'MIN',
+        PRODUCT: 'PRODUCT'
+      },
+      InterpolationType: {
+        NUMBER: 'NUMBER',
+        PERCENT: 'PERCENT',
+        PERCENTILE: 'PERCENTILE',
+        MIN: 'MIN',
+        MAX: 'MAX'
+      },
       getUi: () => {
         const menu = { addItem: () => menu, addSeparator: () => menu, addSubMenu: () => menu, addToUi: () => {} };
         return { createMenu: () => menu, showSidebar: html => { state.sidebar = html; }, showModalDialog: (html, title) => { state.dialog = { html, title }; }, alert: () => 'OK' };
@@ -473,7 +617,21 @@ export function createGasEnvironment(options = {}) {
       DigestAlgorithm: { SHA_256: 'sha256', MD5: 'md5', SHA_1: 'sha1' },
       base64Encode: v => Buffer.from(typeof v === 'string' ? v : Uint8Array.from(v.map(b => b & 0xff))).toString('base64'),
       base64Decode: s => Array.from(Buffer.from(s, 'base64')).map(b => (b > 127 ? b - 256 : b)),
-      newBlob: (data, type, name) => ({ data, type, name, getBytes: () => Buffer.from(String(data)), getDataAsString: () => String(data), setName(n) { this.name = n; return this; } })
+      newBlob: (data, type, name) => {
+        let bName = name || 'blob';
+        let bType = type || 'application/octet-stream';
+        return {
+          data,
+          name: bName,
+          type: bType,
+          getBytes: () => Buffer.from(String(data)),
+          getDataAsString: () => String(data),
+          setName(n) { this.name = n; bName = n; return this; },
+          getName() { return this.name; },
+          setContentType(t) { this.type = t; bType = t; return this; },
+          getContentType() { return this.type; }
+        };
+      }
     },
     Session: {
       getScriptTimeZone: () => state.timeZone,
@@ -492,7 +650,13 @@ export function createGasEnvironment(options = {}) {
         if (r instanceof Error) throw r;
         const status = r.status || 200;
         if (status >= 400 && !params.muteHttpExceptions) throw new Error(`Request failed for ${url} returned code ${status}`);
-        return { getResponseCode: () => status, getContentText: () => (typeof r.body === 'string' ? r.body : JSON.stringify(r.body)), getAllHeaders: () => r.headers || {}, getHeaders: () => r.headers || {} };
+        return {
+          getResponseCode: () => status,
+          getContentText: () => (typeof r.body === 'string' ? r.body : JSON.stringify(r.body)),
+          getAllHeaders: () => r.headers || {},
+          getHeaders: () => r.headers || {},
+          getBlob: () => globals.Utilities.newBlob(r.body || '', r.contentType || 'application/octet-stream', 'download')
+        };
       },
       fetchAll(requests) { return requests.map(req => globals.UrlFetchApp.fetch(req.url, req)); }
     },

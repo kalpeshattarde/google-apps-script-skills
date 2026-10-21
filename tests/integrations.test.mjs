@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { loadGs, BACKEND_FILES, ROOT } from './lib/load-gs.mjs';
 
-const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs', 'OAuth2Client.gs']
+const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs', 'OAuth2Client.gs', 'ExcelBridge.gs']
   .map(f => 'templates/integrations/' + f);
 
 function fresh(options) {
@@ -740,3 +740,99 @@ test('OAuth2Client: PKCE generation, authorization URL, code exchange, and auto-
   assert.equal(savedNow.accessToken, 'gho_renewed_access_token_1122');
   assert.equal(savedNow.refreshToken, 'ghr_refresh_token_9900');
 });
+
+test('ExcelBridge: bi-directional .xlsx export and Drive API multipart conversion', () => {
+  const { run, state } = fresh();
+  const folder = state.driveFolders.get('uploads');
+
+  // 1. Export Spreadsheet to XLSX Blob and Drive file
+  state.fetchResponder = (url) => {
+    if (url.includes('/export?format=xlsx')) {
+      return {
+        status: 200,
+        body: 'fake-xlsx-content-bytes'
+      };
+    }
+    return { status: 404, body: '{}' };
+  };
+
+  const exportedBlob = run(`
+    (() => {
+      const blob = ExcelBridge.exportSpreadsheet('ss_123', 'Sales_Q1');
+      return { name: blob.getName(), mime: blob.getContentType() };
+    })()
+  `);
+  assert.equal(exportedBlob.name, 'Sales_Q1.xlsx');
+  assert.equal(exportedBlob.mime, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+  // Export directly to Drive folder
+  const exportedFile = run(`
+    (() => {
+      return ExcelBridge.exportSpreadsheet('ss_123', 'Financials.xlsx', 'uploads');
+    })()
+  `);
+  assert.equal(exportedFile.name, 'Financials.xlsx');
+  assert.ok(folder.files.some(id => state.driveFiles.get(id).name === 'Financials.xlsx'));
+
+  // 2. Reject non-XLSX file (invalid magic bytes)
+  assert.throws(() => {
+    run(`
+      (() => {
+        const badBlob = Utilities.newBlob('just a text file', 'text/plain', 'test.xlsx');
+        ExcelBridge.importXlsx(badBlob);
+      })()
+    `);
+  }, /File content does not match Microsoft Excel \(\.xlsx\) format\./);
+
+  // 3. Valid XLSX blob with PK\\x03\\x04 zip header
+  state.fetchResponder = (url) => {
+    if (url.includes('upload/drive/v3/files')) {
+      return {
+        status: 200,
+        body: JSON.stringify({ id: 'imported_ss_999', name: 'Vendor Catalog' })
+      };
+    }
+    return { status: 404, body: '{}' };
+  };
+
+  const validZipHeader = [0x50, 0x4b, 0x03, 0x04, 0x14, 0x00];
+  const zipBlobStr = validZipHeader.map(b => String.fromCharCode(b)).join('') + 'mock-xlsx-archive';
+
+  const imported = run(`
+    (() => {
+      const validBlob = Utilities.newBlob(${JSON.stringify(zipBlobStr)}, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Vendor Catalog.xlsx');
+      return ExcelBridge.importXlsx(validBlob, 'uploads');
+    })()
+  `);
+  assert.equal(imported.id, 'imported_ss_999');
+  assert.equal(imported.name, 'Vendor Catalog');
+  assert.equal(imported.url, 'https://docs.google.com/spreadsheets/d/imported_ss_999/edit');
+
+  // 4. importXlsxToSheets: copies sheets into target spreadsheet and trashes temp
+  const tempSs = state.spreadsheet;
+  const tempSheet = tempSs.insertSheet('Inventory');
+  tempSheet.appendRow(['SKU', 'Qty']);
+  tempSheet.appendRow(['A1', 50]);
+
+  // Add temp file to driveFiles so setTrashed works
+  state.driveFiles.set('imported_ss_999', {
+    id: 'imported_ss_999',
+    name: 'Vendor Catalog',
+    mime: 'application/vnd.google-apps.spreadsheet',
+    bytes: [1, 2, 3],
+    created: new Date(),
+    trashed: false,
+    parents: []
+  });
+
+  const copyResult = run(`
+    (() => {
+      const validBlob = Utilities.newBlob(${JSON.stringify(zipBlobStr)}, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Vendor.xlsx');
+      return ExcelBridge.importXlsxToSheets(validBlob, 'fake-ss', { prefix: 'Import' });
+    })()
+  `);
+
+  assert.ok(copyResult.sheetsCopied.includes('Import - Inventory'));
+  assert.equal(state.driveFiles.get('imported_ss_999').trashed, true);
+});
+

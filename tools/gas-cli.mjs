@@ -37,6 +37,7 @@ function showHelp() {
 
   Commands:
     init [blueprint] [target]   Scaffold a new app from blueprint (e.g. crm, helpdesk, hr)
+    deploy [dir] [options]      Automated clasp deployment wizard to Google Apps Script
     pages                       List all production pages, mockups, and access roles
     blueprints                  List all available business app blueprints
     audit                       Run static security scanner (SEC-001 to SEC-005)
@@ -115,6 +116,12 @@ switch (cmd) {
     runCmd('tools/build-standalone.mjs');
     console.log('  ✅ Rebuild complete.\n');
     break;
+  }
+
+  case 'deploy': {
+    const deployArgs = process.argv.slice(3);
+    const code = runCmd('tools/deploy-app.mjs', deployArgs);
+    process.exit(code || 0);
   }
 
   case 'test': {

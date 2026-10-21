@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { handleRequest } from '../templates/edge/worker.js';
+import { handleSseRequest } from '../templates/edge/sse-relay.js';
 
 test('Edge Proxy: health check returns 200 JSON', async () => {
   const req = new Request('https://edge.example.com/health', { method: 'GET' });
@@ -115,4 +116,67 @@ test('Edge Proxy: Shopify Base64 HMAC verification', async () => {
     globalThis.fetch = mockFetch;
   }
 });
+
+test('Edge SSE Relay: OPTIONS preflight returns 204 with CORS headers', async () => {
+  const req = new Request('https://edge.example.com/subscribe?channel=live', { method: 'OPTIONS' });
+  const res = await handleSseRequest(req, {});
+  assert.equal(res.status, 204);
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), '*');
+});
+
+test('Edge SSE Relay: Subscription and authenticated event publish', async () => {
+  const env = { RELAY_SECRET: 'test_sse_secret' };
+  const abortCtrl = new AbortController();
+
+  // 1. Subscribe to channel 'orders'
+  const subReq = new Request('https://edge.example.com/subscribe?channel=orders', {
+    method: 'GET',
+    signal: abortCtrl.signal
+  });
+  const subRes = await handleSseRequest(subReq, env);
+  assert.equal(subRes.status, 200);
+  assert.equal(subRes.headers.get('Content-Type'), 'text/event-stream');
+
+  const reader = subRes.body.getReader();
+  const decoder = new TextDecoder();
+
+  // Read initial connection ping
+  const initChunk = await reader.read();
+  const initText = decoder.decode(initChunk.value);
+  assert.match(initText, /connected to channel orders/);
+
+  // 2. Publish unauthorized -> 401
+  const badPubReq = new Request('https://edge.example.com/publish?channel=orders', {
+    method: 'POST',
+    body: JSON.stringify({ orderId: 101 })
+  });
+  const badRes = await handleSseRequest(badPubReq, env);
+  assert.equal(badRes.status, 401);
+
+  // 3. Publish authorized -> 200 and deliver to subscriber
+  const goodPubReq = new Request('https://edge.example.com/publish?channel=orders&event=new_order', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Relay-Secret': 'test_sse_secret'
+    },
+    body: JSON.stringify({ orderId: 101, total: 45.0 })
+  });
+  const goodRes = await handleSseRequest(goodPubReq, env);
+  assert.equal(goodRes.status, 200);
+  const pubData = await goodRes.json();
+  assert.equal(pubData.ok, true);
+  assert.equal(pubData.channel, 'orders');
+  assert.equal(pubData.delivered, 1);
+
+  // 4. Verify subscriber received the event
+  const eventChunk = await reader.read();
+  const eventText = decoder.decode(eventChunk.value);
+  assert.match(eventText, /event: new_order/);
+  assert.match(eventText, /"orderId":101/);
+
+  // Clean up
+  abortCtrl.abort();
+});
+
 
