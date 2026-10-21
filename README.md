@@ -13,7 +13,7 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 - **51 UI → Apps Script mappings**, **31 capability references**, **40 libraries/services/alternatives**
 - **27 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
 - **Every kind of app and its build flow** — frontend, server code and skills, step by step: [APP-FLOWS.md](APP-FLOWS.md)
-- **Tested templates** (backend, data, feature modules, integrations, frontend) and **33 recipes**
+- **Tested templates** (backend, data, feature modules, integrations, frontend) and **34 recipes**
 - Facts checked against official documentation ([research/sources.md](research/sources.md)); every claim carries a status label (Documented / Kit convention / Community pattern / Unverified)
 
 > The mockups are static HTML with fake data. They show what to build; they are not working Apps Script integrations. Server code runs only after you add it to an Apps Script project and deploy it.
@@ -68,7 +68,7 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 | [previews/](previews/) | Visual catalog: search, filters, detail pages with live demos, prompt generator |
 | [mockups/](mockups/) | 30 standalone mockups; shared design system in [mockups/shared/](mockups/shared/) |
 | [templates/](templates/README.md) | `backend/` (Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, Migrations, EventBus, WebhooksOut, DbSharding, SheetsPower, I18n), `data/` (Schemas, AppRoutes), `modules/` (the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts, Helpdesk, HR, Events), `integrations/` (WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports, PdfEngine, DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient, AiTools, AgentApi, MCP bridge), `edge/` (worker.js, sse-relay.js), `frontend/` (Index, App, Sidebar, AppShell, generated UiKit, 25 generated pages) |
-| [recipes/](recipes/README.md) | 33 task recipes with complete code, scopes, tests and failure modes |
+| [recipes/](recipes/README.md) | 34 task recipes with complete code, scopes, tests and failure modes |
 | [tools/](tools/) | `install-skills.mjs` (skills for any AI agent), `create-app.mjs` (new app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `deploy-app.mjs` (clasp deployment wizard), `gas-cli.mjs`, `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, `build-catalog.mjs`, `build-standalone.mjs`, `build-standalone-mockups.mjs`, `screenshot.mjs` |
 | [AGENT-SETUP.md](AGENT-SETUP.md), [APP-FLOWS.md](APP-FLOWS.md) | Using the skills in each AI agent; every kind of app with its frontend, code and skill steps |
 | [catalog/](catalog/) | Machine-readable JSON (generated from `catalog/src/*.mjs`) |

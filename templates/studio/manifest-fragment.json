@@ -1,0 +1,54 @@
+{
+  "_comment": "Merge addOns into your project's appsscript.json (recipe 34). Path addOns.studio.flows follows Google's 'Build a step' guide and codelab (checked 2026-10-22); the calculator quickstart shows addOns.flows instead. If your steps don't appear in Studio, try that path and record which one worked. Delete this _comment key.",
+  "addOns": {
+    "common": {
+      "name": "My App",
+      "logoUrl": "https://www.example.com/logo.png",
+      "useLocaleFromApp": true
+    },
+    "studio": {
+      "flows": {
+        "workflowElements": [
+          {
+            "id": "addRecord",
+            "state": "ACTIVE",
+            "name": "Add a record",
+            "description": "Adds a record to one of the app's tables, checked like the app's own forms.",
+            "workflowAction": {
+              "inputs": [
+                { "id": "table", "description": "Table", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } },
+                { "id": "fields", "description": "Fields, one \"Field: value\" per line", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } }
+              ],
+              "outputs": [
+                { "id": "recordId", "description": "Id of the new record", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } },
+                { "id": "summary", "description": "What was added", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } }
+              ],
+              "onConfigFunction": "studioConfigAddRecord",
+              "onExecuteFunction": "studioExecuteAddRecord"
+            }
+          },
+          {
+            "id": "findRecord",
+            "state": "ACTIVE",
+            "name": "Find a record",
+            "description": "Finds the first record whose field equals a value.",
+            "workflowAction": {
+              "inputs": [
+                { "id": "table", "description": "Table", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } },
+                { "id": "field", "description": "Field to match", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } },
+                { "id": "value", "description": "Value", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } }
+              ],
+              "outputs": [
+                { "id": "found", "description": "Whether a record matched", "cardinality": "SINGLE", "dataType": { "basicType": "BOOLEAN" } },
+                { "id": "recordId", "description": "Id of the record", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } },
+                { "id": "recordJson", "description": "The record as JSON", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } }
+              ],
+              "onConfigFunction": "studioConfigFindRecord",
+              "onExecuteFunction": "studioExecuteFindRecord"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

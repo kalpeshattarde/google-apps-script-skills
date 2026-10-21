@@ -338,6 +338,60 @@ function parseDate(text, timeZone, pattern) {
 }
 
 // --------------------------------------------------------- environment
+/**
+ * AddOnsResponseService — only the builders and methods on its reference pages that the kit uses
+ * (Workspace Studio steps: VariableData, ReturnOutputVariablesAction, ReturnElementErrorAction,
+ * WorkflowTextFormat, TextFormatElement, HostAppAction, RenderActionBuilder; checked 2026-10-22).
+ * The objects record what was set so tests can inspect the response; anything else is undefined.
+ */
+function addOnsResponseService() {
+  const VARIABLE_METHODS = ['addBooleanValue', 'addEmailAddress', 'addFloatValue', 'addGoogleUser', 'addIntegerValue', 'addResourceReference', 'addStringValue', 'addTimestampValue'];
+  return {
+    newVariableData() {
+      const o = { kind: 'VariableData', values: [] };
+      VARIABLE_METHODS.forEach(m => { o[m] = (v) => { o.values.push({ type: m.slice(3), value: v }); return o; }; });
+      return o;
+    },
+    newReturnOutputVariablesAction() {
+      const o = { kind: 'ReturnOutputVariablesAction', variables: {}, log: null };
+      o.addVariableData = (key, value) => { o.variables[key] = value; return o; };
+      o.setVariableDataMap = (map) => { Object.assign(o.variables, map); return o; };
+      o.setLog = (log) => { o.log = log; return o; };
+      return o;
+    },
+    newReturnElementErrorAction() {
+      const o = { kind: 'ReturnElementErrorAction', log: null, actionability: null, retryability: null };
+      o.setErrorLog = (log) => { o.log = log; return o; };
+      o.setErrorActionability = (a) => { o.actionability = a; return o; };
+      o.setErrorRetryability = (r) => { o.retryability = r; return o; };
+      return o;
+    },
+    newWorkflowTextFormat() {
+      const o = { kind: 'WorkflowTextFormat', elements: [] };
+      o.addTextFormatElement = (e) => { o.elements.push(e); return o; };
+      return o;
+    },
+    newTextFormatElement() {
+      const o = { kind: 'TextFormatElement', text: '' };
+      o.setText = (t) => { o.text = String(t); return o; };
+      return o;
+    },
+    newHostAppAction() {
+      const o = { kind: 'HostAppAction', workflowAction: null };
+      o.setWorkflowAction = (a) => { o.workflowAction = a; return o; };
+      return o;
+    },
+    newRenderActionBuilder() {
+      const b = { hostAppAction: null };
+      b.setHostAppAction = (h) => { b.hostAppAction = h; return b; };
+      b.build = () => ({ kind: 'RenderAction', hostAppAction: b.hostAppAction });
+      return b;
+    },
+    ErrorActionability: { ACTIONABLE: 'ACTIONABLE', NOT_ACTIONABLE: 'NOT_ACTIONABLE' },
+    ErrorRetryability: { RETRYABLE: 'RETRYABLE', NOT_RETRYABLE: 'NOT_RETRYABLE' }
+  };
+}
+
 export function createGasEnvironment(options = {}) {
   const state = {
     timeZone: options.timeZone || 'Asia/Kolkata',
@@ -685,6 +739,7 @@ export function createGasEnvironment(options = {}) {
       sendEmail: (...args) => { if (state.mailQuota <= 0) throw new Error('Service invoked too many times for one day: email.'); state.mailQuota--; state.mail.push(args.length === 1 ? args[0] : { to: args[0], subject: args[1], body: args[2], ...(args[3] || {}) }); },
       getRemainingDailyQuota: () => state.mailQuota
     },
+    AddOnsResponseService: addOnsResponseService(),
     CalendarApp: { getDefaultCalendar: () => calendar, getCalendarById: () => calendar },
     GmailApp: gmail,
     FormApp: formApp,

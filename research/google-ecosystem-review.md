@@ -145,7 +145,7 @@ Ranked by value to people building business apps with the kit, then by effort. N
 | # | Gap | Why it matters | Suggested shape |
 |---|---|---|---|
 | 1 | Testing a deployment before going live | The kit's biggest honest gap: URLs, redirects, identity, versions and triggers are only checked on a real account | Local deployment emulator + read-only live checks (in progress, batches 9–11) |
-| 2 | Workspace Studio custom steps and starters | Lets non-developers call an app's actions (create invoice, send reminder) from their own flows | Skill + Apps Script step template using the kit's routes; follow Google's calculator quickstart |
+| 2 | **Built 2026-10-22 (steps; starters not yet):** Workspace Studio custom steps and starters | Lets non-developers call an app's actions (create invoice, send reminder) from their own flows | Skill + Apps Script step template using the kit's routes; follow Google's calculator quickstart |
 | 3 | Chat app on the add-on model | Chat is where many teams work; the kit has the server logic already | Template from Google's `chat` template + `AddOnsResponseService`, tested on fakes |
 | 4 | Link previews (smart chips) | A pasted app link (an invoice, a ticket) shows a live card in Docs or Sheets | Add-on template with `linkPreviewTriggers`, scope `workspace.linkpreview`, row-level checks via `Db` |
 | 5 | Looker Studio community connector | BI for many viewers over the app's sheets, without rebuilding charts | Connector template (`getAuthType`, `getConfig`, `getSchema`, `getData`) reading through `Db` with allowlists |

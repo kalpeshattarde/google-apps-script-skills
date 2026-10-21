@@ -76,6 +76,9 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 
 ## Open items and ideas
 
+- Verify the Workspace Studio steps on a Workspace account with Studio (recipe 34 "Unverified"): which manifest path works (`addOns.studio.flows` or `addOns.flows`), whose identity a step runs as, whether `Session.getActiveUser()` has the email there.
+- Next template candidate: a Google Chat app on the add-on model (`research/google-ecosystem-review.md` §4 item 3); the `AddOnsResponseService` fake can be extended for it.
+
 - Verify on a real Google account and record results: `/exec` behaviour and redirects, trigger timing, Drive/Calendar/Docs-to-PDF, provider webhooks (Meta, Razorpay), the `text/plain` CORS pattern, MailApp quota reporting; for the modules also WhatsApp template sends + status webhooks (campaigns, reminders), Razorpay payment links, Calendar event deletion on cancel, the two settings connection checks.
 - **Done 2026-10-19:** every mockup action has a server route (ten feature modules in `templates/modules/`; only `projects.list` is demo-only). `tests/modules.test.mjs` fails if a new mockup action has no route.
 - **Done 2026-10-21:** scheduled external-link check — `.github/workflows/doc-links.yml` (weekly + on demand). It runs once pushed; a red run means a URL in `catalog/src/docs.mjs` moved.

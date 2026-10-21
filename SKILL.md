@@ -72,7 +72,7 @@ Load a row's skill by reading its file. Where the agent has the skills installed
 | `previews/index.html` | Visual component browser (open in a browser) |
 | `dist/gas-kit-standalone.html` | The same browser + all mockups + docs in one offline file (`node tools/build-standalone.mjs`) |
 | `mockups/**` | 30 standalone mockups with mock server and implementation notes |
-| `recipes/` | 33 task recipes |
+| `recipes/` | 34 task recipes |
 | `tools/` | `create-app.mjs` (new branded app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `install-skills.mjs` (these skills for any AI agent), `deploy-app.mjs` (clasp wizard), `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, catalog/bundle builds, screenshots |
 | `APP-FLOWS.md` | Every kind of app the kit builds, with the frontend, code and skill steps for each |
 | `AGENT-SETUP.md` | Installing and calling these skills in Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot |

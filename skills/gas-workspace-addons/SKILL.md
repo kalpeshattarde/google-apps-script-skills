@@ -17,12 +17,14 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 
 A **Workspace add-on** shows one add-on across the host apps you declare; an **Editor add-on** is the older per-editor type. Google's guidance is to build new work as Workspace add-ons and upgrade old Gmail/Editor add-ons to them (`gmailAddonManifest`).
 
-**The add-ons platform now also carries three other surfaces** (checked 2026-10-21; the kit has no templates for them yet — see `research/google-ecosystem-review.md`):
+**The add-ons platform now also carries three other surfaces** (checked 2026-10-21; templates: Studio steps only, so far — see `research/google-ecosystem-review.md`):
 | Surface | What it is | Where it is declared |
 |---|---|---|
 | **Chat app** | A bot in Google Chat, built as an add-on that extends Chat | `addOns.chat` → `gas-chat-apps` (`chatAddOns`) |
 | **Link previews (smart chips)** | A card when someone pastes your app's link in Docs, Sheets or Slides (Slides shows a linked title, not a chip) | `linkPreviewTriggers` under `addOns.docs/sheets/slides`, scope `workspace.linkpreview` (`linkPreviews`) |
-| **Workspace Studio steps and starters** | Your functions as steps (and event starters) in users' no-code flows | A flow section in the add-on manifest; Google's quickstart builds a step in Apps Script (`workspaceStudio`) |
+| **Workspace Studio steps and starters** | Your functions as steps (and event starters) in users' no-code flows | `addOns.studio.flows.workflowElements` (Google's pages disagree: the quickstart shows `addOns.flows`); **template:** `templates/integrations/StudioSteps.gs` + `templates/studio/manifest-fragment.json`, recipe 34 (`workspaceStudio`) |
+
+**Workspace Studio steps (template, recipe 34).** "Add a record" and "Find a record" over the app's `Db`, on tables in `STUDIO_TABLES`. `onConfigFunction` returns a card whose widget `name`s match the input ids; `onExecuteFunction` must return every declared output (`AddOnsResponseService.newReturnOutputVariablesAction().addVariableData`) and reports problems with `newReturnElementErrorAction()` (actionable = "Fix it" link; retryable = up to 5 retries). Whose account a step runs as is not documented, so the steps act as `Session.getActiveUser()` with that person's app role — never an elevated account. Test with Deploy → Test deployments → Install; the admin setting "Allow unpublished (test) custom steps" must be on.
 
 ## 2. Manifest (`appsscript.json` → `addOns`)
 ```json

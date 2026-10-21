@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — A1–A2 done (Codex finding + installer fix); next T1 (verify Workspace Studio / Chat add-on facts). |
+| Last checkpoint | 2026-10-22 — task done: Codex finding + installer fix (pushed), Workspace Studio step template (this push). |
 | Tests | **216/216 pass** (`node tests/run-all.mjs`, 2026-10-21). External URLs last checked by the 1.6.0 session (120/120). |
 | Builds | All three rebuilt after the last doc edits; `--check` clean. |
 | Other sessions | Last commit 813fbe5 (Phase 4) at 15:57; that session's hand-off said "ready for user instructions". No other session seen since. |
@@ -43,8 +43,11 @@ Found on this machine: Codex (VS Code extension `openai.chatgpt-26.1007.21434`, 
 |---|---|---|
 | A1 | Codex: `install-skills --agent codex --scope project --mode copy` into a scratch project; `codex exec` read-only: does it list the skills and follow one? Record findings | done — Codex found the skills but listed each gas-* twice (nested discovery) and cut descriptions to ~300 chars; installer now gives Codex-only folders the master alone → 28 skills once, full descriptions. A conversation could not be run: the CLI is not signed in (`codex login` needs the user) |
 | A2 | Antigravity: install to its folder, `--check`; can't run it here (no CLI) — say so | done as far as possible — installed + `--check` in `~/gas-antigravity-trial` (28 ok); Antigravity has no CLI, so the user must open that folder in Antigravity to try it |
-| T1 | Verify Workspace Studio custom steps and Chat add-on facts on official pages; pick the template; plan files | planned |
-| T2 | Template + tests + skill/recipe wiring; builds; full suite; push | planned |
+| T1 | Verify Workspace Studio custom steps and Chat add-on facts on official pages; pick the template; plan files | done — chose the Workspace Studio custom step (ranked higher; precise official quickstart). Facts below |
+| T2 | Template + tests + skill/recipe wiring; builds; full suite; push | done — StudioSteps.gs + manifest fragment + AddOnsResponseService fake + tests/studio.test.mjs (5) + recipe 34 + skill/sources/README wiring |
+
+Studio facts (WebFetch 2026-10-22, official): steps are add-on `workflowElements` with `workflowAction.inputs/outputs` (`id`, `description`, `cardinality` SINGLE, `dataType.basicType` STRING/INTEGER/FLOAT/TIMESTAMP/BOOLEAN/EMAIL_ADDRESS…), `onConfigFunction` (returns a card) and `onExecuteFunction` (reads `event.workflow.actionInvocation.inputs[id].stringValues|integerValues`, must return **all** outputs via `AddOnsResponseService.newReturnOutputVariablesAction().addVariableData(id, newVariableData().addStringValue…)` in a render action). Errors: `newReturnElementErrorAction()` + `setErrorLog(WorkflowTextFormat)`, ACTIONABLE/NOT_ACTIONABLE, RETRYABLE (flow retries up to 5 times)/NOT_RETRYABLE. Testing: Deploy → Test deployments → Install; codelab: admin setting "Allow unpublished (test) custom steps". **Conflict:** quickstart uses `addOns.flows`, build-a-step guide + codelab use `addOns.studio.flows` — template follows the latter, labelled. **Unverified:** whose identity a step runs as, execution time limit, editions.
+Decision: steps act as the active user through `Auth.context()` and `Db` (normal roles) on tables in `STUDIO_TABLES` only — never a fixed elevated role, so calling the public step functions directly gives no extra rights; blank email → FORBIDDEN (clear failure if Studio hides it).
 
 ## Previous task (done) — fold a second emulator's features into `gas-local` (2026-10-21)
 
@@ -85,7 +88,7 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-No task in progress. Suggested next work, from MEMORY.md open items and `research/google-ecosystem-review.md` §4: a real-account pass (deploy a generated app, `node tools/live-check.mjs --url …`, then record results); try the installed skills in Codex/Antigravity; a Workspace Studio custom-step or Chat add-on template. Ask the user which.
+No task in progress. Open: verify the Studio steps and the skills in Codex/Antigravity on the user's accounts (MEMORY.md open items); next template candidate: Chat app on the add-on model.
 
 ### Decisions (this task)
 
@@ -105,5 +108,6 @@ No task in progress. Suggested next work, from MEMORY.md open items and `researc
 | 2026-10-21 | Folded the parallel emulator into gas-local (I1–I5); 215/215; rebuilt stale generated pages; pushed to main. |
 | 2026-10-21 | Deleted branch standalone-per-page-build (user). Added `.gitattributes` (LF): fresh checkouts were failing `--check`; rebuilt pages from LF sources; 215/215. |
 | 2026-10-21 | Wizard UI done: `renderProject` in `previews/app.js`, `planner.js` loaded in `previews/index.html` and inlined in the bundle, component link, styles, browser test (catalog 1366 light + bundle 390 dark, numbers equal `planApp`); 216/216. |
+| 2026-10-22 | Codex tried (offline prompt-input): nested-skill duplicates fixed in the installer. Antigravity installed + checked only. Workspace Studio step template built (5 tests). |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

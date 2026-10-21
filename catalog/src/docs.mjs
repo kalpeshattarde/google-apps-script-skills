@@ -77,6 +77,14 @@ export const DOC = {
   // Added 2026-10-21 for research/google-ecosystem-review.md (each checked that day)
   chatAddOns: { title: 'Google Chat apps as Google Workspace add-ons', url: 'https://developers.google.com/workspace/add-ons/chat' },
   workspaceStudio: { title: 'Extend Google Workspace Studio (custom steps and starters)', url: 'https://developers.google.com/workspace/add-ons/studio' },
+  // Added 2026-10-22 for templates/integrations/StudioSteps.gs (recipe 34; each checked that day)
+  studioQuickstart: { title: 'Workspace Studio quickstart: a calculator step in Apps Script', url: 'https://developers.google.com/workspace/add-ons/studio/quickstart-calculator' },
+  studioBuildStep: { title: 'Workspace Studio: build a step', url: 'https://developers.google.com/workspace/add-ons/studio/build-a-step' },
+  studioOutputs: { title: 'Workspace Studio: output variables', url: 'https://developers.google.com/workspace/add-ons/studio/output-variables' },
+  studioErrors: { title: 'Workspace Studio: handle errors', url: 'https://developers.google.com/workspace/add-ons/studio/handle-errors' },
+  studioEvents: { title: 'Workspace Studio: event objects', url: 'https://developers.google.com/workspace/add-ons/studio/event-objects' },
+  studioCodelab: { title: 'Codelab: Workspace Studio custom steps with Apps Script', url: 'https://codelabs.developers.google.com/workspace-studio-custom-extensions' },
+  addOnsResponse: { title: 'AddOnsResponseService (Apps Script reference)', url: 'https://developers.google.com/apps-script/reference/add-ons-response-service' },
   linkPreviews: { title: 'Preview links with smart chips (Workspace add-ons)', url: 'https://developers.google.com/workspace/add-ons/editors/gsao/preview-links' },
   lookerConnectors: { title: 'Build a Looker Studio community connector', url: 'https://developers.google.com/looker-studio/connector/build' },
   appsheetAppsScript: { title: 'AppSheet: call Apps Script from an automation', url: 'https://support.google.com/appsheet/answer/11997142' },

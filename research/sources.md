@@ -62,6 +62,10 @@ The single list of documentation URLs used by the catalog lives in `catalog/src/
 | Razorpay amounts are in the smallest currency unit (paise) | Documented | [Razorpay payment links API](https://razorpay.com/docs/payments/payment-links/apis/) |
 | Razorpay checkout success is verified with an HMAC-SHA256 of the order id and payment id joined by a pipe character | Documented | [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/build-integration/) |
 | Claude Code loads skills from `SKILL.md` folders; plugins namespace skills as `/plugin:skill` | Documented | [Claude Code skills](https://code.claude.com/docs/en/skills), [Create a plugin](https://code.claude.com/docs/en/plugins/create) |
+| Workspace Studio steps: add-on `workflowElements` with `workflowAction.inputs/outputs` (`id`, `description`, `cardinality` SINGLE, `dataType.basicType` STRING/INTEGER/FLOAT/TIMESTAMP/BOOLEAN/EMAIL_ADDRESS…), `onConfigFunction` returns a card, `onExecuteFunction` reads `event.workflow.actionInvocation.inputs[id].stringValues` and must return all outputs (`AddOnsResponseService.newReturnOutputVariablesAction().addVariableData`); errors via `newReturnElementErrorAction()` (ACTIONABLE → "Fix it"; RETRYABLE → up to 5 retries); test via Deploy → Test deployments → Install (checked 2026-10-22) | Documented | [Build a step](https://developers.google.com/workspace/add-ons/studio/build-a-step), [Output variables](https://developers.google.com/workspace/add-ons/studio/output-variables), [Handle errors](https://developers.google.com/workspace/add-ons/studio/handle-errors), [AddOnsResponseService](https://developers.google.com/apps-script/reference/add-ons-response-service) |
+| Testing unpublished Studio steps needs the admin setting "Allow unpublished (test) custom steps" | Documented (codelab) | [Codelab](https://codelabs.developers.google.com/workspace-studio-custom-extensions) |
+| Studio manifest path: `addOns.studio.flows` (build-a-step guide, codelab) vs `addOns.flows` (calculator quickstart) — Google's pages disagree (2026-10-22) | Unverified | The kit uses `addOns.studio.flows`; confirm on a real account |
+| Whose account a Studio step runs as; a per-step time limit; which editions include Studio | Unverified | Not stated on the Studio pages; `StudioSteps.gs` acts as `Session.getActiveUser()` with the app role |
 | External sites can call a web app with a `text/plain` POST (no CORS preflight) and read the JSON after the redirect | Community pattern | No official page; see `recipes/28-external-frontend-cors.md` |
 | `UrlFetchApp.fetchAll` has a fixed maximum batch size | Unverified | Not stated in the reference; the kit does not assume a number |
 | `google.script.run` maximum payload size | Unverified | Not documented; the kit caps uploads at 5 MB and recommends Google Picker for larger files |
@@ -204,6 +208,13 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | [DeveloperMetadata (Spreadsheet service)](https://developers.google.com/apps-script/reference/spreadsheet/developer-metadata) | developerMetadata |
 | [Google Chat apps as Google Workspace add-ons](https://developers.google.com/workspace/add-ons/chat) | chatAddOns |
 | [Extend Google Workspace Studio (custom steps and starters)](https://developers.google.com/workspace/add-ons/studio) | workspaceStudio |
+| [Workspace Studio quickstart: a calculator step in Apps Script](https://developers.google.com/workspace/add-ons/studio/quickstart-calculator) | studioQuickstart |
+| [Workspace Studio: build a step](https://developers.google.com/workspace/add-ons/studio/build-a-step) | studioBuildStep |
+| [Workspace Studio: output variables](https://developers.google.com/workspace/add-ons/studio/output-variables) | studioOutputs |
+| [Workspace Studio: handle errors](https://developers.google.com/workspace/add-ons/studio/handle-errors) | studioErrors |
+| [Workspace Studio: event objects](https://developers.google.com/workspace/add-ons/studio/event-objects) | studioEvents |
+| [Codelab: Workspace Studio custom steps with Apps Script](https://codelabs.developers.google.com/workspace-studio-custom-extensions) | studioCodelab |
+| [AddOnsResponseService (Apps Script reference)](https://developers.google.com/apps-script/reference/add-ons-response-service) | addOnsResponse |
 | [Preview links with smart chips (Workspace add-ons)](https://developers.google.com/workspace/add-ons/editors/gsao/preview-links) | linkPreviews |
 | [Build a Looker Studio community connector](https://developers.google.com/looker-studio/connector/build) | lookerConnectors |
 | [AppSheet: call Apps Script from an automation](https://support.google.com/appsheet/answer/11997142) | appsheetAppsScript |
