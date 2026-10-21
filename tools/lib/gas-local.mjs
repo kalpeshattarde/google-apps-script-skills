@@ -15,7 +15,15 @@
 //    Session.getActiveUser() returns (the kit's model of the Session reference: see gas-auth-security).
 //  - scripts.run (Execution API): addressed by deployment id; devMode runs saved code, owner only;
 //    replies { done, response: { result } } or { done, error: { code, message, details } }.
-//  - 6-minute limit per execution (configurable), reported as "Exceeded maximum execution time".
+//  - 6-minute limit per execution (configurable), reported as "Exceeded maximum execution time";
+//    30 seconds for simple triggers (Quotas page).
+//  - The bound spreadsheet: opening it runs the simple onOpen(e) (menus via SpreadsheetApp.getUi()),
+//    menu items, sidebars and dialogs (served at /__gas/container/…), alerts and toasts; a person's
+//    cell edit runs the simple onEdit(e) and installable edit/change triggers (script writes don't —
+//    documented); a Form response runs form-submit triggers. Event objects follow the Event objects
+//    guide. Simple triggers can't use services that need authorization; getUi() outside the
+//    spreadsheet throws (emulator wording for both).
+//  - Time-driven triggers get the documented event object; the emulated clock can be advanced.
 // It never contacts Google, sends email or calls the internet: UrlFetchApp gets replies from
 // .gas-local/fetch-fixtures.json (or 200 "{}"), and mail goes to an outbox.
 import fs from 'node:fs';
@@ -135,7 +143,63 @@ export class LocalProject {
       const m = state.mail[state.mail.length - 1] || {};
       this.note('info', 'MailApp.sendEmail to ' + (m.to || '?') + ' — kept in the emulator outbox, not sent');
     };
+    this.installContainer(globals, state);
     this.freshStart = !this.loadState(opts.fresh);
+  }
+
+  /**
+   * The bound spreadsheet's editor UI: menus, sidebars, dialogs, alerts and toasts. Only executions
+   * that run "in" the open spreadsheet get it (editor runs, menu items, simple and spreadsheet
+   * triggers, pages opened from the spreadsheet); web apps, the Execution API and time-driven
+   * triggers get the error Apps Script is commonly seen to throw (emulator wording).
+   * Simple triggers cannot use services that need authorization (Simple triggers guide); here the
+   * services below throw while one runs (the list and the message are the emulator's choice).
+   */
+  installContainer(globals, state) {
+    this.menus = [];
+    this.clockOffsetMs = 0;
+    this.containerPages = new Map();
+    const fx = () => (this.current && this.current.effects) || { alerts: [], toasts: [] };
+    const ss = state.spreadsheet;
+    if (!ss.getActiveSheet) ss.getActiveSheet = () => ss.getSheets()[0] || ss.insertSheet('Sheet1');
+    if (!ss.getName) ss.getName = () => 'Emulated spreadsheet';
+    if (!ss.getUrl) ss.getUrl = () => 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/edit';
+    ss.toast = (msg, title) => { fx().toasts.push({ title: String(title || ''), message: String(msg) }); this.note('info', 'Spreadsheet toast: ' + msg); };
+    const menu = (name) => {
+      const m = { name: String(name), items: [] };
+      const b = {
+        addItem: (caption, fn) => { m.items.push({ caption: String(caption), fn: String(fn) }); return b; },
+        addSeparator: () => { m.items.push({ separator: true }); return b; },
+        addSubMenu: (sub) => { m.items.push({ caption: sub.__menu.name, items: sub.__menu.items }); return b; },
+        addToUi: () => { const i = this.menus.findIndex(x => x.name === m.name); if (i >= 0) this.menus.splice(i, 1, m); else this.menus.push(m); },
+        __menu: m
+      };
+      return b;
+    };
+    const BUTTON = { OK: 'OK', CANCEL: 'CANCEL', YES: 'YES', NO: 'NO', CLOSE: 'CLOSE' };
+    const ui = {
+      createMenu: menu, createAddonMenu: () => menu('Extensions'),
+      showSidebar: (out) => { fx().sidebar = out; },
+      showModalDialog: (out, title) => { fx().dialog = { out, title: String(title), modal: true }; },
+      showModelessDialog: (out, title) => { fx().dialog = { out, title: String(title), modal: false }; },
+      alert: (...a) => { fx().alerts.push(String(a.length > 1 && typeof a[1] === 'string' ? a[0] + ': ' + a[1] : a[0])); return BUTTON.OK; },
+      prompt: (...a) => { fx().alerts.push(String(a[a.length > 1 && typeof a[1] === 'string' ? 1 : 0])); return { getResponseText: () => '', getSelectedButton: () => BUTTON.CANCEL }; },
+      Button: BUTTON, ButtonSet: { OK: 'OK', OK_CANCEL: 'OK_CANCEL', YES_NO: 'YES_NO', YES_NO_CANCEL: 'YES_NO_CANCEL' }
+    };
+    if (!globals.SpreadsheetApp.getActive) globals.SpreadsheetApp.getActive = () => ss;
+    if (!globals.SpreadsheetApp.getActiveSheet) globals.SpreadsheetApp.getActiveSheet = () => ss.getActiveSheet();
+    globals.SpreadsheetApp.getUi = () => {
+      if (!this.current || !this.current.container) throw new Error('Cannot call SpreadsheetApp.getUi() from this context.');
+      return ui;
+    };
+    for (const name of ['MailApp', 'GmailApp', 'UrlFetchApp', 'CalendarApp', 'DriveApp', 'DocumentApp', 'FormApp', 'SlidesApp']) {
+      if (!globals[name]) continue;
+      const svc = globals[name];
+      globals[name] = new Proxy(svc, { get: (t, k) => {
+        if (this.current && this.current.simple) throw new Error('You do not have permission to call ' + name + '.' + String(k) + ' (a simple trigger cannot use services that need authorization; use an installable trigger).');
+        return t[k];
+      } });
+    }
   }
 
   note(level, line) { if (this.current) this.current.exec.logs.push({ level, line }); }
@@ -262,14 +326,23 @@ export class LocalProject {
       if (this.scripts.size > 12) this.scripts.delete(this.scripts.keys().next().value);
     }
     const ctx = vm.createContext({ ...this.globals, ...BUILTINS });
-    for (const s of scripts) s.runInContext(ctx, { timeout: this.timeLimitMs });
+    for (const s of scripts) s.runInContext(ctx, { timeout: this.limitMs() });
     return ctx;
   }
 
-  execute({ kind, name, code, identity, url, call }) {
+  /** 6 minutes per execution; 30 seconds for simple triggers (Quotas page). */
+  limitMs() { return this.current && this.current.simple ? Math.min(30000, this.timeLimitMs) : this.timeLimitMs; }
+
+  /**
+   * @param {{kind, name, code, identity, url, call, container?:boolean, simple?:boolean}} x
+   *   container: runs in the open spreadsheet (SpreadsheetApp.getUi() works); simple: a simple trigger.
+   * What the run asked the spreadsheet UI to show (sidebar, dialog, alerts, toasts) is left in this.lastEffects.
+   */
+  execute({ kind, name, code, identity, url, call, container = false, simple = false }) {
     const exec = { id: ++this.seq, kind, function: name, user: identity.user || '(anonymous)', version: code.label, started: new Date().toISOString(), status: 'Running', durationMs: 0, logs: [] };
     const t0 = Date.now();
-    this.current = { exec, code, activeEmail: identity.activeEmail, effectiveEmail: identity.effectiveEmail, ctx: null };
+    this.lastEffects = { sidebar: null, dialog: null, alerts: [], toasts: [] };
+    this.current = { exec, code, activeEmail: identity.activeEmail, effectiveEmail: identity.effectiveEmail, ctx: null, container, simple, effects: this.lastEffects };
     this.state.webAppUrl = url || '';
     try {
       const ctx = this.freshContext(code);
@@ -287,6 +360,8 @@ export class LocalProject {
       exec.durationMs = Date.now() - t0;
       this.current = null;
       this.state.lockHeld = false; // the execution ended; its lock goes with it
+      const created = Date.now() + this.clockOffsetMs; // triggers count from when they were created (emulated clock)
+      this.state.triggers.forEach(t => { if (!t.seenAt) t.seenAt = created; });
       this.executions.unshift(exec);
       if (this.executions.length > 300) this.executions.length = 300;
       try { this.saveState(); } catch (e) { exec.logs.push({ level: 'warn', line: 'Could not save emulator state: ' + e.message }); }
@@ -297,7 +372,7 @@ export class LocalProject {
   callFunction(ctx, name, args) {
     if (!/^[A-Za-z_$][\w$]*$/.test(String(name)) || typeof ctx[name] !== 'function') { const e = new Error('Script function not found: ' + name); e.name = 'ReferenceError'; throw e; }
     ctx.__gasLocalArgs = args;
-    return vm.runInContext(name + '.apply(this, __gasLocalArgs)', ctx, { timeout: this.timeLimitMs });
+    return vm.runInContext(name + '.apply(this, __gasLocalArgs)', ctx, { timeout: this.limitMs() });
   }
 
   /** What google.script.run or scripts.run hands back: JSON values only. */
@@ -323,7 +398,7 @@ export class LocalProject {
   /** Runs a function as the owner on the saved code — the editor's Run button. */
   runFunction(name, args = []) {
     const code = this.headCode();
-    const value = this.execute({ kind: 'Editor run', name, code, identity: this.ownerIdentity(), url: this.latestExecUrl(), call: ctx => this.callFunction(ctx, name, args) });
+    const value = this.execute({ kind: 'Editor run', name, code, identity: this.ownerIdentity(), url: this.latestExecUrl(), container: true, call: ctx => this.callFunction(ctx, name, args) });
     return this.toClient(value);
   }
 
@@ -389,7 +464,7 @@ export class LocalProject {
 
   // -------------------------------------------------------- triggers
   listTriggers() {
-    const now = Date.now();
+    const now = Date.now() + this.clockOffsetMs;
     return this.state.triggers.map(t => {
       if (!t.seenAt) t.seenAt = now;
       const s = t.spec || {};
@@ -401,20 +476,126 @@ export class LocalProject {
     });
   }
 
-  /** Installable triggers run as the account that created them (the owner here) on the saved code. */
-  runTrigger(id) {
+  /**
+   * Installable triggers run as the account that created them (the owner here) on the saved code.
+   * The event object: time-driven fields from the Event objects guide for clock triggers; for
+   * spreadsheet triggers the caller passes the event (editCell, submitForm, openSpreadsheet).
+   */
+  runTrigger(id, event, at = Date.now() + this.clockOffsetMs) {
     const t = this.state.triggers.find(x => x.id === id);
     if (!t) throw new Error('No trigger ' + id);
     const handler = t.spec && t.spec.handler;
-    const event = { authMode: 'FULL', triggerUid: t.id };
-    t.lastRun = new Date().toISOString();
+    const ev = event || (t.spec && t.spec.kind === 'clock' ? clockEvent(at, t.id) : { authMode: 'FULL', triggerUid: t.id, source: this.state.spreadsheet, user: userObject(this.owner) });
+    t.lastRun = new Date(at).toISOString();
     if (t.spec && t.spec.after !== undefined) t.fired = true;
-    const value = this.execute({ kind: 'Trigger', name: handler, code: this.headCode(), identity: this.ownerIdentity(), url: this.latestExecUrl(), call: ctx => this.callFunction(ctx, handler, [event]) });
+    const container = !!(t.spec && t.spec.kind === 'spreadsheet'); // a time-driven run has no spreadsheet UI
+    const value = this.execute({ kind: 'Trigger', name: handler, code: this.headCode(), identity: this.ownerIdentity(), url: this.latestExecUrl(), container, call: ctx => this.callFunction(ctx, handler, [ev]) });
     return this.toClient(value);
   }
 
+  /** Moves the emulated clock forward and fires the time-driven triggers that are then due. */
+  advanceClock(minutes) {
+    this.clockOffsetMs += Math.max(0, Number(minutes) || 0) * 60000;
+    return this.tick();
+  }
+
+  // -------------------------------------------------------- the open spreadsheet (bound script)
+  hasFunction(code, name) { return code.gs.some(f => new RegExp('\\bfunction\\s+' + name + '\\s*\\(').test(f.code)); }
+
+  /** One execution "in" the spreadsheet; never throws — failures are in the result (and the log). */
+  inSpreadsheet({ kind, name, args = [], user, simple = false }) {
+    const who = user || this.owner;
+    let value, error = null;
+    try {
+      value = this.execute({ kind, name, code: this.headCode(), identity: { user: who, activeEmail: who, effectiveEmail: who }, url: this.latestExecUrl(), container: true, simple, call: ctx => this.callFunction(ctx, name, args) });
+    } catch (err) { error = err.timeout ? 'Exceeded maximum execution time' : messageOf(err); }
+    return { kind, function: name, status: this.executions[0].status, error, value: error ? null : this.toClient(value), effects: this.effectsOut(this.lastEffects, who) };
+  }
+
+  sheetTriggers(event) { return this.state.triggers.filter(t => t.spec && t.spec.kind === 'spreadsheet' && t.spec.event === event); }
+
+  runSheetTrigger(t, event) {
+    let error = null;
+    try { this.runTrigger(t.id, event); } catch (err) { error = messageOf(err); }
+    return { kind: 'Trigger', function: t.spec.handler, status: this.executions[0].status, error, value: null, effects: this.effectsOut(this.lastEffects, this.owner) };
+  }
+
+  /** Opening the spreadsheet: the simple onOpen(e) (which builds the menus), then installable open triggers. */
+  openSpreadsheet(user) {
+    const who = user || this.owner;
+    this.menus.length = 0;
+    const ss = this.state.spreadsheet;
+    const out = [];
+    if (this.hasFunction(this.headCode(), 'onOpen')) out.push(this.inSpreadsheet({ kind: 'Simple trigger', name: 'onOpen', args: [{ authMode: 'LIMITED', source: ss, user: userObject(who) }], user: who, simple: true }));
+    this.sheetTriggers('onOpen').forEach(t => out.push(this.runSheetTrigger(t, { authMode: 'FULL', source: ss, triggerUid: t.id, user: userObject(who) })));
+    return out;
+  }
+
+  /** A menu item someone clicked. */
+  menuItem(fn, user) { return this.inSpreadsheet({ kind: 'Menu item', name: String(fn), user }); }
+
+  /**
+   * A person typing into one cell: the simple onEdit(e), then installable edit and change triggers.
+   * Script writes never come through here (documented: they don't fire onEdit).
+   */
+  editCell(sheetName, row, col, value, user) {
+    const who = user || this.owner;
+    const ss = this.state.spreadsheet;
+    const sheet = ss.getSheetByName(String(sheetName));
+    if (!sheet) throw new Error('No sheet named ' + sheetName);
+    const range = sheet.getRange(Number(row), Number(col));
+    const oldValue = range.getValue();
+    range.setValue(value);
+    const ev = (uid) => {
+      const e = { authMode: uid ? 'FULL' : 'LIMITED', range, source: ss, user: userObject(who), value: range.getValue() };
+      if (oldValue !== '' && oldValue !== null && oldValue !== undefined) e.oldValue = oldValue;
+      if (uid) e.triggerUid = uid;
+      return e;
+    };
+    const out = [];
+    if (this.hasFunction(this.headCode(), 'onEdit')) out.push(this.inSpreadsheet({ kind: 'Simple trigger', name: 'onEdit', args: [ev()], user: who, simple: true }));
+    this.sheetTriggers('onEdit').forEach(t => out.push(this.runSheetTrigger(t, ev(t.id))));
+    this.sheetTriggers('onChange').forEach(t => out.push(this.runSheetTrigger(t, { authMode: 'FULL', changeType: 'EDIT', source: ss, triggerUid: t.id, user: userObject(who) })));
+    this.saveState();
+    return out;
+  }
+
+  /** A Google Form response arriving in the linked sheet: appends the row, then the form-submit triggers. */
+  submitForm(answers, sheetName = 'Form Responses 1') {
+    const ss = this.state.spreadsheet;
+    const sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+    const names = Object.keys(answers || {}).filter(k => k !== 'Timestamp');
+    if (!sheet.getLastRow()) sheet.appendRow(['Timestamp', ...names]);
+    const header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
+    names.filter(n => !header.includes(n)).forEach(n => { header.push(n); sheet.getRange(1, header.length).setValue(n); });
+    const stamp = this.globals.Utilities.formatDate(new Date(Date.now() + this.clockOffsetMs), this.headCode().manifest.timeZone || 'Etc/GMT', 'M/d/yyyy HH:mm:ss');
+    const values = header.map(h => (h === 'Timestamp' ? stamp : answers[h] === undefined ? '' : String(answers[h])));
+    sheet.appendRow(values);
+    const range = sheet.getRange(sheet.getLastRow(), 1, 1, values.length);
+    const namedValues = Object.fromEntries(header.map((h, i) => [h, [values[i]]]));
+    const out = this.sheetTriggers('onFormSubmit').map(t => this.runSheetTrigger(t, { authMode: 'FULL', namedValues, range, source: ss, triggerUid: t.id, values }));
+    this.saveState();
+    return out;
+  }
+
+  /** Sidebars and dialogs a run opened become pages served at /__gas/container/<token>. */
+  effectsOut(fx, user) {
+    if (!fx) return null;
+    const page = (out, kind) => {
+      const token = rand(16);
+      this.containerPages.set(token, { out, kind, user });
+      if (this.containerPages.size > 100) this.containerPages.delete(this.containerPages.keys().next().value);
+      return '/__gas/container/' + token;
+    };
+    return {
+      alerts: fx.alerts, toasts: fx.toasts,
+      sidebar: fx.sidebar ? { url: page(fx.sidebar, 'sidebar'), title: fx.sidebar.getTitle() } : null,
+      dialog: fx.dialog ? { url: page(fx.dialog.out, 'dialog'), title: fx.dialog.title, modal: fx.dialog.modal, width: fx.dialog.out.getWidth() || 600, height: fx.dialog.out.getHeight() || 400 } : null
+    };
+  }
+
   /** Clock: fires time-driven triggers that are due (call it every few seconds while serving). */
-  tick(now = Date.now()) {
+  tick(now = Date.now() + this.clockOffsetMs) {
     const fired = [];
     for (const t of this.state.triggers.slice()) {
       const s = t.spec || {};
@@ -427,7 +608,7 @@ export class LocalProject {
       else if (s.everyHours) due = now - last >= s.everyHours * 3600000;
       else if (s.atHour !== undefined) due = new Date(now).getHours() === s.atHour && (!t.lastRun || new Date(t.lastRun).toDateString() !== new Date(now).toDateString());
       if (!due) continue;
-      try { this.runTrigger(t.id); } catch { /* recorded in the execution log */ }
+      try { this.runTrigger(t.id, null, now); } catch { /* recorded in the execution log */ }
       fired.push(t.id);
     }
     return fired;
@@ -469,6 +650,7 @@ export class LocalProject {
       }
       if (p.startsWith('/__gas/api/')) return await this.dashboardApi(req, res, url);
       if (p === '/__gas/run' && req.method === 'POST') return this.pageCall(req, res, await readBody(req));
+      if (p.startsWith('/__gas/container/')) return this.containerPage(res, p.slice('/__gas/container/'.length));
       if (p === '/macros/echo') return this.echoReply(req, res, url);
       let m = /^\/macros\/s\/([\w-]+)\/(exec|dev)(\/.*)?$/.exec(p);
       if (m) return this.webApp(req, res, url, m[1], m[2], m[3] ? m[3].slice(1) : '', req.method === 'POST' ? await readBody(req) : Buffer.alloc(0));
@@ -537,11 +719,31 @@ export class LocalProject {
     return send(res, 403, 'text/html; charset=utf-8', googlePage('You need access', 'The signed-in account may not open this web app (its "Who has access" setting). Switch account on the emulator dashboard.'));
   }
 
+  /** A sidebar or dialog a spreadsheet run opened (shown by the dashboard in an iframe). */
+  containerPage(res, token) {
+    const page = this.containerPages.get(token);
+    if (!page) return send(res, 404, 'text/html; charset=utf-8', googlePage('Closed', 'This sidebar or dialog is no longer open. Open it again from the dashboard.'));
+    const { html } = pageDocument(page.out, { shim: clientShim({ runUrl: '/__gas/run', deployment: token, mode: 'container' }), badge: this.badge });
+    return send(res, 200, 'text/html; charset=utf-8', html, { 'X-Frame-Options': 'SAMEORIGIN' });
+  }
+
+  /** google.script.run from a page opened in the spreadsheet: saved code, the person using the sheet. */
+  containerCall(res, msg, fail) {
+    const page = this.containerPages.get(String(msg.deployment || ''));
+    if (!page) return fail('This sidebar or dialog is no longer open.');
+    const fn = String(msg.fn || '');
+    if (!/^[A-Za-z_$][\w$]*$/.test(fn)) return fail('Invalid function name.');
+    if (fn.endsWith('_')) return fail('Script function not found: ' + fn + ' (private functions, ending in "_", cannot be called from pages)', 'ReferenceError');
+    const r = this.inSpreadsheet({ kind: 'google.script.run (' + page.kind + ')', name: fn, args: decodeArgs(Array.isArray(msg.args) ? msg.args : []), user: page.user });
+    return r.error ? json(res, 200, { ok: false, error: { name: 'Error', message: r.error }, effects: r.effects }) : json(res, 200, { ok: true, value: r.value, effects: r.effects });
+  }
+
   /** google.script.run from a served page. */
   pageCall(req, res, body) {
     let msg;
     try { msg = JSON.parse(body.toString('utf8') || '{}'); } catch { return json(res, 400, { ok: false, error: { name: 'Error', message: 'Invalid request body' } }); }
     const fail = (message, name = 'Error') => json(res, 200, { ok: false, error: { name, message } });
+    if (msg.mode === 'container') return this.containerCall(res, msg, fail);
     const mode = msg.mode === 'dev' ? 'dev' : 'exec';
     const code = this.codeForTarget(String(msg.deployment || ''), mode);
     if (!code) return fail('This deployment no longer exists.');
@@ -552,7 +754,7 @@ export class LocalProject {
     if (!/^[A-Za-z_$][\w$]*$/.test(fn)) return fail('Invalid function name.');
     // Documented: functions whose names end in "_" are private — pages can't call them.
     if (fn.endsWith('_')) return fail('Script function not found: ' + fn + ' (private functions, ending in "_", cannot be called from pages)', 'ReferenceError');
-    const args = Array.isArray(msg.args) ? msg.args : [];
+    const args = decodeArgs(Array.isArray(msg.args) ? msg.args : []);
     try {
       const value = this.execute({ kind: 'google.script.run /' + mode, name: fn, code, identity: this.webIdentity(code.manifest, user), url: (this.baseUrl || '') + '/macros/s/' + msg.deployment + '/' + mode, call: ctx => this.callFunction(ctx, fn, args) });
       return json(res, 200, { ok: true, value: this.toClient(value) });
@@ -616,6 +818,11 @@ export class LocalProject {
       if (p === 'run-function') return ok({ result: this.runFunction(String(input.function || ''), Array.isArray(input.args) ? input.args : []) });
       if (p === 'trigger') return ok({ result: this.runTrigger(String(input.id || '')) });
       if (p === 'tick') return ok({ fired: this.tick() });
+      if (p === 'advance') return ok({ fired: this.advanceClock(input.minutes), clock: new Date(Date.now() + this.clockOffsetMs).toISOString() });
+      if (p === 'open') return ok({ results: this.openSpreadsheet(this.userFrom(req)), menus: this.menus });
+      if (p === 'menu') return ok({ results: [this.menuItem(input.function, this.userFrom(req))] });
+      if (p === 'edit') return ok({ results: this.editCell(input.sheet, input.row, input.col, cellValue(input.value), this.userFrom(req)) });
+      if (p === 'form') return ok({ results: this.submitForm(input.answers || {}, input.sheet || undefined) });
       if (p === 'deploy') return ok(this.deploy({ description: input.description || '', deploymentId: input.deploymentId || undefined }));
       if (p === 'property') {
         const key = String(input.key || '').trim();
@@ -641,6 +848,8 @@ export class LocalProject {
       versions: this.meta.versions,
       manifest: (() => { try { const m = this.headCode().manifest; return { webapp: m.webapp || null, executionApi: m.executionApi || null, timeZone: m.timeZone || '' }; } catch (e) { return { error: e.message }; } })(),
       triggers: this.listTriggers(),
+      menus: this.menus,
+      clock: new Date(Date.now() + this.clockOffsetMs).toISOString(),
       executions: this.executions.slice(0, 100),
       sheets: [...st.spreadsheet.sheets.values()].map(s => ({ name: s.name, rows: Math.max(0, s.getLastRow() - 1) })),
       properties: [...st.scriptProps.keys()].sort(),
@@ -653,6 +862,48 @@ export class LocalProject {
 
 // ------------------------------------------------------------ helpers
 function safeJson(v) { try { return JSON.stringify(v); } catch { return String(v); } }
+
+/** What typing into a Sheets cell stores: numbers and TRUE/FALSE become values, the rest stays text. */
+function cellValue(v) {
+  const s = String(v === undefined || v === null ? '' : v);
+  if (/^-?\d+(\.\d+)?$/.test(s.trim())) return Number(s);
+  if (/^(TRUE|FALSE)$/i.test(s.trim())) return /^TRUE$/i.test(s.trim());
+  return s;
+}
+
+/** e.user in trigger events is a User object. */
+function userObject(email) { return { getEmail: () => email || '', getNickname: () => String(email || '').split('@')[0], toString: () => email || '' }; }
+
+/** The time-driven trigger event object (Event objects guide): UTC fields; day-of-week 1 = Monday … 7 = Sunday. */
+export function clockEvent(at, triggerUid) {
+  const d = new Date(at);
+  const dow = d.getUTCDay() === 0 ? 7 : d.getUTCDay();
+  const thursday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 4 - dow)); // ISO week
+  const week = Math.ceil(((thursday - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+  return { authMode: 'FULL', 'day-of-month': d.getUTCDate(), 'day-of-week': dow, hour: d.getUTCHours(), minute: d.getUTCMinutes(), month: d.getUTCMonth() + 1,
+    second: d.getUTCSeconds(), timezone: 'UTC', triggerUid, 'week-of-year': week, year: d.getUTCFullYear() };
+}
+
+/** File inputs from a form arrive as { __blob: { name, type, b64 } } and become Blobs (signed Byte[] like Apps Script). */
+function decodeArgs(v) {
+  if (Array.isArray(v)) return v.map(decodeArgs);
+  if (v && typeof v === 'object') {
+    if (v.__blob) {
+      const data = Buffer.from(String(v.__blob.b64 || ''), 'base64');
+      const b = {
+        data, type: String(v.__blob.type || 'application/octet-stream'), name: v.__blob.name ? String(v.__blob.name) : null,
+        getBytes: () => Array.from(b.data).map(x => (x > 127 ? x - 256 : x)), getDataAsString: () => b.data.toString('utf8'),
+        getContentType: () => b.type, setContentType(t) { b.type = String(t); return b; }, getName: () => b.name, setName(n) { b.name = String(n); return b; },
+        copyBlob: () => decodeArgs({ __blob: { name: b.name, type: b.type, b64: b.data.toString('base64') } }), getBlob: () => b
+      };
+      return b;
+    }
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = decodeArgs(v[k]);
+    return o;
+  }
+  return v;
+}
 
 /** The documented doGet/doPost event object (guides/web). */
 export function webEvent(url, method, body, contentType, pathInfo) {

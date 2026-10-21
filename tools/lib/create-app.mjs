@@ -12,9 +12,9 @@ import { PAGE_SPECS, buildRegistry } from './pages.mjs';
 import { BLUEPRINTS, blueprint } from './blueprints.mjs';
 import * as G from './kit-graph.mjs';
 
-const CORE = ['Config', 'Utils', 'Branding', 'Validate', 'Auth', 'Log', 'Db', 'Api', 'WebApp'].map(n => 'templates/backend/' + n + '.gs');
-const MOCK_ONLY = ['projects.list']; // demo data of the app-shell mockup (tests/modules.test.mjs)
-const SIDEBAR_ACTIONS = ['sheet.selection', 'records.update']; // templates/frontend/Sidebar.html
+export const CORE = ['Config', 'Utils', 'Branding', 'Validate', 'Auth', 'Log', 'Db', 'Api', 'WebApp'].map(n => 'templates/backend/' + n + '.gs');
+export const MOCK_ONLY = ['projects.list']; // demo data of the app-shell mockup (tests/modules.test.mjs)
+export const SIDEBAR_ACTIONS = ['sheet.selection', 'records.update']; // templates/frontend/Sidebar.html
 const ACCESS = ['MYSELF', 'DOMAIN', 'ANYONE', 'ANYONE_ANONYMOUS'];
 const LOCALE_RE = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/;
 

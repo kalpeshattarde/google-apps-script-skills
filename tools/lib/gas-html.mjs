@@ -189,16 +189,31 @@ export function clientShim({ runUrl, deployment, mode }) {
     for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) { var r = prohibited(v[k], seen); if (r) return r; }
     return '';
   }
+  // A form's named fields; a chosen file becomes a Blob on the server (sent as base64).
   function formValues(form) {
-    var o = {};
+    var o = {}, reads = [];
     for (var i = 0; i < form.elements.length; i++) {
       var el = form.elements[i];
-      if (!el.name || el.disabled || el.type === 'file') continue;
+      if (!el.name || el.disabled) continue;
       if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) continue;
+      if (el.type === 'file') {
+        if (el.files && el.files[0]) reads.push(readFile(el.name, el.files[0], o));
+        continue;
+      }
       o[el.name] = el.value;
     }
-    return o;
+    return Promise.all(reads).then(function () { return o; });
   }
+  function readFile(name, file, o) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { var s = String(r.result); o[name] = { __blob: { name: file.name, type: file.type || 'application/octet-stream', b64: s.slice(s.indexOf(',') + 1) } }; resolve(); };
+      r.onerror = function () { reject(r.error); };
+      r.readAsDataURL(file);
+    });
+  }
+  // Sidebars and dialogs live in the dashboard's iframe: closing, resizing and what a call opened go to it.
+  function toHost(msg) { if (CFG.mode === 'container' && window.parent !== window) window.parent.postMessage(msg, location.origin); }
   function runner(onOk, onFail, userObject) {
     return new Proxy({}, { get: function (_, name) {
       if (name === 'withSuccessHandler') return function (f) { return runner(f, onFail, userObject); };
@@ -207,14 +222,19 @@ export function clientShim({ runUrl, deployment, mode }) {
       if (typeof name !== 'string' || name === 'then') return undefined;
       return function () {
         var args = Array.prototype.slice.call(arguments);
-        if (args.length === 1 && typeof HTMLFormElement !== 'undefined' && args[0] instanceof HTMLFormElement) args = [formValues(args[0])];
-        var bad = prohibited(args, []);
+        var isForm = args.length === 1 && typeof HTMLFormElement !== 'undefined' && args[0] instanceof HTMLFormElement;
+        var bad = isForm ? '' : prohibited(args, []);
         var call = bad
           ? Promise.reject(new Error('Invalid argument: ' + bad + ' cannot be passed to google.script.run.'))
-          : fetch(CFG.runUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ deployment: CFG.deployment, mode: CFG.mode, fn: name, args: args }) })
+          : (isForm ? formValues(args[0]).then(function (o) { return [o]; }) : Promise.resolve(args)).then(function (sent) {
+              return fetch(CFG.runUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ deployment: CFG.deployment, mode: CFG.mode, fn: name, args: sent }) });
+            })
               .then(function (r) { return r.json(); })
-              .then(function (res) { if (!res.ok) { var e = new Error(res.error.message); e.name = res.error.name || 'ScriptError'; throw e; } return res.value; });
+              .then(function (res) {
+                if (res.effects) toHost({ type: 'gas:effects', effects: res.effects });
+                if (!res.ok) { var e = new Error(res.error.message); e.name = res.error.name || 'ScriptError'; throw e; } return res.value;
+              });
         call.then(function (v) { setTimeout(function () { if (onOk) onOk(v, userObject); }, 0); },
           function (e) { setTimeout(function () { if (onFail) onFail(e, userObject); else console.error(e); }, 0); });
       };
@@ -234,7 +254,11 @@ export function clientShim({ runUrl, deployment, mode }) {
   window.google = window.google || {};
   window.google.script = {
     run: runner(null, null, undefined),
-    host: { origin: location.origin, close: function () {}, setHeight: function () {}, setWidth: function () {}, editor: { focus: function () {} } },
+    host: { origin: location.origin,
+      close: function () { toHost({ type: 'gas:close', token: CFG.deployment }); },
+      setHeight: function (h) { toHost({ type: 'gas:resize', token: CFG.deployment, height: Number(h) }); },
+      setWidth: function (w) { toHost({ type: 'gas:resize', token: CFG.deployment, width: Number(w) }); },
+      editor: { focus: function () {} } },
     url: { getLocation: function (cb) { cb(locationInfo()); } },
     history: {
       push: function (state, query, hash) { history.pushState(state, '', urlFor(query, hash)); },

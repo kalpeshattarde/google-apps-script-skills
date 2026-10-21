@@ -1,6 +1,6 @@
 ---
 name: gas-deployment-emulator
-description: Rehearse an Apps Script deployment locally - web app /exec and /dev URLs, versions, google.script.run, webhooks through doPost's redirect, the Execution API, triggers and access rules (tools/gas-local.mjs) - then check the real deployment (tools/live-check.mjs). Use before deploying, or to debug webhook, redirect, identity or version problems.
+description: Rehearse an Apps Script deployment locally - web app /exec and /dev URLs, versions, google.script.run, webhooks through doPost's redirect, the Execution API, triggers, spreadsheet menus/sidebars and access rules (tools/gas-local.mjs) - then check the real deployment (tools/live-check.mjs). Use before deploying, or to debug webhook, redirect, identity or version problems.
 ---
 
 # Rehearse a deployment locally, then check the real one
@@ -42,7 +42,14 @@ node tools/gas-local.mjs run setupDatabase --project <app folder>
 | `scripts.run`: deployment id, `devMode` owner-only, `{done, response.result}` / `{done, error{code 3 or 10, details[0]}}` | Same, needs `executionApi` in the manifest | Documented (`@type` strings: kit assumption) |
 | Every execution reloads all files (fresh globals); data persists | Same | Kit observation (top-level code runs every time) |
 | 6-minute limit | `--time-limit <s>`; "Exceeded maximum execution time" | Documented |
-| Installable triggers run as their creator | Run as the owner on the saved code; `--clock` fires due ones | Documented (saved-code part: community-observed) |
+| Installable triggers run as their creator | Run as the owner on the saved code; `--clock` fires due ones; the dashboard can advance an emulated clock | Documented (saved-code part: community-observed) |
+| Time-driven event object (`e['day-of-month']`, `e['day-of-week']` 1 = Monday … 7 = Sunday, `hour`, `minute`, `timezone` "UTC", `triggerUid`, `week-of-year` …) | Same fields | Documented (Event objects guide) |
+| Bound spreadsheet: `onOpen(e)` builds menus with `SpreadsheetApp.getUi()`; menu items open sidebars and dialogs; `alert`, `toast` | Dashboard → Spreadsheet: open, pick a menu item; sidebar (300 px) and dialog shown in iframes, `google.script.host.close/setHeight/setWidth` work | Documented services; the dashboard stands in for the Sheets editor |
+| `getUi()` outside the spreadsheet (web app, Execution API, time-driven trigger) fails | Throws "Cannot call SpreadsheetApp.getUi() from this context." | Commonly seen message (emulator wording) |
+| Simple triggers: 30 s; can't use services that need authorization | `onOpen`/`onEdit` run as simple triggers; MailApp, GmailApp, UrlFetchApp, CalendarApp, DriveApp, DocumentApp, FormApp, SlidesApp throw | Documented rules; the list and message are emulator choices |
+| A person's cell edit fires `onEdit(e)` and installable edit/change triggers; script writes don't | Click a cell on the dashboard; `e.range`, `e.value`, `e.oldValue`, `e.user`, `e.authMode` (LIMITED simple, FULL installable) | Documented (Event objects guide, Simple triggers) |
+| Form responses fire form-submit triggers | Dashboard → "Submit response": row in `Form Responses 1`, `e.namedValues`, `e.values`, `e.range` | Documented fields; the sheet layout is emulated |
+| `google.script.run` with a `<form>` containing a file | The file arrives as a Blob (`getName`, `getContentType`, `getBytes`) | Documented (form parameter); size limits not modelled |
 | HtmlService templates, `include()`, ignored `<title>`/viewport tags | Scriptlets evaluated; escaping approximated; ignored tags reported | Documented; contextual escaping approximated |
 
 ## 4. Test plans
@@ -59,10 +66,12 @@ node tools/gas-local.mjs run setupDatabase --project <app folder>
 
 **Execution API client** — add `"executionApi": { "access": "MYSELF" }`, deploy, `POST /v1/scripts/<id>:run` with header `X-Gas-Local-User: <email>` and body `{ "function": "…", "parameters": […] }`.
 
-**Jobs and triggers** — run `installTriggers()`, start with `--clock`, start a job; the kick trigger and `runJobs` fire on their own. `--time-limit 20` shows where long work breaks before Google's 6 minutes do.
+**Spreadsheet (bound) scripts** — dashboard → Spreadsheet → "Open spreadsheet (onOpen)": your menus appear; pick each item and check its sidebar/dialog at 300 px, its alerts and toasts. Click a cell to type as the signed-in person: the simple `onEdit` runs (a call to MailApp/UrlFetchApp there fails, as on Google), then installable edit triggers. Install your form-submit trigger and "Submit response" to test `e.namedValues` handling.
+
+**Jobs and triggers** — run `installTriggers()`, start with `--clock`, start a job; the kick trigger and `runJobs` fire on their own. Or use "Advance" on the dashboard (e.g. 60 minutes) to fire hourly/daily triggers without waiting; handlers get the documented time-driven event. `--time-limit 20` shows where long work breaks before Google's 6 minutes do.
 
 ## 5. What it cannot tell you
-Say these are unverified in every report: OAuth consent and scopes; quotas other than the email counter; simultaneous executions and lock contention between people (use `tests/lib/sandbox.mjs` fault injection); real Sheets/Drive/Calendar/Gmail behaviour; the IFRAME sandbox (pages are served top-level here — check `target="_top"` links on `/dev`); cold starts and latency; Google's exact error, sign-in and access pages; how each provider handles Google's redirect. "Passed in the emulator" ≠ "deployed and verified".
+Say these are unverified in every report: OAuth consent and scopes; quotas other than the email counter; simultaneous executions and lock contention between people (use `tests/lib/sandbox.mjs` fault injection); real Sheets/Drive/Calendar/Gmail behaviour; the real Sheets editor UI (the dashboard only stands in for menus, sidebars and dialogs; sidebar width, dialog chrome and add-on menus may differ); the IFRAME sandbox (pages are served top-level here — check `target="_top"` links on `/dev`); cold starts and latency; Google's exact error, sign-in and access pages; how each provider handles Google's redirect. "Passed in the emulator" ≠ "deployed and verified".
 
 ## 6. After the real deploy: live check
 ```

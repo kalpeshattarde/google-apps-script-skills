@@ -1,0 +1,25 @@
+# Weekly check that the official documentation URLs the kit cites still respond.
+# Same script as `node tests/run-all.mjs --external` (tests/external-links.mjs):
+# 404 / 5xx / DNS / timeout fail the run; 401/403/429 are reported as "blocked for robots".
+# Needs no secrets and no Google account. A failure means a URL in catalog/src/docs.mjs
+# (or a Markdown link) moved: fix it there, add the row to research/sources.md, rebuild.
+name: Documentation links
+
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/external-links.mjs

@@ -46,6 +46,10 @@ node tools/gas-local.mjs deploy --project ..\studio-demo --deployment <deploymen
 | A webhook | `curl -s -L "<exec URL>?source=razorpay&key=<test key>" -H "Content-Type: application/json" -d @event.json` | `{"ok":true}` after one redirect; a row in `_Inbox` |
 | The Execution API | Add `"executionApi": { "access": "MYSELF" }` to `appsscript.json`, deploy, then `POST /v1/scripts/<deployment id>:run` with `{ "function": "api", "parameters": ["session.get", {}] }` and header `X-Gas-Local-User: owner@example.com` | `{"done":true,"response":{"result":…}}` |
 | A trigger | Run `installTriggers()` (dashboard → Run a function), then **Triggers → Run now**; or start with `--clock` | The handler runs as the owner on the saved code |
+| A spreadsheet menu, sidebar or dialog | Dashboard → **Spreadsheet → Open spreadsheet (onOpen)**, then pick an item from your menu | `onOpen` ran as a simple trigger; the sidebar (300 px) or dialog opens on the dashboard and its `google.script.run` calls work |
+| A cell edit | Click a cell on the dashboard and type a value | The simple `onEdit(e)` (no MailApp/UrlFetchApp — they fail there, like on Google), then installable edit triggers |
+| A Form response | Dashboard → **Submit response** with `{"question": "answer"}` | A row in `Form Responses 1`; your form-submit trigger gets `e.namedValues`, `e.values`, `e.range` |
+| An hourly or daily trigger | Dashboard → Triggers → **Advance** the clock by 60 (or 1440) minutes | The due time-driven triggers fire with the documented event object (`e['day-of-week']`, `e.hour`, `e.triggerUid` …) |
 | Another person | Dashboard → Signed-in account: `staff@example.com`, `outsider@other.example`, anonymous | Sign-in for anonymous callers, "You need access" for other domains, per `appsscript.json` |
 
 `curl` note: `-d` with `-L` makes curl follow Google's redirect with a GET, which is right. `-X POST -L` keeps POSTing to the redirect target and gets 405 — the emulator reproduces this, as do Google's servers by community reports.
@@ -92,4 +96,4 @@ It only sends GET requests: the kit's `?health=1` route (through Google's redire
 
 ## Limits
 
-Not modelled: OAuth consent and scopes, quotas other than the email counter, simultaneous executions and lock contention between people (use the sandbox in recipe 29), real Google services, the IFRAME sandbox (pages are served top-level, so check `target="_top"` links on `/dev`), latency and cold starts, Google's exact error and sign-in pages, each provider's handling of Google's redirect. The server listens on 127.0.0.1 only; to let a real provider reach a local app you would need a tunnel — test real providers against a real deployment instead.
+Not modelled: the real Sheets editor (the dashboard stands in for menus, sidebars and dialogs), OAuth consent and scopes, quotas other than the email counter, simultaneous executions and lock contention between people (use the sandbox in recipe 29), real Google services, the IFRAME sandbox (pages are served top-level, so check `target="_top"` links on `/dev`), latency and cold starts, Google's exact error and sign-in pages, each provider's handling of Google's redirect. The server listens on 127.0.0.1 only; to let a real provider reach a local app you would need a tunnel — test real providers against a real deployment instead.

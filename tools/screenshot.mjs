@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Screenshot any local HTML file with headless Chrome/Edge.
+// Screenshot any local HTML file (or http:// URL, e.g. the local emulator) with headless Chrome/Edge.
 // Usage: node tools/screenshot.mjs <file.html> <out.png> [width=1280] [height=900] [light|dark] [full]
 import { launch, fileUrl } from '../tests/lib/cdp.mjs';
 
@@ -12,7 +12,7 @@ const browser = await launch();
 try {
   const page = await browser.newPage({ width: Number(w), height: Number(h), mobile: Number(w) < 600 });
   await page.setTheme(theme);
-  await page.goto(fileUrl(file), 1200);
+  await page.goto(/^https?:\/\//.test(file) ? file : fileUrl(file), 1200);
   await page.screenshot(out, { fullPage: full === 'full' });
   if (page.errors.length) console.error('Page errors:\n  ' + page.errors.join('\n  '));
   console.log(out);

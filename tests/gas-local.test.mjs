@@ -404,3 +404,139 @@ test('in a browser, a generated page talks to the emulator through google.script
     await browser.close();
   }
 });
+
+// ------------------------------------------------------------ the bound spreadsheet, spreadsheet triggers, clock
+const SHEET_CODE = String.raw`
+function onOpen(e) {
+  SpreadsheetApp.getUi().createMenu('Tools').addItem('Show sidebar', 'showSidebar').addItem('Ask', 'showDialog')
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('More').addItem('Toast', 'toastIt')).addToUi();
+  PropertiesService.getScriptProperties().setProperty('OPEN_MODE', e.authMode + ' ' + e.user.getEmail());
+}
+function showSidebar() { SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput('<p id="s">Side</p>').setTitle('Helper')); }
+function showDialog() { SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput('<p>Dialog</p>').setWidth(320).setHeight(200), 'Ask'); }
+function toastIt() { SpreadsheetApp.getActive().toast('Saved', 'Tools'); SpreadsheetApp.getUi().alert('Done'); }
+function fromSidebar(x) { return 'got ' + x; }
+function onEdit(e) {
+  PropertiesService.getScriptProperties().setProperty('EDIT', e.range.getRow() + ',' + e.range.getColumn() + '=' + e.value + ' old=' + e.oldValue + ' ' + e.authMode);
+  MailApp.sendEmail('team@example.com', 'edit', 'a simple trigger may not send this');
+}
+function installAll() {
+  ScriptApp.newTrigger('everyFive').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('editedInstalled').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
+  ScriptApp.newTrigger('formIn').forSpreadsheet(SpreadsheetApp.getActive()).onFormSubmit().create();
+}
+function everyFive(e) { PropertiesService.getScriptProperties().setProperty('TICK', JSON.stringify(e)); }
+function editedInstalled(e) { MailApp.sendEmail('team@example.com', 'edited', String(e.value)); }
+function formIn(e) { PropertiesService.getScriptProperties().setProperty('FORM', JSON.stringify({ named: e.namedValues, values: e.values, row: e.range.getRow() })); }
+function setup() { SpreadsheetApp.getActive().insertSheet('Data').appendRow(['Name', 'Score']); }
+function doGet() { SpreadsheetApp.getUi(); }
+function upload(form) { return { name: form.name, file: form.doc.getName(), type: form.doc.getContentType(), size: form.doc.getBytes().length }; }
+`;
+function sheetFixture(name) {
+  const dir = path.join(tmp, name);
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'appsscript.json'), JSON.stringify({ timeZone: 'Asia/Kolkata', runtimeVersion: 'V8', webapp: { executeAs: 'USER_DEPLOYING', access: 'ANYONE_ANONYMOUS' } }));
+  fs.writeFileSync(path.join(dir, 'src', 'Code.gs'), SHEET_CODE);
+  return dir;
+}
+
+test('bound spreadsheet: onOpen builds menus; menu items open sidebars/dialogs, alerts, toasts; getUi() only in the spreadsheet', async () => {
+  const p = new LocalProject(sheetFixture('sheet-ui'), { persist: false });
+  const { base } = await serve(p);
+  const [open] = p.openSpreadsheet('staff@example.com');
+  assert.equal(open.kind, 'Simple trigger');
+  assert.equal(open.status, 'Completed');
+  assert.equal(p.state.scriptProps.get('OPEN_MODE'), 'LIMITED staff@example.com');
+  assert.deepEqual(p.menus.map(m => [m.name, m.items.map(i => i.caption)]), [['Tools', ['Show sidebar', 'Ask', 'More']]]);
+
+  const side = p.menuItem('showSidebar');
+  assert.equal(side.effects.sidebar.title, 'Helper');
+  const sideHtml = await (await fetch(base + side.effects.sidebar.url)).text();
+  assert.match(sideHtml, /<p id="s">Side<\/p>/);
+  assert.match(sideHtml, /"mode":"container"/);
+  const token = side.effects.sidebar.url.split('/').pop();
+  const fromPage = await (await fetch(base + '/__gas/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deployment: token, mode: 'container', fn: 'fromSidebar', args: ['x'] }) })).json();
+  assert.deepEqual([fromPage.ok, fromPage.value], [true, 'got x']);
+  assert.equal(p.executions[0].kind, 'google.script.run (sidebar)');
+
+  const dlg = p.menuItem('showDialog');
+  assert.deepEqual([dlg.effects.dialog.title, dlg.effects.dialog.modal, dlg.effects.dialog.width, dlg.effects.dialog.height], ['Ask', true, 320, 200]);
+  const toast = p.menuItem('toastIt');
+  assert.deepEqual([toast.effects.toasts, toast.effects.alerts], [[{ title: 'Tools', message: 'Saved' }], ['Done']]);
+
+  const dep = p.deploy().deployment.id;
+  const web = await get(base + '/macros/s/' + dep + '/exec');
+  assert.match(await web.text(), /Cannot call SpreadsheetApp\.getUi\(\) from this context/);
+  assert.equal((await fetch(base + '/__gas/container/nope')).status, 404);
+});
+
+test('cell edits run simple onEdit (no authorized services, 30 s) and installable edit triggers; form responses; clock events', () => {
+  const p = new LocalProject(sheetFixture('sheet-triggers'), { persist: false });
+  p.runFunction('setup');
+  const first = p.editCell('Data', 2, 2, 7);
+  assert.equal(first.length, 1);
+  assert.equal(first[0].status, 'Failed');
+  assert.match(first[0].error, /permission to call MailApp\.sendEmail/);
+  assert.equal(p.state.scriptProps.get('EDIT'), '2,2=7 old=undefined LIMITED', 'the change happened before the refused call');
+
+  p.runFunction('installAll');
+  const second = p.editCell('Data', 2, 2, 8);
+  assert.deepEqual(second.map(r => [r.kind, r.status]), [['Simple trigger', 'Failed'], ['Trigger', 'Completed']]);
+  assert.equal(p.state.scriptProps.get('EDIT'), '2,2=8 old=7 LIMITED');
+  assert.equal(p.state.mail.length, 1, 'an installable trigger may send mail');
+
+  const form = p.submitForm({ Name: 'Asha', Email: 'asha@example.com' });
+  assert.equal(form.length, 1);
+  const got = JSON.parse(p.state.scriptProps.get('FORM'));
+  assert.deepEqual([got.named.Name, got.named.Email, got.values.length, got.row], [['Asha'], ['asha@example.com'], 3, 2]);
+
+  assert.deepEqual(p.advanceClock(4), [], 'not due after 4 minutes');
+  const fired = p.advanceClock(2);
+  assert.equal(fired.length, 1);
+  const ev = JSON.parse(p.state.scriptProps.get('TICK'));
+  for (const k of ['authMode', 'day-of-month', 'day-of-week', 'hour', 'minute', 'month', 'second', 'timezone', 'triggerUid', 'week-of-year', 'year']) assert.ok(k in ev, k);
+  assert.equal(ev.timezone, 'UTC');
+  assert.equal(ev.triggerUid, fired[0]);
+});
+
+test('simple triggers get 30 seconds (Quotas page), other executions the configured limit', () => {
+  const p = new LocalProject(sheetFixture('sheet-limit'), { persist: false, timeLimitMs: 90000 });
+  assert.equal(p.limitMs(), 90000);
+  p.current = { simple: true };
+  assert.equal(p.limitMs(), 30000);
+  p.current = null;
+});
+
+test('time-driven event object fields (Event objects guide)', async () => {
+  const { clockEvent } = await import('../tools/lib/gas-local.mjs');
+  assert.deepEqual(clockEvent(Date.UTC(2015, 11, 31, 23, 59, 59), 't1'), { authMode: 'FULL', 'day-of-month': 31, 'day-of-week': 4, hour: 23, minute: 59, month: 12, second: 59, timezone: 'UTC', triggerUid: 't1', 'week-of-year': 53, year: 2015 });
+  assert.equal(clockEvent(Date.UTC(2026, 9, 25), 't')['day-of-week'], 7, 'Sunday is 7');
+});
+
+test('google.script.run: a form with a file arrives as a Blob', async () => {
+  const p = new LocalProject(sheetFixture('sheet-upload'), { persist: false });
+  const { base } = await serve(p);
+  const dep = p.deploy().deployment.id;
+  const r = await (await fetch(base + '/__gas/run', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deployment: dep, mode: 'exec', fn: 'upload', args: [{ name: 'Ravi', doc: { __blob: { name: 'a.txt', type: 'text/plain', b64: Buffer.from('hello').toString('base64') } } }] }) })).json();
+  assert.deepEqual(r.value, { name: 'Ravi', file: 'a.txt', type: 'text/plain', size: 5 });
+});
+
+test('in a browser, the dashboard runs onOpen, opens a sidebar from the menu, and google.script.host.close() closes it', { skip: !findBrowser() && 'no Chrome or Edge installed' }, async () => {
+  const p = new LocalProject(sheetFixture('sheet-browser'), { persist: false });
+  const { base } = await serve(p);
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ width: 1366, height: 800 });
+    await page.goto(base + '/__gas/', 600);
+    await page.eval(`document.getElementById('open-ss').click()`);
+    await page.waitFor(`document.querySelector('#menus select')`, 5000);
+    await page.eval(`(function () { var s = document.querySelector('#menus select'); s.value = 'showSidebar'; s.dispatchEvent(new Event('change')); })()`);
+    await page.waitFor(`!document.getElementById('sidebar').hidden && document.getElementById('sidebar-frame').contentDocument && document.getElementById('sidebar-frame').contentDocument.getElementById('s')`, 5000);
+    await page.eval(`document.getElementById('sidebar-frame').contentWindow.google.script.host.close()`);
+    await page.waitFor(`document.getElementById('sidebar').hidden`, 3000);
+    assert.deepEqual(page.errors.filter(e => !/favicon/.test(e)), []);
+  } finally {
+    await browser.close();
+  }
+});

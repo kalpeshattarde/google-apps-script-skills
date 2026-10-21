@@ -2,6 +2,23 @@
 
 All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "Keep a Changelog": Added, Changed, Fixed, Security, Known gaps.
 
+## [Unreleased]
+
+### Added
+
+- **Emulator: the bound spreadsheet and more triggers** (`tools/gas-local.mjs`; ported from a parallel emulator built in another session, which is not shipped). Dashboard → Spreadsheet: "Open spreadsheet" runs the simple `onOpen(e)`, whose `SpreadsheetApp.getUi()` menus appear and run; sidebars and dialogs open in iframes (`/__gas/container/…`) with working `google.script.run` and `google.script.host.close/setHeight/setWidth`; `alert` and `toast` are shown. Clicking a cell types as the signed-in person: simple `onEdit(e)` (30 s; MailApp, GmailApp, UrlFetchApp, CalendarApp, DriveApp, DocumentApp, FormApp, SlidesApp refused) then installable edit/change triggers. "Submit response" simulates a Google Form response for form-submit triggers. Time-driven triggers get the documented event object, and the dashboard can advance an emulated clock. `getUi()` in a web app, Execution API call or time-driven trigger throws. Files in a `<form>` reach the server as Blobs. 6 tests (one headless).
+- **Project planner for a browser wizard** (UI still to come): `tools/lib/planner-data.mjs` adds per-page/route/file facts to `GAS_CATALOG.planner`; `previews/planner.js` (`KitPlanner.plan/command`) rebuilds `planApp()` in the browser; `tests/planner.test.mjs` proves they agree for every blueprint × sign-in mode × standalone and 60 random page sets. `tools/lib/create-app.mjs` exports `CORE`, `MOCK_ONLY`, `SIDEBAR_ACTIONS`.
+- **Scheduled documentation link check**: `.github/workflows/doc-links.yml` runs `tests/external-links.mjs` weekly and on demand (read-only, no secrets).
+
+### Changed
+
+- `tools/screenshot.mjs` also takes `http://` URLs (e.g. the running emulator's dashboard).
+- Emulator dashboard: the Executions and URL-fetch tables scroll inside their boxes, so the page no longer widens past 390 px.
+
+### Fixed
+
+- Generated production pages (`templates/frontend/pages/*`, `KitPages.gs`) and the standalone bundle were stale on main (`build-catalog --check` failed: an input changed in "normalize trailing newlines" without a rebuild); rebuilt.
+
 ## [1.6.0] — 2026-10-21
 
 Skills that work in any AI agent, a local deployment emulator, an app-and-flow guide, and a review of the skills against Google's current platform. Also releases the Phase 2–4 additions listed further down (previously "Unreleased").

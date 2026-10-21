@@ -30,6 +30,15 @@ a { color:var(--accent); }
 .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
 .bad { color:var(--bad); } .good { color:var(--good); }
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.cell { cursor:cell; min-width:48px; }
+.cell:hover { background:var(--bg); }
+#sidebar { position:fixed; top:0; right:0; bottom:0; width:300px; max-width:100vw; display:flex; flex-direction:column; background:var(--card); border-left:1px solid var(--line); box-shadow:-4px 0 16px #0003; z-index:5; }
+#sidebar[hidden] { display:none; }
+#sidebar iframe, #dialog iframe { border:0; width:100%; background:#fff; display:block; }
+#sidebar iframe { flex:1; }
+.bar { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid var(--line); }
+#dialog { padding:0; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); max-width:calc(100vw - 16px); }
+#menus select { width:auto; }
 </style>
 </head>
 <body>
@@ -64,17 +73,24 @@ a { color:var(--accent); }
   <section aria-labelledby="h-trg"><h2 id="h-trg">Triggers</h2>
     <table><thead><tr><th>Handler</th><th>Schedule</th><th>Last run</th><th></th></tr></thead><tbody id="triggers"></tbody></table>
     <div class="row"><button id="tick">Fire due time-driven triggers</button></div>
+    <label for="advance-min">Advance the emulated clock (minutes), then fire what is due</label>
+    <div class="row"><input id="advance-min" type="number" min="1" value="60" style="width:7em"><button id="advance">Advance</button><span class="muted" id="clock"></span></div>
     <p class="muted">Installable triggers run as the owner on the saved code. Start the emulator with --clock to fire them on schedule.</p>
   </section>
 
   <section aria-labelledby="h-exe" style="grid-column:1/-1"><h2 id="h-exe">Executions</h2>
-    <table><thead><tr><th>#</th><th>Started</th><th>Kind</th><th>Function</th><th>Account</th><th>Code</th><th>ms</th><th>Status</th></tr></thead><tbody id="execs"></tbody></table>
+    <div style="overflow:auto"><table><thead><tr><th>#</th><th>Started</th><th>Kind</th><th>Function</th><th>Account</th><th>Code</th><th>ms</th><th>Status</th></tr></thead><tbody id="execs"></tbody></table></div>
     <pre id="exec-logs" aria-live="polite">Select an execution to see its log.</pre>
   </section>
 
-  <section aria-labelledby="h-data"><h2 id="h-data">Spreadsheet data</h2>
+  <section aria-labelledby="h-data"><h2 id="h-data">Spreadsheet (bound script)</h2>
+    <div class="row"><button class="primary" id="open-ss">Open spreadsheet (onOpen)</button><span id="menus" class="row" role="group" aria-label="Script menus"></span></div>
+    <p class="muted">Opening runs the simple onOpen(e) trigger, which builds the menus. Click a cell to type into it as the signed-in person: onEdit(e) and installable edit triggers run (script writes never fire them). Sidebars and dialogs open here.</p>
     <div class="row" id="sheets"></div>
     <div style="overflow:auto"><table id="sheet-table"></table></div>
+    <label for="form-answers">A Google Form response (JSON: question → answer)</label>
+    <div class="row"><input id="form-answers" value='{"Name":"Asha","Email":"asha@example.com"}'><button id="send-form">Submit response</button></div>
+    <pre id="ss-out" aria-live="polite"></pre>
     <div class="row"><button id="reset" class="bad">Reset all data</button></div>
   </section>
 
@@ -109,9 +125,11 @@ a { color:var(--accent); }
   <section aria-labelledby="h-out"><h2 id="h-out">Outbox and outgoing calls (nothing is sent)</h2>
     <div class="muted" id="quota"></div>
     <table><thead><tr><th>Email to</th><th>Subject</th></tr></thead><tbody id="mail"></tbody></table>
-    <table style="margin-top:8px"><thead><tr><th>Method</th><th>URL (answered from .gas-local/fetch-fixtures.json)</th></tr></thead><tbody id="fetches"></tbody></table>
+    <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>Method</th><th>URL (answered from .gas-local/fetch-fixtures.json)</th></tr></thead><tbody id="fetches"></tbody></table></div>
   </section>
 </main>
+<aside id="sidebar" hidden aria-label="Script sidebar"><div class="bar"><strong id="sidebar-title">Sidebar</strong><button type="button" id="sidebar-close" aria-label="Close sidebar">×</button></div><iframe id="sidebar-frame" title="Script sidebar"></iframe></aside>
+<dialog id="dialog" aria-labelledby="dialog-title"><div class="bar"><strong id="dialog-title">Dialog</strong><button type="button" id="dialog-close" aria-label="Close dialog">×</button></div><iframe id="dialog-frame" title="Script dialog"></iframe></dialog>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -170,6 +188,8 @@ a { color:var(--accent); }
 
     var sh = clear($('sheets'));
     s.sheets.forEach(function (x) { sh.appendChild(button(x.name + ' (' + x.rows + ')', function () { viewSheet(x.name); })); });
+    renderMenus(s.menus);
+    $('clock').textContent = 'Emulated clock: ' + String(s.clock || '').replace('T', ' ').slice(0, 19) + ' UTC';
     $('props').textContent = s.properties.length ? 'Set: ' + s.properties.join(', ') : 'No Script Properties set.';
     $('quota').textContent = 'MailApp quota left today (emulated): ' + s.mailQuotaLeft;
     var mail = clear($('mail')); s.mail.forEach(function (m) { var tr = el('tr'); tr.appendChild(td(m.to)); tr.appendChild(td(m.subject)); mail.appendChild(tr); });
@@ -182,12 +202,82 @@ a { color:var(--accent); }
     if (!x) return;
     show($('exec-logs'), '#' + x.id + ' ' + x.kind + ' ' + x.function + ' — ' + x.status + (x.error ? '\\n' + x.error : '') + '\\n\\n' + (x.logs.length ? x.logs.map(function (l) { return '[' + l.level + '] ' + l.line; }).join('\\n') : '(no log lines)'));
   }
+  var openSheet = null, lastMenus = '';
   function viewSheet(name) {
+    openSheet = name;
     fetch('/__gas/api/sheet?name=' + encodeURIComponent(name)).then(function (r) { return r.json(); }).then(function (res) {
       var t = clear($('sheet-table')); if (!res.ok) return;
-      res.data.rows.forEach(function (row, i) { var tr = el('tr'); row.forEach(function (v) { tr.appendChild(el(i === 0 ? 'th' : 'td', null, v === null || v === undefined ? '' : v)); }); t.appendChild(tr); });
+      var rows = res.data.rows, cols = 1;
+      rows.forEach(function (r) { cols = Math.max(cols, r.length + 1); });
+      for (var i = 0; i <= rows.length; i++) {
+        var tr = el('tr'), row = rows[i] || [];
+        for (var j = 0; j < cols; j++) {
+          var v = row[j] === null || row[j] === undefined ? '' : row[j];
+          var c = el(i === 0 ? 'th' : 'td', { class: 'cell', tabindex: '0', title: name + ' row ' + (i + 1) + ', column ' + (j + 1) }, v);
+          (function (r, col, value) {
+            var edit = function () {
+              var nv = prompt('New value for ' + name + ' row ' + r + ', column ' + col + ' (typed by a person, so onEdit runs)', value);
+              if (nv !== null) post('edit', { sheet: name, row: r, col: col, value: nv }).then(results);
+            };
+            c.addEventListener('click', edit); c.addEventListener('keydown', function (e) { if (e.key === 'Enter') edit(); });
+          })(i + 1, j + 1, v);
+          tr.appendChild(c);
+        }
+        t.appendChild(tr);
+      }
     });
   }
+  /** Shows what spreadsheet actions ran, opens the sidebars/dialogs they asked for. */
+  function results(res) {
+    if (!res || !res.ok) { alert((res && res.error) || 'Failed'); return refresh(); }
+    var list = res.data.results || [];
+    show($('ss-out'), list.length ? list.map(function (r) { return r.kind + ' ' + r.function + ': ' + r.status + (r.error ? ' — ' + r.error : ''); }).join('\\n') : 'No script code ran (no onOpen/onEdit or matching trigger).');
+    list.forEach(function (r) { effects(r.effects); });
+    if (res.data.menus) renderMenus(res.data.menus);
+    if (openSheet) viewSheet(openSheet);
+    return refresh();
+  }
+  function effects(fx) {
+    if (!fx) return;
+    (fx.alerts || []).forEach(function (a) { alert('Script alert: ' + a); });
+    (fx.toasts || []).forEach(function (t) { $('ss-out').textContent += '\\nToast: ' + (t.title ? t.title + ': ' : '') + t.message; });
+    if (fx.sidebar) { $('sidebar-title').textContent = fx.sidebar.title || 'Sidebar'; $('sidebar-frame').src = fx.sidebar.url; $('sidebar').hidden = false; }
+    if (fx.dialog) {
+      var d = $('dialog'), fr = $('dialog-frame');
+      $('dialog-title').textContent = fx.dialog.title || 'Dialog';
+      fr.style.width = Math.min(fx.dialog.width, innerWidth - 40) + 'px'; fr.style.height = Math.min(fx.dialog.height, innerHeight - 120) + 'px';
+      fr.src = fx.dialog.url;
+      if (d.open) d.close();
+      if (fx.dialog.modal) d.showModal(); else d.show();
+    }
+  }
+  function renderMenus(menus) {
+    var key = JSON.stringify(menus || []);
+    if (key === lastMenus) return; // don't rebuild a menu someone is using
+    lastMenus = key;
+    var box = clear($('menus'));
+    (menus || []).forEach(function (m) {
+      var sel = el('select', { 'aria-label': 'Menu ' + m.name });
+      sel.appendChild(el('option', { value: '' }, m.name + ' ▾'));
+      (function walk(items, prefix) {
+        items.forEach(function (it) { if (it.items) walk(it.items, prefix + it.caption + ' › '); else if (!it.separator) sel.appendChild(el('option', { value: it.fn }, prefix + it.caption)); });
+      })(m.items, '');
+      sel.addEventListener('change', function () { var fn = sel.value; sel.value = ''; if (fn) post('menu', { function: fn }).then(results); });
+      box.appendChild(sel);
+    });
+  }
+  function closeSidebar() { $('sidebar').hidden = true; $('sidebar-frame').removeAttribute('src'); }
+  function closeDialog() { if ($('dialog').open) $('dialog').close(); $('dialog-frame').removeAttribute('src'); }
+  window.addEventListener('message', function (ev) {
+    if (ev.origin !== location.origin) return;
+    var m = ev.data || {}, inSidebar = ev.source === $('sidebar-frame').contentWindow;
+    if (m.type === 'gas:close') { if (inSidebar) closeSidebar(); else closeDialog(); }
+    if (m.type === 'gas:resize' && !inSidebar) {
+      if (m.width) $('dialog-frame').style.width = Math.min(m.width, innerWidth - 40) + 'px';
+      if (m.height) $('dialog-frame').style.height = Math.min(m.height, innerHeight - 120) + 'px';
+    }
+    if (m.type === 'gas:effects') { effects(m.effects); if (openSheet) viewSheet(openSheet); refresh(); }
+  });
   function setUser(u) { post('identity', { user: u === 'anonymous' ? '' : u }).then(refresh); }
   function refresh() { return fetch('/__gas/api/state').then(function (r) { return r.json(); }).then(function (res) { if (res.ok) render(res.data); }); }
   function refreshWith(res) { if (res && res.ok === false) alert(res.error); return refresh(); }
@@ -200,6 +290,14 @@ a { color:var(--accent); }
     post('run-function', { function: $('fn').value.trim(), args: args }).then(function (res) { show($('run-out'), res.ok ? res.data.result : 'Error: ' + res.error); refresh(); });
   });
   $('tick').addEventListener('click', function () { post('tick').then(refreshWith); });
+  $('advance').addEventListener('click', function () { post('advance', { minutes: Number($('advance-min').value) }).then(refreshWith); });
+  $('open-ss').addEventListener('click', function () { post('open').then(results); });
+  $('send-form').addEventListener('click', function () {
+    var answers; try { answers = JSON.parse($('form-answers').value || '{}'); } catch (e) { show($('ss-out'), 'Answers must be a JSON object.'); return; }
+    post('form', { answers: answers }).then(function (res) { if (res.ok && !openSheet) openSheet = 'Form Responses 1'; return results(res); });
+  });
+  $('sidebar-close').addEventListener('click', closeSidebar);
+  $('dialog-close').addEventListener('click', closeDialog);
   $('reset').addEventListener('click', function () { if (confirm('Delete all emulated sheets, properties, triggers and mail? Versions and deployments stay.')) post('reset').then(refreshWith); });
   $('set-prop').addEventListener('click', function () { post('property', { key: $('pk').value.trim(), value: $('pv').value }).then(function (res) { $('pv').value = ''; refreshWith(res); }); });
   $('send-hook').addEventListener('click', function () {

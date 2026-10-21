@@ -28,12 +28,27 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-21 — **all 11 batches done**; committed and pushed to `origin/main` at the user's request (1.6.0). |
-| Tests | **204/204 pass**, none skipped (`node tests/run-all.mjs --external`, 2026-10-21); **120/120 documentation URLs** reachable. |
+| Last checkpoint | 2026-10-21 — parallel emulator folded into `gas-local`, planner + link-check workflow added; 215/215; pushed to `origin/main`. |
+| Tests | **215/215 pass** (`node tests/run-all.mjs`, 2026-10-21). External URLs last checked by the 1.6.0 session (120/120). |
 | Builds | All three rebuilt after the last doc edits; `--check` clean. |
 | Other sessions | Last commit 813fbe5 (Phase 4) at 15:57; that session's hand-off said "ready for user instructions". No other session seen since. |
 
-## Current task
+## Current task — fold a second emulator's features into `gas-local` (2026-10-21)
+
+Context: another session built a parallel emulator (`tools/gas-emulator.mjs`, skill `gas-deployment-testing`) on branch `standalone-per-page-build` (commit 5b42b68, not on main). The user chose: **keep `gas-local` as the only emulator, port the other one's unique parts into it, drop the duplicate**, merge the unrelated work too, then commit and push to `main`. Work branch: `integrate-emulator` (from origin/main 62e1d37).
+
+| # | Work | Status |
+|---|---|---|
+| I1 | Port the unrelated work from 5b42b68: project planner (`tools/lib/planner-data.mjs` → `GAS_CATALOG.planner`, `previews/planner.js`, `tests/planner.test.mjs`; `create-app.mjs` exports `CORE`/`MOCK_ONLY`/`SIDEBAR_ACTIONS`), `.github/workflows/doc-links.yml`, `tools/screenshot.mjs` http URLs | done — planner matches main's planApp (added its integration "Needs:" step to planner.js); 5/5 |
+| I2 | `gas-local` additions: Sheets container (`getUi()` menus, sidebar, dialog, alert, toast; error outside a container), simple `onOpen`/`onEdit` (30 s, services that need authorization refused), installable spreadsheet triggers (edit/change/form submit) with documented event objects, form-response simulation, documented time-driven event object, advanceable clock, file uploads through `google.script.run`; dashboard "Spreadsheet" section | done — `tools/lib/gas-local.mjs` (installContainer, inSpreadsheet, openSpreadsheet, menuItem, editCell, submitForm, effectsOut, advanceClock, clockEvent, decodeArgs), `gas-html.mjs` shim (files, host.close/resize), dashboard; also fixed the dashboard widening past 390 px |
+| I3 | Tests for I2 in `tests/gas-local.test.mjs` | done — 6 new tests; 18/18 |
+| I4 | Skill `gas-deployment-emulator`, recipe 33, CHANGES, MEMORY, sources (event objects row) | done (the Event objects source row already existed on main) |
+| I5 | Rebuild all, full suite, fast-forward `main`, push | done — all builds rebuilt, `--check` clean, 215/215; merged to main and pushed |
+
+Not ported on purpose: the other emulator's live network fetch (`gas-local` never calls the internet by design) and its second-origin iframe (`gas-local` serves one top-level document by design).
+
+## Previous task (1.6.0, done)
+
 
 **Make the kit usable as skills in any AI agent (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot), document the apps and build flows, and review the skills against the current Google ecosystem.**
 
@@ -57,7 +72,7 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-Ready for user instructions. Suggested next work (ranked in `research/google-ecosystem-review.md` §4): try the installed skills inside Codex and Antigravity; run `claude plugin validate .`; then a Workspace Studio custom-step template or a Chat add-on template. A real-account pass with `tools/live-check.mjs` on a deployed app would close the biggest open item.
+The browser wizard UI: a "New project" tab in `previews/app.js` using `KitPlanner.plan(G.planner, opts)` and `KitPlanner.command(G.planner, form)`; load `previews/planner.js` before `app.js` in `previews/index.html` and inline it in `tools/build-standalone.mjs` like `app.js`; browser test in `tests/browser.test.mjs`. Branch `standalone-per-page-build` (commit 5b42b68) is superseded — its emulator was folded in here; it can be deleted after the user agrees.
 
 ### Decisions (this task)
 
@@ -74,7 +89,6 @@ Ready for user instructions. Suggested next work (ranked in `research/google-eco
 | 2026-10-21 | Batches 2–6 done; 189/189; builds rebuilt. User added the deployment-emulator request (batches 8–10) |
 | 2026-10-21 | Batches 7–11 done; 204/204, 120/120 URLs |
 | 2026-10-21 | Comprehensive documentation synchronization across all Markdown files (Phases 1–4, tools, recipes, skills); 204/204 tests and all builds verified clean; committing and pushing to main (1.6.0) |
+| 2026-10-21 | Folded the parallel emulator into gas-local (I1–I5); 215/215; rebuilt stale generated pages; pushed to main. |
 
-
-
-build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions
+> Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.
