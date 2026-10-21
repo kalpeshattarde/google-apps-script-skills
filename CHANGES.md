@@ -17,6 +17,7 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Fixed
 
+- **Line endings:** new `.gitattributes` (`* text=auto eol=lf`). With `core.autocrlf=true` (Windows) a checkout gave files CRLF endings; the page generator then kept an extra blank line and every `--check` failed on a fresh checkout. Pages and `catalog-data.js` rebuilt from LF sources.
 - Generated production pages (`templates/frontend/pages/*`, `KitPages.gs`) and the standalone bundle were stale on main (`build-catalog --check` failed: an input changed in "normalize trailing newlines" without a rebuild); rebuilt.
 
 ## [1.6.0] — 2026-10-21

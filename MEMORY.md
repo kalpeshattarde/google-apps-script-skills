@@ -69,8 +69,8 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 - Windows directory junctions: Node reports them as symbolic links, `fs.realpathSync` resolves them, `fs.unlinkSync` removes only the link, and `fs.rmSync(…, { recursive: true })` does not follow them (checked 2026-10-21) — the installer and its tests rely on this.
 
 - **Two sessions built the same feature in parallel (2026-10-21):** both wrote a local deployment emulator on different branches. Before starting a big feature, `git fetch` and check `origin/main` and other branches; when it happens anyway, keep one implementation and port the other's unique parts (done: spreadsheet UI and triggers moved into `gas-local`).
-- On this machine `core.autocrlf=true`: multi-line search/replace scripts must normalise `
-` first; `build-catalog --check` on a fresh checkout is the first thing to run.
+- **Line endings (fixed 2026-10-21):** `.gitattributes` forces LF in working copies. Before it, `core.autocrlf=true` on Windows gave files CRLF on checkout, the page generator turned that into an extra blank line, and `--check` failed on every fresh checkout. If a check fails right after a clone, look at `git ls-files --eol` before rebuilding.
+- In shell pipelines, never let `grep` decide whether to commit or push: `cmd | grep …` exits 0 when it finds "FAILED". Capture the test command's own exit code (`rc=$?`) and gate on that.
 
 ## Open items and ideas
 

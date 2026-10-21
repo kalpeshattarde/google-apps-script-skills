@@ -90,5 +90,6 @@ The browser wizard UI: a "New project" tab in `previews/app.js` using `KitPlanne
 | 2026-10-21 | Batches 7–11 done; 204/204, 120/120 URLs |
 | 2026-10-21 | Comprehensive documentation synchronization across all Markdown files (Phases 1–4, tools, recipes, skills); 204/204 tests and all builds verified clean; committing and pushing to main (1.6.0) |
 | 2026-10-21 | Folded the parallel emulator into gas-local (I1–I5); 215/215; rebuilt stale generated pages; pushed to main. |
+| 2026-10-21 | Deleted branch standalone-per-page-build (user). Added `.gitattributes` (LF): fresh checkouts were failing `--check`; rebuilt pages from LF sources; 215/215. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.
