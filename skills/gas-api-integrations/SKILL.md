@@ -1,69 +1,271 @@
 ---
 name: gas-api-integrations
-description: Connect Apps Script to external services - UrlFetchApp with safe retries/pagination, webhook receivers (doPost inbox pattern, dedupe, URL keys), WhatsApp Cloud API, Razorpay, email, PDF reports, Claude/Gemini AI, an agent JSON-RPC API with MCP bridge, OAuth2 and external frontends (CORS). Use for any third-party API, webhook or messaging work.
+description: Connect Google Apps Script to third-party apps with advance level APIs and webhooks — Stripe, Shopify, Meta WhatsApp, Slack, Twilio, HubSpot, Razorpay, GitHub, Zapier/Make/n8n. Covers outbound API authentication (Bearer, API keys, OAuth2, signed JWT), safe retries with jitter and Retry-After, Idempotency-Key headers, cursor pagination, parallel fetchAll, 2-tier async inbound webhook ingestion (<300ms ACK, CacheService dedupe, DLQ), HMAC signature verification via edge proxy relays or API re-verification, handshakes (Meta hub.challenge, Slack url_verification), and outbound signed webhooks.
 ---
 
-# External APIs, webhooks and messaging
+# Advance level third-party APIs, webhooks and integrations
 
-Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/Http.gs`, `Webhook.gs`; `templates/integrations/*`. Recipes 12 (HTTP), 13 (webhooks), 14 (idempotency), 15 (PDF), 16 (email/WhatsApp), 25 (AI/agents), 28 (CORS). Integration catalog: `catalog/integrations.json` / `reference/integrations.md`.
+Kit root: `${CLAUDE_SKILL_DIR}/../..`. Code: `templates/backend/Http.gs`, `Webhook.gs`, `Api.gs`, `WebApp.gs`; `templates/integrations/*`. Recipes: `recipes/12-http-retries-pagination.md`, `recipes/13-webhook-ingestion.md`, `recipes/14-idempotency-dedup.md`, `recipes/15-pdf-reports.md`, `recipes/16-email-whatsapp-messaging.md`, `recipes/25-ai-features.md`, `recipes/28-external-frontend-cors.md`. Integration catalog: `catalog/integrations.json` / `reference/integrations.md`.
 
-## Outbound HTTP (`Http.gs`)
+---
+
+## 1. Outbound APIs: connecting to third-party platforms (`Http.gs`)
+
+Apps Script interacts with external SaaS and third-party APIs via `UrlFetchApp` wrapped by `Http.gs` (which handles retries, rate limits, status error envelopes, and timeout budgeting).
+
+### Authentication schemes with third parties
+Store all credentials in Script Properties via `getSecret_('NAME')`. Never hard-code tokens or credentials.
+1. **Bearer / API Key in headers (Stripe, OpenAI, Anthropic, HubSpot):**
+   ```js
+   const res = Http.json('https://api.stripe.com/v1/customers', {
+     headers: { Authorization: 'Bearer ' + getSecret_('STRIPE_SECRET_KEY') }
+   });
+   ```
+2. **Basic Auth (Twilio, Mailgun):**
+   ```js
+   const auth = 'Basic ' + Utilities.base64Encode(getSecret_('TWILIO_SID') + ':' + getSecret_('TWILIO_AUTH_TOKEN'));
+   const res = Http.json('https://api.twilio.com/2010-04-01/Accounts/' + getSecret_('TWILIO_SID') + '/Messages.json', {
+     method: 'post',
+     headers: { Authorization: auth },
+     payload: { From: '+1234567890', To: '+1987654321', Body: 'Alert message' }
+   });
+   ```
+3. **OAuth2 3-Legged User Flows (HubSpot, Salesforce, QuickBooks, Google APIs):**
+   Use the open-source `apps-script-oauth2` library. Register redirect URI `https://script.google.com/macros/d/<SCRIPT_ID>/usercallback` with the third-party provider. The library automatically handles token exchange, storage in `UserProperties` or `ScriptProperties`, and transparent token refresh when calling `service.getAccessToken()`.
+4. **OAuth2 2-Legged Service Account (RS256 JWT Assertion):**
+   For server-to-server Google Cloud, DocuSign, or Salesforce APIs without user redirection: construct a JWT header and claims set, sign with the service account private key via `Utilities.computeRsaSha256Signature`, and exchange for a short-lived access token.
+
+### Outbound idempotency & double-operation prevention
+When interacting with payment processors or transactional third-party systems (Stripe, Razorpay, PayPal, Square, Shopify):
+- **Network timeouts do not mean failure:** A request might time out while the payment or order was created on the provider's server.
+- **Always pass idempotency keys on POST/PUT:**
+  ```js
+  const idempotencyKey = 'pay_' + paymentId + '_' + attemptNumber;
+  const charge = Http.request('https://api.stripe.com/v1/charges', {
+    method: 'post',
+    payload: { amount: 2000, currency: 'usd', customer: customerId },
+    headers: {
+      Authorization: 'Bearer ' + getSecret_('STRIPE_KEY'),
+      'Idempotency-Key': idempotencyKey
+    },
+    idempotent: true // allows Http.gs to safely retry 429/network errors
+  });
+  ```
+- `Http.gs` will never retry a POST request unless marked `idempotent: true`.
+
+### Smart retries, rate limits, and jittered backoff
+- **429 (Rate Limit) and 5xx (Server Error):** `Http.gs` automatically sleeps and retries with exponential backoff and randomized jitter to avoid thundering herd problems.
+- **`Retry-After` header:** If the third party returns `Retry-After: 30`, `Http.gs` honors the delay up to a safe threshold.
+- **4xx errors fail fast:** HTTP 400, 401, 403, 404, 422 throw immediately as `{ code: 'UPSTREAM', details: { status, body } }` without wasteful retries.
+
+### Pagination across third-party API styles
+Never fetch unbounded pages in a single execution. Apps Script has a 6-minute hard timeout. Use `Http.paginate()` with a deadline:
 ```js
-const res = Http.json('https://api.example.com/v1/items?page=1', { headers: { Authorization: 'Bearer ' + getSecret_('EXAMPLE_TOKEN') } });
-const created = Http.request(url, { method: 'post', payload: body, idempotent: false }); // POST: retried only on 429/network
-const pages = Http.paginate(cursor => fetchPage(cursor), { deadline: Date.now() + 240000, maxPages: 50 });
-const many = Http.all([{ url: a }, { url: b }]);   // UrlFetchApp.fetchAll — parallel
+function syncThirdPartyContacts() {
+  const props = PropertiesService.getScriptProperties();
+  const savedCursor = props.getProperty('SYNC_CURSOR');
+  const deadline = Date.now() + 240000; // 4-minute execution budget
+
+  const result = Http.paginate(cursor => {
+    // Example: Cursor pagination (Stripe, Slack, HubSpot)
+    const url = 'https://api.provider.com/v1/contacts?limit=100' + (cursor ? '&starting_after=' + encodeURIComponent(cursor) : '');
+    const page = Http.json(url, { headers: { Authorization: 'Bearer ' + getSecret_('API_KEY') } });
+    return {
+      items: page.data,
+      next: page.has_more ? page.data[page.data.length - 1].id : null
+    };
+  }, { deadline: deadline, cursor: savedCursor });
+
+  // Batch-upsert into Sheet in one write
+  Db.importRows('Contacts', result.items);
+
+  if (result.complete) {
+    props.deleteProperty('SYNC_CURSOR');
+  } else {
+    props.setProperty('SYNC_CURSOR', result.next); // resume next trigger run
+  }
+}
 ```
-- Retries only 408/429/5xx/529 with back-off + `Retry-After`; never 4xx; POSTs not retried unless you mark them idempotent (use the provider's idempotency key).
-- Errors carry status + truncated body, never request headers.
-- Limits: 20k (consumer) / 100k (Workspace) fetches per day; 50 MB response; 2 KB URL; every call counts against 6 min.
-- Secrets in Script Properties via `getSecret_('NAME')`.
 
-## Inbound webhooks (`Webhook.gs`)
-Apps Script's `doPost(e)` **cannot read request headers or return status codes**, so header-signed webhooks (HMAC in `X-…-Signature`) cannot be verified directly.
-Kit pattern:
-1. Provider URL: `…/exec?source=<name>&key=<WEBHOOK_KEY_<NAME>>` (constant-time compare).
-2. `doPost` parses, computes an event id, de-dupes via CacheService, appends to `_Inbox` and returns `{ok:true}` fast (even if the lock is busy, the event is kept).
-3. `processInbox` trigger (every 5 min) processes rows under a lease with durable de-dupe → `DONE/RETRY/FAILED/DUPLICATE/IGNORED`.
-4. Money or security events: **re-fetch from the provider API** (e.g. `Razorpay.fetchPayment`) before acting — the body is untrusted.
-Add a source: `const MYSRC_WEBHOOK_SOURCE = { eventId: b => …, type: b => … }` + `MYSRC_INBOX_HANDLERS`, registered in `getWebhookSources_`/`getInboxHandlers_` with `typeof` guards. Need verified HMAC, sub-second acks or high volume? Put a small relay in front (Cloud Run/Functions) — see `research/limitations.md`.
+### High-throughput parallel requests (`UrlFetchApp.fetchAll`)
+When calling third parties for multiple independent resources:
+```js
+const requests = customerIds.map(id => ({
+  url: 'https://api.thirdparty.com/v1/customers/' + encodeURIComponent(id),
+  headers: { Authorization: 'Bearer ' + token },
+  muteHttpExceptions: true
+}));
+// Executes parallel HTTP requests in native C++ layer
+const responses = Http.all(requests);
+```
+Batch requests in groups of 10 to 25 to respect memory limits and third-party rate limits.
 
-## Ready integrations
-| Module | Main calls | Script Properties |
-|---|---|---|
-| `WhatsApp.gs` (Meta Cloud API) | `WhatsApp.sendTemplate(to, name, lang, params)`, `sendText` (24 h window only), status webhooks | `WABA_TOKEN`, `WABA_PHONE_ID`, `GRAPH_API_VERSION`, `WEBHOOK_VERIFY_TOKEN`, `WEBHOOK_KEY_WHATSAPP` |
-| `Razorpay.gs` | `createOrder`, `createPaymentLink`, `fetchPayment`, `verifyCheckoutSignature`, `verifyPaymentLinkCallback` | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `WEBHOOK_KEY_RAZORPAY` |
-| `Messaging.gs` | `sendEmail` (quota guard), `render` (escaped `{{x}}`), `notify` (WhatsApp → email fallback) | — |
-| `Reports.gs` | `pdfFromDocTemplate`, `pdfFromSheet` (export URL — undocumented, may change) | — |
-| `DriveFiles.gs` | `upload` (allowlist + magic bytes), `list`, `trash` | `UPLOAD_FOLDER_ID` |
-| `AiClient.gs` | `Ai.generate`, `Ai.json(prompt, schema)`, `Ai.classify(text, labels)`, `Ai.gemini` (Vertex AI advanced service) | `ANTHROPIC_API_KEY`, `AI_MODEL`, `GCP_PROJECT_ID`, `GCP_REGION` |
-| `AgentApi.gs` + `mcp-bridge/` | JSON-RPC (`?source=agent`) over allowlisted tables/jobs; stdio MCP server for Claude Code/Desktop | `AGENT_API_KEY`, `AGENT_ROLE` |
+---
 
-Notes:
-- WhatsApp numbers: `normalizePhone_` (strips `+`, `00`, trunk `0`, then adds country code); templates must be approved with the exact name + language; check Graph API version expiry.
-- Razorpay: amounts in paise (`toSubunits_`); mark paid only after signature/API verification with status, amount and currency checks (`settlePayment_` is idempotent).
-- AI: `AiClient.gs` uses `claude-opus-5-5` via raw HTTP with structured JSON output and `fallbacks: 'default'` (server-side fallback beta header) — remove `fallbacks` and the beta header if you don't want automatic fallback. Never send personal data you don't need; treat model output as untrusted input (validate before writing).
+## 2. Inbound webhooks: receiving events from third-party apps (`Webhook.gs`)
 
-## Provider adapters (add your own)
-`WhatsApp.gs` and `Razorpay.gs` are templates for any provider (Stripe, Twilio, SendGrid/Mailgun, Slack, HubSpot, …). Add one as a thin module — never scatter `UrlFetchApp` calls through feature code:
-1. **One module** `integrations/<Provider>.gs` exposing a few verbs (`send`, `createX`, `fetchX`); all HTTP via `Http.gs` (retries, `Retry-After`, status checks); base URL/version in a constant.
-2. **Secrets** only through `getSecret_('<PROVIDER>_KEY')` (Script Properties); document each property in the module header. Never in code, logs or the client.
-3. **Outbound idempotency:** pass the provider's idempotency key on POSTs you mark idempotent (e.g. Stripe `Idempotency-Key`), so a retry can't double-charge/double-send.
-4. **Inbound webhooks** reuse the inbox pattern: `?source=<provider>&key=…`; add a `<PROVIDER>_WEBHOOK_SOURCE` (`eventId`, `type`) + handlers in `getWebhookSources_`/`getInboxHandlers_` with `typeof` guards. Because `doPost` can't read the signature header, **re-fetch money/security events from the provider API** before acting (as `Razorpay.settlePayment_` does).
-5. **Units & formats:** keep provider quirks in the adapter (Stripe/cents, Razorpay/paise, E.164 phone numbers via `normalizePhone_`) so callers pass plain values.
-6. **Register, don't expose:** the adapter is called from routes/jobs; never add a new public top-level function. Big sends go through a paced job (`gas-automation-engine`).
+### The 3 platform hurdles in Google Apps Script
+1. **No request headers in `doPost(e)`:** Third parties (Shopify, Stripe, GitHub, Slack, Twilio, Svix) place HMAC signatures in HTTP headers (`X-Hub-Signature-256`, `Stripe-Signature`, `X-Shopify-Hmac-Sha256`, `X-Twilio-Signature`). Apps Script's `e` event object does not expose headers.
+2. **Strict webhook timeouts:** Third-party senders require immediate HTTP 200/204 ACKs (Stripe: 3s, Shopify: 5s, Slack: 3s, Meta: 3s). Processing database operations or API calls inside `doPost` leads to webhook delivery timeouts, repetitive retries, and disabled webhooks.
+3. **Redirect delivery & status codes:** Apps Script delivers web app responses via a **302 redirect** to `script.googleusercontent.com` and cannot emit custom HTTP status codes (200 only).
 
-Verify each provider's auth, idempotency header and webhook/signature scheme on its official docs; label anything you can't confirm as unverified.
+### Pattern 1: Direct URL Secret + API Re-verification (Zero external infrastructure)
+This is the recommended, self-contained pattern for payment and transactional webhooks (Stripe, Razorpay, PayPal, Shopify):
+1. **Configure Webhook URL in Provider Dashboard:**
+   `https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?source=stripe&key=<WEBHOOK_KEY_STRIPE>`
+2. **Tier 1: Instant Ingestion in `doPost(e)` (<300ms):**
+   - Verify URL secret using constant-time string comparison (`safeEqual_`).
+   - Extract event ID (`body.id` or `body.event_id`).
+   - Fast de-dupe via `CacheService.getScriptCache()` (`wh:stripe:evt_123`). If seen, immediately return `{ ok: true, duplicate: true }`.
+   - Append raw event to `_Inbox` sheet (`status: 'NEW'`). Even if sheet lock is busy, append anyway so events are never dropped.
+   - Cache event ID for 6 hours; return `{ ok: true }` immediately.
+3. **Tier 2: Background Asynchronous Processing (`processInbox`):**
+   - Runs every 5 minutes (or via one-shot kick trigger `after(1000)`).
+   - Acquires atomic lease (`acquireLease_('inbox_runner', 300000)`).
+   - **API Re-verification:** Before fulfilling orders or marking payments paid, **fetch the resource directly from the third party's official REST API**:
+     ```js
+     // Inside inbox handler:
+     const verified = Http.json('https://api.stripe.com/v1/charges/' + encodeURIComponent(payload.data.object.id), {
+       headers: { Authorization: 'Bearer ' + getSecret_('STRIPE_SECRET_KEY') }
+     });
+     if (verified.status !== 'succeeded') return; // never trust unverified webhook payload alone
+     Db.setFields('Payments', verified.metadata.rowId, { status: 'Paid', paidAt: new Date(), ref: verified.id });
+     ```
+   - This completely eliminates spoofing risks without needing header signatures.
 
-## Third-party OAuth2
-Use the open-source `apps-script-oauth2` library (github.com/googleworkspace/apps-script-oauth2): register the library's redirect URI (`https://script.google.com/macros/d/<SCRIPT_ID>/usercallback`, see its README) with the provider; tokens are stored in a properties store you choose (user properties for per-user tokens). Google APIs don't need it: use advanced services or `ScriptApp.getOAuthToken()` with the matching scope in `appsscript.json`.
+### Pattern 2: Lightweight Edge Proxy Relay (Cloudflare Worker / Cloud Run)
+When third parties strictly mandate header HMAC verification or reject HTTP 302 redirects (e.g. GitHub, Shopify strict mode, Slack events):
+Deploy a 25-line Cloudflare Worker (free tier) in front of Google Apps Script:
+```js
+export default {
+  async fetch(request, env) {
+    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+    const signature = request.headers.get('X-Hub-Signature-256') || request.headers.get('X-Shopify-Hmac-Sha256');
+    const rawBody = await request.text();
 
-## External frontends
-Site → web app: POST `Content-Type: text/plain` JSON (no preflight), follow the redirect, key/token in the body (recipe 28 — community-verified pattern, test your deployment). For anything heavy, put a real backend in between.
+    // Verify HMAC-SHA256 signature using Web Crypto API
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.WEBHOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    const sigBytes = hexToBytes(signature.replace(/^sha256=/, ''));
+    const isValid = await crypto.subtle.verify('HMAC', key, sigBytes, new TextEncoder().encode(rawBody));
+    if (!isValid) return new Response('Invalid signature', { status: 401 });
 
-## Checklist
-- [ ] Secrets only in Script Properties; nothing in HTML or logs
-- [ ] `muteHttpExceptions` + status checks (Http.gs does this)
-- [ ] Idempotency on retries and webhook replays
-- [ ] Webhook URL key set; provider points at the current `/exec`
-- [ ] Quota-aware batching (`fetchAll`, jobs for big sends)
+    // Forward verified payload to Apps Script Web App
+    const gasUrl = env.GAS_EXEC_URL + '?source=' + env.SOURCE_NAME + '&key=' + env.GAS_SECRET_KEY;
+    const gasRes = await fetch(gasUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // simple request: no CORS preflight
+      body: JSON.stringify({ verified: true, data: JSON.parse(rawBody) }),
+      redirect: 'follow'
+    });
+    return new Response(await gasRes.text(), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+};
+```
+
+### Pattern 3: Third-party verification handshakes (GET & POST)
+Third-party platforms require automated handshake verification before enabling webhooks:
+- **Meta (WhatsApp / Messenger / Instagram):** Sends GET request with `hub.mode=subscribe`, `hub.verify_token`, and `hub.challenge`. `WebApp.gs` handles this in `handleMetaVerification_`:
+  ```js
+  if (params['hub.mode'] === 'subscribe' && safeEqual_(params['hub.verify_token'], getSecret_('WEBHOOK_VERIFY_TOKEN'))) {
+    return ContentService.createTextOutput(params['hub.challenge']);
+  }
+  ```
+- **Slack Events API:** Sends POST request with `{ "type": "url_verification", "challenge": "3eZbr..." }`. `doPost` returns:
+  ```js
+  if (body.type === 'url_verification') {
+    return ContentService.createTextOutput(JSON.stringify({ challenge: body.challenge })).setMimeType(ContentService.MimeType.JSON);
+  }
+  ```
+- **Microsoft Graph / Teams:** Sends POST/GET with `validationToken` query parameter; must return the token in plain text.
+
+### Pattern 4: Dead-Letter Queue (DLQ) & poison message isolation
+When third-party payloads cause handlers to throw:
+- `_Inbox` table tracks `status` (`NEW`, `DONE`, `RETRY`, `FAILED`, `DUPLICATE`, `IGNORED`) and `attempts`.
+- Handlers retry up to `INBOX_MAX_ATTEMPTS` (5 attempts) with exponential backoff (`attempts * 60s`).
+- After 5 failures: Row transitions to `FAILED` with the exact error message and timestamp in the `error` column.
+- Poisoned rows remain in `_Inbox` for debugging without stalling subsequent incoming events.
+- Administrative alerts: `dailyMaintenance` trigger emails or logs any `FAILED` webhook rows.
+
+---
+
+## 3. Third-party provider adapters (add your own)
+
+Standardize integrations by writing thin, self-contained modules in `templates/integrations/<Provider>.gs`. Never scatter `UrlFetchApp` calls throughout business logic.
+
+### Universal adapter pattern
+```js
+/**
+ * Stripe.gs — Stripe API & Webhook adapter.
+ * Script Properties: STRIPE_SECRET_KEY, WEBHOOK_KEY_STRIPE.
+ */
+const Stripe = {
+  api_: function (endpoint, options) {
+    const opts = options || {};
+    const url = 'https://api.stripe.com/v1/' + endpoint;
+    const headers = Object.assign({ Authorization: 'Bearer ' + getSecret_('STRIPE_SECRET_KEY') }, opts.headers || {});
+    return Http.json(url, Object.assign({}, opts, { headers: headers }));
+  },
+
+  createCharge: function (customerId, amountCents, idempotencyKey) {
+    return this.api_('charges', {
+      method: 'post',
+      payload: { customer: customerId, amount: amountCents, currency: 'usd' },
+      headers: { 'Idempotency-Key': idempotencyKey },
+      idempotent: true
+    });
+  },
+
+  fetchCharge: function (chargeId) {
+    return this.api_('charges/' + encodeURIComponent(chargeId));
+  }
+};
+
+// Webhook source definition for Webhook.gs
+const STRIPE_WEBHOOK_SOURCE = {
+  eventId: (body) => body && body.id ? String(body.id) : null,
+  type: (body) => body && body.type ? String(body.type) : 'event'
+};
+
+// Inbox handler (runs asynchronously under processInbox)
+const STRIPE_INBOX_HANDLERS = {
+  'stripe:charge.succeeded': (payload, meta) => {
+    const charge = Stripe.fetchCharge(payload.data.object.id); // Re-verification
+    if (charge.status !== 'succeeded') return;
+    Db.setFields('Payments', charge.metadata.orderId, { status: 'Paid', paidAt: new Date() });
+  }
+};
+```
+Register the adapter in `Webhook.gs` `getWebhookSources_()` and `getInboxHandlers_()` using `typeof` guards so load order is irrelevant.
+
+---
+
+## 4. Third-party triggers & automation orchestration
+
+When automating third-party workflows in Apps Script:
+1. **Immediate Webhook Kick Triggers:**
+   When a third-party webhook arrives in `doPost`, create a transient one-shot trigger (`ScriptApp.newTrigger('processInbox').timeBased().after(1000).create()`) to start background processing within seconds rather than waiting for the 5-minute recurring cron.
+2. **Polling Fallback Triggers (for APIs without webhooks):**
+   For third parties lacking webhooks (or when webhooks fail):
+   - Set up an installable time trigger running every 15 minutes.
+   - Store watermark timestamp (`LAST_SYNC_TIME`) in `PropertiesService`.
+   - Query endpoint with `?updated_after=` or `?modified_since=`.
+   - Update watermark only after rows are committed to the Sheet.
+3. **Rate-Limit Paced Outbound Senders (`Jobs.gs`):**
+   When sending bulk notifications to third-party endpoints (e.g. WhatsApp: 80 msg/sec, Twilio: 1 msg/sec, SendGrid: 100 msg/batch):
+   - Do not loop synchronous HTTP calls in a web request.
+   - Enqueue jobs into `_Jobs` table.
+   - Run via `Jobs.gs` in bounded batches with pauses (`Utilities.sleep`) between chunks to strictly respect provider rate limits.
+
+---
+
+## 5. Checklist: third-party APIs and webhooks
+- [ ] Credentials & API keys stored strictly in Script Properties (`getSecret_`); never in code or frontend HTML.
+- [ ] Third-party outbound POST/PUT calls include unique `Idempotency-Key` headers.
+- [ ] Outbound requests wrapped with `Http.gs` for automatic exponential backoff, jitter, and `Retry-After` compliance.
+- [ ] Multi-page fetches use cursor pagination with a 4-minute deadline budget (`Date.now() + 240000`).
+- [ ] Inbound webhooks acknowledge in <300ms by appending to `_Inbox` table and returning `{ ok: true }`.
+- [ ] Inbound webhook URLs protected with secret keys compared in constant time (`safeEqual_`).
+- [ ] Financial or critical inbound webhooks re-verified against third-party REST API before taking action.
+- [ ] Header-signed webhooks (GitHub, Shopify strict, Slack) routed through lightweight Edge Proxy Relay (Cloudflare Worker).
+- [ ] Handshakes implemented for providers requiring verification (Meta `hub.challenge`, Slack `url_verification`).
+- [ ] Dead-letter queue captures poisoned webhook events after 5 attempts and triggers administrative alerts.

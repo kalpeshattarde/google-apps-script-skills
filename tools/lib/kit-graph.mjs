@@ -108,7 +108,7 @@ function splitObject(src, constName, entry) {
   if (open < 0) throw new Error(constName + ' not found');
   const bodyStart = src.indexOf('\n', open) + 1;
   const closeAt = src.indexOf('\n};', bodyStart);
-  const lines = src.slice(bodyStart, closeAt).split('\n');
+  const lines = src.slice(bodyStart, closeAt).split(/\r?\n/);
   const starts = [];
   lines.forEach((l, i) => { const m = l.match(entry); if (m) starts.push({ i, key: m[1] }); });
   // An entry owns the comment and blank lines directly above it.
@@ -131,7 +131,7 @@ function splitObject(src, constName, entry) {
 
 /** Top-level `function name(` blocks of a source, each with its JSDoc/comment lines. */
 function splitFunctions(src) {
-  const lines = src.split('\n');
+  const lines = src.split(/\r?\n/);
   const starts = [];
   lines.forEach((l, i) => { const m = l.match(/^function (\w+)\(/); if (m) starts.push({ i, name: m[1] }); });
   // Each function starts at its comment block; it ends where the next one's comment starts.
