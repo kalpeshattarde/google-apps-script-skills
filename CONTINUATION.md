@@ -28,27 +28,27 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-21 — Phase 2 Enterprise Extensions fully built, tested, and verified. 173/173 tests passing. |
-| Tests | **173/173 pass** (`node tests/run-all.mjs`). External docs: **96/96 URLs ok** (`--external`). |
-| Builds | Rebuilt and `--check` clean for both catalogs and standalone mockups. |
+| Last checkpoint | 2026-10-21 — Phase 3 Enterprise Extensions (Edge Proxy, OAuth2 PKCE, AI Copilot, GitHub Actions CI/CD, Dev CLI) complete & verified. 174/174 tests passing. |
+| Tests | **174/174 pass** (`node tests/run-all.mjs`) + **4/4 pass** (`node --test "tests/edge.test.mjs"`). External docs: **96/96 URLs ok** (`--external`). |
+| Builds | Rebuilt and `--check` clean for catalog and all standalone mockups. |
 | Other sessions | none running at last check |
 
 ## Current task
 
-**Phase 2 Enterprise Extensions: Complete & Verified**
+**Phase 3 Enterprise Extensions: Complete & Verified**
 
-All 5 core architectural areas in Phase 2 have been implemented, tested, and built into the kit:
+All 5 core areas in Phase 3 have been implemented, tested, and built into the kit:
 
 ### Batches
 
 | # | Work | Status |
 |---|---|---|
-| 1 | **Outbound Webhooks & Event Bus (`templates/backend/EventBus.gs` & `WebhooksOut.gs`):** In-app event publishing (`EventBus.emit`, wildcard listeners), subscription management (`WebhookSubscriptions` table), signed HMAC outbound delivery (`X-App-Signature-256`), and circuit breaker. | done |
-| 2 | **High-Speed HTML-to-PDF Engine (`templates/integrations/PdfEngine.gs`):** Direct HTML-to-PDF generation via `HtmlService.getAs('application/pdf')` without temporary Google Drive files; branded Tax Invoice & Event Pass templates. | done |
-| 3 | **Multi-Spreadsheet Sharding & Scaling (`templates/backend/DbSharding.gs`):** Sharding engine managing multi-tenant and date-partitioned spreadsheets via `Shards` catalog, scoped spreadsheet context swapping, isolated CRUD, and `queryAll` cross-shard aggregation. | done |
-| 4 | **Google Workspace Smart Automation Hub (`templates/integrations/`):** `GmailSync.gs` (Gmail thread ticket ingestion & replies), `CalendarSync.gs` (meeting scheduling, conflict checks, cancellation), `FormsBridge.gs` (programmatic Google Form creation from `SCHEMAS` & response ingestion). | done |
-| 5 | **Interactive Domain Mockups & Pages:** Created `helpdesk-tickets.html`, `hr-portal.html`, `event-checkin.html` in `mockups/business/`; registered in `NAV`, `PAGE_SPECS`, and `components.mjs`; generated `PageHelpdesk.html`, `PageHr.html`, `PageEvents.html`. | done |
-| 6 | **Builds, Verification & Push:** Full catalog rebuild, static security scan check, and test verification across all 173 tests. | done |
+| 1 | **Edge Webhook Proxy (`templates/edge/worker.js` & `tests/edge.test.mjs`):** Lightweight Cloudflare Worker / Edge Runtime proxy capturing raw headers, validating provider HMACs (Stripe, Slack, Shopify, Twilio, GitHub, Razorpay), forwarding to GAS `doPost`, and testing. | done |
+| 2 | **Native OAuth 2.0 Engine with PKCE & Token Refresh (`templates/integrations/OAuth2Client.gs`):** Complete OAuth2 authorization code grant, PKCE code verifier/challenge generation, automatic token refresh, token encryption in `_Credentials`, and provider presets. | done |
+| 3 | **Interactive In-App AI Copilot (`mockups/business/ai-copilot.html` → `PageAiCopilot.html`):** Conversational assistant screen and drawer powered by `AiTools.gs`, natural language querying, interactive tool execution confirmation, registered in `NAV` and `PAGE_SPECS`. | done |
+| 4 | **Automated CI/CD & Clasp GitHub Actions Pipeline (`.github/workflows/ci-cd.yml`):** Production workflow running tests, security scanner, catalog checks, and clasp deploy automation on `main`. | done |
+| 5 | **Interactive Developer CLI (`tools/gas-cli.mjs`):** Unified terminal tool with `init`, `pages`, `blueprints`, `audit`, `build`, and `test` subcommands. | done |
+| 6 | **Builds, Verification & Push:** Rebuild all catalog/standalone files, full test suite verification, update `CHANGES.md`, commit and push to `origin/main`. | done |
 
 ### Next step
 

@@ -37,7 +37,7 @@ export const MODULE_FILES = fs.existsSync(MODULES_DIR)
   : [];
 
 /** Optional integrations some modules call (Messaging, WhatsApp, Razorpay …). */
-export const INTEGRATION_FILES = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs']
+export const INTEGRATION_FILES = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs', 'OAuth2Client.gs']
   .map(f => 'templates/integrations/' + f);
 
 /**

@@ -809,7 +809,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/script.external_request`, `cloud-platform (Vertex)`
 - **Performance & quotas:** Run bulk AI work as a job (one record per step).
 - **Limitations:** Treat output as untrusted input; validate before writing or sending.
-- **Components:** —
+- **Components:** [ai-copilot](components.md#ai-copilot)
 - **Recipes:** [25-ai-features.md](../recipes/25-ai-features.md)
 - **Docs:** [Vertex AI advanced service](https://developers.google.com/apps-script/advanced/vertex-ai) · [UrlFetchApp](https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app)
 
@@ -827,7 +827,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `Web app deployment`
 - **Performance & quotas:** Rate limited per minute.
 - **Limitations:** Not an MCP server by itself (no headers/status codes); never expose arbitrary function execution.
-- **Components:** —
+- **Components:** [ai-copilot](components.md#ai-copilot)
 - **Recipes:** [25-ai-features.md](../recipes/25-ai-features.md)
 - **Docs:** [Model Context Protocol](https://modelcontextprotocol.io) · [Apps Script API: execute functions](https://developers.google.com/apps-script/api/how-tos/execute)
 

@@ -2,7 +2,7 @@
   "description": "UI components and patterns buildable with Google Apps Script, with implementation guidance.",
   "generatedBy": "tools/build-catalog.mjs (edit catalog/src/*.mjs, not this file)",
   "verified": "2026-10-17",
-  "count": 92,
+  "count": 93,
   "items": [
     {
       "id": "app-shell",
@@ -4649,6 +4649,94 @@
       "filesInKit": [
         "HR.gs",
         "Schemas.gs (Employees, LeaveRequests)"
+      ]
+    },
+    {
+      "id": "ai-copilot",
+      "name": "AI Sheet Copilot & Assistant",
+      "category": "business",
+      "thumb": "command",
+      "complexity": "advanced",
+      "implementation": "custom",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "summary": "Conversational assistant with natural language sheet querying, schema tool calling, and action confirmation.",
+      "problem": "Users struggle with manual table filters and complex multi-step spreadsheet workflows.",
+      "ux": "Chat stream with suggestion chips, markdown replies, and interactive tool execution cards.",
+      "whenToUse": [
+        "Natural language data queries",
+        "Automated task execution with human confirmation"
+      ],
+      "whenNotToUse": [
+        "Offline environments without AI API keys"
+      ],
+      "services": [
+        "Session",
+        "UrlFetchApp"
+      ],
+      "functions": [
+        "api('ai.chat' | 'ai.query' | 'ai.executeTool')",
+        "AiTools.queryByNaturalLanguage()",
+        "AiTools.dispatch()"
+      ],
+      "client": [
+        "Markdown stream",
+        "Action confirmation buttons"
+      ],
+      "files": [
+        "AiTools.gs",
+        "AiClient.gs",
+        "AppRoutes.gs"
+      ],
+      "connect": [
+        "Configure GEMINI_API_KEY or ANTHROPIC_API_KEY in Script Properties."
+      ],
+      "production": [
+        "Enforce caller role access before tool dispatch",
+        "Human-in-the-loop confirmation before destructive actions"
+      ],
+      "limitations": [],
+      "security": [
+        "Safe dispatcher allowlist",
+        "Redacted secret keys in chat"
+      ],
+      "performance": [
+        "Fast-path local caching"
+      ],
+      "mockup": "mockups/business/ai-copilot.html",
+      "mappings": [
+        "ai-text",
+        "ai-agent-access"
+      ],
+      "recipes": [
+        "recipes/24-auth-roles-row-security.md"
+      ],
+      "docs": [
+        {
+          "title": "Session (identity, time zone)",
+          "url": "https://developers.google.com/apps-script/reference/base/session"
+        }
+      ],
+      "keywords": [
+        "ai",
+        "copilot",
+        "assistant",
+        "chat",
+        "llm",
+        "gemini",
+        "claude",
+        "tools"
+      ],
+      "categoryLabel": "Business applications",
+      "implementationLabel": "Custom HTML/CSS/JS in HTML Service (this kit)",
+      "filesInKit": [
+        "AiTools.gs",
+        "AiClient.gs",
+        "AppRoutes.gs"
       ]
     },
     {

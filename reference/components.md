@@ -1,6 +1,6 @@
 # Component catalog
 
-Generated from `catalog/src/components.mjs` (verified 2026-10-17). 92 components. Open the visual browser at [previews/index.html](../previews/index.html).
+Generated from `catalog/src/components.mjs` (verified 2026-10-17). 93 components. Open the visual browser at [previews/index.html](../previews/index.html).
 
 Implementation types: **native** = Native Apps Script / Google Workspace feature; **custom** = Custom HTML/CSS/JS in HTML Service (this kit); **library** = Needs an external JavaScript library; **backend** = Needs a separate backend or service; **unsupported** = Not supported in Apps Script.
 
@@ -2653,6 +2653,7 @@ Google’s BI tool connected to the sheet; embed or share the report.
 | [Approval workflow](#approval-workflow) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/approval-workflow.html) |
 | [Helpdesk & support ticketing](#helpdesk-ticketing) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/helpdesk-tickets.html) |
 | [HR directory & leave portal](#hr-portal) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/hr-portal.html) |
+| [AI Sheet Copilot & Assistant](#ai-copilot) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/ai-copilot.html) |
 | [Event registration & check-in](#event-checkin) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/event-checkin.html) |
 | [Booking & registration](#booking-registration) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/multi-step-form.html) |
 | [Campaign & messaging manager](#campaign-messaging) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/automation/campaign-manager.html) |
@@ -3369,6 +3370,63 @@ Employee directory with annual leave quota tracking, request submission, and man
 **Recipes:** [24-auth-roles-row-security.md](../recipes/24-auth-roles-row-security.md)
 
 **Docs:** [Session (identity, time zone)](https://developers.google.com/apps-script/reference/base/session) · [LockService](https://developers.google.com/apps-script/reference/lock/lock-service)
+
+---
+
+### <a id="ai-copilot"></a>AI Sheet Copilot & Assistant
+
+Conversational assistant with natural language sheet querying, schema tool calling, and action confirmation.
+
+**Problem:** Users struggle with manual table filters and complex multi-step spreadsheet workflows.
+
+**UX:** Chat stream with suggestion chips, markdown replies, and interactive tool execution cards.
+
+**Implementation:** Custom HTML/CSS/JS in HTML Service (this kit) · **Complexity:** advanced · sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+
+**Use when**
+- Natural language data queries
+- Automated task execution with human confirmation
+
+**Avoid when**
+- Offline environments without AI API keys
+
+**Apps Script services:** Session, UrlFetchApp
+
+**Server functions**
+- `api('ai.chat' | 'ai.query' | 'ai.executeTool')`
+- `AiTools.queryByNaturalLanguage()`
+- `AiTools.dispatch()`
+
+**Client techniques**
+- Markdown stream
+- Action confirmation buttons
+
+**Files:** `AiTools.gs`, `AiClient.gs`, `AppRoutes.gs`
+
+**Connect to data**
+- Configure GEMINI_API_KEY or ANTHROPIC_API_KEY in Script Properties.
+
+**Make it production-ready**
+- Enforce caller role access before tool dispatch
+- Human-in-the-loop confirmation before destructive actions
+
+**Limitations**
+- —
+
+**Security**
+- Safe dispatcher allowlist
+- Redacted secret keys in chat
+
+**Performance**
+- Fast-path local caching
+
+**Mockup:** [mockups/business/ai-copilot.html](../mockups/business/ai-copilot.html)
+
+**Mappings:** [ai-text](ui-mapping.md#ai-text), [ai-agent-access](ui-mapping.md#ai-agent-access)
+
+**Recipes:** [24-auth-roles-row-security.md](../recipes/24-auth-roles-row-security.md)
+
+**Docs:** [Session (identity, time zone)](https://developers.google.com/apps-script/reference/base/session)
 
 ---
 

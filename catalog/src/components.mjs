@@ -544,6 +544,14 @@ add({
   mockup: 'mockups/business/hr-portal.html', mappings: ['approval-workflow', 'user-identity-roles'], recipes: ['recipes/24-auth-roles-row-security.md'], docs: [DOC.session, DOC.lock], keywords: ['hr', 'employees', 'leave', 'vacation', 'directory', 'quota']
 });
 add({
+  id: 'ai-copilot', name: 'AI Sheet Copilot & Assistant', category: 'business', thumb: 'command', complexity: 'advanced', implementation: 'custom', contexts: WIDE,
+  summary: 'Conversational assistant with natural language sheet querying, schema tool calling, and action confirmation.', problem: 'Users struggle with manual table filters and complex multi-step spreadsheet workflows.',
+  ux: 'Chat stream with suggestion chips, markdown replies, and interactive tool execution cards.', whenToUse: ['Natural language data queries', 'Automated task execution with human confirmation'], whenNotToUse: ['Offline environments without AI API keys'],
+  services: ['Session', 'UrlFetchApp'], functions: ["api('ai.chat' | 'ai.query' | 'ai.executeTool')", 'AiTools.queryByNaturalLanguage()', 'AiTools.dispatch()'], client: ['Markdown stream', 'Action confirmation buttons'], files: ['AiTools.gs', 'AiClient.gs', 'AppRoutes.gs'],
+  connect: ['Configure GEMINI_API_KEY or ANTHROPIC_API_KEY in Script Properties.'], production: ['Enforce caller role access before tool dispatch', 'Human-in-the-loop confirmation before destructive actions'], limitations: [], security: ['Safe dispatcher allowlist', 'Redacted secret keys in chat'], performance: ['Fast-path local caching'],
+  mockup: 'mockups/business/ai-copilot.html', mappings: ['ai-text', 'ai-agent-access'], recipes: ['recipes/24-auth-roles-row-security.md'], docs: [DOC.session], keywords: ['ai', 'copilot', 'assistant', 'chat', 'llm', 'gemini', 'claude', 'tools']
+});
+add({
   id: 'event-checkin', name: 'Event registration & check-in', category: 'business', thumb: 'workflow', complexity: 'intermediate', implementation: 'custom', contexts: WIDE,
   summary: 'Live attendee check-in console, unique ticket code validation, venue capacity tracking, and PDF passes.', problem: 'Long registration queues and duplicate event check-ins without live synchronization.',
   ux: 'Rapid ticket code scan input, live capacity utilization gauge, attendee roster with verified status.', whenToUse: ['Conferences, workshops, meetups'], whenNotToUse: ['Reserved seating stadium ticketing'],

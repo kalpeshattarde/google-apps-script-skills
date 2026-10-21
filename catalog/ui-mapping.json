@@ -2178,7 +2178,9 @@
       "recipes": [
         "recipes/25-ai-features.md"
       ],
-      "components": [],
+      "components": [
+        "ai-copilot"
+      ],
       "filesInKit": [
         "AiClient.gs"
       ]
@@ -2225,7 +2227,9 @@
       "recipes": [
         "recipes/25-ai-features.md"
       ],
-      "components": [],
+      "components": [
+        "ai-copilot"
+      ],
       "filesInKit": [
         "AgentApi.gs"
       ]

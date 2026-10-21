@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { loadGs, BACKEND_FILES, ROOT } from './lib/load-gs.mjs';
 
-const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs']
+const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs', 'OAuth2Client.gs']
   .map(f => 'templates/integrations/' + f);
 
 function fresh(options) {
@@ -637,4 +637,106 @@ test('FormsBridge: generates Google Forms from SCHEMAS and ingests responses int
   const fetched = run(`Db.get('EventAttendees', '${attendee.id}')`);
   assert.equal(fetched.name, 'Sam Jordan');
   assert.equal(fetched.email, 'sam.jordan@example.com');
+});
+
+// ------------------------------------------------------------ OAuth2Client
+test('OAuth2Client: PKCE generation, authorization URL, code exchange, and auto-refresh', () => {
+  const { run, state } = fresh();
+
+  // 1. PKCE generation
+  const pkce = run('OAuth2Client.generatePkce()');
+  assert.ok(pkce.codeVerifier);
+  assert.ok(pkce.codeChallenge);
+  assert.equal(pkce.method, 'S256');
+  assert.match(pkce.codeChallenge, /^[A-Za-z0-9_-]+$/);
+
+  // 2. Authorization URL with PKCE
+  const auth = run(`
+    OAuth2Client.getAuthorizationUrl({
+      clientId: 'client_123',
+      authEndpoint: 'https://github.com/login/oauth/authorize',
+      redirectUri: 'https://script.google.com/macros/s/AKfy/exec',
+      scope: 'repo user'
+    }, { usePkce: true })
+  `);
+  assert.match(auth.url, /client_id=client_123/);
+  assert.match(auth.url, /code_challenge=/);
+  assert.match(auth.url, /code_challenge_method=S256/);
+  assert.ok(auth.codeVerifier);
+
+  // 3. Code Exchange for Tokens
+  state.fetchResponder = (url, params) => {
+    if (url.includes('/access_token') || url.includes('/token')) {
+      const payload = params.payload || '';
+      if (payload.includes('grant_type=authorization_code')) {
+        return {
+          status: 200,
+          body: JSON.stringify({
+            access_token: 'gho_fresh_access_token_7788',
+            refresh_token: 'ghr_refresh_token_9900',
+            expires_in: 3600,
+            token_type: 'Bearer',
+            scope: 'repo user'
+          })
+        };
+      }
+      if (payload.includes('grant_type=refresh_token')) {
+        return {
+          status: 200,
+          body: JSON.stringify({
+            access_token: 'gho_renewed_access_token_1122',
+            expires_in: 3600,
+            token_type: 'Bearer'
+          })
+        };
+      }
+    }
+    return { status: 404, body: '{}' };
+  };
+
+  const tokens = run(`
+    OAuth2Client.exchangeCodeForToken({
+      clientId: 'client_123',
+      clientSecret: 'secret_456',
+      tokenEndpoint: 'https://github.com/login/oauth/access_token',
+      redirectUri: 'https://script.google.com/macros/s/AKfy/exec'
+    }, 'temp_auth_code_abc', '${auth.codeVerifier}')
+  `);
+  assert.equal(tokens.accessToken, 'gho_fresh_access_token_7788');
+  assert.equal(tokens.refreshToken, 'ghr_refresh_token_9900');
+  assert.ok(tokens.expiresAt > Date.now());
+
+  // Save tokens for 'github'
+  run(`OAuth2Client.saveToken('github', ${JSON.stringify(tokens)})`);
+
+  // 4. getValidAccessToken when token is fresh (returns cached token without HTTP call)
+  state.fetchCalls = [];
+  const validToken = run(`
+    OAuth2Client.getValidAccessToken('github', {
+      clientId: 'client_123',
+      clientSecret: 'secret_456',
+      tokenEndpoint: 'https://github.com/login/oauth/access_token'
+    })
+  `);
+  assert.equal(validToken, 'gho_fresh_access_token_7788');
+  assert.equal(state.fetchCalls.length, 0);
+
+  // 5. getValidAccessToken when token is expired (triggers refresh and updates storage)
+  const expiredTokens = { ...tokens, expiresAt: Date.now() - 5000 };
+  run(`OAuth2Client.saveToken('github', ${JSON.stringify(expiredTokens)})`);
+
+  const refreshedToken = run(`
+    OAuth2Client.getValidAccessToken('github', {
+      clientId: 'client_123',
+      clientSecret: 'secret_456',
+      tokenEndpoint: 'https://github.com/login/oauth/access_token'
+    })
+  `);
+  assert.equal(refreshedToken, 'gho_renewed_access_token_1122');
+  assert.equal(state.fetchCalls.length, 1);
+
+  // Verify updated token saved in properties
+  const savedNow = run("OAuth2Client.loadToken('github')");
+  assert.equal(savedNow.accessToken, 'gho_renewed_access_token_1122');
+  assert.equal(savedNow.refreshToken, 'ghr_refresh_token_9900');
 });

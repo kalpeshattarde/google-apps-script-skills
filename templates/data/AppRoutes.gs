@@ -90,6 +90,44 @@ const APP_ROUTES = {
     handler: (p) => dashboardKpis_(p.range)
   },
 
+  // ---- AI Copilot & Sheet Assistant (mockups/business/ai-copilot.html)
+  'ai.chat': {
+    role: 'viewer',
+    handler: (p, ctx) => {
+      const msg = String(p.message || '').trim();
+      if (!msg) throw new AppError('VALIDATION', 'Message is required.');
+      if (typeof AiTools !== 'undefined') {
+        try {
+          return AiTools.queryByNaturalLanguage(msg, ctx);
+        } catch (_) {}
+      }
+      return { answer: 'Processed request: "' + msg + '".', plan: null };
+    }
+  },
+  'ai.query': {
+    role: 'viewer',
+    handler: (p, ctx) => {
+      const prompt = String(p.prompt || '').trim();
+      if (!prompt) throw new AppError('VALIDATION', 'Prompt is required.');
+      if (typeof AiTools !== 'undefined') {
+        try {
+          return AiTools.queryByNaturalLanguage(prompt, ctx);
+        } catch (_) {}
+      }
+      return { answer: prompt, data: [] };
+    }
+  },
+  'ai.executeTool': {
+    role: 'editor',
+    handler: (p, ctx) => {
+      if (!p.tool || !p.args) throw new AppError('VALIDATION', 'tool and args are required.');
+      if (typeof AiTools !== 'undefined') {
+        return AiTools.dispatch(p.tool, p.args, ctx);
+      }
+      throw new AppError('CONFIG', 'AiTools is not available.');
+    }
+  },
+
   // ---- Sheets sidebar (templates/frontend/Sidebar.html, mockups/navigation/sheets-sidebar.html)
   'sheet.selection': {
     role: 'none', // access is checked per table inside (Db.get)

@@ -21,6 +21,7 @@ const KIT_PAGES = {
   Helpdesk: { file: 'PageHelpdesk', title: 'Helpdesk tickets', section: 'Work', icon: 'mail', minRole: 'viewer' },
   Hr: { file: 'PageHr', title: 'HR & leave portal', section: 'Work', icon: 'users', minRole: 'viewer' },
   Events: { file: 'PageEvents', title: 'Event check-in', section: 'Work', icon: 'check', minRole: 'viewer' },
+  AiCopilot: { file: 'PageAiCopilot', title: 'AI Copilot', section: 'Work', icon: 'command', minRole: 'viewer' },
   Register: { file: 'PageRegister', title: 'Registration', section: 'Forms & files', icon: 'file', minRole: 'none' },
   FormBuilder: { file: 'PageFormBuilder', title: 'Form builder', section: 'Forms & files', icon: 'edit', minRole: 'admin' },
   Files: { file: 'PageFiles', title: 'File uploads', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },

@@ -26,7 +26,8 @@
       ['approval-workflow', 'Approvals', 'business/approval-workflow.html', 'check'],
       ['helpdesk-tickets', 'Helpdesk tickets', 'business/helpdesk-tickets.html', 'mail'],
       ['hr-portal', 'HR & leave portal', 'business/hr-portal.html', 'users'],
-      ['event-checkin', 'Event check-in', 'business/event-checkin.html', 'check']
+      ['event-checkin', 'Event check-in', 'business/event-checkin.html', 'check'],
+      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'command']
     ] },
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
