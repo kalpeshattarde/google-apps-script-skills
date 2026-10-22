@@ -77,6 +77,25 @@ In Claude Code, put the skill command on the first line (`/gas:gas-project-scaff
 
 Copy, fill the `<…>` parts, delete what doesn't apply. Claude Code plugin commands are shown; in other agents swap the first line for the skill's name (Codex `$gas-…`, others "Use the gas-… skill.") and keep the text.
 
+### 3.0 Orchestrate a complete business application
+
+```text
+/gas:gas-business-app-architect
+I want to build a <business application: e.g. membership management system with member registration, renewals, a dashboard, scheduled reports, and an AI assistant>.
+Audience: <staff in our domain / external members signing in with app accounts / both>.
+Volume: <expected active records / transactions per year>.
+
+Follow the 10-step orchestration protocol:
+1. Identify any missing critical business information and propose safe defaults.
+2. Select the base blueprint (e.g. membership) and coordinate specialist skills.
+3. Design the entity data model, validation rules, and status transitions in SCHEMAS.
+4. Scaffold the application using tools/create-app.mjs.
+5. Implement server routes, workflows, scheduled triggers, and reporting.
+6. Configure the AI assistant with allowlisted tools and human confirmation for mutations.
+7. Verify multi-viewport responsiveness (320px to 1920px).
+8. Run the 5-gate production readiness review before deployment.
+```
+
 ### 3.1 Decide the architecture (before any code)
 
 ```text

@@ -5,7 +5,7 @@ description: Design and evolve Google Apps Script business-app data models, incl
 
 # Business data modeling
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/data/Schemas.gs` and `templates/backend/Db.gs`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/data/Schemas.gs`, `templates/backend/Db.gs` and `skills/gas-business-data-modeling/data-modeling-guide.md`.
 ## Design procedure
 1. Identify entities, relationships, lifecycle/status, ownership, retention and source of truth. Draw a simple ER diagram before implementation.
 2. Use stable UUIDs as primary IDs; never use row numbers as identifiers. Define foreign keys and missing/deleted-reference behavior.

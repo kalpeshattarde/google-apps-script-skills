@@ -1,6 +1,6 @@
 ---
 name: gas-app-blueprints
-description: Start a new, branded Apps Script app from a blueprint (starter, CRM, service business, inventory, approvals, client portal) with tools/create-app.mjs - works out pages, modules, tables, integrations and minimal OAuth scopes and writes a clasp-ready project with its own tests. Use when someone wants a new app of a common type or a general app to customise.
+description: Start a new, branded Apps Script app from a blueprint (starter, CRM, services, inventory, approvals, portal, helpdesk, HR, events, membership) with tools/create-app.mjs - works out pages, modules, tables, integrations and minimal OAuth scopes and writes a clasp-ready project with its own tests. Use when someone wants a new app of a common type or a general app to customise.
 ---
 
 # New app from a blueprint
@@ -16,6 +16,10 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 | Products, stock, orders | `inventory` | Inventory | google |
 | Leave / purchase / expense requests, team tasks, forms, files | `approvals` | Approvals | google |
 | Customers who log in to see their bookings and invoices | `portal` | Customers | both |
+| Customer support ticket queues, SLA tracking, agent replies | `helpdesk` | Helpdesk | google |
+| Employee directory, onboarding checklist, leave quotas | `hr` | Hr | google |
+| Events, ticket QR codes, attendee check-in console | `events` | Events | google |
+| Member directory, registration, renewals, dues, reports, AI assistant | `membership` | Dashboard | both |
 | None of these | `--pages A,B,C --home A` with any pages from `--list`, or `gas-project-scaffolding` | | |
 
 Admin pages in every blueprint: Notifications, Users, Settings, Logs. `node tools/create-app.mjs --list` prints the current list.

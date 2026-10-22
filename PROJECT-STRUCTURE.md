@@ -110,7 +110,7 @@ Things one Apps Script project should not try to be (move that part elsewhere): 
 
 ## 4. Set up a new project (step by step)
 
-**Fastest path — let the generator do this section for you.** For a common app type, `node tools/create-app.mjs --blueprint <starter|crm|services|inventory|approvals|portal|helpdesk|hr|events> --name "<App>" --company "<Co>" --out ../<folder>` writes the folder below with only the modules, tables, pages and scopes that app needs (and `Accounts.gs` when sign-in isn't Google-only), then its own tests. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md). The manual steps below are for an app that fits no blueprint, or to understand what the generator produced.
+**Fastest path — let the generator do this section for you.** For a common app type, `node tools/create-app.mjs --blueprint <starter|crm|services|inventory|approvals|portal|helpdesk|hr|events|membership> --name "<App>" --company "<Co>" --out ../<folder>` writes the folder below with only the modules, tables, pages and scopes that app needs (and `Accounts.gs` when sign-in isn't Google-only), then its own tests. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md). The manual steps below are for an app that fits no blueprint, or to understand what the generator produced.
 
 PowerShell, from your Projects folder. Replace `<KIT>` with the kit path, e.g. `D:\Wellness Vibe Automation\google-apps-script-skills`.
 

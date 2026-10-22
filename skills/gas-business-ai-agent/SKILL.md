@@ -5,7 +5,7 @@ description: Add a controlled AI assistant or tool-using agent to a Google Apps 
 
 # Business AI agent
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/integrations/AiClient.gs`, `AiTools.gs` and `AgentApi.gs`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/integrations/AiClient.gs`, `AiTools.gs`, `AgentApi.gs` and `skills/gas-business-ai-agent/ai-guardrails-guide.md`.
 ## Choose the right AI level
 - Summarization/classification/extraction: reuse `AiClient.gs` and strict output schemas.
 - Read-only assistant: expose narrowly scoped query tools over approved routes/tables.

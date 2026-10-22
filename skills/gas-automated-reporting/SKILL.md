@@ -5,7 +5,7 @@ description: Build repeatable scheduled business reports from Apps Script app da
 
 # Automated business reporting
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/modules/Analytics.gs`, `templates/integrations/PdfEngine.gs`, `templates/backend/Jobs.gs` and `templates/backend/Triggers.gs`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/modules/Analytics.gs`, `templates/integrations/PdfEngine.gs`, `templates/backend/Jobs.gs`, `templates/backend/Triggers.gs` and `skills/gas-automated-reporting/reporting-cookbook.md`.
 ## Design first
 Specify owner/audience, timezone, cadence, period boundaries, filters, data access, KPI definitions, output format, delivery channel, retention, retry policy and duplicate-send behavior. The same source data and parameters should produce reproducible metrics.
 

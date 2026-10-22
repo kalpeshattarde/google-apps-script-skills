@@ -20,6 +20,10 @@ node tools/create-app.mjs --list
 | `inventory` | Inventory, Search (orders), Customers + admin pages | google |
 | `approvals` | Approvals, Tasks, Form builder, Files + admin pages | google |
 | `portal` | Customers, Payments, Calendar, Portal (customers sign in) + admin pages | both |
+| `helpdesk` | Helpdesk, Customers + admin pages | google |
+| `hr` | Hr, Customers + admin pages | google |
+| `events` | Events, Register, Customers + admin pages | google |
+| `membership` | Dashboard, Customers (Members), Register, Payments, Reports, AiCopilot + admin pages | both |
 
 Admin pages = Notifications, Users, Settings, Logs. Your own selection: `--pages Customers,Tasks,Users,Settings --home Tasks`.
 

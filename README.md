@@ -7,11 +7,11 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 - **93 UI components** with honest compatibility for sidebar, dialog, web app and external pages
 - **30 interactive mockups** with a mock server, loading/empty/error states and implementation notes
 - **25 production pages** generated from the mockups, served by one `doGet` router with role-based navigation
-- **9 app blueprints** (starter, CRM, service business, inventory, approvals, client portal, helpdesk, HR, events) and a generator: `node tools/create-app.mjs`
+- **10 app blueprints** (starter, CRM, service business, inventory, approvals, client portal, helpdesk, HR, events, membership) and a generator: `node tools/create-app.mjs`
 - **Company branding** (name, logo, colours, address, tax id, locale, currency) changed by admins in the app — no code changes
 - **Users and sign-in**: Google accounts by default, optional app accounts with login ID + password for people without Google accounts
 - **51 UI → Apps Script mappings**, **31 capability references**, **40 libraries/services/alternatives**
-- **27 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
+- **34 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
 - **Every kind of app and its build flow** — frontend, server code and skills, step by step: [APP-FLOWS.md](APP-FLOWS.md)
 - **Tested templates** (backend, data, feature modules, integrations, frontend) and **34 recipes**
 - Facts checked against official documentation ([research/sources.md](research/sources.md)); every claim carries a status label (Documented / Kit convention / Community pattern / Unverified)

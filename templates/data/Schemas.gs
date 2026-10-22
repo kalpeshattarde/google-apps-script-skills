@@ -41,6 +41,30 @@ const SCHEMAS = {
     }
   },
 
+  Members: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['name', 'email', 'phone', 'memberNumber', 'plan', 'status'],
+    fields: {
+      id: { type: 'id' },
+      memberNumber: { type: 'string', required: true, unique: true, max: 40 },
+      name: { type: 'string', required: true, max: 120 },
+      email: { type: 'email', required: true, unique: true },
+      phone: { type: 'phone' },
+      plan: { type: 'enum', values: ['Standard', 'Premium', 'VIP', 'Annual', 'Monthly'], default: 'Standard', required: true },
+      status: { type: 'enum', values: ['Active', 'Pending', 'Grace Period', 'Expired', 'Cancelled'], default: 'Pending' },
+      joinedDate: { type: 'date', required: true },
+      renewalDate: { type: 'date', required: true },
+      fee: { type: 'money', min: 0 },
+      autoRenew: { type: 'boolean', default: false },
+      emailOptIn: { type: 'boolean', default: true },
+      notes: { type: 'text', max: 4000 },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' },
+      archivedAt: { type: 'datetime', readOnly: true }
+    }
+  },
+
   Orders: {
     key: 'id',
     access: { read: 'viewer', write: 'editor', delete: 'admin' },

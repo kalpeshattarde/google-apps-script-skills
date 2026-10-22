@@ -41,7 +41,8 @@ The mockups call the same action names through a mock server, so a screen's page
 | What you need | App type | Where it runs | Start with |
 |---|---|---|---|
 | A tool that works on the rows of one spreadsheet | **Sheets tool** | Custom menu + sidebar or dialog | `gas-project-scaffolding` |
-| A browser app for your staff | **Business web app** | Web app (execute as you, your domain) | A blueprint: `crm`, `inventory`, `approvals`, `helpdesk`, `hr`, `events`, `services`, `starter` |
+| A browser app for your staff | **Business web app** | Web app (execute as you, your domain) | A blueprint: `crm`, `inventory`, `approvals`, `helpdesk`, `hr`, `events`, `services`, `membership`, `starter` |
+| Member registrations, renewals, dues and directory | **Membership management** | Web app + optional member portal | Blueprint `membership` |
 | Customers sign in to see their own data | **Client portal** | Web app + app accounts (login ID and password) | Blueprint `portal` or `services` |
 | A public sign-up or enquiry form | **Public form** | Web app (anyone) or your website | `Register` page, recipe 27 |
 | Things should happen by themselves | **Automation** | Triggers + background jobs, no UI or the Automations page | `gas-automation-engine` |
@@ -111,6 +112,7 @@ The master skill `google-apps-script` routes any request on its own. When you wa
 
 | Situation | Skills, in order |
 |---|---|
+| Complete business application (membership, operations, custom portal) | `gas-business-app-architect` → `gas-business-data-modeling` → `gas-app-blueprints` → `gas-responsive-app-builder` → `gas-business-workflow-engine` → `gas-automated-reporting` → `gas-business-ai-agent` → `gas-production-readiness` |
 | New app of a common type | `gas-app-blueprints` → `gas-app-branding` → `gas-user-accounts` → `gas-ui-ux-builder` (extra screens) → `gas-testing-debugging` → `gas-deployment-emulator` → `gas-deployment-maintenance` |
 | New app that fits no blueprint | `gas-project-scaffolding` → `gas-visual-component-selector` → `gas-ui-ux-builder` → `gas-sheets-database` → `gas-testing-debugging` → `gas-deployment-emulator` → `gas-deployment-maintenance` |
 | "It works in tests but not deployed": webhooks, redirects, who can open it, old code still live | `gas-deployment-emulator` → `gas-api-integrations` or `gas-auth-security` → `gas-deployment-maintenance` |
@@ -231,7 +233,18 @@ Each card: who it is for, the screens, the server pieces, what to set up, the sk
 | Skills | `gas-app-blueprints` → `gas-forms-workflows` |
 | You build | Check-in by typed or scanned code. Live camera scanning inside an Apps Script page is unverified — use `<input type="file" accept="image/*" capture>` or a separate web app for scanning ([limitations.md](research/limitations.md)) |
 
-### 4.10 Apps without a blueprint
+### 4.10 Membership & renewals management — blueprint `membership`
+
+| | |
+|---|---|
+| For | Clubs, professional associations, fitness studios, co-working spaces, subscription businesses |
+| Frontend | Dashboard (KPIs, active vs renewal metrics), Customers (Members), Register (public or admin registration), Payments (renewals and installment dues), Reports (scheduled reporting), AiCopilot (governed natural language assistant), admin pages; home: Dashboard |
+| Code | Core; Payments module (`payments.list`, `payments.summary`, `payments.remind`); Analytics module (`reports.run`, `reports.schedule`, `runScheduledReports`); `AppRoutes.gs` (`registrations.submit`, `dashboard.kpis`, `ai.chat`, `ai.query`, `ai.executeTool`); `AiTools.gs` + `AiClient.gs`; tables `Members`, `Payments`, `ReportSchedules`, `Registrations` (+ system) |
+| Setup | `script.send_mail`, `script.external_request` (AI/notifications); Script Properties: `ANTHROPIC_API_KEY` (optional for AI assistant), `SETTING_MONTHLY_GOAL` (optional for dashboard) |
+| Skills | `gas-business-app-architect` → `gas-business-data-modeling` → `gas-responsive-app-builder` → `gas-business-workflow-engine` → `gas-automated-reporting` → `gas-business-ai-agent` → `gas-production-readiness` |
+| You build | Plan tiers (Standard, Premium, Annual), renewal grace-period triggers and tailored email/PDF templates |
+
+### 4.11 Apps without a blueprint
 
 | App | Frontend | Code | Skills | Notes |
 |---|---|---|---|---|

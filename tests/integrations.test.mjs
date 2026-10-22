@@ -187,7 +187,7 @@ test('Agent API: key required, allowlisted tables only, no arbitrary functions, 
   const call = (body, key = 'agent-key') => plain(run(`handleAgentRequest_({ parameter: {}, postData: { contents: ${JSON.stringify(JSON.stringify({ jsonrpc: '2.0', id: 7, apiKey: key, ...body }))} } })`));
   assert.equal(call({ method: 'tables.describe' }, 'wrong').error.code, 401);
   const tables = call({ method: 'tables.describe' }).result;
-  assert.deepEqual(tables.map(t => t.table), ['Customers', 'Tasks', 'Payments']);
+  assert.deepEqual(tables.map(t => t.table), ['Customers', 'Members', 'Tasks', 'Payments']);
   assert.equal(call({ method: 'records.list', params: { table: 'Users' } }).error.code, 'FORBIDDEN');
   assert.equal(call({ method: 'records.create', params: { table: 'Customers', record: { name: 'x' } } }).error.code, 'FORBIDDEN');
   assert.equal(call({ method: 'setupDatabase' }).error.code, 'NOT_FOUND', 'global functions are not callable');

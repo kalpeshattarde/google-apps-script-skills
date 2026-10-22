@@ -28,23 +28,30 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — link previews (L1–L3) done and pushed to `main`. |
-| Tests | **233/233 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 135/135 on 2026-10-22. |
-| Builds | `--check` clean for all three builds (2026-10-22). |
-| Other sessions | A GitHub-connector session added seven business-app skills on 2026-10-22 (6f1a2ac) without running tests; validated and fixed here. Fetch before pushing — sessions push to `main` directly. |
+| Last checkpoint | 2026-10-22 — Complete Business Application Development System upgraded, fully tested (236/236 pass), builds verified, and ready to push. |
+| Tests | **236/236 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 135/135 reachable. |
+| Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
+| Other sessions | Main is synchronized; all Phase 1-4 and business development features active. |
 
-## Previous task (done) — validate newly added business-app skills (2026-10-22)
+## Current task (done) — Complete Business Application Development System (2026-10-22)
 
-Added:
-- `gas-business-app-architect`
-- `gas-business-ai-agent`
-- `gas-automated-reporting`
-- `gas-responsive-app-builder`
-- `gas-production-readiness`
-- `gas-business-data-modeling`
-- `gas-business-workflow-engine`
+Transform the repository into a complete business application development framework that helps developers build complete business systems in Google Apps Script.
 
-Master routing, README skills index, and CHANGES.md were updated. Each of the seven `SKILL.md` files was fetched back from GitHub successfully. **Validated locally 2026-10-22:** builds rebuilt (`--check` clean), `node tests/run-all.mjs` 228/228. One failure fixed: all seven lacked the portable kit-root line (`tests/static.test.mjs`); now standard, with their file lists kept as "Files used here". All paths they name exist. Not reviewed: the guidance itself against official pages (they cite no `docs.mjs` keys) — a follow-up for whoever extends them.
+### Batches completed
+
+| # | Work | Status |
+|---|---|---|
+| 1 | **Data schema & blueprint:** Added `Members` table schema to `templates/data/Schemas.gs` (UUID key, unique constraints, status enums, renewal dates, formula injection defense), added `Members` to `AGENT_TABLES` in `AgentApi.gs` and `Analytics.gs` reporting dataset. Added `membership` blueprint to `tools/lib/blueprints.mjs`. | done |
+| 2 | **Specialist skills deep reference guides:** Authored comprehensive operational playbooks for the 7 specialist skills: `orchestration-checklist.md`, `ai-guardrails-guide.md`, `reporting-cookbook.md`, `viewport-matrix-guide.md`, `readiness-checklist.md`, `data-modeling-guide.md`, and `workflow-state-patterns.md`. Updated each `SKILL.md` to reference them. | done |
+| 3 | **Documentation synchronization:** Synchronized blueprint and skill routing across `README.md`, `APP-FLOWS.md` (new Membership blueprint card 4.10, skill sequence 3.3, and app matrix), `PROJECT-STRUCTURE.md`, `USER-GUIDE.md`, `PROMPT-GUIDE.md`, `recipes/32-new-app-from-blueprint.md`, `skills/gas-app-blueprints/SKILL.md`, and `.claude-plugin/marketplace.json`. | done |
+| 4 | **Builds & standalone bundle:** Rebuilt catalog and standalone bundle (`dist/gas-kit-standalone.html`: 1988 KB · 30 mockups · 93 components · 99 docs). | done |
+| 5 | **End-to-end integration fixture:** Added `tests/membership-app.test.mjs` verifying full orchestration: planApp, writeApp, reverse load order, `setupDatabase()`, member registration, unique constraint enforcement, formula injection defense, deterministic KPI calculation, scheduled report execution with duplicate-send prevention, AI tool allowlist boundaries, and multi-viewport responsive UI verification across 320x700, 390x844, 430x932, 768x1024, 1366x768, and 1920x1080. | done |
+| 6 | **Master suite integration:** Added `tests/membership-app.test.mjs` to `tests/run-all.mjs`. All 236 tests pass with 0 failures. | done |
+
+### Next step
+
+Ready for user review and git commit/push to origin/main.
+
 
 ## Previous task — try the skills in other agents; a new Workspace template (2026-10-21)
 

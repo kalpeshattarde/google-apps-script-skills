@@ -160,6 +160,25 @@ export const BLUEPRINTS = [
       'Connect the registration form to events.register to issue ticket codes.',
       'Build a mobile check-in scanner screen using the camera.'
     ]
+  },
+  {
+    id: 'membership',
+    name: 'Membership & renewals management',
+    summary: 'Member registration and renewals, status tracking, subscription payments, KPI dashboard, scheduled reports and governed AI assistant.',
+    home: 'Dashboard',
+    pages: ['Dashboard', 'Customers', 'Register', 'Payments', 'Reports', 'AiCopilot', ...ADMIN],
+    auth: 'both',
+    integrations: ['Messaging', 'AiTools'],
+    tables: ['Members'],
+    rename: { Customers: 'Members' },
+    toBuild: [
+      'Automated renewal reminder triggers (30, 7 and 1 day before expiration)',
+      'Scheduled monthly membership retention & renewal report'
+    ],
+    prompts: [
+      'Rename Customers table to Members with fields: memberNumber, name, email, phone, plan, status, joinedDate, renewalDate, fee.',
+      'Configure automated membership renewal notices and scheduled weekly retention summary report.'
+    ]
   }
 ];
 

@@ -25,6 +25,7 @@
 const AGENT_TABLES = {
   // table: { read: true, write: false }
   Customers: { read: true, write: false },
+  Members: { read: true, write: false },
   Tasks: { read: true, write: true },
   Payments: { read: true, write: false }
 };

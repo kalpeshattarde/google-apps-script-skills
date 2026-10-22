@@ -123,7 +123,18 @@ Press **Copy prompt**. Nothing is sent anywhere — the prompt is built in your 
 
 To see the plan before asking Claude: open the catalog's **New project** tab (or press **Start a project with this page** on a component). Pick a blueprint, tick the pages you want and fill in your company details; it lists the server files, spreadsheet tables, Google permissions, Script Properties and triggers your app will need, and gives you the exact `node tools/create-app.mjs …` command to copy. Nothing is created in the browser.
 
-Want a working app, not one screen? `/gas:gas-app-blueprints` (or "build me a CRM / booking / inventory / approvals / client-portal app"). Claude Code runs `node tools/create-app.mjs`, which assembles a clasp-ready project with only the pages, modules, tables and Google permissions that app needs. It will ask for your **app name, company name, brand colour, locale, currency** and **who signs in**, show you a dry-run plan (especially the permissions), then write the folder and run its tests before any Google step. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md).
+Want a working app, not one screen? `/gas:gas-app-blueprints` (or "build me a CRM / booking / inventory / approvals / client-portal / membership app"). Claude Code runs `node tools/create-app.mjs`, which assembles a clasp-ready project with only the pages, modules, tables and Google permissions that app needs. It will ask for your **app name, company name, brand colour, locale, currency** and **who signs in**, show you a dry-run plan (especially the permissions), then write the folder and run its tests before any Google step. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md).
+
+### Plan and orchestrate a complete business app
+
+Need an end-to-end system with custom entities, workflows, dashboards, scheduled reporting, and an AI assistant? Ask `/gas:gas-business-app-architect` (or "architect an app for..."). It orchestrates specialist skills across the full lifecycle:
+- **Data modeling & schemas:** [skills/gas-business-data-modeling/SKILL.md](skills/gas-business-data-modeling/SKILL.md)
+- **Responsive frontend & multi-device viewports:** [skills/gas-responsive-app-builder/SKILL.md](skills/gas-responsive-app-builder/SKILL.md)
+- **Business workflows & state transitions:** [skills/gas-business-workflow-engine/SKILL.md](skills/gas-business-workflow-engine/SKILL.md)
+- **Automated reporting & KPI calculation:** [skills/gas-automated-reporting/SKILL.md](skills/gas-automated-reporting/SKILL.md)
+- **Governed AI assistant:** [skills/gas-business-ai-agent/SKILL.md](skills/gas-business-ai-agent/SKILL.md)
+- **Pre-release quality & security gates:** [skills/gas-production-readiness/SKILL.md](skills/gas-production-readiness/SKILL.md)
+See [skills/gas-business-app-architect/SKILL.md](skills/gas-business-app-architect/SKILL.md).
 
 ### Make it yours: name, logo and colours
 

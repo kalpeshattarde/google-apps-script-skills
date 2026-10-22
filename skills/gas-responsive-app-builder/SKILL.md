@@ -5,7 +5,7 @@ description: Build and review responsive Google Apps Script HTML Service interfa
 
 # Responsive Apps Script frontend
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `mockups/shared/ui.css`, `mockups/shared/ui.js`, `templates/frontend/UiKit.html` and `templates/frontend/pages/`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `mockups/shared/ui.css`, `mockups/shared/ui.js`, `templates/frontend/UiKit.html`, `templates/frontend/pages/` and `skills/gas-responsive-app-builder/viewport-matrix-guide.md`.
 ## Inspect context first
 Determine whether the screen is a standalone web app, Sheets sidebar (~300 px), dialog, Workspace add-on, or an external frontend. Check catalog compatibility and limitations. Do not design a desktop dashboard for a narrow sidebar. Apps Script HTML Service runs in a sandboxed iframe; external resources must use HTTPS and navigation must follow the HTML Service rules.
 

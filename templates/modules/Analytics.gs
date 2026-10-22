@@ -49,6 +49,15 @@ const AnalyticsModule = {
     Deals: {
       table: 'Deals', dateField: 'expectedClose', amountField: 'value', statusField: 'stage', joinCustomers: false,
       groups: { month: null, stage: (r) => r.stage, owner: (r) => r.owner }
+    },
+    Members: {
+      table: 'Members', dateField: 'renewalDate', amountField: 'fee', statusField: 'status', joinCustomers: false,
+      groups: {
+        month: null,
+        plan: (r) => r.plan,
+        status: (r) => r.status,
+        autoRenew: (r) => String(r.autoRenew)
+      }
     }
   },
 
