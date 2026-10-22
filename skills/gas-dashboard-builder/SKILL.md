@@ -13,8 +13,16 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 | **Kit `charts.js`** (inline SVG) | Sidebar/web app dashboards, no external scripts, dark mode, table view built in | line, bar (click to filter), donut, scatter, funnel, sparkline |
 | **Google Charts** (`https://www.gstatic.com/charts/loader.js`) | Many chart types (geo, timeline, treemap) in HTML Service | External script; style it to match; still provide a table view |
 | **Native Sheets charts** (`sheet.newChart()…build()`, `insertChart`) | Charts living in the spreadsheet itself, printed/shared as Sheets | `EmbeddedChartBuilder`; limited interactivity |
-| **Looker Studio** | BI for many viewers, scheduled email reports, joins across sources | Reads the sheet directly; no Apps Script UI needed |
+| **Looker Studio** | BI for many viewers, scheduled email reports, joins across sources | Reads the sheet directly, or through the kit's connector so each person sees only what their app role allows (below) |
 | Chart.js / ECharts via CDN | Team already uses them | Pin versions; check licence; HTTPS only |
+
+**Looker Studio connector (template).** `templates/integrations/LookerConnector.gs` + `templates/looker/manifest-fragment.json` (checked 2026-10-22: `lookerConnectors`, `lookerReference`, `lookerSemantics`, `lookerAuth`, `lookerErrors`, `lookerViewerCreds`).
+- The person picks a table from `LOOKER_TABLES`. Rows come from `Db.all(table, Auth.context())`, so the active user's role, row rules and hidden fields apply as in `records.list`.
+- The callbacks are public, and a web-app page can reach them through `google.script.run`. Never read with a fixed role or `Session.getEffectiveUser()`: in a web app that runs as the developer, that is the developer.
+- Responses are the documented JSON. `dataType` is only `STRING`, `NUMBER` or `BOOLEAN`; dates are `semanticType` `YEAR_MONTH_DAY` (`20261101`); errors use `newUserError()`.
+- Optional key: Script Property `LOOKER_API_KEY` switches the connector to KEY auth, and each person's key is kept in their user properties.
+- Data credentials: with the owner's credentials, viewers see what the owner's role allows. With the viewer's (`forceViewersCredentials`), each viewer's own.
+- Unverified: whether `Session.getActiveUser()` names the effective user inside Looker Studio. If it doesn't, the connector answers "no access" (it fails closed). Check with a real data source before rollout.
 
 ## Data flow
 1. **Aggregate on the server.** Return `{ kpis:[{id,label,value,previous,format}], series:[{name,points:[{x,y}]}], updatedAt }`, not raw rows. Kit `dashboardKpis_` uses `Db.all` (no pagination cap).

@@ -38,6 +38,16 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 - **Line endings:** new `.gitattributes` (`* text=auto eol=lf`). With `core.autocrlf=true` (Windows) a checkout gave files CRLF endings; the page generator then kept an extra blank line and every `--check` failed on a fresh checkout. Pages and `catalog-data.js` rebuilt from LF sources.
 - Generated production pages (`templates/frontend/pages/*`, `KitPages.gs`) and the standalone bundle were stale on main (`build-catalog --check` failed: an input changed in "normalize trailing newlines" without a rebuild); rebuilt.
 
+### Security
+
+- **Looker Studio connector could expose app data** (`templates/integrations/LookerConnector.gs`, added earlier the same day). `getData` read with a made-up `{ role: 'viewer' }`, and auth defaulted to NONE. Its callbacks are public functions in the web-app project, so any visitor could call `google.script.run.getData(...)` and read Customers or Payments. Rows now come from `Db.all(table, Auth.context())`: the active user's role, row rules and hidden-field stripping, the same as `records.list`. People without a role get a `newUserError` and no data. Fixed in the same pass, all checked on Google's connector pages 2026-10-22 (6 new doc keys, sources rows):
+  - KEY auth could never pass: the key was stored in User Properties but read from Script Properties. It now follows Google's sample (`dscc.key` in User Properties).
+  - The untested builder branch called a non-existent `newGetAuthTypeResponse`. The connector now returns the documented JSON on one tested path.
+  - Semantic types were put in `dataType`. `id` was listed twice (the kit's schemas already have it). Hidden fields could be requested. Money was always `CURRENCY_INR`, and it is now `NUMBER`.
+  - The manifest name was over the 28-character limit, and `logoUrl` pointed to a missing file. Placeholders now.
+  - Tests rewritten (`tests/looker.test.mjs`, 8). The fakes gained separate User Properties and `DataStudioApp.newUserError`. `gas-dashboard-builder` has a connector section.
+- Chat App Home showed "Role: viewer" when the role lookup failed. It now shows "none" (display only; commands always check on the server).
+
 ## [1.6.0] — 2026-10-21
 
 Skills that work in any AI agent, a local deployment emulator, an app-and-flow guide, and a review of the skills against Google's current platform. Also releases the Phase 2–4 additions listed further down (previously "Unreleased").

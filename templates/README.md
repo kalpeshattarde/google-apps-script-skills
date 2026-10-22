@@ -77,7 +77,7 @@ The generator does steps 1–4 for you: `node tools/create-app.mjs --blueprint <
 | `StudioSteps.gs` | — (add `addOns` from `templates/studio/manifest-fragment.json`; recipe 34) | `SPREADSHEET_ID` (an add-on run has no container of the app) — acts as the signed-in user, tables in `STUDIO_TABLES` |
 | `ChatAddOn.gs` | — (add `"addOns": { "chat": {} }`; Chat API enabled and configured — `gas-chat-apps`) | `SPREADSHEET_ID` (as above) — commands run as the active user through `api()`; commands in `CHAT_COMMANDS` |
 | `LinkPreviews.gs` | `workspace.linkpreview` (+ `addOns` from `templates/link-previews/manifest-fragment.json`) | `SPREADSHEET_ID` (required: no previews without it) — reads as the active user through `api()`; pages in `LINK_PREVIEW_PAGES` |
-| `LookerConnector.gs` | `spreadsheets` (`openById`) | `SPREADSHEET_ID` (required), optional `LOOKER_API_KEY` |
+| `LookerConnector.gs` | `spreadsheets` (`openById`), `userinfo.email` (+ `dataStudio` from `templates/looker/manifest-fragment.json`) | `SPREADSHEET_ID` (required), optional `LOOKER_API_KEY` — reads as the active user (`Auth.context()`), tables in `LOOKER_TABLES` |
 | `Stripe.gs` | `script.external_request` | `STRIPE_SECRET_KEY`, `WEBHOOK_KEY_STRIPE` |
 | `Shopify.gs` | `script.external_request` | `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_ACCESS_TOKEN`, `WEBHOOK_KEY_SHOPIFY` |
 | `Slack.gs` | `script.external_request` | `SLACK_BOT_TOKEN`, `WEBHOOK_KEY_SLACK` |

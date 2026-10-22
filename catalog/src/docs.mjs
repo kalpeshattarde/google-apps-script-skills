@@ -96,6 +96,13 @@ export const DOC = {
   linkPreviewManifest: { title: 'Editor add-on manifest: linkPreviewTriggers', url: `${GAS}/manifest/editor-addons` },
   cardLinkPreview: { title: 'CardService LinkPreview (Apps Script reference)', url: `${GAS}/reference/card-service/link-preview` },
   linkPreviewSample: { title: 'Google sample: link previews for third-party resources (3p-resources)', url: 'https://github.com/googleworkspace/add-ons-samples/tree/main/apps-script/3p-resources' },
+  // Added 2026-10-22 for templates/integrations/LookerConnector.gs (each checked that day)
+  lookerReference: { title: 'Looker Studio connector reference (getAuthType, getConfig, getSchema, getData)', url: 'https://developers.google.com/looker-studio/connector/reference' },
+  lookerSemantics: { title: 'Looker Studio connector field semantics and types', url: 'https://developers.google.com/looker-studio/connector/semantics' },
+  lookerAuth: { title: 'Looker Studio connector authentication (KEY, USER_PASS, NONE)', url: 'https://developers.google.com/looker-studio/connector/auth' },
+  lookerManifest: { title: 'Looker Studio connector manifest (dataStudio)', url: 'https://developers.google.com/looker-studio/connector/manifest' },
+  lookerErrors: { title: 'Looker Studio connector error handling (newUserError)', url: 'https://developers.google.com/looker-studio/connector/error-handling' },
+  lookerViewerCreds: { title: 'Looker Studio: force viewer\x27s credentials (data credentials)', url: 'https://developers.google.com/looker-studio/connector/force-viewers-credentials' },
   addOnsResponse: { title: 'AddOnsResponseService (Apps Script reference)', url: 'https://developers.google.com/apps-script/reference/add-ons-response-service' },
   linkPreviews: { title: 'Preview links with smart chips (Workspace add-ons)', url: 'https://developers.google.com/workspace/add-ons/editors/gsao/preview-links' },
   lookerConnectors: { title: 'Build a Looker Studio community connector', url: 'https://developers.google.com/looker-studio/connector/build' },

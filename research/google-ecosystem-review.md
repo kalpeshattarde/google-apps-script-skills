@@ -68,7 +68,7 @@
 | Chat apps — now built as Workspace add-ons (`addOns.chat`, `AddOnsResponseService` GA 2026-03-12) | `gas-chat-apps`, rewritten 2026-10-21 for both models; `ChatAddOn.gs` template 2026-10-22 | Template, tested on fakes |
 | Link previews / smart chips in Docs, Sheets, Slides | `gas-workspace-addons`; `LinkPreviews.gs` template 2026-10-22 | Template, tested on fakes |
 | Workspace Studio custom steps and starters | Pointer in `gas-workspace-addons` | Gap |
-| Looker Studio community connectors (Apps Script projects) | Looker Studio is named as the BI hand-off in `gas-dashboard-builder` | Gap |
+| Looker Studio community connectors (Apps Script projects) | `gas-dashboard-builder`; `LookerConnector.gs` template 2026-10-22 | Template, tested on fakes |
 | AppSheet automations calling Apps Script | AppSheet is the recommended route for offline apps in [limitations.md](limitations.md) | Gap (recipe) |
 
 ### Identity, security and admin
@@ -148,9 +148,9 @@ Ranked by value to people building business apps with the kit, then by effort. N
 | 2 | **Built 2026-10-22 (steps; starters not yet):** Workspace Studio custom steps and starters | Lets non-developers call an app's actions (create invoice, send reminder) from their own flows | Skill + Apps Script step template using the kit's routes; follow Google's calculator quickstart |
 | 3 | **Built 2026-10-22 (text replies; cards and App Home not yet):** Chat app on the add-on model | Chat is where many teams work; the kit has the server logic already | `templates/integrations/ChatAddOn.gs`: default triggers, commands routed through `api()` with the person's role, tested on fakes (`tests/chat.test.mjs`); needs a test in a real space |
 | 4 | **Built 2026-10-22:** Link previews (smart chips) | A pasted app link (an invoice, a ticket) shows a live card in Docs or Sheets | `templates/integrations/LinkPreviews.gs` + manifest fragment: reads through `api()` as the person, so row rules hold; tested on fakes (`tests/link-previews.test.mjs`); needs a test deployment (can an add-on claim `script.google.com` links?) |
-| 5 | Looker Studio community connector | BI for many viewers over the app's sheets, without rebuilding charts | Connector template (`getAuthType`, `getConfig`, `getSchema`, `getData`) reading through `Db` with allowlists |
+| 5 | **Built 2026-10-22:** Looker Studio community connector | BI for many viewers over the app's sheets, without rebuilding charts | `templates/integrations/LookerConnector.gs` + manifest fragment: documented JSON, reads as the active user with table allowlist, optional KEY auth; tested on fakes (`tests/looker.test.mjs`); needs a real data source |
 | 6 | AppSheet → Apps Script tasks | AppSheet is the kit's answer for offline/mobile; AppSheet can call kit functions | Recipe: standalone script, head deployment, runs as the app owner, argument mapping |
-| 7 | Docs tabs in `Reports.gs` | Multi-tab templates are filled only on the first tab today | Walk `getTabs()`/`getChildTabs()`; test with a tab-aware fake |
+| 7 | **Built 2026-10-22:** Docs tabs in `Reports.gs` (`collectDocSections_`, `tests/reports.test.mjs`) | Multi-tab templates were filled only on the first tab | Walk `getTabs()`/`getChildTabs()`; test with a tab-aware fake |
 | 8 | Workspace Events subscriptions | React to Drive, Chat or Meet changes without polling | Research first (delivery, quotas, scopes are unverified here) |
 | 9 | Marketplace publishing and OAuth verification | Needed before selling an add-on to other organisations | Guide in `gas-workspace-addons` + checklist |
 | 10 | Data-region note | Workspace organisations with location policies; Rhino excluded | A line in `gas-deployment-maintenance` |

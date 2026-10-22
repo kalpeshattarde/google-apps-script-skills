@@ -83,10 +83,10 @@ function onAppHome(event) {
   const user = event && event.chat && event.chat.user;
   const name = user && user.displayName ? chatClean_(user.displayName).slice(0, 60) : '';
   const app = appName_();
-  let role = 'viewer';
+  let role = 'none'; // shown, never used for access: commands check the role on the server
   try {
     const ctx = Auth.context();
-    role = (ctx && ctx.role) || 'viewer';
+    role = (ctx && ctx.role) || 'none';
   } catch (_) {}
 
   const card = {

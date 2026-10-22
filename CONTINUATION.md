@@ -28,10 +28,10 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — Looker Studio Connector & Google Docs Tabs API integrated and fully validated (249/249 pass). |
-| Tests | **249/249 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 137/137 reachable. |
+| Last checkpoint | 2026-10-22 — Looker connector repaired (K1–K3) and pushed to `main`. |
+| Tests | **250/250 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 143/143 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
-| Other sessions | Main is synchronized; all Phase 1-4 and business development features active. |
+| Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
 ## Current task (done) — Complete Business Application Development System (2026-10-22)
 
@@ -52,7 +52,7 @@ Transform the repository into a complete business application development framew
 
 ### Next step
 
-Ready for user review and git commit/push to origin/main.
+Done and pushed (2341b28). Re-validated 2026-10-22 by another session: 249/249, builds clean. Follow-up: the Looker connector review, K1–K3 below.
 
 
 ## Previous task — try the skills in other agents; a new Workspace template (2026-10-21)
@@ -110,7 +110,18 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-**Nothing in progress.** Next candidate: Looker Studio community connector, `research/google-ecosystem-review.md` §4 item 5. Start by re-checking `lookerConnectors` in `catalog/src/docs.mjs` (`getAuthType`, `getConfig`, `getSchema`, `getData`, the `dataStudio` manifest section), then plan batches here like L1–L3.
+**Nothing in progress.** Next candidate: AppSheet → Apps Script tasks, `research/google-ecosystem-review.md` §4 item 6 (a recipe: standalone script, head deployment, runs as the app owner, argument mapping). Start by re-checking `appsheetAppsScript` in `catalog/src/docs.mjs`, then plan batches here.
+
+Done 2026-10-22 — repaired `templates/integrations/LookerConnector.gs` (built in 2341b28 by another session; its tests passed, but review found):
+- `getData` reads with a made-up `{ role: 'viewer' }` and auth defaults to NONE. The connector functions are public in the web-app project, so any visitor could `google.script.run.getData(...)` and dump Customers or Payments.
+- KEY auth can never pass in Looker: `setCredentials` stores the key in User Properties, but `isAuthValid`/`getData` read Script Properties.
+- Hidden fields can be requested; `id` is listed twice (kit schemas already have `id`); money is always `CURRENCY_INR`; `dataType` holds semantic types; only the JSON fallback is tested; manifest `logoUrl` points to a missing file.
+
+| # | Work | Status |
+|---|---|---|
+| K1 | Verify on Google's Looker Studio connector pages: JSON shapes (getAuthType, getConfig, getSchema field `dataType` vs `semantics.semanticType`, getData), KEY auth (`setCredentials`, `isAuthValid`, `resetAuth`), data credentials (who the script runs as), `dataStudio` manifest fields; facts in `research/sources.md`, keys in `docs.mjs` | done — 6 doc keys, 5 sources rows; data-credentials page is a 404 (used force-viewers-credentials) |
+| K2 | Fix `LookerConnector.gs`: read as the active user via `Auth.context()` (roles, row rules, hidden fields stripped); one documented JSON path; key in User Properties; no duplicate fields; currency from branding; manifest placeholders; tests for each (`tests/looker.test.mjs`) | done — 8 tests; fakes: separate User Properties, `DataStudioApp.newUserError`; also the Chat App Home role fallback |
+| K3 | Docs (skill, `templates/README.md`, review item 5), CHANGES (Security), MEMORY; rebuild; full tests; fetch; push to `main` | done — `gas-dashboard-builder` section; review items 5 and 7 built; 250/250, 143/143 URLs; pushed |
 
 Done 2026-10-22 — link previews (smart chips), review item #4. A pasted link to an app record in Docs, Sheets or Slides shows a preview card, only if the person may read that row. Batches:
 
@@ -151,5 +162,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | Codex tried (offline prompt-input): nested-skill duplicates fixed in the installer. Antigravity installed + checked only. Workspace Studio step template built (5 tests). |
 | 2026-10-22 | Working copy refreshed to LF. Chat add-on template (C1–C3): `ChatAddOn.gs`, 6 tests. Rebased on the other session's 7 business-app skills; fixed their kit-root lines; 228/228, 132/132 URLs; pushed. |
 | 2026-10-22 | Link previews (L1–L3): `LinkPreviews.gs`, manifest fragment, CardService fake, 5 tests; 233/233, 135/135 URLs; pushed. |
+| 2026-10-22 | Reviewed the other session's 3 commits (249/249). Looker connector repaired (data exposure through google.script.run, KEY auth, documented JSON) (K1–K3); 250/250, 143/143 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

@@ -103,6 +103,8 @@ test('onAppHome returns the App Home card navigation with commands and role', ()
   const card = res.action.navigations[0].pushCard;
   assert.match(card.header.title, /.+/);
   assert.match(card.header.subtitle, /Role: admin/);
+  e.as('stranger@example.com');
+  assert.match(call(e, 'onAppHome', { chat: {} }).action.navigations[0].pushCard.header.subtitle, /Role: none$/, 'no role is shown as none, not viewer');
   assert.equal(card.sections.length, 2);
   assert.equal(card.sections[0].header, 'Available Commands');
   assert.ok(card.sections[0].widgets.length >= 3);

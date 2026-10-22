@@ -1,12 +1,12 @@
 {
+  "_comment": "Merge dataStudio into your project's appsscript.json for templates/integrations/LookerConnector.gs (checked 2026-10-22). Required: name (28 characters at most), company, companyUrl, logoUrl (40 x 40 px), addonUrl, supportUrl, description. Google's table spells it addOnUrl, its examples addonUrl; the examples' spelling is used here. Everything in this section should be treated as public. Replace every example.com value, then delete this _comment key.",
   "dataStudio": {
-    "name": "Google Apps Script Kit Community Connector",
-    "logoUrl": "https://raw.githubusercontent.com/kalpeshattarde/google-apps-script-skills/main/previews/logo.png",
-    "company": "Google Apps Script Kit",
-    "companyUrl": "https://github.com/kalpeshattarde/google-apps-script-skills",
-    "addonUrl": "https://github.com/kalpeshattarde/google-apps-script-skills",
-    "supportUrl": "https://github.com/kalpeshattarde/google-apps-script-skills/issues",
-    "description": "Visualise and build Looker Studio reports on application tables (Customers, Members, Payments, Tasks) directly from your Google Sheet data models."
+    "name": "My App connector",
+    "company": "My Company",
+    "companyUrl": "https://www.example.com",
+    "logoUrl": "https://www.example.com/logo-40.png",
+    "addonUrl": "https://www.example.com/looker-connector",
+    "supportUrl": "https://www.example.com/support",
+    "description": "Reads the tables of My App into Looker Studio, with each person's own access in the app."
   }
 }
-

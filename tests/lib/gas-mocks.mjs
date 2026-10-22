@@ -425,6 +425,27 @@ function cardService() {
   };
 }
 
+/**
+ * DataStudioApp — only the error builder from the Looker Studio connector error-handling page
+ * (createCommunityConnector().newUserError().setText().setDebugText().throwException(); checked
+ * 2026-10-22). throwException() throws an Error whose message is the user-facing text.
+ */
+function dataStudioApp() {
+  return {
+    createCommunityConnector() {
+      return {
+        newUserError() {
+          const o = { text: '', debugText: '' };
+          o.setText = (s) => { o.text = String(s); return o; };
+          o.setDebugText = (s) => { o.debugText = String(s); return o; };
+          o.throwException = () => { const e = new Error(o.text); e.userError = true; e.debugText = o.debugText; throw e; };
+          return o;
+        }
+      };
+    }
+  };
+}
+
 export function createGasEnvironment(options = {}) {
   const state = {
     timeZone: options.timeZone || 'Asia/Kolkata',
@@ -433,6 +454,7 @@ export function createGasEnvironment(options = {}) {
     spreadsheetsById: {},
     createFakeSpreadsheet: () => new FakeSpreadsheet(),
     scriptProps: new Map(),
+    userProps: new Map(),
     cache: new Map(),
     lockHeld: false,
     lockContention: false, // true → tryLock returns false, waitLock throws
@@ -452,17 +474,23 @@ export function createGasEnvironment(options = {}) {
     flushes: 0
   };
 
-  const props = {
-    getProperty: k => (state.scriptProps.has(k) ? state.scriptProps.get(k) : null),
-    setProperty(k, v) {
-      const s = String(v);
-      if (s.length > 9 * 1024) throw new Error('Argument too large: value');
-      state.scriptProps.set(k, s); return props;
-    },
-    deleteProperty(k) { state.scriptProps.delete(k); return props; },
-    getProperties: () => Object.fromEntries(state.scriptProps),
-    setProperties(obj) { Object.entries(obj).forEach(([k, v]) => props.setProperty(k, v)); return props; }
+  // Script (and document) properties share one store; user properties have their own, as in Apps Script.
+  const propertyStore = (map) => {
+    const store = {
+      getProperty: k => (map.has(k) ? map.get(k) : null),
+      setProperty(k, v) {
+        const s = String(v);
+        if (s.length > 9 * 1024) throw new Error('Argument too large: value');
+        map.set(k, s); return store;
+      },
+      deleteProperty(k) { map.delete(k); return store; },
+      getProperties: () => Object.fromEntries(map),
+      setProperties(obj) { Object.entries(obj).forEach(([k, v]) => store.setProperty(k, v)); return store; }
+    };
+    return store;
   };
+  const props = propertyStore(state.scriptProps);
+  const userProps = propertyStore(state.userProps);
 
   const cache = {
     get: k => { const e = state.cache.get(k); return e ? e.v : null; },
@@ -703,7 +731,7 @@ export function createGasEnvironment(options = {}) {
       }
     },
     LockService: { getScriptLock: () => lock, getUserLock: () => lock, getDocumentLock: () => lock },
-    PropertiesService: { getScriptProperties: () => props, getUserProperties: () => props, getDocumentProperties: () => props },
+    PropertiesService: { getScriptProperties: () => props, getUserProperties: () => userProps, getDocumentProperties: () => props },
     CacheService: { getScriptCache: () => cache, getUserCache: () => cache, getDocumentCache: () => cache },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
@@ -786,6 +814,7 @@ export function createGasEnvironment(options = {}) {
     },
     AddOnsResponseService: addOnsResponseService(),
     CardService: cardService(),
+    DataStudioApp: dataStudioApp(),
     CalendarApp: { getDefaultCalendar: () => calendar, getCalendarById: () => calendar },
     GmailApp: gmail,
     FormApp: formApp,
