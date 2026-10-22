@@ -30,7 +30,8 @@
  * kept under CHAT_MAX_TEXT characters, a kit choice).
  *
  * Needs: core backend. /kpis uses dashboard.kpis from AppRoutes.gs and answers "not available" without it.
- * Script Properties: none of its own.
+ * Script Properties: SPREADSHEET_ID (unless APP.SPREADSHEET_ID is set) — an add-on run has no container
+ * of the app, so Db must open the app's spreadsheet by id.
  */
 const CHAT_FIND_TABLE = 'Customers';
 const CHAT_MAX_TEXT = 3000;

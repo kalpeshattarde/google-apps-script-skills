@@ -79,7 +79,9 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 
 - Verify the Workspace Studio steps on a Workspace account with Studio (recipe 34 "Unverified"): which manifest path works (`addOns.studio.flows` or `addOns.flows`), whose identity a step runs as, whether `Session.getActiveUser()` has the email there.
 - Verify the Chat app (`templates/integrations/ChatAddOn.gs`, built 2026-10-22) in a real space: whose authorization `onAppCommand` runs with (the template relies on `Session.getActiveUser()` through `api()`; if each user's, they also need access to the spreadsheet), the `message.text`/`argumentText` values for slash commands, Chat's message size limit.
-- Next template candidate: link previews (smart chips) — `research/google-ecosystem-review.md` §4 item 4.
+- Verify link previews (`templates/integrations/LinkPreviews.gs`, built 2026-10-22) with a test deployment: whether Docs/Sheets accept `script.google.com` patterns for an add-on, `Session.getActiveUser()` there, Card vs `LinkPreview` return (pages disagree).
+- Add-on templates (Studio, Chat, link previews) need `SPREADSHEET_ID`: an add-on run has no container of the app, and in Sheets the active spreadsheet may be the user's own file.
+- Next template candidate: Looker Studio community connector — `research/google-ecosystem-review.md` §4 item 5.
 
 - Verify on a real Google account and record results: `/exec` behaviour and redirects, trigger timing, Drive/Calendar/Docs-to-PDF, provider webhooks (Meta, Razorpay), the `text/plain` CORS pattern, MailApp quota reporting; for the modules also WhatsApp template sends + status webhooks (campaigns, reminders), Razorpay payment links, Calendar event deletion on cancel, the two settings connection checks.
 - **Done 2026-10-19:** every mockup action has a server route (ten feature modules in `templates/modules/`; only `projects.list` is demo-only). `tests/modules.test.mjs` fails if a new mockup action has no route.

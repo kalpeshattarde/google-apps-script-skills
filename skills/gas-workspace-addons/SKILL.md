@@ -17,14 +17,20 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 
 A **Workspace add-on** shows one add-on across the host apps you declare; an **Editor add-on** is the older per-editor type. Google's guidance is to build new work as Workspace add-ons and upgrade old Gmail/Editor add-ons to them (`gmailAddonManifest`).
 
-**The add-ons platform now also carries three other surfaces** (checked 2026-10-21; templates: Studio steps only, so far — see `research/google-ecosystem-review.md`):
+**The add-ons platform now also carries three other surfaces** (checked 2026-10-21; templates for all three since 2026-10-22 — see `research/google-ecosystem-review.md`):
 | Surface | What it is | Where it is declared |
 |---|---|---|
-| **Chat app** | A bot in Google Chat, built as an add-on that extends Chat | `addOns.chat` → `gas-chat-apps` (`chatAddOns`) |
-| **Link previews (smart chips)** | A card when someone pastes your app's link in Docs, Sheets or Slides (Slides shows a linked title, not a chip) | `linkPreviewTriggers` under `addOns.docs/sheets/slides`, scope `workspace.linkpreview` (`linkPreviews`) |
+| **Chat app** | A bot in Google Chat, built as an add-on that extends Chat | `addOns.chat` → `gas-chat-apps` (`chatAddOns`); **template:** `templates/integrations/ChatAddOn.gs` |
+| **Link previews (smart chips)** | A card when someone pastes your app's link in Docs, Sheets or Slides (Slides shows a linked title, not a chip) | `linkPreviewTriggers` under `addOns.docs/sheets/slides`, scope `workspace.linkpreview` (`linkPreviews`, `linkPreviewManifest`); **template:** `templates/integrations/LinkPreviews.gs` + `templates/link-previews/manifest-fragment.json` |
 | **Workspace Studio steps and starters** | Your functions as steps (and event starters) in users' no-code flows | `addOns.studio.flows.workflowElements` (Google's pages disagree: the quickstart shows `addOns.flows`); **template:** `templates/integrations/StudioSteps.gs` + `templates/studio/manifest-fragment.json`, recipe 34 (`workspaceStudio`) |
 
 **Workspace Studio steps (template, recipe 34).** "Add a record" and "Find a record" over the app's `Db`, on tables in `STUDIO_TABLES`. `onConfigFunction` returns a card whose widget `name`s match the input ids; `onExecuteFunction` must return every declared output (`AddOnsResponseService.newReturnOutputVariablesAction().addVariableData`) and reports problems with `newReturnElementErrorAction()` (actionable = "Fix it" link; retryable = up to 5 retries). Whose account a step runs as is not documented, so the steps act as `Session.getActiveUser()` with that person's app role — never an elevated account. Test with Deploy → Test deployments → Install; the admin setting "Allow unpublished (test) custom steps" must be on.
+
+**Link previews (template).** A link `<web app /exec URL>?page=Customers&id=<record id>` pasted in Docs, Sheets or Slides becomes a chip whose card shows the fields listed for that page in `LINK_PREVIEW_PAGES`. Checked 2026-10-22 (`linkPreviews`, `linkPreviewManifest`, `addOnEvents`, `linkPreviewSample`):
+- The trigger function gets `event.docs.matchedUrl.url` (`event.sheets` / `event.slides` in those apps) and returns a `Card`; the header title becomes the chip title. `labelText` is required on every trigger, even for Slides (Slides shows a linked title with a hover card, not a chip). Cards are cached per user for 5 minutes.
+- Google's guide sample and its `3p-resources` sample return a `Card`; the `LinkPreview` reference (`cardLinkPreview`) says to return a `LinkPreview`. The template follows the two working samples.
+- Each lookup is `api('records.get')` as the active user, so only rows the person may read are previewed. Others get a notice with no data; links to other pages get nothing.
+- Unverified: whether an add-on may claim `script.google.com` links, and the identity the function runs as. Try both with a test deployment before relying on them.
 
 ## 2. Manifest (`appsscript.json` → `addOns`)
 ```json
@@ -67,12 +73,13 @@ function onHomepage(e) {
 Add-on trigger functions are just Apps Script functions, so they can call the kit's modules directly:
 ```js
 function onSave(e) {
-  const r = People && People.routes ? /* call through your dispatcher */ api('users.save', readForm_(e)) : null;
+  const res = api('users.save', readForm_(e)); // same roles, validation and locks as the web app
+  if (!res.ok) return CardService.newActionResponseBuilder().setNotification(CardService.newNotification().setText(res.error.message)).build();
   return CardService.newActionResponseBuilder()
     .setNotification(CardService.newNotification().setText('Saved')).build();
 }
 ```
-Keep validation, locks and `SCHEMAS` on the server exactly as for a web app. Branding (`gas-app-branding`) applies to names/logo you set in the manifest and card headers, not the kit's CSS tokens.
+Keep validation, locks and `SCHEMAS` on the server exactly as for a web app. **Set `SPREADSHEET_ID`** (Script Property or `APP.SPREADSHEET_ID`; kit convention): an add-on runs next to the user's own file, so `getActiveSpreadsheet()` is not the app's data. It may be the user's sheet or nothing (unverified). `LinkPreviews.gs` refuses to run without the setting. Branding (`gas-app-branding`) applies to names/logo you set in the manifest and card headers, not the kit's CSS tokens.
 
 ## 5. Limits and testing (verify on a real account — `gas-performance-quotas`)
 - Each trigger runs under the host's add-on execution limits and the standard quotas (`quotas`); keep card builders fast and do heavy work in jobs (`gas-automation-engine`).

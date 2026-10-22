@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — Chat add-on template (C1–C3) rebased onto the other session's seven business-app skills; those skills validated locally and fixed (portable kit-root line); counts updated; pushed to `main`. |
-| Tests | **228/228 pass** on the combined tree (`node tests/run-all.mjs`, 2026-10-22). External URLs: 132/132 on 2026-10-22. |
+| Last checkpoint | 2026-10-22 — link previews (L1–L3) done and pushed to `main`. |
+| Tests | **233/233 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 135/135 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (2026-10-22). |
 | Other sessions | A GitHub-connector session added seven business-app skills on 2026-10-22 (6f1a2ac) without running tests; validated and fixed here. Fetch before pushing — sessions push to `main` directly. |
 
@@ -101,7 +101,15 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-**Nothing in progress.** Next candidate: link previews (smart chips), `research/google-ecosystem-review.md` §4 item 4 — start by re-checking `linkPreviews` in `catalog/src/docs.mjs` (manifest `linkPreviewTriggers`, scope `workspace.linkpreview`), then plan batches here like C1–C3 below.
+**Nothing in progress.** Next candidate: Looker Studio community connector, `research/google-ecosystem-review.md` §4 item 5. Start by re-checking `lookerConnectors` in `catalog/src/docs.mjs` (`getAuthType`, `getConfig`, `getSchema`, `getData`, the `dataStudio` manifest section), then plan batches here like L1–L3.
+
+Done 2026-10-22 — link previews (smart chips), review item #4. A pasted link to an app record in Docs, Sheets or Slides shows a preview card, only if the person may read that row. Batches:
+
+| # | Work | Status |
+|---|---|---|
+| L1 | Verify on Google's pages: `linkPreviewTriggers` fields, the event object (matched URL path), the card the function returns (CardService / `AddOnsResponseService`), scope `workspace.linkpreview`, Slides behaviour; facts in `research/sources.md`, keys in `docs.mjs` | done — Card vs LinkPreview return conflict (samples return Card; followed); `script.google.com` patterns unverified |
+| L2 | `templates/integrations/LinkPreviews.gs` (+ manifest fragment): parse the app's record links, read the row through `api()` as the active user, return a preview card or nothing; tests on fakes (`tests/link-previews.test.mjs`) | done — 5 tests; requires `SPREADSHEET_ID` (decision: never the active spreadsheet in an add-on) |
+| L3 | `gas-workspace-addons` section, `templates/README.md`, review gap #4 built, CHANGES/MEMORY, rebuild, full tests, fetch, push to `main` | done — 233/233, 135/135 URLs; also: `SPREADSHEET_ID` noted for all add-on templates, the skill's broken `People` example fixed |
 
 Done 2026-10-22 — Chat app template on the add-on model (review item #3):
 
@@ -133,5 +141,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-21 | Wizard UI done: `renderProject` in `previews/app.js`, `planner.js` loaded in `previews/index.html` and inlined in the bundle, component link, styles, browser test (catalog 1366 light + bundle 390 dark, numbers equal `planApp`); 216/216. |
 | 2026-10-22 | Codex tried (offline prompt-input): nested-skill duplicates fixed in the installer. Antigravity installed + checked only. Workspace Studio step template built (5 tests). |
 | 2026-10-22 | Working copy refreshed to LF. Chat add-on template (C1–C3): `ChatAddOn.gs`, 6 tests. Rebased on the other session's 7 business-app skills; fixed their kit-root lines; 228/228, 132/132 URLs; pushed. |
+| 2026-10-22 | Link previews (L1–L3): `LinkPreviews.gs`, manifest fragment, CardService fake, 5 tests; 233/233, 135/135 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

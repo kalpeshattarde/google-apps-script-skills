@@ -392,6 +392,39 @@ function addOnsResponseService() {
   };
 }
 
+/**
+ * CardService — only the builders and methods confirmed on its reference pages that the kit uses
+ * (link previews: CardBuilder, CardHeader, CardSection, DecoratedText; checked 2026-10-22).
+ * build() returns a plain record of what was set; a header without a title fails, as the
+ * reference marks CardHeader.setTitle "Required". Anything else is undefined.
+ */
+function cardService() {
+  const widget = (kind, methods) => {
+    const o = { kind };
+    methods.forEach(([m, key]) => { o[m] = (v) => { o[key] = String(v); return o; }; });
+    return o;
+  };
+  return {
+    newCardBuilder() {
+      const b = { header: null, sections: [] };
+      b.setHeader = (h) => { b.header = h; return b; };
+      b.addSection = (s) => { if (b.sections.length >= 100) throw new Error("You can't add more than 100 sections to a card."); b.sections.push(s); return b; };
+      b.build = () => {
+        if (b.header && !b.header.title) throw new Error("CardHeader: title is required.");
+        return { kind: "Card", header: b.header, sections: b.sections };
+      };
+      return b;
+    },
+    newCardHeader: () => widget("CardHeader", [["setTitle", "title"], ["setSubtitle", "subtitle"]]),
+    newCardSection() {
+      const o = { kind: "CardSection", widgets: [] };
+      o.addWidget = (w) => { o.widgets.push(w); return o; };
+      return o;
+    },
+    newDecoratedText: () => widget("DecoratedText", [["setTopLabel", "topLabel"], ["setText", "text"]])
+  };
+}
+
 export function createGasEnvironment(options = {}) {
   const state = {
     timeZone: options.timeZone || 'Asia/Kolkata',
@@ -740,6 +773,7 @@ export function createGasEnvironment(options = {}) {
       getRemainingDailyQuota: () => state.mailQuota
     },
     AddOnsResponseService: addOnsResponseService(),
+    CardService: cardService(),
     CalendarApp: { getDefaultCalendar: () => calendar, getCalendarById: () => calendar },
     GmailApp: gmail,
     FormApp: formApp,

@@ -90,6 +90,10 @@ export const DOC = {
   chatInteractions: { title: 'Receive and respond to Google Chat interactions', url: 'https://developers.google.com/workspace/chat/receive-respond-interactions' },
   addOnEvents: { title: 'Google Workspace add-on event objects', url: 'https://developers.google.com/workspace/add-ons/concepts/event-objects' },
   addOnManifests: { title: 'Google Workspace add-on manifests', url: 'https://developers.google.com/workspace/add-ons/concepts/workspace-manifests' },
+  // Added 2026-10-22 for templates/integrations/LinkPreviews.gs (each checked that day)
+  linkPreviewManifest: { title: 'Editor add-on manifest: linkPreviewTriggers', url: `${GAS}/manifest/editor-addons` },
+  cardLinkPreview: { title: 'CardService LinkPreview (Apps Script reference)', url: `${GAS}/reference/card-service/link-preview` },
+  linkPreviewSample: { title: 'Google sample: link previews for third-party resources (3p-resources)', url: 'https://github.com/googleworkspace/add-ons-samples/tree/main/apps-script/3p-resources' },
   addOnsResponse: { title: 'AddOnsResponseService (Apps Script reference)', url: 'https://developers.google.com/apps-script/reference/add-ons-response-service' },
   linkPreviews: { title: 'Preview links with smart chips (Workspace add-ons)', url: 'https://developers.google.com/workspace/add-ons/editors/gsao/preview-links' },
   lookerConnectors: { title: 'Build a Looker Studio community connector', url: 'https://developers.google.com/looker-studio/connector/build' },
