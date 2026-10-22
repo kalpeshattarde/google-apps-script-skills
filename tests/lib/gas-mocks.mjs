@@ -592,6 +592,18 @@ export function createGasEnvironment(options = {}) {
       getUrl: () => 'https://drive.google.com/file/d/' + f.id + '/view', getDateCreated: () => f.created,
       setDescription: d => { f.description = d; }, isTrashed: () => f.trashed, setTrashed: v => { f.trashed = !!v; },
       getParents: () => iter(f.parents.map(id => ({ getId: () => id }))),
+      getBlob: () => globals.Utilities.newBlob(f.bytes || [], f.mime, f.name),
+      // DriveApp.Access / Permission rules from the reference pages (checked 2026-10-22): admins can turn off
+      // ANYONE and ANYONE_WITH_LINK (then setSharing throws; state.driveLinkSharingBlocked = true models it);
+      // NONE only with ANYONE; OWNER, ORGANIZER and FILE_ORGANIZER can't be passed.
+      setSharing(access, permission) {
+        if (['OWNER', 'ORGANIZER', 'FILE_ORGANIZER'].includes(permission) || (permission === 'NONE' && access !== 'ANYONE')) throw new Error('Invalid argument: permissionType');
+        if (state.driveLinkSharingBlocked && (access === 'ANYONE' || access === 'ANYONE_WITH_LINK')) throw new Error('Sharing failed: your domain does not allow sharing with anyone with the link.');
+        f.access = access; f.permission = permission;
+        return this;
+      },
+      getSharingAccess: () => f.access || 'PRIVATE',
+      getSharingPermission: () => f.permission || 'NONE',
       makeCopy: (name, folder) => {
         const copy = { id: 'file' + (state.driveFiles.size + 1), name, mime: f.mime, bytes: [...(f.bytes || [])], parents: [folder ? folder.getId() : (f.parents && f.parents[0]) || 'uploads'], trashed: false, created: new Date(), description: '' };
         state.driveFiles.set(copy.id, copy);
@@ -767,7 +779,8 @@ export function createGasEnvironment(options = {}) {
           data,
           name: bName,
           type: bType,
-          getBytes: () => Buffer.from(String(data)),
+          // Byte arrays (Utilities.base64Decode output, signed like Java bytes) stay bytes; anything else is text.
+          getBytes: () => (Array.isArray(data) || data instanceof Uint8Array ? Buffer.from(Array.from(data, b => b & 0xff)) : Buffer.from(String(data))),
           getDataAsString: () => String(data),
           setName(n) { this.name = n; bName = n; return this; },
           getName() { return this.name; },
@@ -850,6 +863,8 @@ export function createGasEnvironment(options = {}) {
       }
     },
     DriveApp: {
+      Access: { ANYONE: 'ANYONE', ANYONE_WITH_LINK: 'ANYONE_WITH_LINK', DOMAIN: 'DOMAIN', DOMAIN_WITH_LINK: 'DOMAIN_WITH_LINK', PRIVATE: 'PRIVATE' },
+      Permission: { VIEW: 'VIEW', EDIT: 'EDIT', COMMENT: 'COMMENT', OWNER: 'OWNER', ORGANIZER: 'ORGANIZER', FILE_ORGANIZER: 'FILE_ORGANIZER', NONE: 'NONE' },
       getFolderById(id) {
         const f = state.driveFolders.get(id);
         if (!f) throw new Error('No item with the given ID could be found, or you do not have permission to access it.');

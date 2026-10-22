@@ -150,7 +150,7 @@
       field('pj-name', 'App name *', text('name', { placeholder: 'Acme CRM', maxlength: '60', required: true }), 'What people see in the header and tab title.'),
       field('pj-company', 'Company', text('company', { placeholder: 'Acme Ltd', maxlength: '120' }), 'On invoices, receipts and emails.'),
       field('pj-color', 'Brand colour', color, 'Readable shades are derived for light and dark themes.'),
-      field('pj-logo', 'Logo URL', text('logo', { placeholder: 'https://…/logo.png', type: 'url' }), 'Optional; you can upload one later in Settings → Branding.'),
+      field('pj-logo', 'Logo URL', text('logo', { placeholder: 'https://…/logo.png', type: 'url' }), 'Optional. No link? Leave it empty: upload any photo later in Settings → Branding (it is resized to fit), or add the Images page to get a link for any picture.'),
       field('pj-locale', 'Locale', text('locale', { placeholder: 'en-IN' }), 'Number and date format, e.g. en-US, fr-FR.'),
       field('pj-currency', 'Currency', text('currency', { placeholder: 'INR', maxlength: '3' }), 'ISO 4217 code.'),
       field('pj-tz', 'Time zone', text('timeZone', { placeholder: 'Asia/Kolkata' }), 'IANA name for appsscript.json.'),

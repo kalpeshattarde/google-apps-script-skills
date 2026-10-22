@@ -26,6 +26,7 @@ export const PAGE_SPECS = [
   { mockup: 'forms/multi-step-form.html', name: 'Register', title: 'Registration', section: 'Forms & files', icon: 'file', minRole: 'none' },
   { mockup: 'forms/dynamic-form-builder.html', name: 'FormBuilder', title: 'Form builder', section: 'Forms & files', icon: 'edit', minRole: 'admin' },
   { mockup: 'forms/file-upload-manager.html', name: 'Files', title: 'File uploads', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },
+  { mockup: 'forms/image-library.html', name: 'Images', title: 'Images', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },
   { mockup: 'automation/automation-control-center.html', name: 'Automations', title: 'Automations', section: 'Operations', icon: 'bolt', minRole: 'admin' },
   { mockup: 'automation/campaign-manager.html', name: 'Campaigns', title: 'Campaigns', section: 'Operations', icon: 'mail', minRole: 'editor' },
   { mockup: 'automation/execution-logs-monitor.html', name: 'Logs', title: 'Execution logs', section: 'Operations', icon: 'clock', minRole: 'admin' },

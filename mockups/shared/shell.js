@@ -32,7 +32,8 @@
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
       ['dynamic-form-builder', 'Form builder', 'forms/dynamic-form-builder.html', 'edit'],
-      ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload']
+      ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload'],
+      ['image-library', 'Images', 'forms/image-library.html', 'upload']
     ] },
     { section: 'Operations', items: [
       ['automation-control-center', 'Automations', 'automation/automation-control-center.html', 'bolt'],

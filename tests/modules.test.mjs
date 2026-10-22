@@ -890,3 +890,106 @@ test('events: create event, capacity limit, ticket generation, check-in scanner 
   assert.equal(stats.checkedIn, 1);
   assert.equal(stats.percentCheckedIn, 50);
 });
+
+// ------------------------------------------------------------ images (modules/Images.gs)
+function imageApp() {
+  const env = app();
+  env.run(`PropertiesService.getScriptProperties().setProperty('IMAGES_FOLDER_ID', 'uploads')`);
+  return env;
+}
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(2000, 0x7f)]);
+const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.from([0x10, 0, 0, 0]), Buffer.from('WEBPVP8 '), Buffer.alloc(500, 1)]);
+
+test('images.upload: PNG/JPEG/WebP/GIF by content, size cap, editor+, name cleaned, private by default, no orphan on failure', () => {
+  const env = imageApp();
+  const b64 = PNG.toString('base64');
+  assert.equal(env.api('images.upload', { name: 'x.svg', mimeType: 'image/svg+xml', base64: b64 }).error.code, 'VALIDATION', 'SVG can carry script');
+  assert.equal(env.api('images.upload', { name: 'x.jpg', mimeType: 'image/jpeg', base64: b64 }).error.code, 'VALIDATION', 'content must match the type');
+  assert.equal(env.api('images.upload', { name: 'x.webp', mimeType: 'image/webp', base64: Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(20)]).toString('base64') }).error.code, 'VALIDATION', 'RIFF but not WEBP');
+  assert.equal(env.api('images.upload', { name: 'big.png', mimeType: 'image/png', base64: Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]).toString('base64') }).error.code, 'VALIDATION', 'over 2 MB');
+  const pic = plain(ok(env.api('images.upload', { name: '../../etc/Shop front.PNG', mimeType: 'image/png', base64: b64, alt: '  Our shop  ', width: 640, height: 480 })));
+  assert.equal(pic.name, '.._.._etc_Shop front.png', 'path characters stripped; extension matches the checked type');
+  assert.equal(pic.alt, 'Our shop');
+  assert.equal(pic.bytes, PNG.length);
+  assert.deepEqual([pic.width, pic.height, pic.shared, pic.src, pic.ref], [640, 480, false, '', 'app-image:' + pic.id]);
+  assert.equal(pic.fileId, undefined, 'the Drive file id never reaches the browser');
+  assert.equal(env.state.driveFiles.size, 1);
+  assert.ok(plain(ok(env.api('images.upload', { name: 'w', mimeType: 'image/webp', base64: WEBP.toString('base64') }))).name.endsWith('.webp'));
+  env.addUser('viewer@example.com', 'viewer');
+  assert.equal(env.as('viewer@example.com').api('images.upload', { name: 'p.png', mimeType: 'image/png', base64: b64 }).error.code, 'FORBIDDEN');
+  assert.equal(env.state.driveFiles.size, 2, 'refused before Drive');
+  env.as('owner@example.com');
+  env.run(`PropertiesService.getScriptProperties().deleteProperty('IMAGES_FOLDER_ID')`);
+  assert.equal(env.api('images.upload', { name: 'p.png', mimeType: 'image/png', base64: b64 }).error.code, 'CONFIG', 'folder not set');
+  env.run(`PropertiesService.getScriptProperties().setProperty('IMAGES_FOLDER_ID', 'nope')`);
+  assert.match(env.api('images.upload', { name: 'p.png', mimeType: 'image/png', base64: b64 }).error.message, /IMAGES_FOLDER_ID does not point to a Drive folder/);
+});
+
+test('images.get / list: private pictures as data: URIs for readers only; search; archived ones gone', () => {
+  const env = imageApp();
+  const b64 = PNG.toString('base64');
+  const a = plain(ok(env.api('images.upload', { name: 'logo.png', mimeType: 'image/png', base64: b64, alt: 'Logo' })));
+  plain(ok(env.api('images.upload', { name: 'team.png', mimeType: 'image/png', base64: b64 })));
+  const got = plain(ok(env.api('images.get', { id: a.id })));
+  assert.equal(got.dataUri, 'data:image/png;base64,' + b64, 'the bytes round-trip exactly');
+  assert.equal(got.alt, 'Logo');
+  const list = plain(ok(env.api('images.list', {})));
+  assert.equal(list.total, 2);
+  assert.ok(list.rows.every(r => r.ref.startsWith('app-image:') && r.fileId === undefined));
+  assert.deepEqual(plain(ok(env.api('images.list', { search: 'team' }))).rows.map(r => r.name), ['team.png']);
+  env.addUser('viewer@example.com', 'viewer');
+  assert.equal(plain(ok(env.as('viewer@example.com').api('images.get', { id: a.id }))).dataUri.length, got.dataUri.length, 'viewers may see pictures');
+  assert.equal(env.as('stranger@example.com').api('images.get', { id: a.id }).error.code, 'FORBIDDEN', 'people without a role may not');
+  env.as('owner@example.com');
+  assert.equal(env.api('images.get', { id: 'missing' }).error.code, 'NOT_FOUND');
+  ok(env.api('images.delete', { id: a.id }));
+  assert.equal(env.api('images.get', { id: a.id }).error.code, 'NOT_FOUND', 'deleted pictures are not served');
+  assert.equal(plain(ok(env.api('images.list', {}))).total, 1);
+});
+
+test('images.update: public link on and off (anyone with the link), refused when the admin blocks link sharing; alt text', () => {
+  const env = imageApp();
+  const pic = plain(ok(env.api('images.upload', { name: 'menu.png', mimeType: 'image/png', base64: PNG.toString('base64') })));
+  const fileId = [...env.state.driveFiles.keys()][0];
+  const on = plain(ok(env.api('images.update', { id: pic.id, share: true })));
+  assert.equal(on.shared, true);
+  assert.equal(on.src, 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1600');
+  assert.equal(env.state.driveFiles.get(fileId).access, 'ANYONE_WITH_LINK');
+  assert.equal(env.state.driveFiles.get(fileId).permission, 'VIEW');
+  const off = plain(ok(env.api('images.update', { id: pic.id, share: false })));
+  assert.deepEqual([off.shared, off.src], [false, '']);
+  assert.equal(env.state.driveFiles.get(fileId).access, 'PRIVATE');
+  env.state.driveLinkSharingBlocked = true;
+  const res = env.api('images.update', { id: pic.id, share: true });
+  assert.equal(res.error.code, 'CONFIG');
+  assert.match(res.error.message, /stays private/);
+  const up = plain(ok(env.api('images.upload', { name: 'b.png', mimeType: 'image/png', base64: PNG.toString('base64'), share: true })));
+  assert.equal(up.shared, false, 'the upload still succeeds, privately');
+  assert.match(up.shareError, /refused link sharing/);
+  env.state.driveLinkSharingBlocked = false;
+  assert.equal(plain(ok(env.api('images.update', { id: pic.id, alt: 'Lunch menu' }))).alt, 'Lunch menu');
+  env.addUser('viewer@example.com', 'viewer');
+  assert.equal(env.as('viewer@example.com').api('images.update', { id: pic.id, share: true }).error.code, 'FORBIDDEN');
+  assert.equal(env.api('records.update', { table: 'Images', id: pic.id, patch: { shared: true, src: 'https://evil.example.com/x.png' } }).error.code, 'FORBIDDEN', 'viewers cannot write the table');
+  env.as('owner@example.com');
+  const sneaky = env.api('records.update', { table: 'Images', id: pic.id, patch: { src: 'https://evil.example.com/x.png' } });
+  assert.ok(!sneaky.ok || plain(sneaky.data).src !== 'https://evil.example.com/x.png', 'src is read-only for clients');
+});
+
+
+test('images.delete: admin only; trashes the file only inside the images folder; archives the row', () => {
+  const env = imageApp();
+  const pic = plain(ok(env.api('images.upload', { name: 'x.png', mimeType: 'image/png', base64: PNG.toString('base64') })));
+  const fileId = [...env.state.driveFiles.keys()][0];
+  env.addUser('ed@example.com', 'editor');
+  assert.equal(env.as('ed@example.com').api('images.delete', { id: pic.id }).error.code, 'FORBIDDEN');
+  assert.equal(env.state.driveFiles.get(fileId).trashed, false);
+  env.as('owner@example.com');
+  env.state.driveFiles.get(fileId).parents = ['elsewhere']; // moved out of the folder by someone
+  ok(env.api('images.delete', { id: pic.id }));
+  assert.equal(env.state.driveFiles.get(fileId).trashed, false, 'a file outside the folder is never trashed');
+  assert.equal(env.api('images.delete', { id: pic.id }).error.code, 'NOT_FOUND', 'already deleted');
+  const pic2 = plain(ok(env.api('images.upload', { name: 'y.png', mimeType: 'image/png', base64: PNG.toString('base64') })));
+  ok(env.api('images.delete', { id: pic2.id }));
+  assert.equal([...env.state.driveFiles.values()].pop().trashed, true);
+});

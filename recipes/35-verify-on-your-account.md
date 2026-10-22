@@ -58,6 +58,15 @@ Files: `templates/diagnostics/ContextProbe.gs` (tests: `tests/diagnostics.test.m
 | "As of" a `=TODAY()` cell | Z1: `=TODAY()`; `=DAYS_OVERDUE(D2:D20, Z1)`; open the sheet the next day | Did the numbers move without editing? |
 | Macro menu | After merging `sheets.macros` | Extensions › Macros or Tools › Macros |
 
+### Pictures — `Images.gs` (`gas-image-urls`, recipe 36)
+
+| Check | How | Record |
+|---|---|---|
+| Public link | Upload a picture, **Make public**, open its `src` (`drive.google.com/thumbnail?id=…&sz=w1600`) in a signed-out (incognito) window and inside an `<img>` on a test page | Does it show? At which `sz` values? |
+| Private again | **Make private**, reload the incognito window | Is the picture gone? (`Images.gs` already checks `getSharingAccess()`) |
+| Link sharing blocked | In a Workspace domain that disallows "anyone with the link" | The `CONFIG` message appears and the picture stays private |
+| Private pictures on the page | Open the Images page on `/exec` as a viewer | Pictures show (data: URIs in HtmlService) |
+
 ### Web app basics
 
 Run `node tools/live-check.mjs --url <…/exec>` (recipe 33) against the deployment; it reports redirects, access and the health endpoint without changing anything.

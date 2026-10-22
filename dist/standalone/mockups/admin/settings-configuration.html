@@ -149,6 +149,13 @@ img, svg { max-width: 100%; }
 .signin-text { margin: 0 0 14px; }
 .signin-foot { display: flex; justify-content: center; margin-top: 10px; }
 .brand-tile { border-radius: 8px; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-weight: 700; flex: none; line-height: 1; }
+/* Pictures (UI.image): a box that keeps its size; a tile when the picture is missing or refused */
+.ui-img-box { display: inline-block; position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-2); max-width: 100%; vertical-align: middle; }
+.ui-img-box > img { display: block; width: 100%; height: 100%; }
+.ui-img-box.is-loading { background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); background-size: 200% 100%; animation: ui-shimmer 1.2s linear infinite; }
+.ui-img-fallback { display: grid; place-items: center; width: 100%; height: 100%; min-height: 32px; color: var(--text-3); font-weight: 600; }
+@keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .ui-img-box.is-loading { animation: none; } }
 .app-brand .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-section { margin: 12px 8px 4px; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
 .nav-link {
@@ -486,7 +493,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   "contexts": ["Admin-only web app page or modal dialog"],
   "services": ["PropertiesService.getScriptProperties() for settings and secrets (9 KB per value, 500 KB total)", "SpreadsheetApp: uploaded logo in the internal _Assets sheet (no Drive scope needed)", "CacheService: resolved branding cached 10 minutes, cleared on save", "Session.getScriptTimeZone() (time zone comes from appsscript.json; read-only here)", "UrlFetchApp for 'Test connection' calls"],
   "server": ["api('settings.get') → { values, secrets: { NAME: { set: true, updatedAt } }, brand, logoUploaded } — never secret values", "api('settings.save', { values }) — validates each key against an allowlist; clears the branding cache", "api('settings.uploadLogo', { mimeType, base64 }) → { bytes, brand } — PNG/JPEG/WebP ≤ 48 KB, checked by magic bytes; SVG refused", "api('settings.removeLogo') → { removed, brand }", "api('settings.setSecret', { name, value }) — admin only, allowlisted names, value never logged", "api('settings.testIntegration', { name: 'whatsapp'|'razorpay' }) → { ok, detail }"],
-  "client": ["Dirty tracking with a sticky save bar and beforeunload warning", "Live brand preview: UI.brand.set() recolours the app and redraws the shell's logo and name before saving", "Brand colour adjusted for 4.5:1 text contrast in light and dark themes (UI.brand.palette)", "Secret fields: 'Replace' reveals an empty input; nothing to pre-fill", "Section navigation with scrollspy-like highlighting"],
+  "client": ["Logo upload: UI.prepareImage scales any photo to 512 px and re-encodes it (WebP, JPEG or PNG) until it fits 48 KB; the server re-checks type, bytes and size", "Dirty tracking with a sticky save bar and beforeunload warning","Live brand preview: UI.brand.set() recolours the app and redraws the shell's logo and name before saving", "Brand colour adjusted for 4.5:1 text contrast in light and dark themes (UI.brand.palette)", "Secret fields: 'Replace' reveals an empty input; nothing to pre-fill", "Section navigation with scrollspy-like highlighting"],
   "files": ["modules/Settings.gs (allowlists, get/save/setSecret/testIntegration/uploadLogo)", "Branding.gs (getBranding_, logo storage)", "Config.gs (APP.BRAND defaults, getSecret_, getSetting_)", "Messaging.gs (reads senderName/replyTo, company name)", "UiKit.html (UI.brand), AppShell.html", "PageSettings.html"],
   "production": ["Allowlist setting keys and secret names server-side", "Redact secrets in logs (Log.gs does this for keys like token/secret)", "Changing the time zone means editing appsscript.json and redeploying — not a runtime setting", "Rotate tokens: setSecret overwrites; consider storing a 'set at' timestamp"],
   "limits": ["Script Properties are visible to anyone who can edit the script project — they protect secrets from app users, not from project editors", "Property reads count toward the daily properties quota (50k consumer / 500k Workspace)"]
@@ -1092,6 +1099,175 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       return UI.h('span', { class: 'logo brand-tile', 'aria-hidden': 'true', style: { width: px, height: px, fontSize: Math.round((size || 28) / 2) + 'px' } },
         UI.format.initials(b.appName || 'App').slice(0, 1) || 'A');
     }
+  };
+
+  // ------------------------------------------------------------ pictures (modules/Images.gs, recipe 36)
+  /*
+   * A picture reference in page data is one of:
+   *   https://…                                   a public image URL, shown as it is
+   *   data:image/(png|jpeg|webp|gif);base64,…     the bytes themselves (an uploaded logo, a preview)
+   *   app-image:<id>                              a private picture of this app: fetched once per page
+   *                                               with gasRun('images.get', { id }) (a data: URI)
+   * Anything else (javascript:, http:, SVG) is refused and shows the fallback tile. Apps Script
+   * cannot serve image files from a web app, so private pictures travel as data: URIs (recipe 36).
+   */
+  const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+  const IMAGE_DATA = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+  const IMAGE_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+  const imageCache = {};
+
+  /** True for an https: URL or a data:image URI of an allowed type. */
+  UI.imageSrcOk = function (src) {
+    const s = String(src || '');
+    return /^https:\/\/[^\s"'<>\\]+$/i.test(s) || IMAGE_DATA.test(s);
+  };
+  /** The id in "app-image:<id>", or null. */
+  UI.imageRef = function (src) {
+    const m = /^app-image:([A-Za-z0-9_-]{1,64})$/.exec(String(src || ''));
+    return m ? m[1] : null;
+  };
+  /** Resolves a private picture to a data: URI: one server call per id per page; a failure is retried next time. */
+  UI.resolveImage = function (id) {
+    if (!imageCache[id]) {
+      if (typeof global.gasRun !== 'function') return Promise.reject(new Error('gasRun is not available on this page.'));
+      imageCache[id] = global.gasRun('images.get', { id: id }).then(function (r) {
+        if (!r || !IMAGE_DATA.test(String(r.dataUri))) throw new Error('The server did not return a picture.');
+        return r.dataUri;
+      });
+      imageCache[id].catch(function () { delete imageCache[id]; });
+    }
+    return imageCache[id];
+  };
+  /** Forgets cached private pictures (after an upload replaced or deleted one). */
+  UI.forgetImage = function (id) { if (id) delete imageCache[id]; else Object.keys(imageCache).forEach(function (k) { delete imageCache[k]; }); };
+
+  /**
+   * A picture box for any reference above. Missing, refused or broken pictures show a tile with
+   * `label`'s initials (or a file icon). The box keeps its size while a private picture loads.
+   * @param {string} src https URL, data:image URI or app-image:<id>
+   * @param {{alt?:string, width?:number|string, height?:number|string, fit?:'cover'|'contain', label?:string, className?:string}} [opts]
+   * @return {HTMLElement} <span class="ui-img-box"> with an <img> or the fallback inside
+   */
+  UI.image = function (src, opts) {
+    const o = opts || {};
+    const style = {};
+    ['width', 'height'].forEach(function (k) { if (o[k]) style[k] = typeof o[k] === 'number' ? o[k] + 'px' : String(o[k]); });
+    const box = UI.h('span', { class: 'ui-img-box' + (o.className ? ' ' + o.className : ''), style: style });
+    const fallback = function () {
+      UI.mount(box, UI.h('span', { class: 'ui-img-fallback', role: o.alt ? 'img' : null, 'aria-label': o.alt || null, 'aria-hidden': o.alt ? null : 'true' },
+        o.label ? (UI.format.initials(o.label).slice(0, 2) || '?') : UI.icon('file')));
+      box.classList.remove('is-loading');
+      box.classList.add('is-missing');
+    };
+    const id = UI.imageRef(src);
+    if (!id && !UI.imageSrcOk(src)) { fallback(); return box; }
+    const img = UI.h('img', { alt: o.alt || '', loading: 'lazy', decoding: 'async', style: { objectFit: o.fit || 'cover' } });
+    img.addEventListener('error', fallback);
+    box.appendChild(img);
+    if (id) {
+      box.classList.add('is-loading');
+      UI.resolveImage(id).then(function (uri) { img.src = uri; box.classList.remove('is-loading'); }, fallback);
+    } else {
+      img.src = src;
+    }
+    return box;
+  };
+
+  /**
+   * Makes a picture file small enough to upload. Pictures that already fit (bytes and longest side)
+   * are kept as they are; others are drawn on a canvas at most `maxSide` pixels on the longest side
+   * and encoded (canvas.toBlob) as WebP, JPEG or PNG — the first allowed type the browser really
+   * produces (toBlob falls back to PNG for types it can't write) — at falling quality, then smaller,
+   * until the result is at most `maxBytes`. JPEG gets a white background (no transparency); an
+   * animated GIF that must shrink keeps only its first frame.
+   * @param {File|Blob} file
+   * @param {{maxSide?:number, maxBytes?:number, types?:string[], accept?:string[]}} [opts] defaults 1600 px, 900 KB,
+   *   types (allowed results) PNG/JPEG/WebP/GIF, accept (allowed files) = types; a file of an accepted type that is
+   *   not an allowed result is always re-encoded (e.g. a GIF for a PNG/JPEG/WebP-only logo)
+   * @return {Promise<{name:string, mimeType:string, base64:string, dataUrl:string, bytes:number, width:number, height:number, resized:boolean}>}
+   *   rejects with { code: 'VALIDATION', message } for other types or pictures it can't shrink
+   */
+  UI.prepareImage = function (file, opts) {
+    const o = Object.assign({ maxSide: 1600, maxBytes: 900 * 1024, types: IMAGE_TYPES }, opts || {});
+    const accept = o.accept || o.types;
+    const invalid = function (message) { const e = new Error(message); e.code = 'VALIDATION'; return e; };
+    const names = accept.map(function (t) { return { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP', 'image/gif': 'GIF' }[t] || t; });
+    if (!file || accept.indexOf(file.type) === -1) return Promise.reject(invalid('Use a ' + names.slice(0, -1).join(', ') + (names.length > 1 ? ' or ' : '') + names[names.length - 1] + ' picture.'));
+    const readUrl = function (blob) {
+      return new Promise(function (resolve, reject) {
+        const r = new FileReader();
+        r.onload = function () { resolve(String(r.result)); };
+        r.onerror = function () { reject(invalid('Could not read the picture.')); };
+        r.readAsDataURL(blob);
+      });
+    };
+    const open = function (url) {
+      return new Promise(function (resolve, reject) {
+        const im = new Image();
+        im.onload = function () { resolve(im); };
+        im.onerror = function () { reject(invalid('This file is not a picture the browser can open.')); };
+        im.src = url;
+      });
+    };
+    const named = function (type) { return String(file.name || 'picture').replace(/\.[A-Za-z0-9]{1,5}$/, '') + '.' + IMAGE_EXT[type]; };
+    const result = function (blob, url, w, h, resized) {
+      return { name: named(blob.type), mimeType: blob.type, base64: url.split(',')[1] || '', dataUrl: url, bytes: blob.size, width: w, height: h, resized: resized };
+    };
+    const encode = function (im, w, h, type, quality) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      if (type === 'image/jpeg') { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); }
+      g.drawImage(im, 0, 0, w, h);
+      return new Promise(function (resolve) { c.toBlob(resolve, type, quality); });
+    };
+    return readUrl(file).then(open).then(function (im) {
+      const w0 = im.naturalWidth, h0 = im.naturalHeight;
+      if (!w0 || !h0) throw invalid('This picture has no size.');
+      if (o.types.indexOf(file.type) !== -1 && file.size <= o.maxBytes && Math.max(w0, h0) <= o.maxSide) return readUrl(file).then(function (url) { return result(file, url, w0, h0, false); });
+      const outTypes = ['image/webp', 'image/jpeg', 'image/png'].filter(function (t) { return o.types.indexOf(t) !== -1; });
+      const tries = [];
+      outTypes.forEach(function (t) { (t === 'image/png' ? [1] : [0.86, 0.72, 0.58]).forEach(function (q) { tries.push([t, q]); }); });
+      let side = Math.min(o.maxSide, Math.max(w0, h0));
+      const atSize = function (step) {
+        const scale = side / Math.max(w0, h0);
+        const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+        const next = function (i) {
+          if (i >= tries.length) {
+            if (step >= 6 || side < 64) throw invalid('Could not make this picture small enough. Try a smaller one.');
+            side = Math.round(side * 0.75);
+            return atSize(step + 1);
+          }
+          return encode(im, w, h, tries[i][0], tries[i][1]).then(function (blob) {
+            if (blob && blob.type === tries[i][0] && blob.size <= o.maxBytes) return readUrl(blob).then(function (url) { return result(blob, url, w, h, true); });
+            return next(i + 1);
+          });
+        };
+        return next(0);
+      };
+      return atSize(0);
+    });
+  };
+
+  /**
+   * Opens the file chooser for one picture and prepares it (UI.prepareImage). Call it from a click.
+   * Resolves null when the person cancels.
+   */
+  UI.pickImage = function (opts) {
+    const types = (opts && (opts.accept || opts.types)) || IMAGE_TYPES;
+    return new Promise(function (resolve, reject) {
+      const input = UI.h('input', { type: 'file', accept: types.join(','), class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' });
+      const finish = function () { if (input.parentNode) input.remove(); };
+      input.addEventListener('change', function () {
+        const f = input.files && input.files[0];
+        finish();
+        if (!f) { resolve(null); return; }
+        UI.prepareImage(f, opts).then(resolve, reject);
+      });
+      input.addEventListener('cancel', function () { finish(); resolve(null); });
+      document.body.appendChild(input);
+      input.click();
+    });
   };
 
   // ------------------------------------------------------------ session (password sign-in)
@@ -1831,7 +2007,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
       ['dynamic-form-builder', 'Form builder', 'forms/dynamic-form-builder.html', 'edit'],
-      ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload']
+      ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload'],
+      ['image-library', 'Images', 'forms/image-library.html', 'upload']
     ] },
     { section: 'Operations', items: [
       ['automation-control-center', 'Automations', 'automation/automation-control-center.html', 'bolt'],
@@ -2006,23 +2183,23 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 
   function drawLogo() {
     const b = UI.brand.current();
-    const file = h('input', { type: 'file', accept: LOGO_TYPES.join(','), class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' });
+    const file = h('input', { type: 'file', accept: LOGO_TYPES.concat(['image/gif']).join(','), class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' });
     const upload = h('button', { type: 'button', class: 'btn btn-sm' }, UI.icon('upload'), saved && saved.logoUploaded ? 'Replace logo' : 'Upload logo');
     const remove = saved && saved.logoUploaded ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost' }, 'Remove') : null;
     upload.addEventListener('click', function () { file.click(); });
     file.addEventListener('change', function () {
       const f = file.files && file.files[0];
       if (!f) return;
-      if (LOGO_TYPES.indexOf(f.type) === -1) return UI.toast('Use a PNG, JPEG or WebP image.', { type: 'warning' });
-      if (f.size > LOGO_MAX) return UI.toast('The logo must be 48 KB or smaller (this one is ' + Math.ceil(f.size / 1024) + ' KB).', { type: 'warning' });
-      const reader = new FileReader();
-      reader.onload = function () {
-        const base64 = String(reader.result).split(',')[1] || '';
-        UI.busy(upload, gasRun('settings.uploadLogo', { mimeType: f.type, base64: base64 }), 'Uploading…').then(function (res) {
-          saved.logoUploaded = true; saved.brand = res.brand; preview(); UI.toast('Logo updated', { type: 'success' });
-        }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-      };
-      reader.readAsDataURL(f);
+      file.value = '';
+      // Any photo works: the browser scales it to 512 px and re-encodes it until it fits the
+      // server's 48 KB logo limit (UI.prepareImage); the server still checks type and size.
+      const work = UI.prepareImage(f, { maxSide: 512, maxBytes: LOGO_MAX, types: LOGO_TYPES, accept: LOGO_TYPES.concat(['image/gif']) }).then(function (pic) {
+        return gasRun('settings.uploadLogo', { mimeType: pic.mimeType, base64: pic.base64 }).then(function (res) { res.resized = pic.resized; return res; });
+      });
+      UI.busy(upload, work, 'Uploading…').then(function (res) {
+        saved.logoUploaded = true; saved.brand = res.brand; preview();
+        UI.toast(res.resized ? 'Logo updated (resized to fit)' : 'Logo updated', { type: 'success' });
+      }).catch(function (err) { UI.toast(err.message, { type: err.code === 'VALIDATION' ? 'warning' : 'danger' }); });
     });
     if (remove) remove.addEventListener('click', function () {
       UI.busy(remove, gasRun('settings.removeLogo'), 'Removing…').then(function (res) {
@@ -2061,7 +2238,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       ['branding', 'Branding', [
         field('appName', 'App name', h('input', { class: 'input', value: v.appName, maxlength: '60' }), 'Shown in the navigation, the browser tab and emails.'),
         field('businessName', 'Company name', h('input', { class: 'input', value: v.businessName, maxlength: '120' }), 'On invoices, receipts and public pages.'),
-        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Logo'), logoBox, h('div', { class: 'help' }, 'PNG, JPEG or WebP, 48 KB or smaller; square images look best. Stored in the app\'s spreadsheet.')),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Logo'), logoBox, h('div', { class: 'help' }, 'PNG, JPEG or WebP. Any photo works: it is resized in your browser to fit the 48 KB limit. Square images look best. Stored in the app\'s spreadsheet.')),
         field('logoUrl', 'Logo URL (optional)', h('input', { class: 'input', type: 'url', value: v.logoUrl, placeholder: 'https://example.com/logo.png' }), 'Used when no logo is uploaded. A URL ending in .png, .ico or .jpg also becomes the browser-tab icon.'),
         field('brandColor', 'Brand colour', h('input', { class: 'input', type: 'color', value: v.brandColor || '#0f766e', style: { width: '72px', padding: '4px' } }), h('span', { id: 'color-help' })),
         field('companyAddress', 'Company address', h('textarea', { class: 'textarea', rows: '3', maxlength: '300' }, v.companyAddress || '')),

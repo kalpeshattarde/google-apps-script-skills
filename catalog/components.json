@@ -2,7 +2,7 @@
   "description": "UI components and patterns buildable with Google Apps Script, with implementation guidance.",
   "generatedBy": "tools/build-catalog.mjs (edit catalog/src/*.mjs, not this file)",
   "verified": "2026-10-17",
-  "count": 93,
+  "count": 94,
   "items": [
     {
       "id": "app-shell",
@@ -2283,6 +2283,123 @@
       "implementationLabel": "Custom HTML/CSS/JS in HTML Service (this kit)",
       "filesInKit": [
         "DriveFiles.gs"
+      ]
+    },
+    {
+      "id": "image-library",
+      "name": "Image library & picture links",
+      "category": "forms",
+      "thumb": "upload",
+      "complexity": "intermediate",
+      "implementation": "custom",
+      "contexts": {
+        "sidebar": "limited",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "summary": "Upload a photo (shrunk in the browser first) and get a link: private inside the app, or public with \"anyone with the link\"; show any picture by URL.",
+      "problem": "Pages need product photos, profile pictures and logos, but Apps Script cannot serve image files and photos are too big to send as they are.",
+      "ux": "Pick → preview with new size → name and description → private or public link; picture cards with Copy link, Make public/private, Delete; tiles for missing pictures.",
+      "whenToUse": [
+        "Product, profile and document pictures",
+        "Logos and pictures that emails or Docs show (public link)"
+      ],
+      "whenNotToUse": [
+        "Video or large media",
+        "Pictures that must never be reachable by link (keep them private)"
+      ],
+      "services": [
+        "DriveApp (one folder, File.setSharing)",
+        "Utilities.base64Decode/base64Encode",
+        "Db (Images table)"
+      ],
+      "functions": [
+        "api('images.upload', { name, mimeType, base64, alt, share })",
+        "api('images.get', { id }) → data: URI",
+        "api('images.update', { id, share })",
+        "UI.image(src|app-image:id)",
+        "UI.prepareImage(file, { maxSide, maxBytes })"
+      ],
+      "client": [
+        "Canvas resize and re-encode before upload (UI.prepareImage)",
+        "URL allowlist: https and data:image only; app-image:<id> resolved once per page"
+      ],
+      "files": [
+        "modules/Images.gs",
+        "Schemas.gs (Images)",
+        "UiKit.html",
+        "PageImages.html"
+      ],
+      "connect": [
+        "Set IMAGES_FOLDER_ID to a Drive folder the app account can write.",
+        "Show pictures with UI.image(record.photo) where photo holds an https URL or app-image:<id>."
+      ],
+      "production": [
+        "Private by default; turn on the public link per picture",
+        "Check type by magic bytes; refuse SVG",
+        "Describe every picture (alt text)"
+      ],
+      "limitations": [
+        "No image MIME type in ContentService: private pictures travel as data: URIs",
+        "The public link form (drive.google.com/thumbnail) is a community pattern, unverified",
+        "Admins can turn off link sharing"
+      ],
+      "security": [
+        "Anyone with a public link can see the picture",
+        "Never put a picture URL into the page without UI.image (javascript: and SVG are refused)"
+      ],
+      "performance": [
+        "Shrink before upload; serve at most 2 MB per picture",
+        "Base64 +33%"
+      ],
+      "mockup": "mockups/forms/image-library.html",
+      "mappings": [
+        "file-upload"
+      ],
+      "recipes": [
+        "recipes/36-images-and-photo-urls.md",
+        "recipes/22-file-uploads-csv-import.md"
+      ],
+      "docs": [
+        {
+          "title": "Drive File (getBlob, setSharing, getSharingAccess)",
+          "url": "https://developers.google.com/apps-script/reference/drive/file"
+        },
+        {
+          "title": "DriveApp.Access (ANYONE_WITH_LINK …)",
+          "url": "https://developers.google.com/apps-script/reference/drive/access"
+        },
+        {
+          "title": "ContentService.MimeType (no image types)",
+          "url": "https://developers.google.com/apps-script/reference/content/mime-type"
+        },
+        {
+          "title": "Drive API files resource (thumbnailLink, webContentLink)",
+          "url": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files"
+        },
+        {
+          "title": "MDN: HTMLCanvasElement.toBlob()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob"
+        }
+      ],
+      "keywords": [
+        "image",
+        "photo",
+        "picture",
+        "url",
+        "link",
+        "logo",
+        "gallery",
+        "avatar",
+        "thumbnail"
+      ],
+      "categoryLabel": "Forms & data entry",
+      "implementationLabel": "Custom HTML/CSS/JS in HTML Service (this kit)",
+      "filesInKit": [
+        "Schemas.gs (Images)",
+        "UiKit.html",
+        "PageImages.html"
       ]
     },
     {

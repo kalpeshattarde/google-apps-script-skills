@@ -30,6 +30,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Triggers, schedules, long jobs, queues | `skills/gas-automation-engine/SKILL.md` | recipes 10, 11, 18 |
 | External APIs, webhooks, WhatsApp, Razorpay, AI, MCP | `skills/gas-api-integrations/SKILL.md` | recipes 12–16, 25, 28 |
 | Company name, logo, colours, currency/locale; remove hard-coded company details | `skills/gas-app-branding/SKILL.md` | recipe 30 |
+| Pictures: upload a photo and get a link, product photos, avatars, picture fields shown by URL | `skills/gas-image-urls/SKILL.md` | recipe 36 |
 | Add users, roles, login with ID + password, portals for people without Google accounts | `skills/gas-user-accounts/SKILL.md` | recipes 24, 31 |
 | Identity, roles, secrets, XSS/injection, scopes | `skills/gas-auth-security/SKILL.md` | recipe 24 |
 | Slow scripts, quota errors, "exceeded maximum execution time" | `skills/gas-performance-quotas/SKILL.md` | `research/limitations.md` |

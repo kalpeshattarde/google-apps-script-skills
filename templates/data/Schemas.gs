@@ -566,6 +566,30 @@ const SCHEMAS = {
     }
   },
 
+  // Pictures uploaded through modules/Images.gs. The file itself is in Drive (IMAGES_FOLDER_ID);
+  // fileId never leaves the server; shared/src change only through images.update (trusted writes).
+  Images: {
+    key: 'id',
+    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    searchable: ['name', 'alt'],
+    fields: {
+      id: { type: 'id' },
+      name: { type: 'string', required: true, max: 120 },
+      alt: { type: 'string', max: 250 },
+      mimeType: { type: 'enum', values: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], required: true },
+      bytes: { type: 'integer', min: 0 },
+      width: { type: 'integer', min: 0 },
+      height: { type: 'integer', min: 0 },
+      fileId: { type: 'string', readOnly: true, hidden: true },
+      shared: { type: 'boolean', default: false, readOnly: true },
+      src: { type: 'url', readOnly: true },
+      uploadedBy: { type: 'email', readOnly: true },
+      createdAt: { type: 'datetime', auto: 'create' },
+      updatedAt: { type: 'datetime', auto: 'update' },
+      archivedAt: { type: 'datetime', readOnly: true }
+    }
+  },
+
   Shards: {
     sheet: '_Shards',
     internal: true,

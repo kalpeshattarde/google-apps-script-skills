@@ -12,7 +12,7 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 |---|---|---|---|
 | App name | Settings → Branding | `SETTING_APP_NAME` | `APP.NAME` |
 | Company name, address, tax id | Settings → Branding | `SETTING_BUSINESS_NAME`, `SETTING_COMPANY_ADDRESS`, `SETTING_TAX_ID` | `APP.BRAND.COMPANY_NAME` |
-| Logo | Settings → Branding (upload or URL) | `_Assets` sheet (≤ 48 KB PNG/JPEG/WebP) or `SETTING_LOGO_URL` | `APP.BRAND.LOGO_URL` |
+| Logo | Settings → Branding (upload any photo — `UI.prepareImage` shrinks it to fit — or a URL) | `_Assets` sheet (≤ 48 KB PNG/JPEG/WebP) or `SETTING_LOGO_URL` | `APP.BRAND.LOGO_URL` |
 | Colour | Settings → Branding | `SETTING_BRAND_COLOR` | `APP.BRAND.COLOR` |
 | Locale, currency | Settings → General | `SETTING_LOCALE`, `SETTING_CURRENCY` | `APP.BRAND.LOCALE`, `.CURRENCY` |
 

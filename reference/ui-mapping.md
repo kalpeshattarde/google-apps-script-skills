@@ -431,7 +431,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/drive (or drive.file)`
 - **Performance & quotas:** Base64 adds ~33%. The maximum google.script.run payload is not documented — test your largest file.
 - **Limitations:** Exposing ScriptApp.getOAuthToken() to the browser hands it ALL the script’s scopes — avoid.
-- **Components:** [file-upload-dropzone](components.md#file-upload-dropzone), [camera-qr-scanner](components.md#camera-qr-scanner), [large-file-upload](components.md#large-file-upload)
+- **Components:** [file-upload-dropzone](components.md#file-upload-dropzone), [image-library](components.md#image-library), [camera-qr-scanner](components.md#camera-qr-scanner), [large-file-upload](components.md#large-file-upload)
 - **Recipes:** [22-file-uploads-csv-import.md](../recipes/22-file-uploads-csv-import.md)
 - **Docs:** [DriveApp](https://developers.google.com/apps-script/reference/drive/drive-app) · [Client-to-server communication](https://developers.google.com/apps-script/guides/html/communication) · [MDN: FileReader](https://developer.mozilla.org/en-US/docs/Web/API/FileReader)
 

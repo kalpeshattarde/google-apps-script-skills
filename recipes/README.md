@@ -39,3 +39,4 @@ Task-focused guides. Each has: problem → recommended solution → prerequisite
 | 33 | [Rehearse a deployment locally, then check the real one](33-local-deployment-emulator.md) | tools/gas-local.mjs, tools/live-check.mjs |
 | 34 | [Your app's actions as Workspace Studio steps](34-workspace-studio-steps.md) | StudioSteps.gs, templates/studio/manifest-fragment.json |
 | 35 | [Check the unverified parts on your account](35-verify-on-your-account.md) | templates/diagnostics/ContextProbe.gs, tools/live-check.mjs |
+| 36 | [Pictures: upload a photo, get a link, show it on any page](36-images-and-photo-urls.md) | modules/Images.gs, UiKit (UI.image, UI.prepareImage) |

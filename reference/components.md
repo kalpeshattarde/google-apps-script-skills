@@ -1,6 +1,6 @@
 # Component catalog
 
-Generated from `catalog/src/components.mjs` (verified 2026-10-17). 93 components. Open the visual browser at [previews/index.html](../previews/index.html).
+Generated from `catalog/src/components.mjs` (verified 2026-10-17). 94 components. Open the visual browser at [previews/index.html](../previews/index.html).
 
 Implementation types: **native** = Native Apps Script / Google Workspace feature; **custom** = Custom HTML/CSS/JS in HTML Service (this kit); **library** = Needs an external JavaScript library; **backend** = Needs a separate backend or service; **unsupported** = Not supported in Apps Script.
 
@@ -1308,6 +1308,7 @@ Only one page of results crosses the wire; totals and pages come from the server
 | [Searchable select (combobox)](#searchable-select) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/multi-step-form.html) |
 | [Date, time & range inputs](#date-time-inputs) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/reports/report-builder.html) |
 | [File upload dropzone](#file-upload-dropzone) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/file-upload-manager.html) |
+| [Image library & picture links](#image-library) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/image-library.html) |
 | [Repeatable field groups](#repeatable-field-groups) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/multi-step-form.html) |
 | [Review & confirmation screen](#review-confirmation) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/multi-step-form.html) |
 | [Draft autosave & resume](#draft-autosave) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/multi-step-form.html) |
@@ -1633,6 +1634,71 @@ Drag-and-drop or click to upload to a Drive folder with progress, validation and
 **Recipes:** [22-file-uploads-csv-import.md](../recipes/22-file-uploads-csv-import.md)
 
 **Docs:** [DriveApp](https://developers.google.com/apps-script/reference/drive/drive-app) · [MDN: FileReader](https://developer.mozilla.org/en-US/docs/Web/API/FileReader)
+
+---
+
+### <a id="image-library"></a>Image library & picture links
+
+Upload a photo (shrunk in the browser first) and get a link: private inside the app, or public with "anyone with the link"; show any picture by URL.
+
+**Problem:** Pages need product photos, profile pictures and logos, but Apps Script cannot serve image files and photos are too big to send as they are.
+
+**UX:** Pick → preview with new size → name and description → private or public link; picture cards with Copy link, Make public/private, Delete; tiles for missing pictures.
+
+**Implementation:** Custom HTML/CSS/JS in HTML Service (this kit) · **Complexity:** intermediate · sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+
+**Use when**
+- Product, profile and document pictures
+- Logos and pictures that emails or Docs show (public link)
+
+**Avoid when**
+- Video or large media
+- Pictures that must never be reachable by link (keep them private)
+
+**Apps Script services:** DriveApp (one folder, File.setSharing), Utilities.base64Decode/base64Encode, Db (Images table)
+
+**Server functions**
+- `api('images.upload', { name, mimeType, base64, alt, share })`
+- `api('images.get', { id }) → data: URI`
+- `api('images.update', { id, share })`
+- `UI.image(src|app-image:id)`
+- `UI.prepareImage(file, { maxSide, maxBytes })`
+
+**Client techniques**
+- Canvas resize and re-encode before upload (UI.prepareImage)
+- URL allowlist: https and data:image only; app-image:<id> resolved once per page
+
+**Files:** `modules/Images.gs`, `Schemas.gs (Images)`, `UiKit.html`, `PageImages.html`
+
+**Connect to data**
+- Set IMAGES_FOLDER_ID to a Drive folder the app account can write.
+- Show pictures with UI.image(record.photo) where photo holds an https URL or app-image:<id>.
+
+**Make it production-ready**
+- Private by default; turn on the public link per picture
+- Check type by magic bytes; refuse SVG
+- Describe every picture (alt text)
+
+**Limitations**
+- No image MIME type in ContentService: private pictures travel as data: URIs
+- The public link form (drive.google.com/thumbnail) is a community pattern, unverified
+- Admins can turn off link sharing
+
+**Security**
+- Anyone with a public link can see the picture
+- Never put a picture URL into the page without UI.image (javascript: and SVG are refused)
+
+**Performance**
+- Shrink before upload; serve at most 2 MB per picture
+- Base64 +33%
+
+**Mockup:** [mockups/forms/image-library.html](../mockups/forms/image-library.html)
+
+**Mappings:** [file-upload](ui-mapping.md#file-upload)
+
+**Recipes:** [36-images-and-photo-urls.md](../recipes/36-images-and-photo-urls.md), [22-file-uploads-csv-import.md](../recipes/22-file-uploads-csv-import.md)
+
+**Docs:** [Drive File (getBlob, setSharing, getSharingAccess)](https://developers.google.com/apps-script/reference/drive/file) · [DriveApp.Access (ANYONE_WITH_LINK …)](https://developers.google.com/apps-script/reference/drive/access) · [ContentService.MimeType (no image types)](https://developers.google.com/apps-script/reference/content/mime-type) · [Drive API files resource (thumbnailLink, webContentLink)](https://developers.google.com/workspace/drive/api/reference/rest/v3/files) · [MDN: HTMLCanvasElement.toBlob()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob)
 
 ---
 

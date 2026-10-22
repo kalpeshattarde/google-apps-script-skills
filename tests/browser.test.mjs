@@ -501,3 +501,71 @@ test('App maker on its own page: own tables, answers load and save, deep link, 3
     await p.close();
   }
 });
+
+// A photo-sized picture drawn in the page (no files): resolves a File.
+const PHOTO_JS = (w, h, type) => `(async function () {
+  const c = document.createElement('canvas'); c.width = ${w}; c.height = ${h};
+  const g = c.getContext('2d');
+  for (let i = 0; i < 900; i++) { g.fillStyle = 'hsl(' + (i * 37 % 360) + ',70%,' + (20 + i % 60) + '%)'; g.fillRect((i * 97) % ${w}, (i * 53) % ${h}, ${w} / 12, ${h} / 12); }
+  const blob = await new Promise(r => c.toBlob(r, '${type}', 0.95));
+  return new File([blob], 'photo.${type === 'image/png' ? 'png' : 'jpg'}', { type: '${type}' });
+})()`;
+
+test('Pictures: UI.prepareImage shrinks photos; UI.image shows only safe references; logo upload takes any photo; image library works at 390 px dark', opts, async () => {
+  const p = await page(1366, 900, 'light');
+  await p.goto(url('mockups/forms/image-library.html'), 900);
+  await clearStorage(p);
+  // prepareImage: a 4000x3000 photo fits 900 KB at 1600 px; a small PNG is kept as it is; other types refused
+  const big = await p.eval(`(async function () { const f = await ${PHOTO_JS(4000, 3000, 'image/jpeg')}; const r = await UI.prepareImage(f, { maxSide: 1600, maxBytes: 900 * 1024 });
+    return { inKB: Math.round(f.size / 1024), bytes: r.bytes, w: r.width, h: r.height, type: r.mimeType, resized: r.resized, b64: r.base64.length > 100 && r.dataUrl.indexOf('data:' + r.mimeType + ';base64,') === 0 }; })()`);
+  assert.ok(big.bytes <= 900 * 1024, JSON.stringify(big));
+  assert.equal(Math.max(big.w, big.h), 1600);
+  assert.equal(big.resized, true);
+  assert.equal(big.b64, true);
+  const small = await p.eval(`(async function () { const f = await ${PHOTO_JS(200, 100, 'image/png')}; const r = await UI.prepareImage(f); return [r.resized, r.mimeType, r.bytes === f.size, r.width]; })()`);
+  assert.deepEqual(small, [false, 'image/png', true, 200], 'a picture that fits is kept');
+  assert.equal(await p.eval(`UI.prepareImage(new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' })).then(function () { return 'accepted'; }, function (e) { return e.code + ': ' + e.message; })`),
+    'VALIDATION: Use a PNG, JPEG, WebP or GIF picture.');
+  const tiny = await p.eval(`(async function () { const f = await ${PHOTO_JS(1200, 1200, 'image/png')}; const r = await UI.prepareImage(f, { maxSide: 512, maxBytes: 48 * 1024, types: ['image/png', 'image/jpeg', 'image/webp'] }); return [r.bytes <= 48 * 1024, Math.max(r.width, r.height) <= 512]; })()`);
+  assert.deepEqual(tiny, [true, true], 'logo size');
+  // UI.image: https and data:image shown; javascript:, http:, SVG data refused (fallback tile); app-image resolved through images.get
+  const kinds = await p.eval(`(function () {
+    const kind = function (s) { const b = UI.image(s, { label: 'Asha Rao' }); return b.querySelector('img') ? 'img' : (b.textContent || 'tile'); };
+    return [kind('https://example.com/a.png'), kind('data:image/png;base64,iVBORw0KGgo='), kind('javascript:alert(1)'), kind('http://example.com/a.png'),
+      kind('data:image/svg+xml;base64,PHN2Zy8+'), kind('app-image:../../x'), kind('')];
+  })()`);
+  assert.deepEqual(kinds, ['img', 'img', 'AR', 'AR', 'AR', 'AR', 'AR']);
+  const resolved = await p.eval(`(async function () { const b = UI.image('app-image:img_1', { alt: 'x' }); document.body.appendChild(b); await new Promise(r => setTimeout(r, 1500)); const i = b.querySelector('img'); const out = i ? i.src.slice(0, 22) : 'none'; b.remove(); return out; })()`);
+  assert.equal(resolved, 'data:image/png;base64,', 'private picture through images.get');
+  // the library page: upload a big photo, it is resized, listed, can be made public
+  await p.eval(`(async function () {
+    const f = await ${PHOTO_JS(3000, 2000, 'image/jpeg')};
+    const keep = UI.pickImage; UI.pickImage = function (o) { UI.pickImage = keep; return UI.prepareImage(f, o); };
+    document.getElementById('add').click();
+  })()`);
+  await p.waitFor(`!document.getElementById('new').hidden`, 8000);
+  assert.match(await p.eval(`document.getElementById('new-info').textContent`), /^Resized to 1600×1067 · \d+ KB/);
+  await p.eval(`(function () { const a = document.getElementById('new-alt'); a.value = 'Shop at night'; document.getElementById('new-save').click(); })()`);
+  await p.waitFor(`document.querySelectorAll('.img-card').length === 4`, 8000);
+  assert.equal(await p.eval(`document.querySelector('.img-card h3').textContent`), 'photo');
+  assert.equal(await p.eval(`document.querySelector('.img-card .alt').textContent`), 'Shop at night');
+  await p.eval(`[...document.querySelectorAll('.img-card')][0].querySelector('.actions .btn-ghost').click()`); // Make public
+  await p.waitFor(`(function () { const c = document.querySelector('.img-card'); return !!c && /Public link/.test(c.textContent); })()`, 8000);
+  assert.deepEqual(p.errors, []);
+  // Settings → Branding: a 4000x3000 photo becomes the logo (used to be refused above 48 KB)
+  await p.goto(url('mockups/admin/settings-configuration.html'), 1500);
+  await p.eval(`(async function () { const input = document.querySelector('input[type=file]'); const f = await ${PHOTO_JS(4000, 3000, 'image/jpeg')};
+    const dt = new DataTransfer(); dt.items.add(f); input.files = dt.files; input.dispatchEvent(new Event('change')); })()`);
+  await p.waitFor(`[...document.querySelectorAll('.toast')].some(function (t) { return /Logo updated/.test(t.textContent); })`, 10000);
+  assert.match(await p.eval(`document.querySelector('.logo-img').src`), /^data:image\/(webp|jpeg|png);base64,/);
+  assert.deepEqual(p.errors, []);
+  await p.close();
+  for (const file of ['mockups/forms/image-library.html', 'dist/standalone/mockups/forms/image-library.html']) {
+    const m = await page(390, 844, 'dark');
+    await m.goto(url(file), 1500);
+    await m.waitFor(`document.querySelectorAll('.img-card').length === 3`, 8000);
+    assert.equal(await overflow(m), 0, file + ' at 390 px');
+    assert.deepEqual(m.errors, [], file);
+    await m.close();
+  }
+});

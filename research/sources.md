@@ -116,6 +116,23 @@ Used by [google-ecosystem-review.md](google-ecosystem-review.md) and the skill c
 | Docs tabs: `Document.getTabs()`, `Tab.getChildTabs()`, `Tab.asDocumentTab().getBody()`; older `Document` methods act on the active tab (bound scripts) or the first tab (page updated 2026-09-03) | Documented | [Work with tabs](https://developers.google.com/apps-script/guides/docs/tabs) |
 | Advanced services include Chat, Workspace Events, Drive Labels, Drive Activity, Analytics Data and Admin, Tasks, Classroom, Cloud Identity Groups, People, YouTube, BigQuery and Vertex AI (the Vertex AI page calls the product "Agent Platform API"; it needs a billed Cloud project) | Documented | [Vertex AI advanced service](https://developers.google.com/apps-script/advanced/vertex-ai) (navigation), [Advanced services guide](https://developers.google.com/apps-script/guides/services/advanced) |
 
+### Added 2026-10-23: pictures and image URLs
+
+Used by `templates/modules/Images.gs`, `UI.image` / `UI.prepareImage` (UiKit), recipe 36 and the `gas-image-urls` skill. Checked 2026-10-22.
+
+| Fact | Status | Source |
+|---|---|---|
+| `ContentService.MimeType` has CSV, ICAL, JAVASCRIPT, JSON, TEXT and VCARD — no image type, so a web app cannot answer with image bytes | Documented | [MimeType](https://developers.google.com/apps-script/reference/content/mime-type) |
+| `File.setSharing(accessType, permissionType)` sets which class of users can access the file (scope `drive`); `getSharingAccess()` reads it back; `getBlob()` returns the content; `getDownloadUrl()` works only for people who may open the file | Documented | [File](https://developers.google.com/apps-script/reference/drive/file) |
+| `Access.ANYONE_WITH_LINK`: anyone who has the link can access, no sign-in; domain administrators can turn it (and `ANYONE`) off, and then `setSharing` throws | Documented | [Access](https://developers.google.com/apps-script/reference/drive/access) |
+| `Permission.NONE` can be passed to `setSharing` only together with `Access.ANYONE`; OWNER, ORGANIZER and FILE_ORGANIZER can't be passed | Documented | [Permission](https://developers.google.com/apps-script/reference/drive/permission) |
+| Drive API `thumbnailLink` is "a short-lived link … typically lasts on the order of hours" and needs a credentialed request unless the file is shared publicly; `webContentLink` is a download link | Documented | [files resource](https://developers.google.com/workspace/drive/api/reference/rest/v3/files) |
+| The HTML Service restrictions page requires HTTPS for active content (scripts, stylesheets, XHR) and says nothing about images or data: URIs | Documented (absence) | [Restrictions](https://developers.google.com/apps-script/guides/html/restrictions) |
+| `canvas.toBlob(callback, type, quality)`: PNG is the default and the fallback for unsupported types; quality 0–1 for lossy formats | Documented | [MDN toBlob](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob) |
+| `https://drive.google.com/thumbnail?id=<id>&sz=w<px>` shows a link-shared Drive picture in an `<img>` | Community pattern, unverified | Not in Google's documentation; check on your account (recipe 35) |
+| `setSharing(Access.PRIVATE, Permission.VIEW)` removes link access again | Unverified | Not documented as a pair; `Images.gs` reads `getSharingAccess()` back and fails if it is not `PRIVATE` |
+| data: image URIs display in HtmlService pages | Kit observation (local browsers only) | The uploaded logo (recipe 30) is served this way; not checked on a deployment |
+
 ### Added 2026-10-21: AI agents and Agent Skills
 
 Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
@@ -223,6 +240,10 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | [MailApp](https://developers.google.com/apps-script/reference/mail/mail-app) | mailApp |
 | [DriveApp](https://developers.google.com/apps-script/reference/drive/drive-app) | driveApp |
 | [Advanced Drive service](https://developers.google.com/apps-script/advanced/drive) | driveAdvanced |
+| [Drive File (getBlob, setSharing, getSharingAccess)](https://developers.google.com/apps-script/reference/drive/file) | driveFile |
+| [DriveApp.Access (ANYONE_WITH_LINK …)](https://developers.google.com/apps-script/reference/drive/access) | driveAccess |
+| [DriveApp.Permission](https://developers.google.com/apps-script/reference/drive/permission) | drivePermission |
+| [Drive API files resource (thumbnailLink, webContentLink)](https://developers.google.com/workspace/drive/api/reference/rest/v3/files) | driveApiFiles |
 | [DocumentApp](https://developers.google.com/apps-script/reference/document/document-app) | documentApp |
 | [SlidesApp](https://developers.google.com/apps-script/reference/slides/slides-app) | slidesApp |
 | [Docs Editors help: REPT (cell character limit)](https://support.google.com/docs/answer/3094134) | docsCellLimit |
@@ -341,6 +362,7 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | Source | Key in docs.mjs |
 |---|---|
 | [MDN: FileReader](https://developer.mozilla.org/en-US/docs/Web/API/FileReader) | mdnFileReader |
+| [MDN: HTMLCanvasElement.toBlob()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob) | mdnCanvasToBlob |
 | [MDN: HTML Drag and Drop API](https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API) | mdnDnd |
 | [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) | mdnVisibility |
 | [ARIA APG: Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) | apgCombobox |

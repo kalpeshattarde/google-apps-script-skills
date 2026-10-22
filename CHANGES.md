@@ -6,6 +6,14 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Pictures: upload a photo, get a link, show it on any page** (`templates/modules/Images.gs`, recipe 36, skill `gas-image-urls`).
+  - Routes `images.upload` (editor), `images.list` and `images.get` (viewer), `images.update` (editor), `images.delete` (admin), with an `Images` table and Script Property `IMAGES_FOLDER_ID`.
+  - Checks: PNG, JPEG, WebP or GIF by magic bytes (SVG refused), at most 2 MB. Drive calls run outside the lock, and a failed row write trashes the file. The Drive file id is hidden; delete trashes only inside the folder.
+  - Pictures are private by default: Apps Script can't serve image bytes (ContentService has no image MIME type), so `images.get` returns a data: URI to people whose role may read the table. Pages refer to such a picture as `app-image:<id>`.
+  - **Make public** sets "anyone with the link" and stores `src` (`drive.google.com/thumbnail?id=…`, a community pattern, labelled unverified). When the admin blocks link sharing the route answers CONFIG, and an upload with `share: true` stays private with `shareError`.
+  - UiKit: `UI.prepareImage` (canvas resize and re-encode to WebP/JPEG/PNG until it fits; small pictures kept), `UI.pickImage`, and `UI.image(src | app-image:id)` (https and data:image only, fallback tile, one `images.get` per id per page), plus `UI.imageSrcOk`, `UI.imageRef` and `UI.forgetImage`.
+  - New mockup `mockups/forms/image-library.html` → production page **Images**, which the app maker can add (create-app then copies `Images.gs`, the table and the `drive` scope). New catalog component `image-library`.
+  - Facts checked 2026-10-22 (6 doc keys, a sources section). Tests: 4 module tests on fakes, and a browser test (resize, safe references, the library at 390 px dark, the logo with a 4000×3000 photo). Fakes gained Drive `getBlob`, `setSharing`, `getSharingAccess`, `DriveApp.Access/Permission` and `driveLinkSharingBlocked`.
 - **App maker: the New project wizard writes a project prompt** (`previews/brief.js`, `tools/lib/brief.mjs`, `create-app --brief`).
   - New step 4, **Describe it**: goal, users, data, rules, automations, integrations and "done when", all optional. Extras can be ticked: Chat app, Workspace Studio steps, link previews, Looker Studio connector, sheet formulas, agent access (MCP).
   - New step 6, **Project prompt**: one Markdown file for an AI coding agent, shown live with **Copy prompt** and **Download .md**. It holds:
@@ -90,6 +98,9 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 - Emulator dashboard: the Executions and URL-fetch tables scroll inside their boxes, so the page no longer widens past 390 px.
 
 ### Fixed
+
+- **Logo upload refused normal photos**: Settings → Branding said "must be 48 KB or smaller" for any phone photo. It now shrinks the picture in the browser (512 px, re-encoded until it fits 48 KB; GIF accepted and converted); the server still checks type, bytes and size.
+- The fake `Utilities.newBlob` turned byte arrays into text; it now keeps bytes (Drive file contents in tests are real).
 
 - The seven business-app skills (added from a session that could not run the tests) failed `tests/static.test.mjs`: each had its own "Kit root:" wording instead of the portable line, so an installed skill could not find the kit. They now open with the standard line and keep their file lists as "Files used here"; all paths they name exist. Skill counts updated to 34 + master (README, AGENT-SETUP, CONTEXT, plugin description, MEMORY). Validated locally: 228/228.
 - `tests/production-edge-cases.test.mjs`: the job-checkpoint test used a 40 ms budget and failed when the machine was busy (claiming the job used the whole budget). Now a 400 ms budget ends during a 600 ms chunk; same check, no timing race.

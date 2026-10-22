@@ -25,6 +25,7 @@ const KIT_PAGES = {
   Register: { file: 'PageRegister', title: 'Registration', section: 'Forms & files', icon: 'file', minRole: 'none' },
   FormBuilder: { file: 'PageFormBuilder', title: 'Form builder', section: 'Forms & files', icon: 'edit', minRole: 'admin' },
   Files: { file: 'PageFiles', title: 'File uploads', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },
+  Images: { file: 'PageImages', title: 'Images', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },
   Automations: { file: 'PageAutomations', title: 'Automations', section: 'Operations', icon: 'bolt', minRole: 'admin' },
   Campaigns: { file: 'PageCampaigns', title: 'Campaigns', section: 'Operations', icon: 'mail', minRole: 'editor' },
   Logs: { file: 'PageLogs', title: 'Execution logs', section: 'Operations', icon: 'clock', minRole: 'admin' },

@@ -1138,6 +1138,7 @@
       ],
       "components": [
         "file-upload-dropzone",
+        "image-library",
         "camera-qr-scanner",
         "large-file-upload"
       ],

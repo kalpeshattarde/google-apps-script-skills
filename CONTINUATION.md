@@ -28,24 +28,26 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — App maker N1–N5 (own page, own tables, answers, BRIEF.md) pushed; next: picture upload and image URLs (P1–P5). Other session: S1 and C2 pushed; next T2 (Studio starter). |
-| Tests | **282/282 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
+| Last checkpoint | 2026-10-23 — Pictures (P1–P5): logo upload fixed, Images module + page, UI.image/prepareImage, skill gas-image-urls, recipe 36; pushed. Other session: S1 and C2 pushed; next T2 (Studio starter). |
+| Tests | **287/287 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
-## Current task (in progress) — picture upload and image URLs (2026-10-22)
+## Current task (done) — picture upload and image URLs (2026-10-22/23)
 
 User (mid-turn): "fix pic upload and pic url maker … add function to upload photo to generate url … add skill so apps can have url based pics on frontend".
 
 | # | Work | Status |
 |---|---|---|
-| P1 | Find what is broken in the kit's picture uploads (Settings → Branding logo, file uploads, the app maker's Logo URL) by running them; record findings | pending |
-| P2 | Verify on Google's pages what an Apps Script app can serve as an image URL (ContentService MIME types, Drive sharing, HtmlService image loading); facts in `research/sources.md`, keys in `docs.mjs` | pending |
-| P3 | Template: photo upload that returns an image URL, through `api()` with roles, magic-byte checks and a size cap; private images resolved on the server; tests on fakes | pending |
-| P4 | Frontend helper for URL-based pictures in pages (UiKit) + skill for images in apps; mockup notes | pending |
-| P5 | Docs, CHANGES, MEMORY; rebuild; full tests; push | pending |
+| P1 | Find what is broken in the kit's picture uploads (Settings → Branding logo, file uploads, the app maker's Logo URL) by running them; record findings | done — (1) Settings → Branding refuses any normal photo (166 KB → "must be 48 KB or smaller"; nothing resizes it). (2) No way to turn a picture into a URL: every logo/image field wants an https URL, the app maker too |
+| P2 | Verify on Google's pages what an Apps Script app can serve as an image URL (ContentService MIME types, Drive sharing, HtmlService image loading); facts in `research/sources.md`, keys in `docs.mjs` | done (WebFetch 2026-10-22) — ContentService.MimeType is only CSV, ICAL, JAVASCRIPT, JSON, TEXT, VCARD (no images); Drive API `thumbnailLink` is short-lived (hours) and needs credentials unless public; no stable documented Drive embed URL; `Access.ANYONE_WITH_LINK` can be disabled by admins → `setSharing` throws; `Permission.NONE` only with `ANYONE`; restrictions page says nothing about images; MDN toBlob falls back to PNG |
+| P3 | Template: photo upload that returns an image URL, through `api()` with roles, magic-byte checks and a size cap; private images resolved on the server; tests on fakes | done — `templates/modules/Images.gs`, `Images` schema, `kitModules_()`; fakes: `getBlob`, `setSharing`, `getSharingAccess`, `DriveApp.Access/Permission`, `driveLinkSharingBlocked`, `newBlob` keeps byte arrays; 4 tests |
+| P4 | Frontend helper for URL-based pictures in pages (UiKit) + skill for images in apps; mockup notes | done — `UI.prepareImage`/`pickImage`/`image` (+ ui.css), Settings logo through `UI.prepareImage`, mockup `forms/image-library.html` → page `Images`, NAV, component `image-library`, skill `gas-image-urls`, recipe 36, recipe 35 checks |
+| P5 | Docs, CHANGES, MEMORY; rebuild; full tests; push | done — 287/287, 171/171 URLs; pushed |
 
-Next step: P1.
+Design (P3–P4): module `templates/modules/Images.gs` (table `Images`, Script Property `IMAGES_FOLDER_ID`): `images.upload` (editor; PNG/JPEG/WebP/GIF by magic bytes, ≤ 2 MB, no SVG), `images.list`, `images.get` (private picture → data: URI for a signed-in role), `images.update` (alt, share on/off), `images.delete` (admin; trash only in the folder). Private by default; a page refers to it as `app-image:<id>`. `share: true` = anyone with the link + `https://drive.google.com/thumbnail?id=…&sz=w1600` (community pattern, labelled unverified). UiKit: `UI.prepareImage(file, { maxSide, maxBytes, types })` (canvas resize/compress), `UI.pickImage`, `UI.image(src|app-image:id)` with an https/data:image allowlist and a fallback tile. Settings logo upload uses `UI.prepareImage` (any photo → ≤ 48 KB). Mockup `mockups/forms/image-library.html` → page `Images`; component `image-library`; skill `gas-image-urls`; recipe 36.
+
+Next step: none in progress. Ideas: an image field type in own tables (app maker) that stores `app-image:<id>`; a picture picker in the Customers/Inventory pages; checking the public link and data: URIs on a real account (recipe 35).
 
 ## Previous task (done) — App maker on its own page, own tables, answers files, BRIEF.md (2026-10-22)
 
@@ -267,5 +269,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | User chose "all": release notes re-checked (nothing after 2026-09-14); recipe 35 + `ContextProbe.gs` (3 tests) for real-account checks; 261/261, 166/166 URLs; pushed. Feature choice asked. |
 | 2026-10-22 | App maker: New project wizard writes a project prompt (`previews/brief.js`, `create-app --brief`), M1–M5; 273/273; pushed. |
 | 2026-10-22 | App maker N1–N5: own page (`previews/app-maker.html`, `dist/gas-app-maker.html`), own tables, answers files, BRIEF.md; 282/282; pushed. |
+| 2026-10-23 | Pictures P1–P5: logo upload takes any photo (browser resize); `Images.gs` (private app-image refs, optional public link), `UI.image`, page Images, skill `gas-image-urls`, recipe 36; 287/287, 171/171 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

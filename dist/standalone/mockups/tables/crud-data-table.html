@@ -149,6 +149,13 @@ img, svg { max-width: 100%; }
 .signin-text { margin: 0 0 14px; }
 .signin-foot { display: flex; justify-content: center; margin-top: 10px; }
 .brand-tile { border-radius: 8px; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-weight: 700; flex: none; line-height: 1; }
+/* Pictures (UI.image): a box that keeps its size; a tile when the picture is missing or refused */
+.ui-img-box { display: inline-block; position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-2); max-width: 100%; vertical-align: middle; }
+.ui-img-box > img { display: block; width: 100%; height: 100%; }
+.ui-img-box.is-loading { background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); background-size: 200% 100%; animation: ui-shimmer 1.2s linear infinite; }
+.ui-img-fallback { display: grid; place-items: center; width: 100%; height: 100%; min-height: 32px; color: var(--text-3); font-weight: 600; }
+@keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .ui-img-box.is-loading { animation: none; } }
 .app-brand .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-section { margin: 12px 8px 4px; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
 .nav-link {
@@ -1138,6 +1145,175 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     }
   };
 
+  // ------------------------------------------------------------ pictures (modules/Images.gs, recipe 36)
+  /*
+   * A picture reference in page data is one of:
+   *   https://…                                   a public image URL, shown as it is
+   *   data:image/(png|jpeg|webp|gif);base64,…     the bytes themselves (an uploaded logo, a preview)
+   *   app-image:<id>                              a private picture of this app: fetched once per page
+   *                                               with gasRun('images.get', { id }) (a data: URI)
+   * Anything else (javascript:, http:, SVG) is refused and shows the fallback tile. Apps Script
+   * cannot serve image files from a web app, so private pictures travel as data: URIs (recipe 36).
+   */
+  const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+  const IMAGE_DATA = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+  const IMAGE_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+  const imageCache = {};
+
+  /** True for an https: URL or a data:image URI of an allowed type. */
+  UI.imageSrcOk = function (src) {
+    const s = String(src || '');
+    return /^https:\/\/[^\s"'<>\\]+$/i.test(s) || IMAGE_DATA.test(s);
+  };
+  /** The id in "app-image:<id>", or null. */
+  UI.imageRef = function (src) {
+    const m = /^app-image:([A-Za-z0-9_-]{1,64})$/.exec(String(src || ''));
+    return m ? m[1] : null;
+  };
+  /** Resolves a private picture to a data: URI: one server call per id per page; a failure is retried next time. */
+  UI.resolveImage = function (id) {
+    if (!imageCache[id]) {
+      if (typeof global.gasRun !== 'function') return Promise.reject(new Error('gasRun is not available on this page.'));
+      imageCache[id] = global.gasRun('images.get', { id: id }).then(function (r) {
+        if (!r || !IMAGE_DATA.test(String(r.dataUri))) throw new Error('The server did not return a picture.');
+        return r.dataUri;
+      });
+      imageCache[id].catch(function () { delete imageCache[id]; });
+    }
+    return imageCache[id];
+  };
+  /** Forgets cached private pictures (after an upload replaced or deleted one). */
+  UI.forgetImage = function (id) { if (id) delete imageCache[id]; else Object.keys(imageCache).forEach(function (k) { delete imageCache[k]; }); };
+
+  /**
+   * A picture box for any reference above. Missing, refused or broken pictures show a tile with
+   * `label`'s initials (or a file icon). The box keeps its size while a private picture loads.
+   * @param {string} src https URL, data:image URI or app-image:<id>
+   * @param {{alt?:string, width?:number|string, height?:number|string, fit?:'cover'|'contain', label?:string, className?:string}} [opts]
+   * @return {HTMLElement} <span class="ui-img-box"> with an <img> or the fallback inside
+   */
+  UI.image = function (src, opts) {
+    const o = opts || {};
+    const style = {};
+    ['width', 'height'].forEach(function (k) { if (o[k]) style[k] = typeof o[k] === 'number' ? o[k] + 'px' : String(o[k]); });
+    const box = UI.h('span', { class: 'ui-img-box' + (o.className ? ' ' + o.className : ''), style: style });
+    const fallback = function () {
+      UI.mount(box, UI.h('span', { class: 'ui-img-fallback', role: o.alt ? 'img' : null, 'aria-label': o.alt || null, 'aria-hidden': o.alt ? null : 'true' },
+        o.label ? (UI.format.initials(o.label).slice(0, 2) || '?') : UI.icon('file')));
+      box.classList.remove('is-loading');
+      box.classList.add('is-missing');
+    };
+    const id = UI.imageRef(src);
+    if (!id && !UI.imageSrcOk(src)) { fallback(); return box; }
+    const img = UI.h('img', { alt: o.alt || '', loading: 'lazy', decoding: 'async', style: { objectFit: o.fit || 'cover' } });
+    img.addEventListener('error', fallback);
+    box.appendChild(img);
+    if (id) {
+      box.classList.add('is-loading');
+      UI.resolveImage(id).then(function (uri) { img.src = uri; box.classList.remove('is-loading'); }, fallback);
+    } else {
+      img.src = src;
+    }
+    return box;
+  };
+
+  /**
+   * Makes a picture file small enough to upload. Pictures that already fit (bytes and longest side)
+   * are kept as they are; others are drawn on a canvas at most `maxSide` pixels on the longest side
+   * and encoded (canvas.toBlob) as WebP, JPEG or PNG — the first allowed type the browser really
+   * produces (toBlob falls back to PNG for types it can't write) — at falling quality, then smaller,
+   * until the result is at most `maxBytes`. JPEG gets a white background (no transparency); an
+   * animated GIF that must shrink keeps only its first frame.
+   * @param {File|Blob} file
+   * @param {{maxSide?:number, maxBytes?:number, types?:string[], accept?:string[]}} [opts] defaults 1600 px, 900 KB,
+   *   types (allowed results) PNG/JPEG/WebP/GIF, accept (allowed files) = types; a file of an accepted type that is
+   *   not an allowed result is always re-encoded (e.g. a GIF for a PNG/JPEG/WebP-only logo)
+   * @return {Promise<{name:string, mimeType:string, base64:string, dataUrl:string, bytes:number, width:number, height:number, resized:boolean}>}
+   *   rejects with { code: 'VALIDATION', message } for other types or pictures it can't shrink
+   */
+  UI.prepareImage = function (file, opts) {
+    const o = Object.assign({ maxSide: 1600, maxBytes: 900 * 1024, types: IMAGE_TYPES }, opts || {});
+    const accept = o.accept || o.types;
+    const invalid = function (message) { const e = new Error(message); e.code = 'VALIDATION'; return e; };
+    const names = accept.map(function (t) { return { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP', 'image/gif': 'GIF' }[t] || t; });
+    if (!file || accept.indexOf(file.type) === -1) return Promise.reject(invalid('Use a ' + names.slice(0, -1).join(', ') + (names.length > 1 ? ' or ' : '') + names[names.length - 1] + ' picture.'));
+    const readUrl = function (blob) {
+      return new Promise(function (resolve, reject) {
+        const r = new FileReader();
+        r.onload = function () { resolve(String(r.result)); };
+        r.onerror = function () { reject(invalid('Could not read the picture.')); };
+        r.readAsDataURL(blob);
+      });
+    };
+    const open = function (url) {
+      return new Promise(function (resolve, reject) {
+        const im = new Image();
+        im.onload = function () { resolve(im); };
+        im.onerror = function () { reject(invalid('This file is not a picture the browser can open.')); };
+        im.src = url;
+      });
+    };
+    const named = function (type) { return String(file.name || 'picture').replace(/\.[A-Za-z0-9]{1,5}$/, '') + '.' + IMAGE_EXT[type]; };
+    const result = function (blob, url, w, h, resized) {
+      return { name: named(blob.type), mimeType: blob.type, base64: url.split(',')[1] || '', dataUrl: url, bytes: blob.size, width: w, height: h, resized: resized };
+    };
+    const encode = function (im, w, h, type, quality) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      if (type === 'image/jpeg') { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); }
+      g.drawImage(im, 0, 0, w, h);
+      return new Promise(function (resolve) { c.toBlob(resolve, type, quality); });
+    };
+    return readUrl(file).then(open).then(function (im) {
+      const w0 = im.naturalWidth, h0 = im.naturalHeight;
+      if (!w0 || !h0) throw invalid('This picture has no size.');
+      if (o.types.indexOf(file.type) !== -1 && file.size <= o.maxBytes && Math.max(w0, h0) <= o.maxSide) return readUrl(file).then(function (url) { return result(file, url, w0, h0, false); });
+      const outTypes = ['image/webp', 'image/jpeg', 'image/png'].filter(function (t) { return o.types.indexOf(t) !== -1; });
+      const tries = [];
+      outTypes.forEach(function (t) { (t === 'image/png' ? [1] : [0.86, 0.72, 0.58]).forEach(function (q) { tries.push([t, q]); }); });
+      let side = Math.min(o.maxSide, Math.max(w0, h0));
+      const atSize = function (step) {
+        const scale = side / Math.max(w0, h0);
+        const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+        const next = function (i) {
+          if (i >= tries.length) {
+            if (step >= 6 || side < 64) throw invalid('Could not make this picture small enough. Try a smaller one.');
+            side = Math.round(side * 0.75);
+            return atSize(step + 1);
+          }
+          return encode(im, w, h, tries[i][0], tries[i][1]).then(function (blob) {
+            if (blob && blob.type === tries[i][0] && blob.size <= o.maxBytes) return readUrl(blob).then(function (url) { return result(blob, url, w, h, true); });
+            return next(i + 1);
+          });
+        };
+        return next(0);
+      };
+      return atSize(0);
+    });
+  };
+
+  /**
+   * Opens the file chooser for one picture and prepares it (UI.prepareImage). Call it from a click.
+   * Resolves null when the person cancels.
+   */
+  UI.pickImage = function (opts) {
+    const types = (opts && (opts.accept || opts.types)) || IMAGE_TYPES;
+    return new Promise(function (resolve, reject) {
+      const input = UI.h('input', { type: 'file', accept: types.join(','), class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' });
+      const finish = function () { if (input.parentNode) input.remove(); };
+      input.addEventListener('change', function () {
+        const f = input.files && input.files[0];
+        finish();
+        if (!f) { resolve(null); return; }
+        UI.prepareImage(f, opts).then(resolve, reject);
+      });
+      input.addEventListener('cancel', function () { finish(); resolve(null); });
+      document.body.appendChild(input);
+      input.click();
+    });
+  };
+
   // ------------------------------------------------------------ session (password sign-in)
   /*
    * Password sign-in (modules/Accounts.gs). HtmlService pages have no cookies the server can
@@ -1875,7 +2051,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
       ['dynamic-form-builder', 'Form builder', 'forms/dynamic-form-builder.html', 'edit'],
-      ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload']
+      ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload'],
+      ['image-library', 'Images', 'forms/image-library.html', 'upload']
     ] },
     { section: 'Operations', items: [
       ['automation-control-center', 'Automations', 'automation/automation-control-center.html', 'bolt'],

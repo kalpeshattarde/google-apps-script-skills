@@ -141,6 +141,13 @@ img, svg { max-width: 100%; }
 .signin-text { margin: 0 0 14px; }
 .signin-foot { display: flex; justify-content: center; margin-top: 10px; }
 .brand-tile { border-radius: 8px; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-weight: 700; flex: none; line-height: 1; }
+/* Pictures (UI.image): a box that keeps its size; a tile when the picture is missing or refused */
+.ui-img-box { display: inline-block; position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-2); max-width: 100%; vertical-align: middle; }
+.ui-img-box > img { display: block; width: 100%; height: 100%; }
+.ui-img-box.is-loading { background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); background-size: 200% 100%; animation: ui-shimmer 1.2s linear infinite; }
+.ui-img-fallback { display: grid; place-items: center; width: 100%; height: 100%; min-height: 32px; color: var(--text-3); font-weight: 600; }
+@keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .ui-img-box.is-loading { animation: none; } }
 .app-brand .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-section { margin: 12px 8px 4px; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
 .nav-link {

@@ -82,23 +82,23 @@
 
   function drawLogo() {
     const b = UI.brand.current();
-    const file = h('input', { type: 'file', accept: LOGO_TYPES.join(','), class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' });
+    const file = h('input', { type: 'file', accept: LOGO_TYPES.concat(['image/gif']).join(','), class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' });
     const upload = h('button', { type: 'button', class: 'btn btn-sm' }, UI.icon('upload'), saved && saved.logoUploaded ? 'Replace logo' : 'Upload logo');
     const remove = saved && saved.logoUploaded ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost' }, 'Remove') : null;
     upload.addEventListener('click', function () { file.click(); });
     file.addEventListener('change', function () {
       const f = file.files && file.files[0];
       if (!f) return;
-      if (LOGO_TYPES.indexOf(f.type) === -1) return UI.toast('Use a PNG, JPEG or WebP image.', { type: 'warning' });
-      if (f.size > LOGO_MAX) return UI.toast('The logo must be 48 KB or smaller (this one is ' + Math.ceil(f.size / 1024) + ' KB).', { type: 'warning' });
-      const reader = new FileReader();
-      reader.onload = function () {
-        const base64 = String(reader.result).split(',')[1] || '';
-        UI.busy(upload, gasRun('settings.uploadLogo', { mimeType: f.type, base64: base64 }), 'Uploading…').then(function (res) {
-          saved.logoUploaded = true; saved.brand = res.brand; preview(); UI.toast('Logo updated', { type: 'success' });
-        }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-      };
-      reader.readAsDataURL(f);
+      file.value = '';
+      // Any photo works: the browser scales it to 512 px and re-encodes it until it fits the
+      // server's 48 KB logo limit (UI.prepareImage); the server still checks type and size.
+      const work = UI.prepareImage(f, { maxSide: 512, maxBytes: LOGO_MAX, types: LOGO_TYPES, accept: LOGO_TYPES.concat(['image/gif']) }).then(function (pic) {
+        return gasRun('settings.uploadLogo', { mimeType: pic.mimeType, base64: pic.base64 }).then(function (res) { res.resized = pic.resized; return res; });
+      });
+      UI.busy(upload, work, 'Uploading…').then(function (res) {
+        saved.logoUploaded = true; saved.brand = res.brand; preview();
+        UI.toast(res.resized ? 'Logo updated (resized to fit)' : 'Logo updated', { type: 'success' });
+      }).catch(function (err) { UI.toast(err.message, { type: err.code === 'VALIDATION' ? 'warning' : 'danger' }); });
     });
     if (remove) remove.addEventListener('click', function () {
       UI.busy(remove, gasRun('settings.removeLogo'), 'Removing…').then(function (res) {
@@ -137,7 +137,7 @@
       ['branding', 'Branding', [
         field('appName', 'App name', h('input', { class: 'input', value: v.appName, maxlength: '60' }), 'Shown in the navigation, the browser tab and emails.'),
         field('businessName', 'Company name', h('input', { class: 'input', value: v.businessName, maxlength: '120' }), 'On invoices, receipts and public pages.'),
-        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Logo'), logoBox, h('div', { class: 'help' }, 'PNG, JPEG or WebP, 48 KB or smaller; square images look best. Stored in the app\'s spreadsheet.')),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Logo'), logoBox, h('div', { class: 'help' }, 'PNG, JPEG or WebP. Any photo works: it is resized in your browser to fit the 48 KB limit. Square images look best. Stored in the app\'s spreadsheet.')),
         field('logoUrl', 'Logo URL (optional)', h('input', { class: 'input', type: 'url', value: v.logoUrl, placeholder: 'https://example.com/logo.png' }), 'Used when no logo is uploaded. A URL ending in .png, .ico or .jpg also becomes the browser-tab icon.'),
         field('brandColor', 'Brand colour', h('input', { class: 'input', type: 'color', value: v.brandColor || '#0f766e', style: { width: '72px', padding: '4px' } }), h('span', { id: 'color-help' })),
         field('companyAddress', 'Company address', h('textarea', { class: 'textarea', rows: '3', maxlength: '300' }, v.companyAddress || '')),
