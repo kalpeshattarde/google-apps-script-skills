@@ -33,6 +33,13 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Changed
 
+- **Agent-backed Chat apps researched** (review item 12). `gas-chat-apps` compares the kit's in-app agent (`/ask`: the person's role, allowlisted tools) with Google's ADK and Agent2Agent samples:
+  - a Python agent on Vertex AI Agent Engine, called from Apps Script with `UrlFetchApp`;
+  - a service account with an exported key, which Google warns against in production;
+  - replies posted later through the Chat API;
+  - Agent2Agent in Preview.
+
+  It says when each fits and how to keep a remote agent narrow (`AgentApi.gs` with a small `AGENT_ROLE`, keyless authentication, capped polling). No remote-agent client: the agent is Python, outside the kit's Apps Script scope. 3 doc keys, sources rows.
 - **Workspace Events researched, deliberately not built** (review item 8). `gas-advanced-services` now records what Google documents:
   - what can be watched (Chat, Drive in Developer Preview, Meet);
   - delivery only to Pub/Sub, and Apps Script can't be a push endpoint;

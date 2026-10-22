@@ -144,7 +144,7 @@ Ranked by value to people building business apps with the kit, then by effort. N
 
 | # | Gap | Why it matters | Suggested shape |
 |---|---|---|---|
-| 1 | Testing a deployment before going live | The kit's biggest honest gap: URLs, redirects, identity, versions and triggers are only checked on a real account | Local deployment emulator + read-only live checks (in progress, batches 9–11) |
+| 1 | Testing a deployment before going live | The kit's biggest honest gap: URLs, redirects, identity, versions and triggers are only checked on a real account | **Built 2026-10-21 (1.6.0):** `tools/gas-local.mjs` emulator + `tools/live-check.mjs` (recipe 33) |
 | 2 | **Built 2026-10-22 (steps; starters not yet):** Workspace Studio custom steps and starters | Lets non-developers call an app's actions (create invoice, send reminder) from their own flows | Skill + Apps Script step template using the kit's routes; follow Google's calculator quickstart |
 | 3 | **Built 2026-10-22 (text replies; cards and App Home not yet):** Chat app on the add-on model | Chat is where many teams work; the kit has the server logic already | `templates/integrations/ChatAddOn.gs`: default triggers, commands routed through `api()` with the person's role, tested on fakes (`tests/chat.test.mjs`); needs a test in a real space |
 | 4 | **Built 2026-10-22:** Link previews (smart chips) | A pasted app link (an invoice, a ticket) shows a live card in Docs or Sheets | `templates/integrations/LinkPreviews.gs` + manifest fragment: reads through `api()` as the person, so row rules hold; tested on fakes (`tests/link-previews.test.mjs`); needs a test deployment (can an add-on claim `script.google.com` links?) |
@@ -155,7 +155,7 @@ Ranked by value to people building business apps with the kit, then by effort. N
 | 9 | **Built 2026-10-22:** Marketplace publishing and OAuth verification (`skills/gas-workspace-addons/publishing.md`) | Needed before selling an add-on to other organisations | Guide in `gas-workspace-addons` + checklist |
 | 10 | **Built 2026-10-22:** Data-region note (`gas-deployment-maintenance`) | Workspace organisations with location policies; Rhino excluded | A line in `gas-deployment-maintenance` |
 | 11 | **Built 2026-10-22:** Custom-function and macro templates (`templates/sheets/`, `tests/sheets.test.mjs`) | Common Sheets asks; were only advisory | Small tested templates (pure custom functions under the 30 s limit) |
-| 12 | Agent-backed Chat apps | Google now ships ADK and Agent2Agent samples | After item 3; reuse `AiTools.gs` allowlists |
+| 12 | **Researched 2026-10-22, no new code:** Agent-backed Chat apps (`gas-chat-apps`: in-app `/ask` vs a remote ADK/A2A agent) | Google now ships ADK and Agent2Agent samples | After item 3; reuse `AiTools.gs` allowlists |
 
 ## 5. Keeping this current
 

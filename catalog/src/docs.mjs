@@ -108,6 +108,10 @@ export const DOC = {
   chatAppHome: { title: 'Build a homepage for a Google Chat app', url: 'https://developers.google.com/workspace/chat/send-app-home-card-message' },
   addOnEvents: { title: 'Google Workspace add-on event objects', url: 'https://developers.google.com/workspace/add-ons/concepts/event-objects' },
   addOnManifests: { title: 'Google Workspace add-on manifests', url: 'https://developers.google.com/workspace/add-ons/concepts/workspace-manifests' },
+  // Added 2026-10-22 for agent-backed Chat apps (review item 12; each checked that day)
+  chatAdkAgent: { title: 'Build a Google Chat app with an ADK AI agent', url: 'https://developers.google.com/workspace/add-ons/chat/quickstart-adk-agent' },
+  chatA2aAgent: { title: 'Build a Chat app with an Agent2Agent agent', url: 'https://developers.google.com/workspace/add-ons/chat/quickstart-a2a-agent' },
+  chatAgentSamples: { title: 'Google samples: Chat add-ons with AI agents (Apps Script)', url: 'https://github.com/googleworkspace/add-ons-samples/tree/main/apps-script/chat' },
   // Added 2026-10-22 for templates/integrations/LinkPreviews.gs (each checked that day)
   linkPreviewManifest: { title: 'Editor add-on manifest: linkPreviewTriggers', url: `${GAS}/manifest/editor-addons` },
   cardLinkPreview: { title: 'CardService LinkPreview (Apps Script reference)', url: `${GAS}/reference/card-service/link-preview` },

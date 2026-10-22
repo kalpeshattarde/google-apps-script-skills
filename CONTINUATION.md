@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — review item 8 researched, decided not to build, recorded and pushed. |
-| Tests | **258/258 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 163/163 on 2026-10-22. |
+| Last checkpoint | 2026-10-22 — review item 12 researched and recorded; the §4 list is worked through; pushed. |
+| Tests | **258/258 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
@@ -112,7 +112,18 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 **Nothing in progress.** Scope decision (user, 2026-10-22): **the skills stay on Google Apps Script — not AppSheet.** The AppSheet bridge (c5b91da) was reverted; AppSheet is named only as a separate no-code alternative in comparisons.
 
-**Nothing in progress.** The last open item in `research/google-ecosystem-review.md` §4 (Apps Script only) is item 12, agent-backed Chat apps. Start with research: Google's Chat samples with ADK and Agent2Agent (release notes, 2026-01-07). What runs in Apps Script, and what runs on Vertex AI or Cloud Run? Compare with `/ask` in `ChatAddOn.gs` (`ai.chat` + `AiTools.gs` allowlists) before planning any code.
+**Nothing queued.** `research/google-ecosystem-review.md` §4 is worked through (MEMORY.md open items has the status of each). Choose with the user:
+- **Verify on real accounts:** the "Unverified" items of the Studio steps, Chat app, link previews, Looker connector and sheet templates (MEMORY.md open items). This needs the user's Google account; record the results in `research/sources.md`.
+- **Fresh platform check:** read the Apps Script release notes after 2026-09-14 and add new facts to `research/sources.md`.
+- **A feature the user asks for** (Apps Script only — no AppSheet).
+
+Done 2026-10-22 — review item 12, agent-backed Chat apps (researched, no new code):
+
+| # | Work | Status |
+|---|---|---|
+| G1 | Verify Google's Chat + ADK / Agent2Agent samples (release notes 2026-01-07): what runs in Apps Script, what on Vertex AI Agent Engine or Cloud Run, how the Chat app calls the agent, auth, identity passed to the agent; compare with `/ask` in `ChatAddOn.gs` | done — 14 pages and sample files; 3 doc keys, 2 sources rows |
+| G2 | Decide: a kit change only if the Apps Script part is documented and testable (for example a safe "call a remote agent" client with the person's identity and allowlisted tools); otherwise record the findings in the review and `gas-chat-apps` | done — no new code: the agent is Python on Agent Engine (outside scope); the samples use an exported key and a service-account identity; comparison and safe-use notes in `gas-chat-apps` |
+| G3 | CHANGES/MEMORY; rebuild; full tests; fetch; push | done — 258/258, 166/166 URLs; pushed |
 
 Done 2026-10-22 — review item 8, Workspace Events (researched, not built):
 
@@ -193,5 +204,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | Items 10/11: data-region note; `templates/sheets/` custom functions and macros, 8 tests; 258/258, 146/146 URLs; pushed. |
 | 2026-10-22 | Item 9: `skills/gas-workspace-addons/publishing.md` (Marketplace + OAuth verification), 11 doc keys; 258/258, 157/157 URLs; pushed. |
 | 2026-10-22 | Item 8: Workspace Events researched (8 pages, 6 doc keys); not built (Pub/Sub-only delivery); findings in `gas-advanced-services`; 258/258, 163/163 URLs; pushed. |
+| 2026-10-22 | Item 12: agent-backed Chat apps researched (ADK/A2A samples); comparison in `gas-chat-apps`, no new code; review §4 done; 258/258, 166/166 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

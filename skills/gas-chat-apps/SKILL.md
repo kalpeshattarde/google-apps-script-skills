@@ -5,7 +5,7 @@ description: Build a Google Chat app (bot) in Apps Script - the current Workspac
 
 # Google Chat apps
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. A Chat app is its **own front end** — not HtmlService; it exchanges events with Google Chat and replies with text or **card** messages. Reuse the kit's server logic (validation, `SCHEMAS`, modules) behind the handlers. Docs: `chatAddOns`, `chatAddOnQuickstart`, `chatConfigure`, `chatInteractions`, `chatCards`, `chatAppHome`, `addOnEvents`, `addOnManifests`, `addOnsResponse`, `chatAppsScript`, `chatAdvanced`, `manifest`, `scopes`, `quotas`, `releaseNotes`. Template: `templates/integrations/ChatAddOn.gs`. Side panel instead? → `gas-workspace-addons`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. A Chat app is its **own front end** — not HtmlService; it exchanges events with Google Chat and replies with text or **card** messages. Reuse the kit's server logic (validation, `SCHEMAS`, modules) behind the handlers. Docs: `chatAddOns`, `chatAdkAgent`, `chatA2aAgent`, `chatAddOnQuickstart`, `chatConfigure`, `chatInteractions`, `chatCards`, `chatAppHome`, `addOnEvents`, `addOnManifests`, `addOnsResponse`, `chatAppsScript`, `chatAdvanced`, `manifest`, `scopes`, `quotas`, `releaseNotes`. Template: `templates/integrations/ChatAddOn.gs`. Side panel instead? → `gas-workspace-addons`.
 
 ## 1. Is it a Chat app — and which model?
 | Want | Build |
@@ -56,6 +56,25 @@ function onCardClick(event)     { /* handle a card button action, return a messa
 
 ## 4. Reuse the kit backend
 Handlers are ordinary functions. `ChatAddOn.gs` routes each command id in `CHAT_COMMANDS` to an existing route through `api(action, payload)`, so the person's role, row rules and validation apply exactly as on the app's pages; a refusal becomes a plain "no access" reply, never data. Add a command: create it on the Chat API Configuration page, add `'<id>': { help, run }` to `CHAT_COMMANDS`, call a route, test on fakes like `tests/chat.test.mjs`. Long work must not block the reply: acknowledge, then do the work in a **job** (`gas-automation-engine`) and post back to the space later through the Chat API (advanced Chat service, `chatAdvanced`) if needed.
+
+**AI agents behind a Chat app** (checked 2026-10-22: `chatAdkAgent`, `chatA2aAgent`, `chatAgentSamples`). Two ways:
+
+| | **Agent inside Apps Script** (the kit) | **Remote agent** (Google's ADK and Agent2Agent samples) |
+|---|---|---|
+| Where the agent runs | The app itself: `/ask` in `ChatAddOn.gs` → `ai.chat` → `AiTools.gs` (allowlisted, read-only tools) → `AiClient.gs` | A Python agent built with the Agent Development Kit on **Vertex AI Agent Engine**. Apps Script is only the Chat front end, calling it with `UrlFetchApp`: ADK → `…/v1/<engine>:streamQuery?alt=sse`; A2A → `…/v1beta1/<engine>/a2a/v1/message:send`, then polls `…/tasks/<id>` |
+| Whose rights it uses | The person's app role and row rules, through `api()` | A **service account** (role Vertex AI User). The samples sign in with an exported key in Script Properties and the OAuth2 library. Google warns that exporting a key "is not recommended in production". The ADK sample passes the Chat user id only as a session id |
+| Reply | Synchronous, within Chat's 30 seconds | `onMessage` returns nothing; answers are posted later with the Chat API (`Chat.Spaces.Messages.create`, `chat.bot` scope) |
+| Needs | An AI provider key or Vertex AI (`AiClient.gs`) | Business or Enterprise Workspace, a Cloud project with billing, the Chat, Vertex AI and Cloud Resource Manager APIs, an Internal consent screen. Agent2Agent is in **Preview** |
+
+Choose the in-app agent when the answers come from the app's own data. People then see only what their role allows, and the kit tests it.
+
+Choose a remote agent only for work that belongs outside Apps Script: long multi-step reasoning, Python libraries, other systems. Then:
+- If it needs the app's data, give it `AgentApi.gs` with a narrow `AGENT_ROLE` and `AGENT_TABLES`, never the spreadsheet itself.
+- Prefer keyless service-account authentication to an exported key.
+- Cap any polling loop well under the 6-minute execution limit; the A2A sample's loop has no cap.
+- Tell people the agent doesn't act with their own access.
+
+The kit ships no remote-agent client: the agent itself is Python, outside this kit's Apps Script scope.
 
 ## 5. Limits (verify live — `gas-performance-quotas`)
 - Each event runs under the 6-minute execution limit and standard quotas (`quotas`); reply fast, defer heavy work.
