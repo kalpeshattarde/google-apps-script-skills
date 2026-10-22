@@ -225,6 +225,8 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | [Quickstart: a Google Chat app as a Workspace add-on (Apps Script)](https://developers.google.com/workspace/add-ons/chat/quickstart-apps-script) | chatAddOnQuickstart |
 | [Configure the Google Chat API (app settings and triggers)](https://developers.google.com/workspace/chat/configure-chat-api) | chatConfigure |
 | [Receive and respond to Google Chat interactions](https://developers.google.com/workspace/chat/receive-respond-interactions) | chatInteractions |
+| [Cards v2 in Google Chat](https://developers.google.com/workspace/chat/api/reference/rest/v1/cards) | chatCards |
+| [Build a homepage for a Google Chat app](https://developers.google.com/workspace/chat/send-app-home-card-message) | chatAppHome |
 | [Google Workspace add-on event objects](https://developers.google.com/workspace/add-ons/concepts/event-objects) | addOnEvents |
 | [Google Workspace add-on manifests](https://developers.google.com/workspace/add-ons/concepts/workspace-manifests) | addOnManifests |
 | [Editor add-on manifest: linkPreviewTriggers](https://developers.google.com/apps-script/manifest/editor-addons) | linkPreviewManifest |

@@ -6,6 +6,7 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Google Chat app upgrade (`templates/integrations/ChatAddOn.gs`, `tests/chat.test.mjs`):** added Card v2 interactive payloads (`cardsV2` with `header`, `sections`, `decoratedText`, `textParagraph`), App Home (`onAppHome(event)` returning navigation action), and Command 3 (`/ask <question>`) routed to `api('ai.chat')` with `AGENT_TABLES` governance. Backwards compatibility preserved with full fallback text across all commands. 3 new tests in `tests/chat.test.mjs` (9 total, 100% pass). 2 new official doc keys (`chatCards`, `chatAppHome`) added to `catalog/src/docs.mjs` and `research/sources.md`.
 - **Complete Business Application Development System (2026-10-22):**
   - Upgraded the kit into a full business application development framework with end-to-end planning, schema modeling, responsive UI, workflows, deterministic reporting, governed AI tools, and production readiness gates.
   - Added the **Membership & renewals management blueprint (`membership`)** in `tools/lib/blueprints.mjs` and `APP-FLOWS.md` with member registration, renewal dates, payment dues, KPI dashboard, scheduled reports, and governed AI assistant.

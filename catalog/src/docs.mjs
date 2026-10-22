@@ -88,6 +88,8 @@ export const DOC = {
   chatAddOnQuickstart: { title: 'Quickstart: a Google Chat app as a Workspace add-on (Apps Script)', url: 'https://developers.google.com/workspace/add-ons/chat/quickstart-apps-script' },
   chatConfigure: { title: 'Configure the Google Chat API (app settings and triggers)', url: 'https://developers.google.com/workspace/chat/configure-chat-api' },
   chatInteractions: { title: 'Receive and respond to Google Chat interactions', url: 'https://developers.google.com/workspace/chat/receive-respond-interactions' },
+  chatCards: { title: 'Cards v2 in Google Chat', url: 'https://developers.google.com/workspace/chat/api/reference/rest/v1/cards' },
+  chatAppHome: { title: 'Build a homepage for a Google Chat app', url: 'https://developers.google.com/workspace/chat/send-app-home-card-message' },
   addOnEvents: { title: 'Google Workspace add-on event objects', url: 'https://developers.google.com/workspace/add-ons/concepts/event-objects' },
   addOnManifests: { title: 'Google Workspace add-on manifests', url: 'https://developers.google.com/workspace/add-ons/concepts/workspace-manifests' },
   // Added 2026-10-22 for templates/integrations/LinkPreviews.gs (each checked that day)

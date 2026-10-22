@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — Complete Business Application Development System upgraded, fully tested (236/236 pass), builds verified, and ready to push. |
-| Tests | **236/236 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 135/135 reachable. |
+| Last checkpoint | 2026-10-22 — Google Chat add-on upgraded with Card v2, App Home & /ask AI Copilot. Fully tested (239/239 pass). |
+| Tests | **239/239 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 137/137 reachable. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Main is synchronized; all Phase 1-4 and business development features active. |
 
@@ -47,6 +47,7 @@ Transform the repository into a complete business application development framew
 | 4 | **Builds & standalone bundle:** Rebuilt catalog and standalone bundle (`dist/gas-kit-standalone.html`: 1988 KB · 30 mockups · 93 components · 99 docs). | done |
 | 5 | **End-to-end integration fixture:** Added `tests/membership-app.test.mjs` verifying full orchestration: planApp, writeApp, reverse load order, `setupDatabase()`, member registration, unique constraint enforcement, formula injection defense, deterministic KPI calculation, scheduled report execution with duplicate-send prevention, AI tool allowlist boundaries, and multi-viewport responsive UI verification across 320x700, 390x844, 430x932, 768x1024, 1366x768, and 1920x1080. | done |
 | 6 | **Master suite integration:** Added `tests/membership-app.test.mjs` to `tests/run-all.mjs`. All 236 tests pass with 0 failures. | done |
+| 7 | **Google Chat app upgrade:** Enhanced `templates/integrations/ChatAddOn.gs` with Card v2 structured replies (`cardsV2`), App Home navigation (`onAppHome`), and `/ask` AI Copilot command backed by `api('ai.chat')` and `AGENT_TABLES` allowlist. Added 3 new tests in `tests/chat.test.mjs` (9/9 pass) and 2 verified doc links. | done |
 
 ### Next step
 

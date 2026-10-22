@@ -30,7 +30,7 @@ const text = (reply) => reply.hostAppDataAction.chatDataAction.createMessageActi
 
 test('default trigger functions exist, are public, and reply in the documented shape', () => {
   const e = env();
-  for (const fn of ['onMessage', 'onAddedToSpace', 'onRemovedFromSpace', 'onAppCommand']) assert.equal(e.run('typeof ' + fn), 'function', fn);
+  for (const fn of ['onMessage', 'onAddedToSpace', 'onRemovedFromSpace', 'onAppCommand', 'onAppHome']) assert.equal(e.run('typeof ' + fn), 'function', fn);
   const hello = call(e, 'onMessage', { chat: { user: { displayName: 'Asha <b>' }, messagePayload: { message: { text: 'hi' } } } });
   assert.deepEqual(Object.keys(hello.hostAppDataAction.chatDataAction), ['createMessageAction']);
   assert.match(text(hello), /^Hi Asha b\. Commands:\n\/find/, 'name shown without angle brackets');
@@ -94,4 +94,46 @@ test('replies are kept under CHAT_MAX_TEXT characters', () => {
   const reply = text(call(e, 'onAppCommand', command('8', '/long')));
   assert.equal(reply.length, e.run('CHAT_MAX_TEXT'));
   assert.ok(reply.endsWith('…'));
+});
+
+test('onAppHome returns the App Home card navigation with commands and role', () => {
+  const e = env();
+  const res = call(e, 'onAppHome', { chat: { user: { displayName: 'Asha' } } });
+  assert.ok(res.action && res.action.navigations && res.action.navigations.length);
+  const card = res.action.navigations[0].pushCard;
+  assert.match(card.header.title, /.+/);
+  assert.match(card.header.subtitle, /Role: admin/);
+  assert.equal(card.sections.length, 2);
+  assert.equal(card.sections[0].header, 'Available Commands');
+  assert.ok(card.sections[0].widgets.length >= 3);
+});
+
+test('commands reply with both message text and Card v2 payload', () => {
+  const e = env();
+  e.run(`Db.create('Customers', { name: 'Asha Rao', status: 'Active' })`);
+  const reply = call(e, 'onAppCommand', command('1', '/find asha'));
+  const msg = reply.hostAppDataAction.chatDataAction.createMessageAction.message;
+  assert.ok(msg.text.includes('Asha Rao'));
+  assert.ok(Array.isArray(msg.cardsV2) && msg.cardsV2.length === 1);
+  assert.equal(msg.cardsV2[0].card.header.title, 'Search: "asha"');
+  assert.ok(msg.cardsV2[0].card.sections[0].widgets.length >= 1);
+
+  // Test /kpis Card v2
+  e.run(`Db.create('Payments', { customerName: 'Asha', amount: 500, status: 'Paid', dueDate: '2026-01-01', paidAt: new Date().toISOString() })`);
+  const kpiReply = call(e, 'onAppCommand', command('2', '/kpis'));
+  const kpiMsg = kpiReply.hostAppDataAction.chatDataAction.createMessageAction.message;
+  assert.ok(kpiMsg.text.includes('Collected:'));
+  assert.ok(Array.isArray(kpiMsg.cardsV2) && kpiMsg.cardsV2.length === 1);
+  assert.equal(kpiMsg.cardsV2[0].card.header.title, 'Payment KPIs');
+});
+
+test('/ask queries AI Copilot or returns clear configuration guidance', () => {
+  const e = env();
+  // Without AI keys configured: returns clean setup guidance
+  const replyConfig = text(call(e, 'onAppCommand', command('3', '/ask how many customers?')));
+  assert.match(replyConfig, /AI is not set up/);
+
+  // With empty prompt: returns helpful example
+  const replyEmpty = text(call(e, 'onAppCommand', command('3', '/ask   ')));
+  assert.match(replyEmpty, /Add a question or request/);
 });

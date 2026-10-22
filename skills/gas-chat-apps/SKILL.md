@@ -5,7 +5,7 @@ description: Build a Google Chat app (bot) in Apps Script - the current Workspac
 
 # Google Chat apps
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. A Chat app is its **own front end** — not HtmlService; it exchanges events with Google Chat and replies with text or **card** messages. Reuse the kit's server logic (validation, `SCHEMAS`, modules) behind the handlers. Docs: `chatAddOns`, `chatAddOnQuickstart`, `chatConfigure`, `chatInteractions`, `addOnEvents`, `addOnManifests`, `addOnsResponse`, `chatAppsScript`, `chatAdvanced`, `manifest`, `scopes`, `quotas`, `releaseNotes`. Template: `templates/integrations/ChatAddOn.gs`. Side panel instead? → `gas-workspace-addons`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. A Chat app is its **own front end** — not HtmlService; it exchanges events with Google Chat and replies with text or **card** messages. Reuse the kit's server logic (validation, `SCHEMAS`, modules) behind the handlers. Docs: `chatAddOns`, `chatAddOnQuickstart`, `chatConfigure`, `chatInteractions`, `chatCards`, `chatAppHome`, `addOnEvents`, `addOnManifests`, `addOnsResponse`, `chatAppsScript`, `chatAdvanced`, `manifest`, `scopes`, `quotas`, `releaseNotes`. Template: `templates/integrations/ChatAddOn.gs`. Side panel instead? → `gas-workspace-addons`.
 
 ## 1. Is it a Chat app — and which model?
 | Want | Build |
@@ -36,9 +36,9 @@ Re-deploy a new version for each code change (`gas-deployment-maintenance`); cha
 
 ## 3. Handlers
 - **Add-on model** (checked 2026-10-22; start from `templates/integrations/ChatAddOn.gs`):
-  - Trigger functions — defaults `onMessage`, `onAddedToSpace`, `onRemovedFromSpace`, `onAppCommand` (slash commands, quick commands, message actions), `onAppHome`; renamable under Connection settings → Triggers (`chatConfigure`).
+  - Trigger functions — defaults `onMessage`, `onAddedToSpace`, `onRemovedFromSpace`, `onAppCommand` (slash commands, quick commands, message actions), `onAppHome` (Home tab); renamable under Connection settings → Triggers (`chatConfigure`).
   - Event (`addOnEvents`): `event.chat.user`, `event.chat.space`, and one payload — `messagePayload.message`, `addedToSpacePayload`, `removedFromSpacePayload`, `buttonClickedPayload` (button parameters in `event.commonEventObject.parameters`, form values in `.formInputs`), or `appCommandPayload.appCommandMetadata.appCommandId` / `.appCommandType` (`SLASH_COMMAND`, `QUICK_COMMAND`) with `.message` for slash commands.
-  - Reply (`chatInteractions`): `{ hostAppDataAction: { chatDataAction: { createMessageAction: { message: { text } } } } }` — a plain object works, or build it with `AddOnsResponseService` (`addOnsResponse`). Reply within 30 seconds, in the same space.
+  - Reply (`chatInteractions`, `chatCards`, `chatAppHome`): `{ hostAppDataAction: { chatDataAction: { createMessageAction: { message: { text, cardsV2 } } } } }` for messages, or `{ action: { navigations: [{ pushCard: card }] } }` for `onAppHome` — plain JSON works, or build it with `AddOnsResponseService` (`addOnsResponse`) / `CardService`. Reply within 30 seconds, in the same space.
   - Manifest (`addOnManifests`): `addOns.chat` is required, `oauthScopes` only if the app uses OAuth; `addOns.common` is ignored in Chat.
   - Not on the event pages — don't build on them without a real test: the sender's email, `message.text`/`argumentText` values. The template doesn't trust the event for identity; it runs every command as the active user through `api()`.
 - **Interaction-event model:** the documented handler names (`chatAppsScript`):
