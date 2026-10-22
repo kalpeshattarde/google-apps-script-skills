@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { loadGs, BACKEND_FILES, ROOT } from './lib/load-gs.mjs';
 
-const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs', 'OAuth2Client.gs', 'ExcelBridge.gs']
+const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs', 'OAuth2Client.gs', 'ExcelBridge.gs', 'StudioSteps.gs', 'ChatAddOn.gs', 'LinkPreviews.gs', 'LookerConnector.gs']
   .map(f => 'templates/integrations/' + f);
 
 function fresh(options) {

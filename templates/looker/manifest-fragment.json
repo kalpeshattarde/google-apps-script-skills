@@ -1,0 +1,12 @@
+{
+  "dataStudio": {
+    "name": "Google Apps Script Kit Community Connector",
+    "logoUrl": "https://raw.githubusercontent.com/kalpeshattarde/google-apps-script-skills/main/previews/logo.png",
+    "company": "Google Apps Script Kit",
+    "companyUrl": "https://github.com/kalpeshattarde/google-apps-script-skills",
+    "addonUrl": "https://github.com/kalpeshattarde/google-apps-script-skills",
+    "supportUrl": "https://github.com/kalpeshattarde/google-apps-script-skills/issues",
+    "description": "Visualise and build Looker Studio reports on application tables (Customers, Members, Payments, Tasks) directly from your Google Sheet data models."
+  }
+}
+

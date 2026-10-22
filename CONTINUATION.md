@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — Google Chat add-on upgraded with Card v2, App Home & /ask AI Copilot. Fully tested (239/239 pass). |
-| Tests | **239/239 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 137/137 reachable. |
+| Last checkpoint | 2026-10-22 — Looker Studio Connector & Google Docs Tabs API integrated and fully validated (249/249 pass). |
+| Tests | **249/249 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 137/137 reachable. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Main is synchronized; all Phase 1-4 and business development features active. |
 
@@ -48,6 +48,7 @@ Transform the repository into a complete business application development framew
 | 5 | **End-to-end integration fixture:** Added `tests/membership-app.test.mjs` verifying full orchestration: planApp, writeApp, reverse load order, `setupDatabase()`, member registration, unique constraint enforcement, formula injection defense, deterministic KPI calculation, scheduled report execution with duplicate-send prevention, AI tool allowlist boundaries, and multi-viewport responsive UI verification across 320x700, 390x844, 430x932, 768x1024, 1366x768, and 1920x1080. | done |
 | 6 | **Master suite integration:** Added `tests/membership-app.test.mjs` to `tests/run-all.mjs`. All 236 tests pass with 0 failures. | done |
 | 7 | **Google Chat app upgrade:** Enhanced `templates/integrations/ChatAddOn.gs` with Card v2 structured replies (`cardsV2`), App Home navigation (`onAppHome`), and `/ask` AI Copilot command backed by `api('ai.chat')` and `AGENT_TABLES` allowlist. Added 3 new tests in `tests/chat.test.mjs` (9/9 pass) and 2 verified doc links. | done |
+| 8 | **Looker Studio Connector & Docs Tabs:** Implemented `templates/integrations/LookerConnector.gs` + manifest fragment (four community connector callbacks, schema mapping, table allowlist, API key auth) and upgraded `templates/integrations/Reports.gs` to walk modern Google Docs tabs recursively (`collectDocSections_`). Added 10 tests across `tests/looker.test.mjs` (7) and `tests/reports.test.mjs` (3). | done |
 
 ### Next step
 

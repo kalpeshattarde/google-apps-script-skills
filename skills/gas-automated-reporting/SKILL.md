@@ -5,7 +5,7 @@ description: Build repeatable scheduled business reports from Apps Script app da
 
 # Automated business reporting
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/modules/Analytics.gs`, `templates/integrations/PdfEngine.gs`, `templates/backend/Jobs.gs`, `templates/backend/Triggers.gs` and `skills/gas-automated-reporting/reporting-cookbook.md`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/modules/Analytics.gs`, `templates/integrations/PdfEngine.gs`, `templates/integrations/Reports.gs`, `templates/integrations/LookerConnector.gs`, `templates/backend/Jobs.gs`, `templates/backend/Triggers.gs` and `skills/gas-automated-reporting/reporting-cookbook.md`.
 ## Design first
 Specify owner/audience, timezone, cadence, period boundaries, filters, data access, KPI definitions, output format, delivery channel, retention, retry policy and duplicate-send behavior. The same source data and parameters should produce reproducible metrics.
 
@@ -24,4 +24,4 @@ Specify owner/audience, timezone, cadence, period boundaries, filters, data acce
 Empty data; zero denominator; same-day/month-end/leap-day; timezone mismatch; partial period; duplicate job; lock contention; resume after execution budget; cross-user permission isolation; rendering failure; email quota/provider failure; retry does not duplicate delivery.
 
 ## Constraints
-Time-driven trigger start times can be approximate and Apps Script has execution/service quotas. Do not promise exact-to-the-minute delivery. For large analytics, many recipients or strict delivery SLAs, consider Looker Studio, a dedicated reporting/messaging service, BigQuery or Cloud Run.
+Time-driven trigger start times can be approximate and Apps Script has execution/service quotas. Do not promise exact-to-the-minute delivery. For large analytics, multi-tab Google Docs reports (supported via `Reports.pdfFromDocTemplate`), or self-service BI dashboards over the app's sheet models, use the Looker Studio Community Connector (`templates/integrations/LookerConnector.gs`) or BigQuery.

@@ -7,6 +7,7 @@
  *         create with this script needs more than drive.file).
  *
  * Template: a Google Doc containing placeholders like {{customerName}}.
+ * Supports modern Google Docs Tabs API (getTabs, getChildTabs, asDocumentTab).
  * Quotas (checked 2026-10-17): Documents created 250/day consumer, 1,500/day
  * Workspace — each PDF made this way creates (and then trashes) one Doc.
  */
@@ -24,7 +25,7 @@ const Reports = {
     const copy = DriveApp.getFileById(templateId).makeCopy(fileName, folder);
     try {
       const doc = DocumentApp.openById(copy.getId());
-      const sections = [doc.getBody(), doc.getHeader(), doc.getFooter()].filter(Boolean);
+      const sections = collectDocSections_(doc);
       Object.keys(values || {}).forEach(key => {
         const v = values[key];
         const text = v instanceof Date ? formatDate_(v, 'd MMM yyyy') : String(v === null || v === undefined ? '' : v);
@@ -52,6 +53,42 @@ const Reports = {
     return { pdfId: file.getId(), url: file.getUrl() };
   }
 };
+
+/**
+ * Collects all body, header, and footer sections across a Google Doc,
+ * including modern Document Tabs (getTabs / getChildTabs).
+ */
+function collectDocSections_(doc) {
+  const sections = [];
+  if (doc.getBody) sections.push(doc.getBody());
+  if (doc.getHeader) sections.push(doc.getHeader());
+  if (doc.getFooter) sections.push(doc.getFooter());
+
+  // Multi-tab document support via Tabs API (checked 2026-10-21)
+  if (typeof doc.getTabs === 'function') {
+    const walkTabs = (tabs) => {
+      (tabs || []).forEach(tab => {
+        if (typeof tab.asDocumentTab === 'function') {
+          const docTab = tab.asDocumentTab();
+          if (docTab) {
+            if (docTab.getBody) sections.push(docTab.getBody());
+            if (docTab.getHeader) sections.push(docTab.getHeader());
+            if (docTab.getFooter) sections.push(docTab.getFooter());
+          }
+        }
+        if (typeof tab.getChildTabs === 'function') {
+          walkTabs(tab.getChildTabs());
+        }
+      });
+    };
+    try {
+      walkTabs(doc.getTabs());
+    } catch (_) {}
+  }
+
+  // Deduplicate sections
+  return Array.from(new Set(sections.filter(Boolean)));
+}
 
 /**
  * Replaces every occurrence of `placeholder` with `value` as plain text.

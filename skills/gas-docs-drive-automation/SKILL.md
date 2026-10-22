@@ -25,7 +25,7 @@ The kit generates PDFs by copying a Google Doc template and replacing placeholde
 
 - **Mail-merge:** loop rows from a sheet (`gas-sheets-database`), one copy per row; do it as a **checkpointed job** (`gas-automation-engine`) when there are many — each copy+export costs time against the 6-minute limit.
 - Replacement values are untrusted — escape/clean them; a value starting with `=` is only a formula risk in Sheets, not Docs, but still validate.
-- **Docs with tabs:** `Document.getBody()` and the other pre-tabs methods act on the active tab (bound scripts) or the **first tab** only (`docsTabs`). `Reports.gs` replaces text through `doc.getBody()`, header and footer, so keep templates to one tab — or walk `doc.getTabs()` (and each tab's `getChildTabs()`) and replace in `tab.asDocumentTab().getBody()`.
+- **Docs with tabs:** `Document.getBody()` and pre-tabs methods act on the first tab only (`docsTabs`). `Reports.gs` (`collectDocSections_`) automatically walks `doc.getTabs()` and `tab.getChildTabs()` recursively, replacing placeholders across all tabs, child tabs, headers and footers.
 
 ## 3. Slides from a template
 Copy a deck, then `Slides.Presentations.batchUpdate(presentationId, { requests: [{ replaceAllText: {...} }, { replaceAllShapesWithImage: {...} }] })` — batch all replacements into one call. `SlidesApp` works for simple per-slide edits.

@@ -547,7 +547,19 @@ export function createGasEnvironment(options = {}) {
       getId: () => f.id, getName: () => f.name, getMimeType: () => f.mime, getSize: () => f.bytes.length,
       getUrl: () => 'https://drive.google.com/file/d/' + f.id + '/view', getDateCreated: () => f.created,
       setDescription: d => { f.description = d; }, isTrashed: () => f.trashed, setTrashed: v => { f.trashed = !!v; },
-      getParents: () => iter(f.parents.map(id => ({ getId: () => id })))
+      getParents: () => iter(f.parents.map(id => ({ getId: () => id }))),
+      makeCopy: (name, folder) => {
+        const copy = { id: 'file' + (state.driveFiles.size + 1), name, mime: f.mime, bytes: [...(f.bytes || [])], parents: [folder ? folder.getId() : (f.parents && f.parents[0]) || 'uploads'], trashed: false, created: new Date(), description: '' };
+        state.driveFiles.set(copy.id, copy);
+        if (folder && folder.files) folder.files.push(copy.id);
+        return fileObj(copy);
+      },
+      getAs: (mime) => ({
+        getName: () => f.name,
+        getContentType: () => mime,
+        getBytes: () => f.bytes || [],
+        setName: n => ({ name: n, type: mime, data: f.bytes || [] })
+      })
     };
   }
   function folderObj(folder) {
@@ -777,6 +789,21 @@ export function createGasEnvironment(options = {}) {
     CalendarApp: { getDefaultCalendar: () => calendar, getCalendarById: () => calendar },
     GmailApp: gmail,
     FormApp: formApp,
+    MimeType: {
+      PDF: 'application/pdf',
+      PLAIN_TEXT: 'text/plain',
+      HTML: 'text/html',
+      CSV: 'text/csv',
+      JSON: 'application/json'
+    },
+    DocumentApp: {
+      openById(id) {
+        if (options.documentApp && typeof options.documentApp.openById === 'function') {
+          return options.documentApp.openById(id);
+        }
+        throw new Error('Document not found: ' + id);
+      }
+    },
     DriveApp: {
       getFolderById(id) {
         const f = state.driveFolders.get(id);
