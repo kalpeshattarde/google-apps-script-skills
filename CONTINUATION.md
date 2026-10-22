@@ -28,12 +28,25 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — this working copy refreshed to LF (it predated `.gitattributes`; no repository change); starting the Chat add-on template (plan under "Next step"). |
+| Last checkpoint | 2026-10-22 — added seven business-app specialist skills and routed them in `SKILL.md`, indexed them in `README.md`, and logged the batch in `CHANGES.md`. Remote file checks passed; full local builds/test suite have not been run in this connector-only edit. |
 | Tests | **222/222 pass** (`node tests/run-all.mjs`, 2026-10-22, on `main` at 6d3b17b). External URLs: 120/120 on 2026-10-21. |
 | Builds | `--check` clean for all three builds (2026-10-22). |
 | Other sessions | Several sessions worked on 2026-10-21/22 (last commit 6d3b17b, Workspace Studio template). None active at this check. |
 
-## Current task — try the skills in other agents; a new Workspace template (2026-10-21)
+## Current task — validate newly added business-app skills (2026-10-22)
+
+Added:
+- `gas-business-app-architect`
+- `gas-business-ai-agent`
+- `gas-automated-reporting`
+- `gas-responsive-app-builder`
+- `gas-production-readiness`
+- `gas-business-data-modeling`
+- `gas-business-workflow-engine`
+
+Master routing, README skills index, and CHANGES.md were updated. Each of the seven `SKILL.md` files was fetched back from GitHub successfully. **Next step:** on the local checkout, run the complete verification prompt below (static structure, line limits, README/master routing, catalog/build checks, standalone bundles and `node tests/run-all.mjs`). The GitHub connector cannot execute those repository commands; do not report the local test suite as passed until actually run. Resolve any Agent Skills format or link-check failures and amend this hand-off.
+
+## Previous task — try the skills in other agents; a new Workspace template (2026-10-21)
 
 User: "Other AI tools: try the installed skills in Codex or Antigravity. New template: a Workspace Studio custom step or a Google Chat add-on."
 
