@@ -3,7 +3,9 @@
   "sheets": {
     "macros": [
       { "menuName": "Header style", "functionName": "macroHeaderStyle", "defaultShortcut": "Ctrl+Alt+Shift+1" },
-      { "menuName": "Trim spaces in selection", "functionName": "macroTrimSelection", "defaultShortcut": "Ctrl+Alt+Shift+2" }
+      { "menuName": "Trim spaces in selection", "functionName": "macroTrimSelection", "defaultShortcut": "Ctrl+Alt+Shift+2" },
+      { "menuName": "Fit columns to content", "functionName": "macroFitColumns", "defaultShortcut": "Ctrl+Alt+Shift+3" },
+      { "menuName": "Freeze first column", "functionName": "macroFreezeFirstColumn", "defaultShortcut": "Ctrl+Alt+Shift+4" }
     ]
   }
 }

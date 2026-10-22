@@ -6,6 +6,11 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **More sheet formulas and macros** (`templates/sheets/`):
+  - `AGEING_BUCKET` sorts receivables into Current, 1-30, 31-60, 61-90 and 90+, or your own limits. It counts in the spreadsheet's time zone, and the test fails with a UTC count.
+  - `INVOICE_NUMBER` (INV-000042), `IS_DUPLICATE` (ignores case and spaces; the first occurrence is FALSE), `CLEAN_TEXT` (trims, single spaces, removes invisible characters) and `EMAIL_OK` (a format check).
+  - Macros "Fit columns to content" and "Freeze first column" (Ctrl+Alt+Shift+3 and +4).
+  - `tests/sheets.test.mjs` now has 10 tests. The fakes gained `autoResizeColumns` and `setFrozenColumns`.
 - **Checking the templates on a real account** (recipe 35, `templates/diagnostics/ContextProbe.gs`, `tests/diagnostics.test.mjs`).
   - Per template (Chat app, Studio steps, link previews, Looker connector, sheet formulas and macros): each "Unverified" item, the exact steps, what to record, and where.
   - `contextProbe_(where)` is one temporary line. It reports `activeUser`/`effectiveUser` (masked), the time zones, whether the execution sees the app's spreadsheet or another file, and the app role. It never throws; a refusal is reported as text.

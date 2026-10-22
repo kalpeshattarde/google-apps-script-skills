@@ -154,6 +154,8 @@ class FakeSheet {
   deleteRow(r) { this.rows.splice(r - 1, 1); this.ss.stats.writes++; return this; }
   deleteRows(start, n) { this.rows.splice(start - 1, n); this.ss.stats.writes++; return this; }
   setFrozenRows(n) { this.frozen = n; return this; }
+  setFrozenColumns(n) { this.frozenColumns = n; return this; }
+  autoResizeColumns(start, n) { this.autoResized = { start, n }; return this; }
   getCharts() { return this.charts.slice(); }
   insertChart(chart) { this.charts.push(chart); return this; }
   newChart() { return new FakeChartBuilder(this); }

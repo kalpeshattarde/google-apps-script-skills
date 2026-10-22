@@ -1,8 +1,10 @@
 /**
- * Macros.gs — two macros for the bound spreadsheet: Extensions → Macros, or a keyboard shortcut.
+ * Macros.gs — four macros for the bound spreadsheet: Extensions → Macros, or a keyboard shortcut.
  *
- *   Header style            Ctrl+Alt+Shift+1   bold, frozen first row on the current sheet
+ *   Header style             Ctrl+Alt+Shift+1  bold, frozen first row on the current sheet
  *   Trim spaces in selection Ctrl+Alt+Shift+2  tidy pasted text in the selected cells
+ *   Fit columns to content   Ctrl+Alt+Shift+3  resize every used column on the current sheet
+ *   Freeze first column      Ctrl+Alt+Shift+4  keep names visible while scrolling sideways
  *
  * The manifest part is templates/sheets/manifest-fragment.json (sheets.macros).
  *
@@ -24,6 +26,19 @@ function macroHeaderStyle() {
   if (!sheet) return;
   sheet.setFrozenRows(1);
   sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).setFontWeight('bold');
+}
+
+/** Resizes every used column of the current sheet to fit its content. */
+function macroFitColumns() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (!sheet || sheet.getLastColumn() < 1) return;
+  sheet.autoResizeColumns(1, sheet.getLastColumn());
+}
+
+/** Freezes the first column of the current sheet. */
+function macroFreezeFirstColumn() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet) sheet.setFrozenColumns(1);
 }
 
 /** Trims spaces, tabs and line breaks in the selected cells (formulas untouched). */

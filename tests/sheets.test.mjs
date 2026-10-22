@@ -23,7 +23,7 @@ function env(options = {}) {
 }
 
 test('custom functions: documented naming, @customfunction, and only services allowed without authorization', () => {
-  assert.deepEqual(PUBLIC, ['DAYS_OVERDUE', 'TAX_SPLIT', 'PHONE_E164', 'APP_LINK']);
+  assert.deepEqual(PUBLIC, ['DAYS_OVERDUE', 'TAX_SPLIT', 'PHONE_E164', 'APP_LINK', 'AGEING_BUCKET', 'INVOICE_NUMBER', 'IS_DUPLICATE', 'CLEAN_TEXT', 'EMAIL_OK']);
   for (const name of PUBLIC) {
     const at = SRC.indexOf('function ' + name + '(');
     const doc = SRC.slice(SRC.lastIndexOf('/**', at), at);
@@ -74,6 +74,32 @@ test('APP_LINK: links LinkPreviews.gs recognises; bad ids blank; bad URL or page
   assert.throws(() => e.run(`APP_LINK('a', 'Bad page!', ${JSON.stringify(base)})`), /page name/);
 });
 
+test("AGEING_BUCKET: buckets counted in the spreadsheet's time zone; custom limits; bad limits are an error", () => {
+  const e = env({ timeZone: 'Asia/Kolkata' });
+  const asOf = "new Date('2026-10-22T06:30:00Z')";
+  const due = (iso) => "new Date('" + iso + "T06:30:00Z')";
+  assert.deepEqual(e.json(`AGEING_BUCKET([[${due('2026-10-30')}], [${due('2026-10-22')}], [${due('2026-10-21')}], [${due('2026-09-22')}], [${due('2026-09-21')}], [${due('2026-06-01')}], ['']], ${asOf})`),
+    [['Current'], ['Current'], ['1-30'], ['1-30'], ['31-60'], ['90+'], ['']]);
+  assert.equal(e.run(`AGEING_BUCKET(${due('2026-10-01')}, ${asOf}, '15,45')`), '16-45');
+  assert.equal(e.run(`AGEING_BUCKET(${due('2026-01-01')}, ${asOf}, '15,45')`), '45+');
+  // 05:00 on 21 Oct in India is 20 Oct in UTC: one day overdue there, two in UTC.
+  assert.equal(e.run("AGEING_BUCKET(new Date('2026-10-20T23:30:00Z'), new Date('2026-10-22T00:30:00Z'), '1,2')"), '1-1');
+  for (const bad of ['60,30', '0,30', '30.5', 'x']) assert.throws(() => e.run(`AGEING_BUCKET(${due('2026-10-01')}, ${asOf}, '${bad}')`), /increasing order/, bad);
+});
+
+test('INVOICE_NUMBER, IS_DUPLICATE, CLEAN_TEXT, EMAIL_OK: range in, same shape out', () => {
+  const e = env();
+  assert.deepEqual(e.json("INVOICE_NUMBER([[42], [1234567], [''], [0], [2.5]])"), [['INV-000042'], ['INV-1234567'], [''], [''], ['']]);
+  assert.equal(e.run("INVOICE_NUMBER(7, 'SO/2026-', 3)"), 'SO/2026-007');
+  assert.throws(() => e.run("INVOICE_NUMBER(7, '=HACK()')"), /prefix/);
+  assert.throws(() => e.run("INVOICE_NUMBER(7, 'INV-', 20)"), /width/);
+  assert.deepEqual(e.json("IS_DUPLICATE([['Asha Rao'], ['  asha   rao '], [''], ['Ravi'], [''], ['RAVI']])"), [[false], [true], [false], [false], [false], [true]]);
+  assert.deepEqual(e.json("IS_DUPLICATE('x')"), [[false]]);
+  const messy = JSON.stringify([['  Asha \t\n Rao '], ['a\u200bb\u0007c'], [42]]);
+  assert.deepEqual(e.json(`CLEAN_TEXT(${messy})`), [['Asha Rao'], ['abc'], [42]]);
+  assert.deepEqual(e.json("EMAIL_OK([['asha@example.com'], ['asha@example'], ['a b@example.com'], ['a@b.co, c@d.co'], ['']])"), [[true], [false], [false], [false], ['']]);
+});
+
 test('macros: manifest names no-argument functions with unique documented shortcuts', () => {
   const e = loadGs([...BACKEND_FILES, MACROS]);
   const macros = MANIFEST.sheets.macros;
@@ -94,8 +120,10 @@ test('macros: header style; trimming works on ordinary sheets and refuses the ap
   e.run(`{ const s = SpreadsheetApp.getActiveSpreadsheet().insertSheet('Notes');
          s.getRange(1, 1, 2, 2).setValues([['  Name ', 'City'], ['Asha \t Rao', '=A2']]);
          SpreadsheetApp.getActiveSpreadsheet().select_('Notes', 1, 1, 2, 2); }`);
-  e.run('macroHeaderStyle(); macroTrimSelection()');
+  e.run('macroHeaderStyle(); macroTrimSelection(); macroFitColumns(); macroFreezeFirstColumn()');
   assert.equal(e.run("SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Notes').frozen"), 1);
+  assert.equal(e.run("SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Notes').frozenColumns"), 1);
+  assert.equal(e.run("JSON.stringify(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Notes').autoResized)"), JSON.stringify({ start: 1, n: 2 }));
   assert.equal(e.run("SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Notes').fontWeights[0].w"), 'bold');
   assert.equal(e.run("JSON.stringify(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Notes').getRange(1, 1, 2, 1).getValues())"), JSON.stringify([['Name'], ['Asha Rao']]));
   assert.equal(e.run("SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Notes').getRange(2, 2).getFormulas()[0][0]"), '=A2', 'formulas untouched');
