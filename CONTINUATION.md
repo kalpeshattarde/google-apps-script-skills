@@ -28,10 +28,10 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — task done: Codex finding + installer fix (pushed), Workspace Studio step template (this push). |
-| Tests | **216/216 pass** (`node tests/run-all.mjs`, 2026-10-21). External URLs last checked by the 1.6.0 session (120/120). |
-| Builds | All three rebuilt after the last doc edits; `--check` clean. |
-| Other sessions | Last commit 813fbe5 (Phase 4) at 15:57; that session's hand-off said "ready for user instructions". No other session seen since. |
+| Last checkpoint | 2026-10-22 — this working copy refreshed to LF (it predated `.gitattributes`; no repository change); starting the Chat add-on template (plan under "Next step"). |
+| Tests | **222/222 pass** (`node tests/run-all.mjs`, 2026-10-22, on `main` at 6d3b17b). External URLs: 120/120 on 2026-10-21. |
+| Builds | `--check` clean for all three builds (2026-10-22). |
+| Other sessions | Several sessions worked on 2026-10-21/22 (last commit 6d3b17b, Workspace Studio template). None active at this check. |
 
 ## Current task — try the skills in other agents; a new Workspace template (2026-10-21)
 
@@ -88,7 +88,15 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-No task in progress. Open: verify the Studio steps and the skills in Codex/Antigravity on the user's accounts (MEMORY.md open items); next template candidate: Chat app on the add-on model.
+**In progress (2026-10-22): Chat app template on the add-on model** — ranked #3 in `research/google-ecosystem-review.md` §4. Batches:
+
+| # | Work | Status |
+|---|---|---|
+| C1 | Verify against Google's pages: the `addOns.chat` manifest, the add-on event object for Chat (message text, user, space, slash/app commands, card clicks), and the reply shape (`hostAppDataAction` / `AddOnsResponseService`); record facts in `research/sources.md` | pending |
+| C2 | `templates/integrations/ChatAddOn.gs`: handlers that route a message or command to the kit's `api()` routes with the sender's role, reply with text or a card; never act for unknown senders; tests on fakes (`tests/integrations.test.mjs`) | pending |
+| C3 | `gas-chat-apps` skill section + recipe or README note; manifest example; review doc gap #3 marked built; CHANGES/MEMORY; rebuild; full tests; commit + push (the user asked for pushes to `main`) | pending |
+
+Still open for the user: verify the Studio steps and the skills in Codex/Antigravity on their accounts (MEMORY.md open items).
 
 ### Decisions (this task)
 
