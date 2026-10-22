@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — R1 (release notes: nothing new) and V1 (recipe 35 + ContextProbe) pushed; F1 waits for the user's feature choice. |
+| Last checkpoint | 2026-10-22 — the user chose all three features; plan S1, C1–C2, T1–T2 under "Next step". |
 | Tests | **261/261 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
@@ -112,13 +112,24 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 **Nothing in progress.** Scope decision (user, 2026-10-22): **the skills stay on Google Apps Script — not AppSheet.** The AppSheet bridge (c5b91da) was reverted; AppSheet is named only as a separate no-code alternative in comparisons.
 
-**In progress (2026-10-22): the user chose "all" of the next options** (Apps Script only):
+**In progress (2026-10-22): three features — the user chose "all of the above"** (Apps Script only):
+
+| # | Work | Status |
+|---|---|---|
+| S1 | More sheet formulas and macros in `templates/sheets/` (invoices, ageing buckets, duplicates, text clean-up), same rules and tests as the first four | pending |
+| C1 | Research Chat add-on interactivity: card buttons (which function a click calls, `buttonClickedPayload`, `commonEventObject.parameters/formInputs`), dialogs (open, submit, close) and the documented response shapes | pending |
+| C2 | Chat actions in `ChatAddOn.gs`: create or update a record from a dialog through `api()` as the person; tests on fakes | pending |
+| T1 | Research Workspace Studio starters: how an app starts a flow (manifest, event source, API), and whether it needs Workspace Events or Pub/Sub | pending |
+| T2 | Studio starter template if T1 shows a documented, testable Apps Script path; otherwise record why not | pending |
+| Z1 | Docs, CHANGES/MEMORY, rebuild, full tests, fetch, push after each of S, C and T | pending |
+
+Previous batch (done): the user chose "all" of the next options:
 
 | # | Work | Status |
 |---|---|---|
 | R1 | Apps Script release notes after 2026-09-14: quote each new entry; record facts in `research/sources.md`; fix any skill the change affects | done — no entries after 2026-09-14 (top entry is the 2026-09-14 data-regions one); recorded |
 | V1 | Real-account checks can't be run from here (no access to the user's Google account). Recipe 35 "Check the unverified parts on your account": per template, the exact steps, what to record, where to record it. Plus `templates/diagnostics/ContextProbe.gs` (identity, time zone and context in any execution, never throws), tested on fakes | done — recipe 35 (not 36: the AppSheet 35 was removed) + `ContextProbe.gs`, 3 tests |
-| F1 | Ask the user which feature they want ("a feature the user asks for" needs their input) | asked 2026-10-22 — waiting for the answer |
+| F1 | Ask the user which feature they want ("a feature the user asks for" needs their input) | done — "all of the above": S1, C1–C2, T1–T2 |
 | X1 | CHANGES/MEMORY; rebuild; full tests; fetch; push | done — 261/261, 166/166 URLs; pushed |
 
 Done 2026-10-22 — review item 12, agent-backed Chat apps (researched, no new code):
