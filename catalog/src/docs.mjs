@@ -107,6 +107,10 @@ export const DOC = {
   linkPreviews: { title: 'Preview links with smart chips (Workspace add-ons)', url: 'https://developers.google.com/workspace/add-ons/editors/gsao/preview-links' },
   lookerConnectors: { title: 'Build a Looker Studio community connector', url: 'https://developers.google.com/looker-studio/connector/build' },
   appsheetAppsScript: { title: 'AppSheet: call Apps Script from an automation', url: 'https://support.google.com/appsheet/answer/11997142' },
+  // Added 2026-10-22 for templates/integrations/AppSheetTasks.gs (recipe 35; each checked that day)
+  appsheetDataTypes: { title: 'AppSheet: Apps Script data type translation', url: 'https://support.google.com/appsheet/answer/12065898' },
+  appsheetReturnValues: { title: 'AppSheet: use return values from Apps Script tasks', url: 'https://support.google.com/appsheet/answer/12309564' },
+  appsheetQuickstart: { title: 'AppSheet quick start: call Apps Script from an automation', url: 'https://support.google.com/appsheet/answer/12008053' },
   docsTabs: { title: 'Work with tabs in Google Docs (Apps Script)', url: `${GAS}/guides/docs/tabs` },
   chatAdvanced: { title: 'Advanced Chat service', url: `${GAS}/advanced/chat` },
   workspaceEvents: { title: 'Workspace Events advanced service', url: `${GAS}/advanced/events` },

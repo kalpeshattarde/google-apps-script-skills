@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — Looker connector repaired (K1–K3) and pushed to `main`. |
-| Tests | **250/250 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 143/143 on 2026-10-22. |
+| Last checkpoint | 2026-10-22 — AppSheet tasks (A1–A3) done and pushed to `main`. |
+| Tests | **256/256 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 146/146 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
@@ -110,7 +110,17 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-**Nothing in progress.** Next candidate: AppSheet → Apps Script tasks, `research/google-ecosystem-review.md` §4 item 6 (a recipe: standalone script, head deployment, runs as the app owner, argument mapping). Start by re-checking `appsheetAppsScript` in `catalog/src/docs.mjs`, then plan batches here.
+**Nothing in progress.** Next candidates, `research/google-ecosystem-review.md` §4:
+- Item 10, the data-region note: one line in `skills/gas-deployment-maintenance/SKILL.md`. The fact is already in `research/sources.md`: data regions are supported, and Rhino is not allowed under them (release notes, 2026-09-14).
+- Item 11, custom-function and macro templates: re-check the custom-functions guide (30-second limit, no services that need authorization) and the macros guide (`sheets.macros` manifest) first, then plan batches here.
+
+Done 2026-10-22 — AppSheet → Apps Script tasks, review item #6. An AppSheet automation calls a kit function (for example "add a record", "send a payment reminder") with values from the AppSheet row. Batches:
+
+| # | Work | Status |
+|---|---|---|
+| A1 | Verify on Google's AppSheet help pages: how a task calls a function (standalone project, head deployment, as the app owner), parameter types → JS values, return values usable in later steps, limits/timeouts, plans; facts in `research/sources.md`, keys in `docs.mjs` | done — 4 pages; 3 doc keys, 3 sources rows; nothing on thrown errors or retries |
+| A2 | `templates/integrations/AppSheetTasks.gs`: narrow, validated functions on an allowlist, through `api()` as the active user (so a web-app visitor calling them via `google.script.run` gets only their own role); tests on fakes (`tests/appsheet.test.mjs`) | done — 6 tests; the date test runs in UTC+14 and fails if the normalisation is removed (checked) |
+| A3 | Recipe 35, skill section, `templates/README.md`, review item 6 built, CHANGES/MEMORY, rebuild, full tests, fetch, push | done — recipe 35; `gas-workspace-addons` and `gas-project-scaffolding`; counts 35 recipes; 256/256, 146/146 URLs; pushed |
 
 Done 2026-10-22 — repaired `templates/integrations/LookerConnector.gs` (built in 2341b28 by another session; its tests passed, but review found):
 - `getData` reads with a made-up `{ role: 'viewer' }` and auth defaults to NONE. The connector functions are public in the web-app project, so any visitor could `google.script.run.getData(...)` and dump Customers or Payments.
@@ -163,5 +173,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | Working copy refreshed to LF. Chat add-on template (C1–C3): `ChatAddOn.gs`, 6 tests. Rebased on the other session's 7 business-app skills; fixed their kit-root lines; 228/228, 132/132 URLs; pushed. |
 | 2026-10-22 | Link previews (L1–L3): `LinkPreviews.gs`, manifest fragment, CardService fake, 5 tests; 233/233, 135/135 URLs; pushed. |
 | 2026-10-22 | Reviewed the other session's 3 commits (249/249). Looker connector repaired (data exposure through google.script.run, KEY auth, documented JSON) (K1–K3); 250/250, 143/143 URLs; pushed. |
+| 2026-10-22 | AppSheet tasks (A1–A3): `AppSheetTasks.gs`, recipe 35, 6 tests; 256/256, 146/146 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

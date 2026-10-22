@@ -38,3 +38,4 @@ Task-focused guides. Each has: problem → recommended solution → prerequisite
 | 32 | [A new app from a blueprint](32-new-app-from-blueprint.md) | tools/create-app.mjs |
 | 33 | [Rehearse a deployment locally, then check the real one](33-local-deployment-emulator.md) | tools/gas-local.mjs, tools/live-check.mjs |
 | 34 | [Your app's actions as Workspace Studio steps](34-workspace-studio-steps.md) | StudioSteps.gs, templates/studio/manifest-fragment.json |
+| 35 | [Let AppSheet automations use your app](35-appsheet-tasks.md) | AppSheetTasks.gs |
