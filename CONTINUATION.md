@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — AppSheet bridge reverted at the user's request (scope: Apps Script only); starting review items 10 and 11. |
-| Tests | **250/250 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 143/143 on 2026-10-22. |
+| Last checkpoint | 2026-10-22 — review items 10 and 11 done and pushed to `main`. |
+| Tests | **258/258 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 146/146 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
@@ -112,9 +112,19 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 **Nothing in progress.** Scope decision (user, 2026-10-22): **the skills stay on Google Apps Script — not AppSheet.** The AppSheet bridge (c5b91da) was reverted; AppSheet is named only as a separate no-code alternative in comparisons.
 
-Next, review items 10 and 11 (`research/google-ecosystem-review.md` §4; the user said yes):
-- Item 10, the data-region note: one line in `skills/gas-deployment-maintenance/SKILL.md`. The fact is already in `research/sources.md`: data regions are supported, and Rhino is not allowed under them (release notes, 2026-09-14).
-- Item 11, custom-function and macro templates: re-check the custom-functions guide (30-second limit, no services that need authorization) and the macros guide (`sheets.macros` manifest) first, then plan batches here.
+**Nothing in progress.** Next candidates (`research/google-ecosystem-review.md` §4, Apps Script only, see the scope decision above):
+- Item 9, Marketplace publishing and OAuth verification: a guide and checklist in `skills/gas-workspace-addons/SKILL.md`. Re-check Google's publish pages first.
+- Item 8, Workspace Events subscriptions: research first.
+- Item 12, agent-backed Chat apps.
+
+Done 2026-10-22 — review items 10 and 11:
+
+| # | Work | Status |
+|---|---|---|
+| D1 | Item 10: data-region note in `skills/gas-deployment-maintenance/SKILL.md` from the sourced release-note fact (2026-09-14) | done |
+| F1 | Item 11: verify the custom-functions and macros guides (limits, allowed services, `@customfunction`, `sheets.macros` manifest, shortcuts); facts in `research/sources.md`, keys in `docs.mjs` | done — 3 pages; 3 doc keys, 4 sources rows |
+| F2 | `templates/sheets/CustomFunctions.gs` (pure, array-aware, under the limits) + `templates/sheets/Macros.gs` + manifest fragment; tests on fakes | done — 8 tests (time-zone test mutation-checked) |
+| F3 | Skill `gas-sheets-power` section, `templates/README.md`, review items 10/11 built, CHANGES/MEMORY, rebuild, full tests, fetch, push | done — also `AGENTS.md` public-function rule; 258/258, 146/146 URLs; pushed |
 
 Done 2026-10-22 — repaired `templates/integrations/LookerConnector.gs` (built in 2341b28 by another session; its tests passed, but review found):
 - `getData` reads with a made-up `{ role: 'viewer' }` and auth defaults to NONE. The connector functions are public in the web-app project, so any visitor could `google.script.run.getData(...)` and dump Customers or Payments.
@@ -168,5 +178,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | Link previews (L1–L3): `LinkPreviews.gs`, manifest fragment, CardService fake, 5 tests; 233/233, 135/135 URLs; pushed. |
 | 2026-10-22 | Reviewed the other session's 3 commits (249/249). Looker connector repaired (data exposure through google.script.run, KEY auth, documented JSON) (K1–K3); 250/250, 143/143 URLs; pushed. |
 | 2026-10-22 | AppSheet tasks built and pushed (c5b91da), then reverted: user wants the skills on Apps Script only. |
+| 2026-10-22 | Items 10/11: data-region note; `templates/sheets/` custom functions and macros, 8 tests; 258/258, 146/146 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

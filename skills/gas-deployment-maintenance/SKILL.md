@@ -44,6 +44,13 @@ Manage deployments → Edit → select the previous version → Deploy (or the c
 - Transfer script and spreadsheet ownership to a shared/service account in the same domain; scripts deployed in one domain stop working when ownership moves to another domain until redeployed there.
 - Web app "Execute as me" uses the deploying owner's identity and quotas.
 
+## Data regions (Workspace location policies)
+Generally available since 2026-09-14 (`releaseNotes`, `dataRegions`): Apps Script follows the data regions set in the Google Admin console.
+- **Stored in the region:** project files, code, manifest, trigger metadata, and Properties/Cache storage. **Processed in the region:** executions, container-bound automations and their runtime operations.
+- **Editions:** Enterprise Plus and Frontline Plus (storage and processing); Education Standard and Education Plus (storage only).
+- **Rhino:** scripts on the legacy Rhino runtime are not supported under strict data-region policies. The kit is V8 only.
+- **Kit note:** the region covers Apps Script's own storage and processing. Data your app sends out with `UrlFetchApp` (messaging, payments, AI providers) goes wherever those services run, so check them against the organisation's policy.
+
 ## Maintenance calendar
 | When | Do |
 |---|---|

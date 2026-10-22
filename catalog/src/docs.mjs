@@ -35,6 +35,10 @@ export const DOC = {
   sheetsGuide: { title: 'Extending Google Sheets', url: `${GAS}/guides/sheets` },
   sheetsAdvanced: { title: 'Advanced Sheets service', url: `${GAS}/advanced/sheets` },
   customFunctions: { title: 'Custom functions in Sheets', url: `${GAS}/guides/sheets/functions` },
+  // Added 2026-10-22 for templates/sheets/ (each checked that day)
+  sheetsMacros: { title: 'Google Sheets macros (Apps Script)', url: `${GAS}/guides/sheets/macros` },
+  macrosManifest: { title: 'Manifest: sheets.macros', url: `${GAS}/manifest/sheets` },
+  dataRegions: { title: 'Google Workspace data regions', url: 'https://support.google.com/a/answer/14310028' },
   embeddedChart: { title: 'EmbeddedChartBuilder (native Sheets charts)', url: `${GAS}/reference/spreadsheet/embedded-chart-builder` },
   bestPractices: { title: 'Apps Script best practices', url: `${GAS}/guides/support/best-practices` },
   formApp: { title: 'FormApp', url: `${GAS}/reference/forms/form-app` },

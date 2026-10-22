@@ -1,0 +1,9 @@
+{
+  "_comment": "Merge sheets.macros into the bound project's appsscript.json for templates/sheets/Macros.gs (checked 2026-10-22). Shortcuts are Ctrl+Alt+Shift+Number, unique, at most ten per sheet; macros without one run from Extensions > Macros. Ignored in standalone projects, web apps, add-ons and libraries. Delete this _comment key.",
+  "sheets": {
+    "macros": [
+      { "menuName": "Header style", "functionName": "macroHeaderStyle", "defaultShortcut": "Ctrl+Alt+Shift+1" },
+      { "menuName": "Trim spaces in selection", "functionName": "macroTrimSelection", "defaultShortcut": "Ctrl+Alt+Shift+2" }
+    ]
+  }
+}

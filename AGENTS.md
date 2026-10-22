@@ -50,7 +50,7 @@ Run both builds and the tests before you finish any change that touches their in
 ### Apps Script (`.gs`)
 
 - **No top-level code that reads another file's globals.** Files share one scope and load in file order. No `class X extends Y` across files (use factories like `httpError_`), no `const A = B.c` at top level, no `REGISTRY.x = …` from another file. Registries are object literals looked up at call time with `typeof` guards (`APP_ROUTES`, `APP_JOB_HANDLERS`, `getWebhookSources_`). The load-order test in `tests/backend.test.mjs` enforces this.
-- Private helpers end with `_`. Public top-level functions are only: `api`, `doGet`, `doPost`, `include`, menu actions, trigger handlers, and setup functions — and each must be harmless to call.
+- Private helpers end with `_`. Public top-level functions are only: `api`, `doGet`, `doPost`, `include`, menu actions, trigger handlers, setup functions, functions a manifest names (add-on, Chat, Studio and connector callbacks; macros) and pure custom functions (`templates/sheets/`). Each must be harmless to call: any public function is reachable from the app's pages through `google.script.run`, so ones that read or write data go through `api()`/`Auth.context()` as the active user.
 - New server actions are routes (`{ role, handler }`) in `API_ROUTES` (core) or `APP_ROUTES` (domain), never new public functions.
 - Throw `AppError(code, message, details)` with codes in use: `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`, `CONFLICT`, `BUSY`, `CONFIG`, `RATE_LIMIT`, `UPSTREAM`, `UNAUTHENTICATED` (password sign-in: sign in, or sign in again). Unknown errors reach clients as `INTERNAL` with a request id.
 - Return client-safe values (`toClientSafe_`, ISO date strings). Never return `Date` objects through `google.script.run`.

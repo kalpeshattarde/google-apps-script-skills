@@ -77,7 +77,16 @@ class FakeRange {
     return this;
   }
   setNumberFormat(f) { this.sheet.formats.push({ row: this.row, col: this.col, f }); return this; }
-  setFontWeight() { return this; }
+  setFontWeight(w) { this.sheet.fontWeights.push({ row: this.row, col: this.col, numCols: this.numCols, w }); return this; }
+  /** Range reference: trims leading/trailing whitespace and reduces inner runs to one space; formulas untouched. */
+  trimWhitespace() {
+    for (let r = 0; r < this.numRows; r++) for (let c = 0; c < this.numCols; c++) {
+      const cell = this.cell_(r, c);
+      if (!cell.f && typeof cell.v === 'string') cell.v = cell.v.trim().replace(/\s+/g, ' ');
+    }
+    this.sheet.ss.stats.writes++;
+    return this;
+  }
   setFontColor() { return this; }
   setWrap() { return this; }
   setBackground() { return this; }
@@ -97,7 +106,7 @@ class FakeRange {
 
 class FakeSheet {
   constructor(ss, name) {
-    this.ss = ss; this.name = name; this.rows = []; this.frozen = 0; this.formats = []; this.validations = []; this.charts = []; this.conditionalFormatRules = []; this.slicers = []; this.pivotTables = [];
+    this.ss = ss; this.name = name; this.rows = []; this.frozen = 0; this.formats = []; this.fontWeights = []; this.validations = []; this.charts = []; this.conditionalFormatRules = []; this.slicers = []; this.pivotTables = [];
   }
   getName() { return this.name; }
   setName(name) { this.name = name; return this; }
@@ -266,10 +275,14 @@ class FakeSpreadsheet {
   toast() {}
   /** The user's selection (bound-script sidebar/dialog context). Set with select_(). */
   getActiveRange() { return this.activeRange || null; }
-  // Test helper: simulate the user selecting a cell.
-  select_(sheetName, row, col = 1) {
+  /** The sheet of the selection, else the first sheet. */
+  getActiveSheet() { return this.activeRange ? this.activeRange.getSheet() : (this.getSheets()[0] || null); }
+  /** The spreadsheet's own time zone (File → Settings); the environment sets it from options.timeZone. */
+  getSpreadsheetTimeZone() { return this.timeZone_ || 'Etc/UTC'; }
+  // Test helper: simulate the user selecting a cell or a block of cells.
+  select_(sheetName, row, col = 1, numRows = 1, numCols = 1) {
     const s = this.getSheetByName(sheetName);
-    this.activeRange = s ? new FakeRange(s, row, col, 1, 1) : null;
+    this.activeRange = s ? new FakeRange(s, row, col, numRows, numCols) : null;
     return this.activeRange;
   }
 }
@@ -473,6 +486,7 @@ export function createGasEnvironment(options = {}) {
     logs: [],
     flushes: 0
   };
+  state.spreadsheet.timeZone_ = state.timeZone;
 
   // Script (and document) properties share one store; user properties have their own, as in Apps Script.
   const propertyStore = (map) => {

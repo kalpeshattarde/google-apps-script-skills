@@ -35,7 +35,17 @@ Use it to tag rows with a stable id that survives sorting/inserting (sturdier th
 
 ## 4. Named ranges, custom functions, onEdit
 - **Named ranges:** `ss.setNamedRange('TaxRate', range)` / `getRangeByName` — readable references instead of `A1` strings.
-- **Custom functions** (`=MYFUNC(A1)`): pure, fast, no auth-required services; return a value or a 2-D array; run under a 30-second limit (`customFunctions`). Don't use them for writes or API calls.
+- **Custom functions** (`=MYFUNC(A1)`; template `templates/sheets/CustomFunctions.gs`: `DAYS_OVERDUE`, `TAX_SPLIT`, `PHONE_E164`, `APP_LINK`). Checked 2026-10-22 (`customFunctions`):
+  - Each call must return within 30 seconds.
+  - Only services that need no authorization: Spreadsheet read-only (`get*`, no `set*`, no `openById`), Utilities, URL Fetch, Cache, Lock, Properties, JDBC, Language, Maps, XML and HTML. Not `Session`, so read the zone with `getSpreadsheetTimeZone()`.
+  - Each use is a separate server call: take a range (2-D array) and return a 2-D array, one formula per column.
+  - Dates arrive as `Date`, and 10% arrives as 0.1.
+  - Volatile `NOW()`/`RAND()` aren't allowed as arguments: pass an "as of" date in a cell.
+  - Names can't end in `_` or match a built-in; `@customfunction` adds autocomplete. Don't use them for writes.
+- **Macros** (`templates/sheets/Macros.gs` + `templates/sheets/manifest-fragment.json`; `sheetsMacros`, `macrosManifest`):
+  - `sheets.macros: [{ menuName, functionName, defaultShortcut }]`. Shortcuts are `Ctrl+Alt+Shift+Number`, unique, at most ten per sheet.
+  - The functions take no arguments. Bound scripts only: ignored in standalone projects, web apps, add-ons and libraries.
+  - The kit's macros don't edit the app's own tables.
 - **onEdit:** the *simple* `onEdit(e)` trigger is limited (30 s, no services that need auth, no cross-file). For anything real (writing elsewhere, calling a service), use an *installable* edit trigger (`gas-automation-engine`, `events`); keep handlers tiny and idempotent, and never do slow work on every keystroke.
 
 ## 5. Keep it consistent with the kit
