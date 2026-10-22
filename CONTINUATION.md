@@ -1,4 +1,4 @@
-# Continuation — where to pick up
+done |done |done |done |# Continuation — where to pick up
 
 This file is the hand-off between Claude sessions and accounts. It is **rewritten at every checkpoint**, so the newest version always says exactly where work stopped and what to do next.
 
@@ -28,12 +28,40 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — App maker (M1–M5) done and pushed by this session. Other session: S1 and C2 pushed; next T2 (Studio starter). |
-| Tests | **273/273 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
+| Last checkpoint | 2026-10-22 — App maker N1–N5 (own page, own tables, answers, BRIEF.md) pushed; next: picture upload and image URLs (P1–P5). Other session: S1 and C2 pushed; next T2 (Studio starter). |
+| Tests | **282/282 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
-## Current task (done) — App maker: the New project wizard writes a project prompt (2026-10-22)
+## Current task (in progress) — picture upload and image URLs (2026-10-22)
+
+User (mid-turn): "fix pic upload and pic url maker … add function to upload photo to generate url … add skill so apps can have url based pics on frontend".
+
+| # | Work | Status |
+|---|---|---|
+| P1 | Find what is broken in the kit's picture uploads (Settings → Branding logo, file uploads, the app maker's Logo URL) by running them; record findings | pending |
+| P2 | Verify on Google's pages what an Apps Script app can serve as an image URL (ContentService MIME types, Drive sharing, HtmlService image loading); facts in `research/sources.md`, keys in `docs.mjs` | pending |
+| P3 | Template: photo upload that returns an image URL, through `api()` with roles, magic-byte checks and a size cap; private images resolved on the server; tests on fakes | pending |
+| P4 | Frontend helper for URL-based pictures in pages (UiKit) + skill for images in apps; mockup notes | pending |
+| P5 | Docs, CHANGES, MEMORY; rebuild; full tests; push | pending |
+
+Next step: P1.
+
+## Previous task (done) — App maker on its own page, own tables, answers files, BRIEF.md (2026-10-22)
+
+User: "do all and continue — also give this new project ui in a separate file in the repo as it is a very advanced feature". "All" = the three ideas offered after the app maker: save/load answers, `BRIEF.md` in generated projects, own tables for apps without a blueprint.
+
+| # | Work | Status |
+|---|---|---|
+| N1 | Separate files: wizard code moves from `previews/app.js` to `previews/project.js` (`KitProject.mount(panel, opts)`); own page `previews/app-maker.html`; the catalog tab mounts the same module and links to the page; self-contained `dist/gas-app-maker.html` built by `tools/build-standalone.mjs` (`--check` covers it) | pending |
+| N2 | Own tables: `tables` option `[{ name, fields: [{ name, type, required, unique, values }], access, ownRows }]` validated the same way in `planApp` (`normalizeTables`, tools/lib/create-app.mjs) and `planner.js` (`customTables`); written into the generated `Schemas.gs` (id, createdAt, updatedAt, archivedAt added); wizard step "Your own tables" (table and field editor); the prompt lists them, their fields and a page to build for each | pending |
+| N3 | Answers: the prompt ends with a JSON answers block; wizard **Save answers (.json)** and **Load answers** (.json or a prompt .md); `create-app --answers <file>` (flags override); `KitBrief.answers` / `readAnswers` shared by browser and Node | pending |
+| N4 | `create-app` writes `BRIEF.md` (the prompt, in-project variant: commands with the kit path, step 1 marked done) into new projects; never overwrites an existing one; generated `AGENTS.md` points to it; `app.json` records own tables | pending |
+| N5 | Tests (planner parity incl. own tables and errors, create-app writes tables and setupDatabase makes their sheets, answers round trip, BRIEF.md, the page and bundle in the browser test); docs; CHANGES, MEMORY; rebuild; full tests; push | done — 282/282; pushed |
+
+Done and pushed.
+
+## Previous task (done) — App maker: the New project wizard writes a project prompt (2026-10-22)
 
 User: "build this option [the catalog's #project wizard] as a proper new app maker … it will generate the detailed prompt md for that selected function project … tell me the possibilities with this feature … read all md files first" (all Markdown read first, done). Owner: this session; files in `previews/`, `tools/`, `tests/brief.test.mjs`, docs. The other session owns `templates/integrations/`, `templates/studio/` (T2/Z1 below).
 
@@ -238,5 +266,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | Item 12: agent-backed Chat apps researched (ADK/A2A samples); comparison in `gas-chat-apps`, no new code; review §4 done; 258/258, 166/166 URLs; pushed. |
 | 2026-10-22 | User chose "all": release notes re-checked (nothing after 2026-09-14); recipe 35 + `ContextProbe.gs` (3 tests) for real-account checks; 261/261, 166/166 URLs; pushed. Feature choice asked. |
 | 2026-10-22 | App maker: New project wizard writes a project prompt (`previews/brief.js`, `create-app --brief`), M1–M5; 273/273; pushed. |
+| 2026-10-22 | App maker N1–N5: own page (`previews/app-maker.html`, `dist/gas-app-maker.html`), own tables, answers files, BRIEF.md; 282/282; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

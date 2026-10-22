@@ -84,6 +84,12 @@ node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd"
 | The plan: files, routes, tables, scopes, Script Properties, triggers, web app | `planApp()`: the same plan as `--dry-run` |
 | Build steps with commands; skills in order; how to work; done when; checks on a real account | APP-FLOWS.md stages 3–11, the kit's rules, recipe 35 |
 
+Also in the app maker (own page: `previews/app-maker.html`, offline `dist/gas-app-maker.html`):
+
+- **Your own tables** (step 4): tables the kit doesn't have. Name (`WorkOrders`), fields of the types `Validate.gs` knows (string, text, email, phone, url, number, integer, money, boolean, date, datetime, enum with choices), required and unique flags, read/write/delete roles, and optionally "customers see only their own rows" by an email field (`ownRows`). `create-app` adds `id`, `createdAt`, `updatedAt` and `archivedAt` and writes them into `src/Schemas.gs`. The `records.*` routes serve them, and the generated tests add and list a row in each. Pages for them are listed under "still to build".
+- **Answers file**: **Save answers (.json)**, **Load answers…** (a `.json` or a downloaded prompt). The prompt ends with the same JSON. `node tools/create-app.mjs --answers field-ops-answers.json --out ../field-ops` builds from it; flags win over it; own tables come only from it.
+- **`BRIEF.md`**: every project `create-app` writes gets the prompt in its in-project form (step 1 marked done, kit tools called by path). An existing `BRIEF.md` is never overwritten, even with `--force`.
+
 `--detail short` leaves out the field tables and per-page notes. The wizard and `--brief` run the same code (`previews/brief.js`, loaded in Node by `tools/lib/brief.mjs`); `tests/brief.test.mjs` checks that every path and skill the prompt names exists.
 
 ## 6. Checklist

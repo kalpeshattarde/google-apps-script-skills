@@ -233,3 +233,18 @@ a { color: var(--primary); }
 .pv-cmd { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .pv-brief { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-height: 32rem; overflow-y: auto; font-size: var(--fs-xs); }
 .pv-color { padding: 2px; height: 38px; max-width: 120px; }
+
+/* App maker: own tables editor (previews/project.js) */
+.pv-maker-top { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.pv-maker-top .pv-section-intro { flex: 1 1 420px; }
+.pv-maker-tools { flex-wrap: wrap; gap: 8px; }
+.pv-tb-name { flex: 1 1 220px; max-width: 360px; margin: 0; }
+.pv-tb-access { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 12px; }
+.pv-tb-role { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pv-tb-field { display: grid; grid-template-columns: minmax(120px, 1.2fr) minmax(110px, 1fr) auto auto minmax(140px, 1.5fr) auto; gap: 8px 12px; align-items: center; }
+.pv-tb-field .check { white-space: nowrap; }
+@media (max-width: 640px) {
+  .pv-tb-field { grid-template-columns: 1fr 1fr; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+  .pv-tb-values { grid-column: 1 / -1; }
+  .pv-tb-gap { display: none; }
+}

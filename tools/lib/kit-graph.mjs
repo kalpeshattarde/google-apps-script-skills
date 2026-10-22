@@ -173,14 +173,14 @@ export function appRoutesSubset(keys) {
   };
 }
 
-/** Schemas.gs with only the tables in `names` (order kept); setupDatabase() and helpers stay. */
-export function schemasSubset(names) {
+/** Schemas.gs with only the tables in `names` (order kept), then `extra` entries (code, e.g. own tables); setupDatabase() and helpers stay. */
+export function schemasSubset(names, extra = []) {
   const obj = splitObject(read(SCHEMAS_FILE), 'SCHEMAS', /^  ([A-Z]\w*): \{$/);
   const all = obj.entries.map(e => e.key);
   const missing = names.filter(n => !all.includes(n));
   if (missing.length) throw new Error('Unknown tables: ' + missing.join(', '));
   const kept = obj.entries.filter(e => names.includes(e.key));
-  return { code: obj.before + obj.open + kept.map(e => e.text).join('\n\n') + obj.close + obj.after, tables: kept.map(e => e.key), all };
+  return { code: obj.before + obj.open + kept.map(e => e.text).concat(extra).join('\n\n') + obj.close + obj.after, tables: kept.map(e => e.key), all };
 }
 
 export { PAGE_SPECS, read };

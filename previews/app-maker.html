@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App maker · Google Apps Script kit</title>
+<meta name="description" content="Plan a new Google Apps Script app from the kit's blueprints, add your own tables, and get a project prompt for your AI coding agent plus the create-app commands.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../mockups/shared/ui.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="app-maker" data-catalog="index.html">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="pv-header">
+  <div class="pv-header-inner">
+    <a class="pv-brand" href="app-maker.html">
+      <img src="assets/icon.svg" alt="">
+      <div><strong>App maker</strong><span>Google Apps Script kit · plan a new app, get a project prompt for your AI agent</span></div>
+    </a>
+    <div class="spacer"></div>
+    <a class="btn btn-ghost btn-sm" href="index.html">Component catalog</a>
+    <span id="theme-slot"></span>
+  </div>
+</header>
+
+<div class="pv-notice">
+  <div class="alert alert-info" role="note">
+    <span class="alert-icon">i</span>
+    <div class="pv-notice-body">
+      <span>Runs locally from this file: nothing is sent anywhere. The plan is worked out from the kit's own files; the project itself is created by <code>node tools/create-app.mjs</code> in the kit folder.</span>
+    </div>
+  </div>
+</div>
+
+<main class="pv-main" id="main" tabindex="-1">
+  <div id="maker"></div>
+  <noscript><p>The app maker needs JavaScript. Without it, use <code>node tools/create-app.mjs --help</code> in the kit folder.</p></noscript>
+</main>
+
+<script src="../mockups/shared/ui.js"></script>
+<script src="catalog-data.js"></script>
+<script src="planner.js"></script>
+<script src="brief.js"></script>
+<script src="project.js"></script>
+</body>
+</html>

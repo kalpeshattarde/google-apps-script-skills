@@ -434,6 +434,7 @@ test('New project tab: deep link from a component, blueprint switch, live plan e
     const cmd = await p.eval(`document.querySelector('.pv-cmd').textContent`);
     assert.match(cmd, /--dry-run/);
     assert.ok(cmd.trim().endsWith('node tools/create-app.mjs --blueprint crm --name "Acme CRM" --pages ' + want.options.pages.join(',') + ' --out ../acme-crm'), cmd);
+    assert.equal(await p.eval(`[...document.querySelectorAll('#panel-project a.btn')].find(function (a) { return /own page/.test(a.textContent); }).getAttribute('href')`), file.startsWith('previews') ? 'app-maker.html' : 'gas-app-maker.html', 'link to the app maker page');
 
     // The project prompt: the same Markdown as create-app --brief (tools/lib/brief.mjs), and a .md download
     await p.eval(`(function () {
@@ -456,6 +457,44 @@ test('New project tab: deep link from a component, blueprint switch, live plan e
     assert.match(await p.eval(`document.querySelector('.pv-cmd').textContent`), /--auth password/);
     await p.eval(`(function () { var c = document.getElementById('pj-currency'); c.value = 'rupees'; c.dispatchEvent(new Event('input')); })()`);
     assert.match(await p.eval(`document.querySelector('#panel-project .alert-warning').textContent`), /Currency/);
+    assert.equal(await overflow(p), 0, file + ' horizontal overflow');
+    assert.deepEqual(p.errors, [], file);
+    await clearStorage(p);
+    await p.close();
+  }
+});
+
+test('App maker on its own page: own tables, answers load and save, deep link, 390 px dark bundle', opts, async () => {
+  const answers = { format: 'gas-app-maker/1', blueprint: 'starter', name: 'Field Ops', goal: 'Track work orders.', agent: 'codex',
+    tables: [{ name: 'WorkOrders', fields: [{ name: 'title', type: 'string', required: true }, { name: 'priority', type: 'enum', values: ['Low', 'High'] }] }] };
+  for (const [file, w, theme, catalog] of [['previews/app-maker.html', 1366, 'light', 'index.html'], ['dist/gas-app-maker.html', 390, 'dark', 'gas-kit-standalone.html#components']]) {
+    const p = await page(w, 900, theme);
+    await p.goto(url(file), 600);
+    await clearStorage(p);
+    await p.goto(url(file, '#Payments'), 900); // deep link: #<Page> adds that page
+    assert.equal(await p.eval(`document.querySelector('#maker input[type=checkbox][value=Payments]').checked`), true, file + ': deep link');
+    assert.equal(await p.eval(`document.querySelector('a.btn-ghost[href]').getAttribute('href')`), catalog, file + ': link to the catalog');
+    assert.equal(await p.eval(`KitProjectPage.load(${JSON.stringify(answers)})`), true, file + ': load');
+    await p.wait(150);
+    assert.equal(await p.eval(`document.getElementById('pj-name').value`), 'Field Ops');
+    assert.equal(await p.eval(`document.getElementById('pj-b-goal').value`), 'Track work orders.');
+    assert.equal(await p.eval(`document.getElementById('pj-agent').value`), 'codex');
+    assert.equal(await p.eval(`document.querySelector('.pv-tb input[aria-label="Table name"]').value`), 'WorkOrders');
+    assert.equal(await p.eval(`document.querySelector('.pv-tb-values').value`), 'Low, High');
+    const shown = await p.eval(`document.querySelector('.pv-brief').textContent`);
+    assert.equal(shown.split('\n')[0], '$gas-app-blueprints');
+    assert.match(shown, /### WorkOrders \(your own table\)/);
+    assert.match(await p.eval(`document.querySelector('.pv-cmd').textContent`), /--answers field-ops-answers\.json --out \.\.\/field-ops/);
+    // a bad field name is explained next to the tables, and the prompt waits for a fix
+    await p.eval(`(function () { var i = document.querySelector('.pv-tb-field input[aria-label="Field name"]'); i.value = 'Bad Name'; i.dispatchEvent(new Event('input')); })()`);
+    assert.match(await p.eval(`document.querySelector('#maker .alert-danger').textContent`), /Table WorkOrders, field Bad Name: a name like fullName/);
+    await p.eval(`(function () { var i = document.querySelector('.pv-tb-field input[aria-label="Field name"]'); i.value = 'title'; i.dispatchEvent(new Event('input')); })()`);
+    const saved = await p.eval(`(function () { var got = null; var keep = UI.download; UI.download = function (n, t, m) { got = [n, JSON.parse(t), m]; };
+      [...document.querySelectorAll('#maker button')].find(function (b) { return /Save answers/.test(b.textContent); }).click(); UI.download = keep; return got; })()`);
+    assert.equal(saved[0], 'field-ops-answers.json');
+    assert.equal(saved[2], 'application/json;charset=utf-8');
+    assert.deepEqual(saved[1].tables, [{ name: 'WorkOrders', fields: [{ name: 'title', type: 'string', required: true }, { name: 'priority', type: 'enum', values: ['Low', 'High'] }], access: { read: 'viewer', write: 'editor', delete: 'admin' } }]);
+    assert.ok(saved[1].pages.includes('Payments'));
     assert.equal(await overflow(p), 0, file + ' horizontal overflow');
     assert.deepEqual(p.errors, [], file);
     await clearStorage(p);

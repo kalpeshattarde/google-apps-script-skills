@@ -37,6 +37,7 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 | Plan a new app and see its permissions first | The catalog's **New project** tab: blueprint, pages and company details → server files, tables, Google permissions, Script Properties, triggers and the `create-app` command to copy |
 | Get a full build prompt for an AI agent | The same tab, step 6: a **project prompt** in Markdown (copy or download): your goal and rules, every page with its server actions, every table with its fields, the build steps with exact commands, the skills in order and the checks for "done". From the command line: `node tools/create-app.mjs --blueprint <id> --name "<App>" --brief app-brief.md` |
 | Everything in one offline file (catalog, mockups, docs) | [dist/gas-kit-standalone.html](dist/gas-kit-standalone.html) |
+| The app maker on its own page (blueprint, pages, your own tables, project prompt, answers file) | [previews/app-maker.html](previews/app-maker.html), or offline in one file: [dist/gas-app-maker.html](dist/gas-app-maker.html) |
 | Change the app's name, logo, colours or currency | [recipes/30-company-branding.md](recipes/30-company-branding.md) |
 | Add users, or let people sign in with an ID and password | [recipes/31-password-sign-in.md](recipes/31-password-sign-in.md) |
 | Learn the workflow step by step | [USER-GUIDE.md](USER-GUIDE.md) |
@@ -176,7 +177,7 @@ The catalog's source of truth is `catalog/src/*.mjs`. After editing it (or `mock
 
 ```powershell
 node tools/build-catalog.mjs          # catalog/*.json, reference/*.md, previews/catalog-data.js, templates/frontend/UiKit.html and pages/
-node tools/build-standalone.mjs       # dist/gas-kit-standalone.html
+node tools/build-standalone.mjs       # dist/gas-kit-standalone.html + dist/gas-app-maker.html
 node tools/build-catalog.mjs --check  # fails if generated files are stale or a reference is broken
 ```
 

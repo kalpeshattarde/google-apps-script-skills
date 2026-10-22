@@ -102,13 +102,18 @@
   function markdown(D, plan, form, opts) {
     const KP = root.KitPlanner;
     const f = form || {};
+    opts = opts || {};
     const o = plan.options, bp = o.blueprint;
     const agent = f.agent || 'claude-plugin';
     const full = f.detail !== 'short';
-    const date = (opts && opts.date) || new Date().toISOString().slice(0, 10);
+    const date = opts.date || new Date().toISOString().slice(0, 10);
+    const inProject = !!opts.inProject; // BRIEF.md written by create-app into the new project
+    const kit = opts.kitDir || '<kit folder>';
     const name = f.name || 'My app';
     const out = f.out || '../' + KP.slug(name);
-    const cmd = KP.command(D, Object.assign({}, f, { name: name, out: out }));
+    const own = o.tables;
+    const answersFile = own.length ? KP.slug(name) + '-answers.json' : '';
+    const cmd = KP.command(D, Object.assign({}, f, { name: name, out: out, answersFile: answersFile }));
     const extras = EXTRAS.filter(function (x) { return (f.extras || []).indexOf(x.id) !== -1; });
     const specs = o.pages.map(function (n) { return D.pages.filter(function (p) { return p.name === n; })[0]; });
     const files = plan.backend.concat(plan.modules, plan.integrations);
@@ -116,16 +121,23 @@
     const skills = skillOrder(plan, extras);
     const S = D.schemas || {};
     const appTables = plan.tables.filter(function (t) { return S[t] && S[t].sheet.charAt(0) !== '_'; });
-    const kitTables = plan.tables.filter(function (t) { return appTables.indexOf(t) === -1; });
+    const kitTables = plan.tables.filter(function (t) { return S[t] && S[t].sheet.charAt(0) === '_'; });
     const renames = Object.keys(bp.rename || {}).filter(function (t) { return plan.tables.indexOf(t) !== -1; });
+    const tool = function (t) { return inProject ? 'node "' + kit + '/tools/' + t + '"' : 'node tools/' + t; };
     const L = [];
     const push = function () { for (let i = 0; i < arguments.length; i++) L.push(arguments[i]); };
 
     push(firstLine(agent, 'gas-app-blueprints'), '');
     push('# ' + name + ' — project brief and build prompt', '');
-    push('> Made on ' + date + ' by the Google Apps Script kit\'s app maker (blueprint `' + bp.id + '`, ' + bp.name + ').',
-      '> Give this whole file to your AI coding agent, opened in the kit folder. Sections 1–8 are the brief; "The plan" is worked out from the kit\'s own files — trust it over guesses.',
-      '> Where a part says _Not given_, propose it and ask me before building. Save this file in the new project as `BRIEF.md` and keep it current.', '');
+    if (inProject) {
+      push('> Written by `create-app` on ' + date + ' with this project (blueprint `' + bp.id + '`, ' + bp.name + '). This is the brief for the app: read it before every change and keep it current.',
+        '> Sections 1–8 are the brief; "The plan" is what was generated — trust it over guesses. Where a part says _Not given_, propose it and ask me before building.',
+        '> Paths that start with `templates/`, `recipes/`, `skills/`, `mockups/` or `research/` are in the kit folder: `' + kit + '`.', '');
+    } else {
+      push('> Made on ' + date + ' by the Google Apps Script kit\'s app maker (blueprint `' + bp.id + '`, ' + bp.name + ').',
+        '> Give this whole file to your AI coding agent, opened in the kit folder. Sections 1–8 are the brief; "The plan" is worked out from the kit\'s own files — trust it over guesses.',
+        '> Where a part says _Not given_, propose it and ask me before building. Save this file in the new project as `BRIEF.md` and keep it current.', '');
+    }
 
     // ------------------------------------------------------------- the brief
     push.apply(null, section('1. Goal', f.goal,
@@ -157,6 +169,20 @@
         push('');
       });
     }
+    if (own.length) {
+      push('Your own tables — `create-app` writes them into `src/Schemas.gs` with `id`, `createdAt`, `updatedAt` and `archivedAt` (soft delete), and `setupDatabase()` creates their sheets: ' + codes(own.map(function (t) { return t.name; })) + '.', '');
+      own.forEach(function (t) {
+        push('### ' + t.name + ' (your own table)', '', 'Access: read ' + t.access.read + ' · write ' + t.access.write + ' · delete ' + t.access.delete +
+          (t.ownRows ? ' · customers see only rows where `' + t.ownRows + '` is their email (read)' : '') + '. Key: `id`.', '');
+        if (full) {
+          push('| Field | Type | Rules |', '|---|---|---|');
+          t.fields.forEach(function (x) { push('| `' + x.name + '` | ' + x.type + ' | ' + cell(fieldRules(x) || '—') + ' |'); });
+          push('');
+        } else {
+          push('Fields: ' + t.fields.map(function (x) { return code(x.name) + ' ' + x.type; }).join(', ') + '.', '');
+        }
+      });
+    }
 
     push('## 4. Screens', '');
     push('| Page | Opens with | Who | What it does |', '|---|---|---|---|');
@@ -172,7 +198,9 @@
         push('');
       });
     }
-    const toBuild = (bp.toBuild || []);
+    const toBuild = own.map(function (t) {
+      return 'A page for ' + t.name + ': copy the Customers page (`templates/frontend/pages/PageCustomers.html`, mockup `mockups/tables/crud-data-table.html`) and its `KIT_PAGES` entry; the `records.*` routes already serve the table, so only the columns, form fields and filters change.';
+    }).concat(bp.toBuild || []);
     if (toBuild.length) {
       push('Still to build (the kit has no page for these yet):', '');
       toBuild.forEach(function (t) { push('- ' + t); });
@@ -224,18 +252,24 @@
       '| Server actions the pages call | ' + plan.actions.length + ' (each has a route; `node --test` in the new project checks they load) |', '');
 
     // ------------------------------------------------------------- build steps
-    push('## Build it, step by step', '', 'Commands run from the kit folder unless they say `cd`. Stop after each step that changes Google (deploy, triggers, sharing) and tell me what you are about to do.', '');
+    push('## Build it, step by step', '', (inProject ? 'Commands run in this project folder; kit tools are called by their path in the kit.' : 'Commands run from the kit folder unless they say `cd`.') +
+      ' Stop after each step that changes Google (deploy, triggers, sharing) and tell me what you are about to do.', '');
     const steps = [
-      ['Generate the project. Review the dry run first — every scope must be explainable to the users.', ['# from the kit folder', cmd + ' --dry-run', cmd]],
-      ['Save this brief as `BRIEF.md` in `' + out + '`, then run the generated tests (no Google account needed).', ['cd "' + out + '"', 'node --test "tests/*.test.mjs"']],
+      inProject
+        ? ['Done: `create-app` generated this project on ' + date + ' (`app.json` records the choices). Review `src/appsscript.json`: every scope must be explainable to the users.']
+        : ['Generate the project. ' + (answersFile ? 'First save the JSON block under "Answers" at the end of this file as `' + answersFile + '` in the kit folder: it carries your own tables. ' : '') +
+          'Review the dry run first — every scope must be explainable to the users.', ['# from the kit folder', cmd + ' --dry-run', cmd]],
+      inProject
+        ? ['Run the generated tests (no Google account needed).', ['node --test "tests/*.test.mjs"']]
+        : ['Check that `' + out + '/BRIEF.md` exists (create-app writes this brief there; if it is missing, save this file there), then run the generated tests (no Google account needed).', ['cd "' + out + '"', 'node --test "tests/*.test.mjs"']],
       ['Brand and people: check `src/Config.gs` (APP block), Settings → Branding, the Users page' + (o.auth !== 'google' ? ', and app accounts as in kit recipe 31 (give yourself an app password before switching sign-in)' : '') + '. Skills: ' + skillRef(agent, 'gas-app-branding') + ', ' + skillRef(agent, 'gas-user-accounts') + '.'],
       ['Data: adapt `src/Schemas.gs` to section 3 (types, required, unique, access, ownRows). Keep the kit tables. Skill: ' + skillRef(agent, 'gas-sheets-database') + '.'],
       ['Screens: adapt the pages to sections 4–5, then build "Still to build" one screen at a time from the catalog (mockup → route → page). Every `gasRun` action needs a route in `src/AppRoutes.gs` or a module; loading, empty, error and success states at 390 px. Skill: ' + skillRef(agent, 'gas-ui-ux-builder') + '.'],
       ['Automations and integrations from sections 6–7: jobs bounded and idempotent, triggers installed once, webhooks keyed and buffered. Skills: ' + skillRef(agent, 'gas-automation-engine') + (uses(/\/(Webhook|Http)\.gs$/) ? ', ' + skillRef(agent, 'gas-api-integrations') : '') + '.'],
       ['Security review with the checklist of ' + skillRef(agent, 'gas-auth-security') + ': roles per route, row rules, secrets, scopes, injection. No critical finding left open.'],
       ['Tests: add a test for each new route (happy path, FORBIDDEN for a lower role, VALIDATION for bad input) and run them all. Skill: ' + skillRef(agent, 'gas-testing-debugging') + '.', ['node --test "tests/*.test.mjs"']],
-      ['Rehearse the deployment locally: pages as /exec and /dev, each role, webhooks through the redirect, triggers. Report results as "emulated". Skill: ' + skillRef(agent, 'gas-deployment-emulator') + '.', ['node tools/gas-local.mjs serve --project "' + out + '"', '# dashboard: http://127.0.0.1:8484/__gas/']],
-      ['Deploy (ask me first): follow the new README — clasp push, run setupDatabase, ' + (plan.triggers.length ? 'installTriggers, ' : '') + 'Deploy → Web app; later releases are a new version on the same deployment. Then check it from outside. Skill: ' + skillRef(agent, 'gas-deployment-maintenance') + '.', ['node tools/live-check.mjs --url <your /exec URL>' + (pub.length ? ' --page ' + pub[0] : '')]]
+      ['Rehearse the deployment locally: pages as /exec and /dev, each role, webhooks through the redirect, triggers. Report results as "emulated". Skill: ' + skillRef(agent, 'gas-deployment-emulator') + '.', [tool('gas-local.mjs') + ' serve --project ' + (inProject ? '.' : '"' + out + '"'), '# dashboard: http://127.0.0.1:8484/__gas/']],
+      ['Deploy (ask me first): follow the ' + (inProject ? '' : 'new ') + 'README — clasp push, run setupDatabase, ' + (plan.triggers.length ? 'installTriggers, ' : '') + 'Deploy → Web app; later releases are a new version on the same deployment. Then check it from outside. Skill: ' + skillRef(agent, 'gas-deployment-maintenance') + '.', [tool('live-check.mjs') + ' --url <your /exec URL>' + (pub.length ? ' --page ' + pub[0] : '')]]
     ];
     steps.forEach(function (s, i) {
       const pad = '          '.slice(0, String(i + 1).length + 2); // list-item continuation indent
@@ -290,14 +324,91 @@
     if (uses(/\/(AiClient|AiTools)\.gs$/)) push('- Live AI calls (the kit tested request building and response handling with fake responses).');
     extras.forEach(function (x) { push('- ' + x.label + ': ' + x.check + '.'); });
     push('');
+
+    push('## Answers', '', 'The choices behind this file. Load it (this .md or the JSON) in the app maker to change them, or save the JSON as an answers file for `create-app --answers`' +
+      (answersFile ? ' (step 1: `' + answersFile + '`)' : '') + '.', '');
+    push('```json', JSON.stringify(answers(Object.assign({}, f, { name: name, pages: o.pages, home: o.home, auth: o.auth, tables: own })), null, 2), '```', '');
     return L.join('\n');
   }
 
-  /** A file name for the download: <app-slug>-brief.md */
+  // ------------------------------------------------------------- answers files
+  // One format for the wizard's Save/Load and create-app --answers: the choices, nothing derived.
+  const FORMAT = 'gas-app-maker/1';
+  const TEXT_KEYS = ['blueprint', 'name', 'company', 'color', 'logo', 'locale', 'currency', 'timeZone', 'supportEmail', 'auth', 'home', 'agent', 'detail',
+    'goal', 'users', 'data', 'rules', 'automations', 'integrations', 'done'];
+
+  /** The answers object for a form (empty values left out). */
+  function answers(f) {
+    const a = { format: FORMAT };
+    TEXT_KEYS.forEach(function (k) { if (typeof f[k] === 'string' && f[k].trim()) a[k] = f[k]; });
+    if (f.pages && f.pages.length) a.pages = f.pages.slice();
+    if (f.standalone) a.standalone = true;
+    if (f.extras && f.extras.length) a.extras = f.extras.slice();
+    if (f.tables && f.tables.length) {
+      a.tables = f.tables.map(function (t) { // only what was chosen: no false flags, no empty values
+        const x = { name: t.name, fields: (t.fields || []).map(function (d) {
+          const y = { name: d.name, type: d.type };
+          if (d.required) y.required = true;
+          if (d.unique) y.unique = true;
+          if (d.type === 'enum' && d.values && d.values.length) y.values = Array.isArray(d.values) ? d.values.slice() : d.values;
+          return y;
+        }) };
+        if (t.access) x.access = { read: t.access.read, write: t.access.write, delete: t.access.delete };
+        if (t.ownRows) x.ownRows = t.ownRows;
+        return x;
+      });
+    }
+    return a;
+  }
+
+  /**
+   * Reads answers from JSON text, an object, or a project prompt (.md) with its "## Answers" block.
+   * Checks types and known ids; the plan (planner.js) checks the rest, own tables included.
+   */
+  function readAnswers(input) {
+    let text = typeof input === 'string' ? input : JSON.stringify(input);
+    const at = text.replace(/\r\n/g, '\n').lastIndexOf('\n## Answers\n'); // the last one: the prompt writes it at the end
+    if (at !== -1) {
+      const block = /```json\n([\s\S]*?)\n```/.exec(text.replace(/\r\n/g, '\n').slice(at));
+      if (block) text = block[1];
+    }
+    let a;
+    try { a = JSON.parse(text); } catch (e) { throw new Error('Answers: not JSON, and not a project prompt with an "Answers" block.'); }
+    if (!a || typeof a !== 'object' || Array.isArray(a)) throw new Error('Answers: a JSON object.');
+    if (a.format !== undefined && a.format !== FORMAT) throw new Error('Answers: unknown format "' + a.format + '" (this kit reads ' + FORMAT + ').');
+    const out = {};
+    TEXT_KEYS.forEach(function (k) {
+      if (a[k] === undefined || a[k] === null) return;
+      if (typeof a[k] !== 'string') throw new Error('Answers: ' + k + ' must be text.');
+      if (a[k].length > 4000) throw new Error('Answers: ' + k + ' is longer than 4000 characters.');
+      out[k] = a[k];
+    });
+    ['pages', 'extras'].forEach(function (k) {
+      if (a[k] === undefined || a[k] === null) return;
+      if (!Array.isArray(a[k]) || a[k].some(function (x) { return typeof x !== 'string'; })) throw new Error('Answers: ' + k + ' must be a list of names.');
+      out[k] = a[k].slice();
+    });
+    if (a.standalone !== undefined) {
+      if (typeof a.standalone !== 'boolean') throw new Error('Answers: standalone must be true or false.');
+      out.standalone = a.standalone;
+    }
+    if (out.agent && !AGENTS.some(function (x) { return x[0] === out.agent; })) throw new Error('Answers: unknown agent "' + out.agent + '".');
+    if (out.detail && out.detail !== 'full' && out.detail !== 'short') throw new Error('Answers: detail is full or short.');
+    const unknown = (out.extras || []).filter(function (id) { return !EXTRAS.some(function (x) { return x.id === id; }); });
+    if (unknown.length) throw new Error('Answers: unknown extras ' + unknown.join(', ') + '.');
+    if (a.tables !== undefined && a.tables !== null) {
+      if (!Array.isArray(a.tables)) throw new Error('Answers: tables must be a list.');
+      out.tables = JSON.parse(JSON.stringify(a.tables));
+    }
+    return out;
+  }
+
+  /** File names for the downloads: <app-slug>-brief.md, <app-slug>-answers.json */
   function fileName(name) { return root.KitPlanner.slug(name || 'my-app') + '-brief.md'; }
+  function answersName(name) { return root.KitPlanner.slug(name || 'my-app') + '-answers.json'; }
 
   root.KitBrief = {
-    markdown: markdown, fileName: fileName, skillOrder: skillOrder,
+    markdown: markdown, fileName: fileName, answersName: answersName, skillOrder: skillOrder, answers: answers, readAnswers: readAnswers, FORMAT: FORMAT,
     agents: AGENTS.map(function (a) { return { id: a[0], label: a[1] }; }),
     extras: EXTRAS.map(function (x) { return { id: x.id, label: x.label, what: x.what }; })
   };

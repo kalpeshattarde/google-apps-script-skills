@@ -35,7 +35,58 @@
     if (unknown.length) throw new Error('Unknown page(s): ' + unknown.join(', '));
     const home = o.home || (pages.indexOf(bp.home) !== -1 ? bp.home : pages[0]);
     if (pages.indexOf(home) === -1) throw new Error('The home page must be one of the chosen pages.');
-    return { blueprint: bp, auth: auth, executeAs: executeAs, access: access, pages: pages, home: home, standalone: !!o.standalone };
+    return { blueprint: bp, auth: auth, executeAs: executeAs, access: access, pages: pages, home: home, standalone: !!o.standalone, tables: customTables(D, o.tables) };
+  }
+
+  // Own tables: the same rules and messages as normalizeTables() in tools/lib/create-app.mjs.
+  const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum'];
+  const AUTO_FIELDS = ['id', 'createdAt', 'updatedAt', 'archivedAt'];
+  const TABLE_ROLES = ['customer', 'viewer', 'editor', 'admin'];
+  const fail = function (msg) { throw new Error(msg); };
+  function customTables(D, list) {
+    if (list === undefined || list === null) return [];
+    if (!Array.isArray(list)) fail('Own tables: a list of tables.');
+    if (list.length > 10) fail('Own tables: at most 10.');
+    const seen = [];
+    return list.map(function (t, i) {
+      t = t || {};
+      const name = String(t.name || '').trim();
+      const where = 'Table ' + (name || i + 1);
+      if (!/^[A-Z][A-Za-z0-9]{1,39}$/.test(name)) fail(where + ': a name like Members or WorkOrders (letters and digits, starting with a capital).');
+      if (D.schemaTables.indexOf(name) !== -1) fail(where + ': the kit already has a table with this name. Choose another name, or describe changes to the kit table in Data.');
+      if (seen.indexOf(name) !== -1) fail(where + ': the name is used twice.');
+      seen.push(name);
+      const fields = Array.isArray(t.fields) ? t.fields : [];
+      if (!fields.length) fail(where + ': add at least one field.');
+      if (fields.length > 40) fail(where + ': at most 40 fields.');
+      const names = [];
+      const out = fields.map(function (f, j) {
+        f = f || {};
+        const fname = String(f.name || '').trim();
+        const fw = where + ', field ' + (fname || j + 1);
+        if (!/^[a-z][A-Za-z0-9]{0,39}$/.test(fname)) fail(fw + ': a name like fullName or dueDate (letters and digits, starting lower-case).');
+        if (AUTO_FIELDS.indexOf(fname) !== -1) fail(fw + ': added automatically, leave it out.');
+        if (names.indexOf(fname) !== -1) fail(fw + ': the name is used twice.');
+        names.push(fname);
+        const type = String(f.type || 'string');
+        if (FIELD_TYPES.indexOf(type) === -1) fail(fw + ': the type is one of ' + FIELD_TYPES.join(', ') + '.');
+        const x = { name: fname, type: type, required: !!f.required, unique: !!f.unique };
+        if (type === 'enum') {
+          const values = (Array.isArray(f.values) ? f.values : String(f.values || '').split(',')).map(function (v) { return String(v).trim(); }).filter(Boolean);
+          if (!values.length || values.length > 30) fail(fw + ': give 1 to 30 choices, separated by commas.');
+          if (values.some(function (v) { return v.length > 60 || /[\u0000-\u001f]/.test(v); })) fail(fw + ': each choice at most 60 characters.');
+          if (values.some(function (v, k) { return values.indexOf(v) !== k; })) fail(fw + ': a choice is listed twice.');
+          x.values = values;
+        }
+        return x;
+      });
+      const a = t.access || {};
+      const access = { read: a.read || 'viewer', write: a.write || 'editor', delete: a.delete || 'admin' };
+      ['read', 'write', 'delete'].forEach(function (k) { if (TABLE_ROLES.indexOf(access[k]) === -1) fail(where + ': the ' + k + ' role is one of ' + TABLE_ROLES.join(', ') + '.'); });
+      const ownRows = String(t.ownRows || '');
+      if (ownRows && !out.some(function (f) { return f.name === ownRows && f.type === 'email'; })) fail(where + ': "customers see only their own rows" needs an email field of this table.');
+      return { name: name, fields: out, access: access, ownRows: ownRows };
+    });
   }
 
   /** The plan for one set of options (see planApp in tools/lib/create-app.mjs). */
@@ -84,7 +135,8 @@
     ar.forEach(function (r) { r.tables.forEach(function (t) { want.add(t); }); });
     specs.forEach(function (s) { s.tables.forEach(function (t) { want.add(t); }); });
     o.blueprint.tables.forEach(function (t) { want.add(t); });
-    const tables = D.schemaTables.filter(function (t) { return want.has(t); });
+    const tables = D.schemaTables.filter(function (t) { return want.has(t); })
+      .concat(o.tables.map(function (t) { return t.name; })); // own tables last
 
     const files = backend.concat(modules, integrations);
     let scopes = [];
@@ -136,6 +188,7 @@
     if (f.pages && f.pages.join(',') !== bp.pages.join(',')) add('pages', f.pages.join(','));
     if (f.home && f.home !== (f.pages && f.pages.indexOf(bp.home) === -1 ? (f.pages || bp.pages)[0] : bp.home)) add('home', f.home);
     if (f.standalone) args.push('--standalone');
+    add('answers', f.answersFile); // own tables travel in the answers file (no flag for them)
     add('out', f.out || '../' + slug(f.name || 'my-app'));
     return args.join(' ');
   }
@@ -143,5 +196,5 @@
   /** Same folder name rule as slug() in tools/lib/create-app.mjs. */
   function slug(name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-app'; }
 
-  root.KitPlanner = { plan: plan, options: options, command: command, slug: slug };
+  root.KitPlanner = { plan: plan, options: options, command: command, slug: slug, customTables: customTables, FIELD_TYPES: FIELD_TYPES, TABLE_ROLES: TABLE_ROLES };
 })(typeof window !== 'undefined' ? window : globalThis);

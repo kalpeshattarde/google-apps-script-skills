@@ -57,7 +57,90 @@ export function normalize(o) {
   if (unknown.length) fail('Unknown page(s): ' + unknown.join(', ') + '. Pages: ' + PAGE_SPECS.map(s => s.name).join(', '));
   const home = o.home || (pages.includes(bp.home) ? bp.home : pages[0]);
   if (!pages.includes(home)) fail('--home must be one of the pages: ' + pages.join(', '));
-  return { blueprint: bp, name, company, color, logo, locale, currency, timeZone, supportEmail, auth, executeAs, access, pages, home, standalone: !!o.standalone };
+  const tables = normalizeTables(o.tables, G.schemasSubset([]).all);
+  return { blueprint: bp, name, company, color, logo, locale, currency, timeZone, supportEmail, auth, executeAs, access, pages, home, standalone: !!o.standalone, tables };
+}
+
+// Own tables (the app maker's "Your own tables", or `tables` in an answers file): new SCHEMAS entries
+// for record types the kit has no table for. previews/planner.js customTables() applies the same
+// rules with the same messages (tests/planner.test.mjs compares them).
+export const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum'];
+const AUTO_FIELDS = ['id', 'createdAt', 'updatedAt', 'archivedAt']; // every own table gets these
+const TABLE_ROLES = ['customer', 'viewer', 'editor', 'admin'];
+
+/** Checks own tables; returns [{ name, fields: [{ name, type, required, unique, values? }], access, ownRows }]. */
+export function normalizeTables(list, kitTables) {
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list)) fail('Own tables: a list of tables.');
+  if (list.length > 10) fail('Own tables: at most 10.');
+  const seen = [];
+  return list.map((t, i) => {
+    t = t || {};
+    const name = String(t.name || '').trim();
+    const where = 'Table ' + (name || i + 1);
+    if (!/^[A-Z][A-Za-z0-9]{1,39}$/.test(name)) fail(where + ': a name like Members or WorkOrders (letters and digits, starting with a capital).');
+    if (kitTables.includes(name)) fail(where + ': the kit already has a table with this name. Choose another name, or describe changes to the kit table in Data.');
+    if (seen.includes(name)) fail(where + ': the name is used twice.');
+    seen.push(name);
+    const fields = Array.isArray(t.fields) ? t.fields : [];
+    if (!fields.length) fail(where + ': add at least one field.');
+    if (fields.length > 40) fail(where + ': at most 40 fields.');
+    const names = [];
+    const out = fields.map((f, j) => {
+      f = f || {};
+      const fname = String(f.name || '').trim();
+      const fw = where + ', field ' + (fname || j + 1);
+      if (!/^[a-z][A-Za-z0-9]{0,39}$/.test(fname)) fail(fw + ': a name like fullName or dueDate (letters and digits, starting lower-case).');
+      if (AUTO_FIELDS.includes(fname)) fail(fw + ': added automatically, leave it out.');
+      if (names.includes(fname)) fail(fw + ': the name is used twice.');
+      names.push(fname);
+      const type = String(f.type || 'string');
+      if (!FIELD_TYPES.includes(type)) fail(fw + ': the type is one of ' + FIELD_TYPES.join(', ') + '.');
+      const x = { name: fname, type, required: !!f.required, unique: !!f.unique };
+      if (type === 'enum') {
+        const values = (Array.isArray(f.values) ? f.values : String(f.values || '').split(',')).map(v => String(v).trim()).filter(Boolean);
+        if (!values.length || values.length > 30) fail(fw + ': give 1 to 30 choices, separated by commas.');
+        if (values.some(v => v.length > 60 || /[\u0000-\u001f]/.test(v))) fail(fw + ': each choice at most 60 characters.');
+        if (new Set(values).size !== values.length) fail(fw + ': a choice is listed twice.');
+        x.values = values;
+      }
+      return x;
+    });
+    const a = t.access || {};
+    const access = { read: a.read || 'viewer', write: a.write || 'editor', delete: a.delete || 'admin' };
+    ['read', 'write', 'delete'].forEach(k => { if (!TABLE_ROLES.includes(access[k])) fail(where + ': the ' + k + ' role is one of ' + TABLE_ROLES.join(', ') + '.'); });
+    const ownRows = String(t.ownRows || '');
+    if (ownRows && !out.some(f => f.name === ownRows && f.type === 'email')) fail(where + ': "customers see only their own rows" needs an email field of this table.');
+    return { name, fields: out, access, ownRows };
+  });
+}
+
+/** The SCHEMAS entry for one own table (same shape as the kit's tables in Schemas.gs). */
+function ownTableCode(t) {
+  const field = (f) => {
+    const parts = ["type: '" + f.type + "'"];
+    if (f.required) parts.push('required: true');
+    if (f.unique) parts.push('unique: true');
+    if (f.values) parts.push('values: [' + f.values.map(jsString).join(', ') + ']');
+    return '      ' + f.name + ': { ' + parts.join(', ') + ' },';
+  };
+  const searchable = t.fields.filter(f => ['string', 'text', 'email', 'phone', 'enum'].includes(f.type)).map(f => "'" + f.name + "'");
+  return [
+    '  // Your own table, added with the app maker (tools/create-app.mjs). Field flags: see Validate.gs.',
+    '  ' + t.name + ': {',
+    "    key: 'id',",
+    "    access: { read: '" + t.access.read + "', write: '" + t.access.write + "', delete: '" + t.access.delete + "'" +
+      (t.ownRows ? ", ownRows: { field: '" + t.ownRows + "', role: 'customer', ops: ['read'] }" : '') + ' },',
+    ...(searchable.length ? ['    searchable: [' + searchable.join(', ') + '],'] : []),
+    '    fields: {',
+    "      id: { type: 'id' },",
+    ...t.fields.map(field),
+    "      createdAt: { type: 'datetime', auto: 'create' },",
+    "      updatedAt: { type: 'datetime', auto: 'update' },",
+    "      archivedAt: { type: 'datetime', readOnly: true }",
+    '    }',
+    '  },'
+  ].join('\n');
 }
 
 /** Works out every file, table, scope and property the app needs. Pure: reads the kit only. */
@@ -109,7 +192,8 @@ export function planApp(options) {
   ar.tables.forEach(t => want.add(t));
   specs.forEach(s => G.pageTables(s).forEach(t => want.add(t)));
   (o.blueprint.tables || []).forEach(t => want.add(t));
-  const tables = schemaNames.filter(t => want.has(t)); // schema order; drops non-table names (e.g. numbering keys)
+  const tables = schemaNames.filter(t => want.has(t)) // schema order; drops non-table names (e.g. numbering keys)
+    .concat(o.tables.map(t => t.name)); // own tables last
 
   let scopes = G.scopesFor([...backend, ...modules, ...integrations]);
   ar.scopes.forEach(s => { if (!scopes.includes(s)) scopes.push(s); });
@@ -246,6 +330,7 @@ function agentsMd(plan, kitDir) {
 
 Google Apps Script project generated from the kit at \`${kitDir}\` (blueprint ${plan.options.blueprint.id}; choices in \`app.json\`).
 Code to push lives in \`src/\`; tests in \`tests/\` (\`node --test "tests/*.test.mjs"\`).
+\`BRIEF.md\` (written by create-app, when present) is the brief for this app: what it must do, its plan and the build steps. Read it before any change; ask about parts marked _Not given_; keep it current.
 Use the kit's skills (\`google-apps-script\`, \`gas-app-blueprints\`, \`gas-ui-ux-builder\`, \`gas-user-accounts\`, \`gas-app-branding\`) and its templates and recipes instead of inventing patterns.
 Install them for your agent once: \`node "${kitDir}/tools/install-skills.mjs" --agent <claude|codex|antigravity|gemini|cursor|copilot|all>\` (kit file AGENT-SETUP.md). Without skills support, read \`${kitDir}/SKILL.md\` first; it routes to the right skill file.
 
@@ -264,6 +349,33 @@ function claudeMd(plan) {
   return `# ${plan.options.name} — instructions for Claude
 
 Read [AGENTS.md](AGENTS.md) before any change: it holds this project's rules for every AI agent, and the kit's skills to use.
+`;
+}
+
+// A sample value per field type that Validate.gs accepts (placeholder data only: example.com,
+// an unassigned +91 00000 number like MockData's).
+const SAMPLE = { string: 'Sample', text: 'Sample text', email: 'sample@example.com', phone: '+91 00000 10001', url: 'https://example.com/a',
+  number: 1.5, integer: 2, money: 10.25, boolean: true, date: '2026-01-15', datetime: '2026-01-15T10:30' };
+
+function ownTablesTest(plan) {
+  const own = plan.options.tables;
+  if (!own.length) return '';
+  const rows = own.map(t => [t.name, Object.fromEntries(t.fields.map(f => [f.name, f.type === 'enum' ? f.values[0] : SAMPLE[f.type]]))]);
+  return `const OWN_TABLES = ${JSON.stringify(rows)};
+
+test('your own tables: setupDatabase makes their sheets; an admin adds and lists a row', () => {
+  const { run, state } = loadGs(FILES, { activeUser: () => 'owner@example.com' });
+  run('setupDatabase()');
+  for (const [table, row] of OWN_TABLES) {
+    assert.ok(state.spreadsheet.getSheetByName(table), table + ' sheet');
+    const created = run('api(' + JSON.stringify('records.create') + ', ' + JSON.stringify({ table, record: row }) + ')');
+    assert.equal(created.ok, true, table + ': ' + JSON.stringify(created.error));
+    const list = run('api(' + JSON.stringify('records.list') + ', ' + JSON.stringify({ table }) + ')');
+    assert.equal(list.ok, true, table);
+    assert.equal(list.data.rows.length, 1, table);
+  }
+});
+
 `;
 }
 
@@ -305,7 +417,7 @@ test('every page opens for an admin, with this app\\'s branding', () => {
   assert.equal(state.lastTemplate.name, ${JSON.stringify('Page' + plan.options.home)}, 'home page');
 });
 
-test('people not in _Users get no data', () => {
+${ownTablesTest(plan)}test('people not in _Users get no data', () => {
   let user = 'owner@example.com';
   const { run } = loadGs(FILES, { activeUser: () => user });
   run('setupDatabase()');
@@ -328,7 +440,8 @@ export function projectFiles(plan, { kitDir = G.ROOT, date = new Date().toISOStr
   plan.backend.filter(f => !f.endsWith('/Config.gs')).forEach(f => copy(f, 'src/' + base(f)));
   plan.modules.forEach(f => copy(f, 'src/' + base(f)));
   plan.integrations.forEach(f => copy(f, 'src/' + base(f)));
-  write('src/Schemas.gs', G.schemasSubset(plan.tables).code);
+  const own = o.tables.map(t => t.name);
+  write('src/Schemas.gs', G.schemasSubset(plan.tables.filter(t => !own.includes(t)), o.tables.map(ownTableCode)).code);
   const arNote = '// Generated subset of the kit\'s AppRoutes.gs for this app (tools/create-app.mjs): routes ' +
     (plan.appRouteKeys.join(', ') || '(none yet)') + '. Add your own routes to APP_ROUTES.\n';
   write('src/AppRoutes.gs', arNote + plan.appRoutesCode);
@@ -347,7 +460,7 @@ export function projectFiles(plan, { kitDir = G.ROOT, date = new Date().toISOStr
     generatedBy: 'google-apps-script-skills tools/create-app.mjs', date,
     blueprint: o.blueprint.id, name: o.name, company: o.company, color: o.color, logo: o.logo, locale: o.locale, currency: o.currency,
     timeZone: o.timeZone, auth: o.auth, executeAs: o.executeAs, access: o.access, home: o.home, pages: o.pages, standalone: o.standalone,
-    modules: plan.modules.map(base), integrations: plan.integrations.map(base), tables: plan.tables, scopes: plan.scopes
+    modules: plan.modules.map(base), integrations: plan.integrations.map(base), tables: plan.tables, scopes: plan.scopes, ownTables: o.tables
   }, null, 2) + '\n');
   copy('tests/lib/gas-mocks.mjs', 'tests/lib/gas-mocks.mjs');
   copy('tests/lib/load-gs.mjs', 'tests/lib/load-gs.mjs');

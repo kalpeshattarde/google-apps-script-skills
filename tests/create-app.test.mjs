@@ -159,3 +159,70 @@ test('deploy-app: validates project manifest, generates .claspignore, and execut
   assert.equal(res.type, 'sheets');
   assert.ok(res.logs.some(l => l.includes('Deployment setup complete')));
 });
+
+const OWN_TABLES = [
+  { name: 'WorkOrders', fields: [{ name: 'title', type: 'string', required: true }, { name: 'customerEmail', type: 'email' }, { name: 'priority', type: 'enum', values: ['Low', 'High'] },
+    { name: 'due', type: 'date' }, { name: 'cost', type: 'money' }, { name: 'done', type: 'boolean' }], ownRows: 'customerEmail' },
+  { name: 'Vehicles', fields: [{ name: 'plate', type: 'string', unique: true }, { name: 'phone', type: 'phone' }, { name: 'site', type: 'url' }], access: { read: 'editor', write: 'admin', delete: 'admin' } }
+];
+
+test('own tables: written into Schemas.gs with the kit\'s field flags; the generated app tests them', () => {
+  const dir = path.join(tmp, 'own-tables');
+  const plan = planApp({ blueprint: 'starter', name: 'Field Ops', tables: OWN_TABLES });
+  assert.deepEqual(plan.tables.slice(-2), ['WorkOrders', 'Vehicles']);
+  writeApp(plan, dir);
+  const schemas = fs.readFileSync(path.join(dir, 'src/Schemas.gs'), 'utf8');
+  assert.match(schemas, /  WorkOrders: \{\n    key: 'id',\n    access: \{ read: 'viewer', write: 'editor', delete: 'admin', ownRows: \{ field: 'customerEmail', role: 'customer', ops: \['read'\] \} \},/);
+  assert.match(schemas, /      priority: \{ type: 'enum', values: \['Low', 'High'\] \},/);
+  assert.match(schemas, /      plate: \{ type: 'string', unique: true \},/);
+  assert.match(schemas, /      archivedAt: \{ type: 'datetime', readOnly: true \}/);
+  const { run } = loadGs(['src/Config.gs', ...plan.backend.filter(f => !f.endsWith('Config.gs')).map(f => 'src/' + path.basename(f)), 'src/Schemas.gs'].map(f => path.join(dir, f)), { activeUser: () => 'owner@example.com' });
+  assert.deepEqual(JSON.parse(run('JSON.stringify(Object.keys(SCHEMAS.Vehicles.fields))')), ['id', 'plate', 'phone', 'site', 'createdAt', 'updatedAt', 'archivedAt']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'app.json'), 'utf8')).ownTables.map(t => t.name), ['WorkOrders', 'Vehicles']);
+  const env = Object.assign({}, process.env);
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/app.test.mjs'], { cwd: dir, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /your own tables: setupDatabase makes their sheets; an admin adds and lists a row/);
+  assert.match(r.stdout, /pass 5/);
+});
+
+test('create-app --answers and BRIEF.md: answers from JSON or a prompt, flags win, BRIEF.md is never overwritten', () => {
+  const answers = path.join(tmp, 'field-ops-answers.json');
+  fs.writeFileSync(answers, JSON.stringify({ format: 'gas-app-maker/1', blueprint: 'crm', name: 'Field Ops', company: 'Field Co', goal: 'Track every work order.', extras: ['chat'], tables: OWN_TABLES.slice(0, 1) }));
+  const cli = (...a) => spawnSync(process.execPath, ['tools/create-app.mjs', ...a], { cwd: ROOT, encoding: 'utf8' });
+  const dir = path.join(tmp, 'from-answers');
+  let r = cli('--answers', answers, '--name', 'Field Ops Pro', '--out', dir);
+  assert.equal(r.status, 0, r.stderr);
+  const app = JSON.parse(fs.readFileSync(path.join(dir, 'app.json'), 'utf8'));
+  assert.equal(app.name, 'Field Ops Pro', 'the flag wins');
+  assert.equal(app.blueprint, 'crm');
+  assert.equal(app.company, 'Field Co');
+  assert.deepEqual(app.ownTables.map(t => t.name), ['WorkOrders']);
+  const brief = fs.readFileSync(path.join(dir, 'BRIEF.md'), 'utf8');
+  assert.match(brief, /^\/gas:gas-app-blueprints\n\n# Field Ops Pro — project brief and build prompt/);
+  assert.match(brief, /Written by `create-app` on \d{4}-\d{2}-\d{2} with this project/);
+  assert.match(brief, /## 1\. Goal\n\nTrack every work order\./);
+  assert.match(brief, /### WorkOrders \(your own table\)/);
+  assert.match(brief, /\*\*Google Chat app\*\*/);
+  assert.ok(brief.includes('node "' + ROOT.split(path.sep).join('/') + '/tools/gas-local.mjs" serve --project .'), 'kit tools by path');
+  assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /`BRIEF\.md` \(written by create-app, when present\) is the brief for this app/);
+
+  fs.writeFileSync(path.join(dir, 'BRIEF.md'), brief + '\nMy notes.\n');
+  r = cli('--answers', answers, '--out', dir, '--force');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /kept your BRIEF\.md/);
+  assert.match(fs.readFileSync(path.join(dir, 'BRIEF.md'), 'utf8'), /My notes\./);
+
+  r = cli('--answers', path.join(dir, 'BRIEF.md'), '--dry-run'); // a prompt carries its answers
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Field Ops Pro — blueprint crm/);
+  assert.match(r.stdout, /\(your own: WorkOrders\)/);
+  r = cli('--answers', path.join(tmp, 'missing.json'));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /--answers: no file/);
+  fs.writeFileSync(answers, JSON.stringify({ format: 'gas-app-maker/1', name: 'X', tables: [{ name: 'Customers', fields: [{ name: 'a' }] }] }));
+  r = cli('--answers', answers, '--dry-run');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Table Customers: the kit already has a table with this name/);
+});

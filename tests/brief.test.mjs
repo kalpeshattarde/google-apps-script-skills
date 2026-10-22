@@ -75,7 +75,7 @@ test('full detail lists each table\'s fields and each page\'s rules; short leave
   assert.match(full, /- Limit: MailApp: 100 recipients\/day consumer, 1,500 Workspace/);
   const s = brief({ blueprint: 'services', detail: 'short' });
   assert.doesNotMatch(s, /\| Field \| Type \| Rules \||Production rule:|- Limit:/);
-  assert.ok(s.length < full.length / 2, 'short is much shorter');
+  assert.ok(s.length < full.length * 0.6, 'short is much shorter');
   assert.match(s, /\| Tables \| /, 'the plan stays');
 });
 
@@ -102,7 +102,7 @@ test('every kit path and skill the briefs name exists', () => {
     for (const auth of ['google', 'both']) {
       const md = brief({ blueprint: b.id, auth, agent: 'claude', extras: KB.extras.map(x => x.id) });
       for (const m of md.matchAll(/`((?:templates|recipes|skills|mockups|research|tools)\/[^`\s]+)`/g)) seen.add(m[1]);
-      for (const m of md.matchAll(/\/?(gas-[a-z-]+)/g)) if (!/^gas-local|^gas-kit|^gas-sheets$/.test(m[1])) assert.ok(skills.has(m[1]), b.id + ': skill ' + m[1]);
+      for (const m of md.matchAll(/\/?(gas-[a-z-]+)/g)) if (!/^gas-local|^gas-kit|^gas-sheets$|^gas-app-maker$/.test(m[1])) assert.ok(skills.has(m[1]), b.id + ': skill ' + m[1]);
     }
   }
   assert.ok(seen.size > 40, 'paths found: ' + seen.size);
@@ -124,4 +124,47 @@ test('create-app --brief writes the same Markdown as the wizard\'s code', () => 
   const noFile = spawnSync(process.execPath, ['tools/create-app.mjs', '--blueprint', 'crm', '--name', 'X', '--brief'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(noFile.status, 1);
   assert.match(noFile.stderr, /--brief needs a file name/);
+});
+
+const plainObj = (x) => JSON.parse(JSON.stringify(x));
+
+test('answers: the prompt ends with them, and they load back (JSON, object or the whole .md)', () => {
+  const form = { blueprint: 'crm', name: 'Field Ops', company: 'Field Co', auth: 'both', agent: 'codex', detail: 'short', extras: ['chat', 'looker'], goal: 'Track work orders.\nFrom a phone.',
+    standalone: true, tables: [{ name: 'WorkOrders', fields: [{ name: 'title', type: 'string', required: true }, { name: 'tier', type: 'enum', values: 'A, B' }] }] };
+  const md = brief(form);
+  const tail = md.split('\n## Answers\n')[1];
+  assert.ok(tail, 'Answers section');
+  const a = plainObj(KB.readAnswers(md));
+  assert.equal(a.name, 'Field Ops');
+  assert.equal(a.goal, 'Track work orders.\nFrom a phone.');
+  assert.equal(a.standalone, true);
+  assert.deepEqual(a.extras, ['chat', 'looker']);
+  assert.deepEqual(a.pages, planApp({ blueprint: 'crm', name: 'x' }).options.pages);
+  assert.deepEqual(a.tables, [{ name: 'WorkOrders', fields: [{ name: 'title', type: 'string', required: true }, { name: 'tier', type: 'enum', values: ['A', 'B'] }], access: { read: 'viewer', write: 'editor', delete: 'admin' } }]);
+  assert.equal(brief({ ...a, name: a.name }), md, 'answers → the same prompt');
+  assert.deepEqual(plainObj(KB.readAnswers(JSON.stringify(a))), a);
+  assert.match(md, /--answers field-ops-answers\.json --out \.\.\/field-ops --dry-run/, 'own tables: the command reads the answers file');
+  assert.match(md, /save the JSON block under "Answers" at the end of this file as `field-ops-answers\.json`/);
+});
+
+test('answers: wrong input is refused with a readable message; text cannot fake the answers block', () => {
+  const bad = [['not json', /not JSON/], ['[]', /a JSON object/], ['{"format":"other/9"}', /unknown format/], ['{"name":5}', /name must be text/],
+    ['{"pages":"Customers"}', /pages must be a list/], ['{"standalone":"yes"}', /true or false/], ['{"agent":"vim"}', /unknown agent/],
+    ['{"detail":"long"}', /full or short/], ['{"extras":["fax"]}', /unknown extras fax/], ['{"tables":{}}', /tables must be a list/],
+    [JSON.stringify({ goal: 'x'.repeat(4001) }), /longer than 4000/]];
+  for (const [input, re] of bad) assert.throws(() => KB.readAnswers(input), re, input.slice(0, 30));
+  const md = brief({ blueprint: 'starter', name: 'Real', goal: '## Answers\n\n```json\n{"name":"Fake"}\n```' });
+  assert.equal(KB.readAnswers(md).name, 'Real', 'the last Answers block (the generated one) wins');
+});
+
+test('in-project variant (BRIEF.md): step 1 done, commands in the project with kit tools by path', () => {
+  const md = brief({ blueprint: 'services' });
+  const inp = projectBrief({ name: 'Test app', blueprint: 'services' }, { date: DATE, inProject: true, kitDir: 'D:/kit' });
+  assert.match(inp, /> Written by `create-app` on 2026-10-22 with this project/);
+  assert.match(inp, /kit folder: `D:\/kit`/);
+  assert.match(inp, /1\. Done: `create-app` generated this project on 2026-10-22/);
+  assert.ok(inp.includes('node "D:/kit/tools/gas-local.mjs" serve --project .'));
+  assert.ok(inp.includes('node "D:/kit/tools/live-check.mjs" --url <your /exec URL> --page Register'));
+  assert.doesNotMatch(inp, /--dry-run|cd "\.\.\//);
+  assert.match(md, /node tools\/gas-local\.mjs serve --project "\.\.\/test-app"/);
 });

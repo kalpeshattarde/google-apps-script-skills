@@ -22,8 +22,8 @@ Node.js 22+. Run from the kit root.
 |---|---|
 | `node tools/build-catalog.mjs` | Validates `catalog/src`, then writes `catalog/*.json`, `reference/*.md`, `previews/catalog-data.js`, `templates/frontend/UiKit.html` |
 | `node tools/build-catalog.mjs --check` | Exit 1 if any generated file is stale or a reference is broken |
-| `node tools/build-standalone.mjs` | Writes `dist/gas-kit-standalone.html` (catalog + mockups + docs in one file) |
-| `node tools/build-standalone.mjs --check` | Exit 1 if the bundle is missing or stale |
+| `node tools/build-standalone.mjs` | Writes `dist/gas-kit-standalone.html` (catalog + mockups + docs in one file) and `dist/gas-app-maker.html` (the app maker alone) |
+| `node tools/build-standalone.mjs --check` | Exit 1 if either file is missing or stale |
 | `node tools/build-standalone-mockups.mjs` | Writes `dist/standalone/` — one self-contained HTML per mockup, plus `templates/Index.html` & `Sidebar.html` as mock-backed previews, plus an `index.html` gallery. Run `build-catalog` first (it regenerates `UiKit.html`, which the template previews inline) |
 | `node tools/build-standalone-mockups.mjs --check` | Exit 1 if any file in `dist/standalone/` is missing or stale |
 | `node tests/run-all.mjs` | Unit, integration, static and headless-browser tests in one run (`--external` adds a network check of the documentation URLs) |
@@ -42,7 +42,7 @@ Run both builds and the tests before you finish any change that touches their in
 | `catalog/*.json`, `reference/*.md`, `previews/catalog-data.js` | `catalog/src/components.mjs`, `mapping.mjs`, `capabilities.mjs`, `integrations.mjs`, `docs.mjs` |
 | `templates/frontend/UiKit.html` | `mockups/shared/ui.css`, `ui.js`, `charts.js` |
 | Skills list and prompt in the browser | `skills/*/SKILL.md` frontmatter, `skills/gas-ui-ux-builder/feature-prompt-template.md` |
-| `dist/gas-kit-standalone.html` | `previews/`, `mockups/`, the Markdown docs |
+| `dist/gas-kit-standalone.html`, `dist/gas-app-maker.html` | `previews/` (app maker: `app-maker.html`, `project.js`, `brief.js`, `planner.js`), `mockups/`, the Markdown docs |
 | `dist/standalone/**` (per-page standalone build) | `mockups/**`, `mockups/shared/*`, `templates/frontend/*.html`, and the mock harness in `tools/build-standalone-mockups.mjs` |
 
 ## 4. Code conventions
