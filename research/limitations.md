@@ -58,7 +58,7 @@ Move only the piece that hits the wall; keep Apps Script for the Workspace glue 
 | Verified signed webhooks, real status codes, high webhook volume | Cloud Run / Cloud Functions relay | Processing the verified events into Sheets, messages, documents |
 | Realtime collaboration, presence, push notifications | Firebase or Supabase | Scheduled reports, email/WhatsApp, Docs/PDF generation |
 | Non-Google user accounts (email/password, OTP) | Firebase Auth, Supabase Auth or another identity provider | Back-office tools for staff with Google accounts |
-| Offline/mobile field apps with mostly CRUD screens | AppSheet | Automations called from AppSheet |
+| Offline/mobile field apps with mostly CRUD screens | AppSheet (a separate no-code product) | — this kit doesn't cover AppSheet |
 | Hot tables beyond ~50k rows, relational queries, many writers | Cloud SQL (JDBC), BigQuery (analytics), Supabase (Postgres) | Imports/exports and summaries back into Sheets |
 | BI for many viewers, scheduled dashboard emails | Looker Studio | Data preparation jobs |
 | Heavy compute or jobs that can't be chunked | Cloud Run jobs | Triggering and recording results |

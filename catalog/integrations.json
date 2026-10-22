@@ -810,7 +810,7 @@
       "status": "ok",
       "category": "no-code",
       "what": "Google’s no-code app builder on Sheets/databases with mobile apps, offline mode and automations.",
-      "integration": "Same spreadsheet; Apps Script can be called from AppSheet automations.",
+      "integration": "A separate product that can use the same spreadsheet; this kit has no AppSheet templates or skills.",
       "contexts": {
         "sidebar": "no",
         "dialog": "no",

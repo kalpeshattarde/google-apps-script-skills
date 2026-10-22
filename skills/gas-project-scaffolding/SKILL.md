@@ -23,7 +23,7 @@ Input: `[short description of the app]`. Kit root: `../google-apps-script/` in a
 | External users with Google accounts, private data | **Web app**, Execute as *User accessing* + ownRows |
 | Public form / webhook receiver | **Web app**, Execute as *Me*, Access *Anyone* (no identity; validate + throttle) |
 | Context in Gmail/Calendar/Drive, mobile Gmail | **Workspace add-on** (Card Service) |
-| Mobile/offline field app, mostly CRUD | **AppSheet** (no-code) — its bots can call the app's functions (recipe 35, `AppSheetTasks.gs`) |
+| Mobile/offline field app, mostly CRUD | **AppSheet** — a separate no-code product; this kit doesn't cover it |
 | Realtime, non-Google logins, heavy traffic, signed webhooks, >~50k hot rows | **External backend** (Cloud Run/Firebase/Supabase) + Apps Script for Workspace glue |
 
 Record the decision and why in the project README.

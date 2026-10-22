@@ -161,7 +161,7 @@ export default [
 
   // ------------------------------------------------------------ alternatives (choose instead of Apps Script UI)
   { id: 'appsheet', name: 'AppSheet', kind: 'alternative', status: 'ok', category: 'no-code',
-    what: 'Google’s no-code app builder on Sheets/databases with mobile apps, offline mode and automations.', integration: 'Same spreadsheet; Apps Script can be called from AppSheet automations.',
+    what: 'Google’s no-code app builder on Sheets/databases with mobile apps, offline mode and automations.', integration: 'A separate product that can use the same spreadsheet; this kit has no AppSheet templates or skills.',
     contexts: { sidebar: 'no', dialog: 'no', webapp: 'no', external: 'yes' }, license: 'Per-user pricing (Workspace editions vary).',
     security: 'Managed auth.', notes: 'Choose it for field/mobile/offline CRUD apps where custom UI is not essential.', docs: [DOC.appsheet] },
   { id: 'looker-studio', name: 'Looker Studio', kind: 'alternative', status: 'ok', category: 'bi',

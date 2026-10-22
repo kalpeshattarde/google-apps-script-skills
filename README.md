@@ -13,7 +13,7 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 - **51 UI → Apps Script mappings**, **31 capability references**, **40 libraries/services/alternatives**
 - **34 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
 - **Every kind of app and its build flow** — frontend, server code and skills, step by step: [APP-FLOWS.md](APP-FLOWS.md)
-- **Tested templates** (backend, data, feature modules, integrations, frontend) and **35 recipes**
+- **Tested templates** (backend, data, feature modules, integrations, frontend) and **34 recipes**
 - Facts checked against official documentation ([research/sources.md](research/sources.md)); every claim carries a status label (Documented / Kit convention / Community pattern / Unverified)
 
 > The mockups are static HTML with fake data. They show what to build; they are not working Apps Script integrations. Server code runs only after you add it to an Apps Script project and deploy it.

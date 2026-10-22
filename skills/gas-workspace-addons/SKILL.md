@@ -32,11 +32,6 @@ A **Workspace add-on** shows one add-on across the host apps you declare; an **E
 - Each lookup is `api('records.get')` as the active user, so only rows the person may read are previewed. Others get a notice with no data; links to other pages get nothing.
 - Unverified: whether an add-on may claim `script.google.com` links, and the identity the function runs as. Try both with a test deployment before relying on them.
 
-**AppSheet tasks (recipe 35).** Not an add-on, but another Google product that calls your functions. An AppSheet bot's **Call a script** task runs `appsheetAddRecord` / `appsheetUpdateRecord` / `appsheetFindRecord` from `templates/integrations/AppSheetTasks.gs` (checked 2026-10-22: `appsheetAppsScript`, `appsheetDataTypes`, `appsheetReturnValues`).
-- Standalone projects only. AppSheet always runs the head deployment (saving goes live). The script runs as the AppSheet app owner.
-- Lists arrive as arrays and dates as ISO strings. A returned object becomes `[Step].[Key]` columns, so problems come back as `{ ok: false, error }` instead of a thrown error.
-- Calls go through `api()` as the active user (the owner inside AppSheet), limited to `APPSHEET_TABLES`. A web visitor calling them through `google.script.run` gets only their own role.
-
 ## 2. Manifest (`appsscript.json` → `addOns`)
 ```json
 {

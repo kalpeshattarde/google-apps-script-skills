@@ -277,7 +277,7 @@ Starting points; each row names the closest blueprint and what to add. The separ
 | Event organiser | Registrations, ticket codes, check-in | `events` | Payment links for paid events |
 | Consultancy, school office | Client or parent portal | `portal` | Profile page, receipts as PDF |
 | Wellness studio | Memberships, WhatsApp reminders, payment links | `services` | Plans and prices; approved WhatsApp templates |
-| Field team without signal | Offline data capture | AppSheet, calling Apps Script for the Workspace work | Recipe-level guidance only ([google-ecosystem-review.md](research/google-ecosystem-review.md#4-what-to-build-next)) |
+| Field team without signal | Offline data capture | Not Apps Script: AppSheet (a separate no-code product) or a self-hosted PWA | Outside this kit |
 
 ---
 

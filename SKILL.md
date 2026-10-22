@@ -45,7 +45,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Data outgrowing a Sheet: BigQuery, Cloud SQL/JDBC, when to leave Sheets | `skills/gas-data-scale/SKILL.md` | `DOC.bigquery`, `DOC.jdbc` |
 | Sheets power features: pivots, conditional formats, data validation, developer metadata, onEdit | `skills/gas-sheets-power/SKILL.md` | `DOC.sheetsAdvanced`, `DOC.developerMetadata` |
 | Migrate Rhino→V8, adopt clasp/git, replace deprecated services, rebuild onto the kit | `skills/gas-migration/SKILL.md` | `DOC.v8Migration`, recipe 21 |
-| Workspace Studio steps (template), smart-chip link previews (template), Studio starters, Looker Studio connectors (template, `gas-dashboard-builder`), AppSheet → Apps Script tasks (recipe 35) | `skills/gas-workspace-addons/SKILL.md` (add-on surfaces) | `research/google-ecosystem-review.md`, `DOC.workspaceStudio`, `DOC.linkPreviews`, `DOC.lookerConnectors`, `DOC.appsheetAppsScript` |
+| Workspace Studio steps (template), smart-chip link previews (template), Studio starters, Looker Studio connectors (template: `gas-dashboard-builder`) | `skills/gas-workspace-addons/SKILL.md` (add-on surfaces) | `research/google-ecosystem-review.md`, `DOC.workspaceStudio`, `DOC.linkPreviews`, `DOC.lookerConnectors` |
 | Which kinds of app the kit builds, and the step-by-step flow for each (frontend, code, skills) | — | `APP-FLOWS.md` |
 
 Load a row's skill by reading its file. Where the agent has the skills installed, they can also be called by name — e.g. Claude Code `/gas-project-audit` (plugin: `/gas:gas-project-audit`), Codex `$gas-project-audit`; Antigravity, Gemini CLI, Cursor and Copilot pick a skill from its description ([AGENT-SETUP.md](AGENT-SETUP.md)).

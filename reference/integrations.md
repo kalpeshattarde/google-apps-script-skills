@@ -395,7 +395,7 @@ Analytical warehouse / managed relational DB.
 
 Google’s no-code app builder on Sheets/databases with mobile apps, offline mode and automations.
 
-- **Integration:** Same spreadsheet; Apps Script can be called from AppSheet automations.
+- **Integration:** A separate product that can use the same spreadsheet; this kit has no AppSheet templates or skills.
 - **Contexts:** sidebar: **no** · dialog: **no** · webapp: **no** · external: **yes**
 - **License:** Per-user pricing (Workspace editions vary).
 - **Security:** Managed auth.
