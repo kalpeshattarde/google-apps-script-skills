@@ -12,6 +12,13 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | The user wants to… | Load | Then use |
 |---|---|---|
 | Work on an existing Apps Script project (fix, extend, review) | `skills/gas-project-audit/SKILL.md` | `skills/gas-project-audit/audit-checklist.md` |
+| Plan a complete business application across modules and specialist skills | `skills/gas-business-app-architect/SKILL.md` | blueprint generator + specialist skills |
+| Add a governed AI assistant or business tool-using agent | `skills/gas-business-ai-agent/SKILL.md` | `AiClient.gs`, `AiTools.gs`, `AgentApi.gs`, recipe 25 |
+| Generate and deliver scheduled business reports | `skills/gas-automated-reporting/SKILL.md` | `Analytics.gs`, `PdfEngine.gs`, `Jobs.gs`, reporting recipes |
+| Make an app responsive across phones, tablets, laptops and desktops | `skills/gas-responsive-app-builder/SKILL.md` | shared UI, production pages, screenshot/browser tooling |
+| Review whether an app is ready for a pilot or production | `skills/gas-production-readiness/SKILL.md` | tests, security scan, emulator and live-check |
+| Design business entities, relationships and safe schema migrations | `skills/gas-business-data-modeling/SKILL.md` | `Schemas.gs`, `Db.gs`, migration recipes |
+| Implement approvals, state transitions and reliable business workflows | `skills/gas-business-workflow-engine/SKILL.md` | `Jobs.gs`, `Triggers.gs`, feature modules |
 | A new app for a common purpose (CRM, bookings, inventory, approvals, client portal) or a general branded app | `skills/gas-app-blueprints/SKILL.md` | `tools/create-app.mjs`, recipe 32 |
 | Start a new project that fits no blueprint | `skills/gas-project-scaffolding/SKILL.md` | `templates/` |
 | Build a feature from a picture/mockup/"something like X" | `skills/gas-ui-ux-builder/SKILL.md` | `previews/index.html`, `catalog/components.json` |
