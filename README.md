@@ -112,6 +112,13 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | Skill | Use it to |
 |---|---|
 | `gas-app-blueprints` | Start a new, branded app from a blueprint with `tools/create-app.mjs` (pages → modules, tables, scopes) |
+| `gas-business-app-architect` | Orchestrate a complete business app plan and coordinate existing/specialized skills |
+| `gas-business-ai-agent` | Build a permission-aware AI assistant with safe, allowlisted business tools |
+| `gas-automated-reporting` | Create scheduled, traceable business reports from deterministic metrics |
+| `gas-responsive-app-builder` | Build and verify responsive HTML Service UI across declared device viewports |
+| `gas-production-readiness` | Gate releases with test evidence, security, operations and live-verification status |
+| `gas-business-data-modeling` | Model entities, validation, ownership, auditing and safe migrations |
+| `gas-business-workflow-engine` | Implement business-state transitions, approvals and resumable jobs |
 | `gas-app-branding` | Change app/company name, logo, colours, address, tax id, locale and currency; remove hard-coded company details |
 | `gas-user-accounts` | Add people and roles; choose Google sign-in or app accounts (ID + password, reset codes, temporary passwords) |
 | `gas-project-audit` | Inspect an existing project, rank problems, make the smallest safe fix (with `audit-checklist.md`) |
