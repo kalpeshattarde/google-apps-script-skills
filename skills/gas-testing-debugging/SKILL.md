@@ -5,7 +5,7 @@ description: Test and debug Apps Script - local Node tests of .gs files on in-me
 
 # Testing & debugging
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `tests/lib/load-gs.mjs`, `tests/lib/gas-mocks.mjs`, `tests/lib/sandbox.mjs`, `tools/sandbox.mjs`, `tests/lib/cdp.mjs`, `tests/*.test.mjs`, `tools/screenshot.mjs`. Recipes 19 (errors/logging), 20 (testing), 29 (safe staging sandbox, fault injection & edge cases).
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `tests/lib/load-gs.mjs`, `tests/lib/gas-mocks.mjs`, `tests/lib/sandbox.mjs`, `tools/sandbox.mjs`, `tests/lib/cdp.mjs`, `tests/*.test.mjs`, `tools/screenshot.mjs`. Recipes 19 (errors/logging), 20 (testing), 29 (safe staging sandbox, fault injection & edge cases). To see who an execution really runs as, and which spreadsheet and time zone it sees, add `contextProbe_('where')` from `templates/diagnostics/ContextProbe.gs` for one run (recipe 35).
 
 ## 1. Local unit tests (fast, no Google account)
 `loadGs(files)` evaluates `.gs` files in one V8 context in the given order (like Apps Script) with fakes for SpreadsheetApp, LockService, CacheService, PropertiesService, ScriptApp triggers, UrlFetchApp, MailApp, DriveApp, CalendarApp, Utilities, Session.

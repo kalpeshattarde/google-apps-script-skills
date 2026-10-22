@@ -19,6 +19,7 @@ Run browser tests and screenshot review at relevant viewports. Test loading, emp
 Check timezone, trigger owner, duplicate triggers, Script Property names, setup instructions, minimum OAuth scopes, retry limits, locks, checkpoints, log redaction, quota behavior and backup plan. Verify deployment URL/version and rollback instructions. Never print secrets or ask the user to paste tokens into chat.
 
 ## Gate 5 — real-world verification
+For the kit's own templates, recipe 35 (`recipes/35-verify-on-your-account.md`) lists each check that needs a real account, how to run it with `contextProbe_()`, and where to record the result.
 Classify every check as: (1) local/unit tests on fakes, (2) browser tests on mock server/emulator, (3) emulator rehearsal, (4) real Google account/service verification, or (5) real provider integration verification. Do not claim the last two passed unless they actually ran with authorization. No production write, external message, sharing change, payment or deployment without explicit authorization.
 
 ## Final report

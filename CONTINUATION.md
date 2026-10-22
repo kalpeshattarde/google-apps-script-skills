@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — review item 12 researched and recorded; the §4 list is worked through; pushed. |
-| Tests | **258/258 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
+| Last checkpoint | 2026-10-22 — R1 (release notes: nothing new) and V1 (recipe 35 + ContextProbe) pushed; F1 waits for the user's feature choice. |
+| Tests | **261/261 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
@@ -112,10 +112,14 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 **Nothing in progress.** Scope decision (user, 2026-10-22): **the skills stay on Google Apps Script — not AppSheet.** The AppSheet bridge (c5b91da) was reverted; AppSheet is named only as a separate no-code alternative in comparisons.
 
-**Nothing queued.** `research/google-ecosystem-review.md` §4 is worked through (MEMORY.md open items has the status of each). Choose with the user:
-- **Verify on real accounts:** the "Unverified" items of the Studio steps, Chat app, link previews, Looker connector and sheet templates (MEMORY.md open items). This needs the user's Google account; record the results in `research/sources.md`.
-- **Fresh platform check:** read the Apps Script release notes after 2026-09-14 and add new facts to `research/sources.md`.
-- **A feature the user asks for** (Apps Script only — no AppSheet).
+**In progress (2026-10-22): the user chose "all" of the next options** (Apps Script only):
+
+| # | Work | Status |
+|---|---|---|
+| R1 | Apps Script release notes after 2026-09-14: quote each new entry; record facts in `research/sources.md`; fix any skill the change affects | done — no entries after 2026-09-14 (top entry is the 2026-09-14 data-regions one); recorded |
+| V1 | Real-account checks can't be run from here (no access to the user's Google account). Recipe 35 "Check the unverified parts on your account": per template, the exact steps, what to record, where to record it. Plus `templates/diagnostics/ContextProbe.gs` (identity, time zone and context in any execution, never throws), tested on fakes | done — recipe 35 (not 36: the AppSheet 35 was removed) + `ContextProbe.gs`, 3 tests |
+| F1 | Ask the user which feature they want ("a feature the user asks for" needs their input) | asked 2026-10-22 — waiting for the answer |
+| X1 | CHANGES/MEMORY; rebuild; full tests; fetch; push | done — 261/261, 166/166 URLs; pushed |
 
 Done 2026-10-22 — review item 12, agent-backed Chat apps (researched, no new code):
 
@@ -205,5 +209,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | Item 9: `skills/gas-workspace-addons/publishing.md` (Marketplace + OAuth verification), 11 doc keys; 258/258, 157/157 URLs; pushed. |
 | 2026-10-22 | Item 8: Workspace Events researched (8 pages, 6 doc keys); not built (Pub/Sub-only delivery); findings in `gas-advanced-services`; 258/258, 163/163 URLs; pushed. |
 | 2026-10-22 | Item 12: agent-backed Chat apps researched (ADK/A2A samples); comparison in `gas-chat-apps`, no new code; review §4 done; 258/258, 166/166 URLs; pushed. |
+| 2026-10-22 | User chose "all": release notes re-checked (nothing after 2026-09-14); recipe 35 + `ContextProbe.gs` (3 tests) for real-account checks; 261/261, 166/166 URLs; pushed. Feature choice asked. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.
