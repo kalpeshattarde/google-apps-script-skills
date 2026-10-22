@@ -6,6 +6,12 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Chat actions: add and change records from Google Chat** (`ChatAddOn.gs`).
+  - `/add` (command 4) answers with a button that opens a dialog. Its fields come from `CHAT_ADD_FIELDS`, and Save calls `records.create`.
+  - Each `/find` result has a **Change status** button: a dropdown of the schema's status values, saved with `records.update`.
+  - The shapes follow Google's Apps Script contact-form sample and the dialogs guide (checked 2026-10-22): `OPEN_DIALOG`, `pushCard`, `formInputs`, and `endNavigation` `CLOSE_DIALOG` plus a notification on failure.
+  - The dialog functions are public, so every save goes through `api()` as the person. A forged or repeated call gets the caller's own rights, and a unique email turns a Chat retry into a CONFLICT.
+  - 3 new tests (12 in `tests/chat.test.mjs`), 3 doc keys, sources rows, and a `gas-chat-apps` section.
 - **More sheet formulas and macros** (`templates/sheets/`):
   - `AGEING_BUCKET` sorts receivables into Current, 1-30, 31-60, 61-90 and 90+, or your own limits. It counts in the spreadsheet's time zone, and the test fails with a UTC count.
   - `INVOICE_NUMBER` (INV-000042), `IS_DUPLICATE` (ignores case and spaces; the first occurrence is FALSE), `CLEAN_TEXT` (trims, single spaces, removes invisible characters) and `EMAIL_OK` (a format check).

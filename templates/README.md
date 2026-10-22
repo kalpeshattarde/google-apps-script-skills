@@ -77,7 +77,7 @@ The generator does steps 1–4 for you: `node tools/create-app.mjs --blueprint <
 | `AiClient.gs` | `script.external_request` (+ `cloud-platform` for the Vertex AI service) | `ANTHROPIC_API_KEY`, optional `AI_MODEL`; Gemini: `GCP_PROJECT_ID`, `GCP_REGION` |
 | `AgentApi.gs` | — | `AGENT_API_KEY`, optional `AGENT_ROLE` |
 | `StudioSteps.gs` | — (add `addOns` from `templates/studio/manifest-fragment.json`; recipe 34) | `SPREADSHEET_ID` (an add-on run has no container of the app) — acts as the signed-in user, tables in `STUDIO_TABLES` |
-| `ChatAddOn.gs` | — (add `"addOns": { "chat": {} }`; Chat API enabled and configured — `gas-chat-apps`) | `SPREADSHEET_ID` (as above) — commands run as the active user through `api()`; commands in `CHAT_COMMANDS` |
+| `ChatAddOn.gs` | — (add `"addOns": { "chat": {} }`; Chat API enabled and configured — `gas-chat-apps`) | `SPREADSHEET_ID` (as above) — commands and dialog saves (`/add`, Change status) run as the active user through `api()`; commands in `CHAT_COMMANDS`, form fields in `CHAT_ADD_FIELDS` |
 | `LinkPreviews.gs` | `workspace.linkpreview` (+ `addOns` from `templates/link-previews/manifest-fragment.json`) | `SPREADSHEET_ID` (required: no previews without it) — reads as the active user through `api()`; pages in `LINK_PREVIEW_PAGES` |
 | `LookerConnector.gs` | `spreadsheets` (`openById`), `userinfo.email` (+ `dataStudio` from `templates/looker/manifest-fragment.json`) | `SPREADSHEET_ID` (required), optional `LOOKER_API_KEY` — reads as the active user (`Auth.context()`), tables in `LOOKER_TABLES` |
 | `sheets/CustomFunctions.gs` | none (custom functions never ask for authorization) | none |

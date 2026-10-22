@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — S1 done (committing); C1 and T1 research done; next C2 (Chat actions), then T2 (Studio starter). |
+| Last checkpoint | 2026-10-22 — S1 pushed; C2 done (committing); next T2 (Studio starter). |
 | Tests | **261/261 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
@@ -118,7 +118,7 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 |---|---|---|
 | S1 | More sheet formulas and macros in `templates/sheets/` (invoices, ageing buckets, duplicates, text clean-up), same rules and tests as the first four | done — 5 formulas, 2 macros; 10 tests |
 | C1 | Research Chat add-on interactivity: card buttons (which function a click calls, `buttonClickedPayload`, `commonEventObject.parameters/formInputs`), dialogs (open, submit, close) and the documented response shapes | done — Google's Apps Script contact-form sample: button `onClick.action.function` + `interaction: OPEN_DIALOG`, `{ action: { navigations: [{ pushCard }] } }`, formInputs `stringInputs.value[0]`, close with `endNavigation: { action: CLOSE_DIALOG }` + notification, or post with createMessageAction |
-| C2 | Chat actions in `ChatAddOn.gs`: create or update a record from a dialog through `api()` as the person; tests on fakes | pending |
+| C2 | Chat actions in `ChatAddOn.gs`: create or update a record from a dialog through `api()` as the person; tests on fakes | done — `/add` dialog + Change status dialog, 3 tests (12 in chat.test.mjs) |
 | T1 | Research Workspace Studio starters: how an app starts a flow (manifest, event source, API), and whether it needs Workspace Events or Pub/Sub | done — documented Apps Script path: `workflowTrigger` in the manifest, `onManageFunction` gets triggerCreation (triggerId, notifyUri) / triggerDeletion; fire = POST notifyUri with `ScriptApp.getOAuthToken()` and scope `workspace.studio.trigger`; no Workspace Events/Pub/Sub |
 | T2 | Studio starter template if T1 shows a documented, testable Apps Script path; otherwise record why not | pending |
 | Z1 | Docs, CHANGES/MEMORY, rebuild, full tests, fetch, push after each of S, C and T | pending |

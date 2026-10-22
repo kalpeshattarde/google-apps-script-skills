@@ -6,6 +6,8 @@
  *   /find <words>   (command 1) → up to 5 matching rows of CHAT_FIND_TABLE (records.list) with Card v2
  *   /kpis           (command 2) → the payment numbers of the last 30 days (dashboard.kpis) with Card v2
  *   /ask <question> (command 3) → ask the AI Copilot about allowlisted data (ai.chat) with Card v2
+ *   /add            (command 4) → a button that opens a dialog to add a record (records.create)
+ *   "Change status" button       → on each /find result: a dialog to change its status (records.update)
  *   Home tab        (onAppHome) → welcome card, commands list, and user permission overview
  * Create the commands on the Chat API Configuration page with the ids used in CHAT_COMMANDS.
  *
@@ -33,6 +35,20 @@
  * each user also needs access to the app's spreadsheet — and Chat's message size limit (replies are
  * kept under CHAT_MAX_TEXT characters, a kit choice).
  *
+ * Buttons and dialogs (Google's Apps Script contact-form sample and the dialogs guide, checked
+ * 2026-10-22): a button runs the Apps Script function named in onClick.action.function, and
+ * interaction "OPEN_DIALOG" opens a dialog. The function answers
+ * { action: { navigations: [{ pushCard: card }] } }. Values typed in the dialog arrive as
+ * commonEventObject.formInputs[name].stringInputs.value[0], and button parameters as
+ * commonEventObject.parameters. A failure closes the dialog with
+ * { action: { navigations: [{ endNavigation: { action: 'CLOSE_DIALOG' } }], notification: { text } } };
+ * a success posts a message (createMessageAction), as in the sample.
+ * Dialogs open only in answer to a user's click or command, and only that user sees them.
+ * Unverified: whether posting the message also closes the dialog (the sample relies on it).
+ * The dialog functions are public (Chat calls them by name), so they also go through api() as the
+ * active user. A forged call gets the caller's own rights, nothing more. Chat may retry a failed
+ * request; a unique field (Customers.email) turns a repeated "add" into a CONFLICT, not a duplicate.
+ *
  * Needs: core backend. /kpis uses dashboard.kpis from AppRoutes.gs and answers "not available" without it.
  * /ask uses ai.chat from AppRoutes.gs and answers with configuration advice if AI is unconfigured.
  * Script Properties: SPREADSHEET_ID (unless APP.SPREADSHEET_ID is set) — an add-on run has no container
@@ -40,12 +56,15 @@
  */
 const CHAT_FIND_TABLE = 'Customers';
 const CHAT_MAX_TEXT = 3000;
+// Fields people fill in when they add a record from Chat — fields of CHAT_FIND_TABLE.
+const CHAT_ADD_FIELDS = ['name', 'email', 'phone', 'city'];
 
 const CHAT_COMMANDS = {
   // command id (Chat API Configuration page) → help line and what it runs. Resolved at call time.
   '1': { help: '/find <words> — search the app\'s records', run: (text) => chatFind_(text) },
   '2': { help: '/kpis — payments collected, due and overdue (last 30 days)', run: () => chatKpis_() },
-  '3': { help: '/ask <question> — ask the AI Copilot about the app\'s data', run: (text) => chatAsk_(text) }
+  '3': { help: '/ask <question> — ask the AI Copilot about the app\'s data', run: (text) => chatAsk_(text) },
+  '4': { help: '/add — add a record (opens a form)', run: () => chatAddPrompt_() }
 };
 
 // ------------------------------------------------------------ trigger functions (public: Chat calls them)
@@ -144,13 +163,13 @@ function chatFind_(text) {
     },
     sections: [
       {
-        widgets: rows.map(r => ({
+        widgets: rows.reduce((list, r) => list.concat([{
           decoratedText: {
             topLabel: chatClean_(r.status || 'Record'),
             text: chatLabel_(r),
             bottomLabel: chatClean_(r.email || r.id || '')
           }
-        }))
+        }], chatStatusField_() && r.id ? [chatButtons_([{ text: 'Change status', fn: 'chatOpenStatusDialog', dialog: true, params: { id: String(r.id) } }])] : []), [])
       }
     ]
   };
@@ -260,7 +279,131 @@ function chatAsk_(text) {
   return { text: textStr, card: card };
 }
 
+/** /add: a message with a button that opens the add dialog. */
+function chatAddPrompt_() {
+  return {
+    text: 'Add a record to ' + CHAT_FIND_TABLE + ':',
+    accessoryWidgets: [chatButtons_([{ text: 'Add to ' + CHAT_FIND_TABLE, fn: 'chatOpenAddDialog', dialog: true }])]
+  };
+}
+
+// ------------------------------------------------------------ dialogs (public: buttons name them)
+/** Opens the "add a record" dialog. */
+function chatOpenAddDialog(event) {
+  if (!chatCanWrite_()) return chatDialogClose_('You don\'t have permission to add records in ' + appName_() + '.');
+  const fields = SCHEMAS[CHAT_FIND_TABLE].fields;
+  const widgets = CHAT_ADD_FIELDS.filter(n => fields[n] && !fields[n].hidden && !fields[n].readOnly).map(n => ({
+    textInput: { name: n, label: chatFieldLabel_(n) + (fields[n].required ? ' (required)' : ''), type: 'SINGLE_LINE' }
+  }));
+  widgets.push(chatButtons_([{ text: 'Save', fn: 'chatSubmitAddDialog' }]));
+  return chatDialog_('Add to ' + CHAT_FIND_TABLE, widgets);
+}
+
+/** Saves the add dialog through records.create, with the person's role and the schema's checks. */
+function chatSubmitAddDialog(event) {
+  const inputs = chatFormInputs_(event);
+  const record = {};
+  CHAT_ADD_FIELDS.forEach(n => { if (inputs[n]) record[n] = inputs[n]; });
+  const res = api('records.create', { table: CHAT_FIND_TABLE, record: record });
+  if (!res.ok) return chatDialogClose_(chatProblemDetails_(res.error));
+  return chatReply_('Added ' + chatLabel_(res.data || record) + ' to ' + CHAT_FIND_TABLE + '.');
+}
+
+/** Opens the "change status" dialog for one record (button parameter id). */
+function chatOpenStatusDialog(event) {
+  const id = chatParam_(event, 'id');
+  const status = chatStatusField_();
+  if (!status) return chatDialogClose_(CHAT_FIND_TABLE + ' has no status to change.');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return chatDialogClose_('That button doesn\'t point to a record.');
+  if (!chatCanWrite_()) return chatDialogClose_('You don\'t have permission to change records in ' + appName_() + '.');
+  const res = api('records.get', { table: CHAT_FIND_TABLE, id: id });
+  if (!res.ok) return chatDialogClose_(chatProblemDetails_(res.error));
+  return chatDialog_(chatLabel_(res.data), [
+    { selectionInput: { name: 'status', label: 'Status', type: 'DROPDOWN', items: status.values.map(v => ({ text: v, value: v, selected: v === res.data.status })) } },
+    chatButtons_([{ text: 'Save', fn: 'chatSubmitStatusDialog', params: { id: id } }])
+  ]);
+}
+
+/** Saves the new status through records.update (the schema rejects values outside the list). */
+function chatSubmitStatusDialog(event) {
+  const id = chatParam_(event, 'id');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return chatDialogClose_('That button doesn\'t point to a record.');
+  const status = chatFormInputs_(event).status || '';
+  const res = api('records.update', { table: CHAT_FIND_TABLE, id: id, patch: { status: status } });
+  if (!res.ok) return chatDialogClose_(chatProblemDetails_(res.error));
+  return chatReply_(chatLabel_(res.data || {}) + ': status changed to ' + chatClean_(status) + '.');
+}
+
 // ------------------------------------------------------------ helpers
+/** A buttonList widget. dialog: true opens a dialog (interaction OPEN_DIALOG); params become commonEventObject.parameters. */
+function chatButtons_(buttons) {
+  return {
+    buttonList: {
+      buttons: buttons.map(b => {
+        const action = { function: b.fn };
+        if (b.dialog) action.interaction = 'OPEN_DIALOG';
+        if (b.params) action.parameters = Object.keys(b.params).map(k => ({ key: k, value: String(b.params[k]) }));
+        return { text: b.text, onClick: { action: action } };
+      })
+    }
+  };
+}
+
+function chatDialog_(title, widgets) {
+  return { action: { navigations: [{ pushCard: { header: { title: chatClean_(title).slice(0, 100) }, sections: [{ widgets: widgets }] } }] } };
+}
+
+/** Closes the dialog and shows why (the sample's failure response). */
+function chatDialogClose_(text) {
+  return { action: { navigations: [{ endNavigation: { action: 'CLOSE_DIALOG' } }], notification: { text: chatClip_(chatClean_(text)) } } };
+}
+
+/** Typed values: commonEventObject.formInputs[name].stringInputs.value[0], trimmed. */
+function chatFormInputs_(event) {
+  const fi = (event && event.commonEventObject && event.commonEventObject.formInputs) || {};
+  const out = {};
+  Object.keys(fi).forEach(k => {
+    const v = fi[k] && fi[k].stringInputs && fi[k].stringInputs.value;
+    out[k] = Array.isArray(v) && v.length ? String(v[0]).trim().slice(0, 500) : '';
+  });
+  return out;
+}
+
+function chatParam_(event, key) {
+  const p = (event && event.commonEventObject && event.commonEventObject.parameters) || {};
+  return Object.prototype.hasOwnProperty.call(p, key) ? String(p[key]).trim() : '';
+}
+
+/** A shortcut for the buttons only: the server checks the role again on every save. */
+function chatCanWrite_() {
+  try {
+    const access = (typeof SCHEMAS !== 'undefined' && SCHEMAS[CHAT_FIND_TABLE] && SCHEMAS[CHAT_FIND_TABLE].access) || {};
+    return Auth.atLeast(Auth.context().role, access.write || 'admin');
+  } catch (err) {
+    return false;
+  }
+}
+
+/** The table's status field when it is a list of values. */
+function chatStatusField_() {
+  const f = typeof SCHEMAS !== 'undefined' && SCHEMAS[CHAT_FIND_TABLE] && SCHEMAS[CHAT_FIND_TABLE].fields.status;
+  return f && f.type === 'enum' && Array.isArray(f.values) ? f : null;
+}
+
+/** customerName → "Customer name". */
+function chatFieldLabel_(name) {
+  const words = String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** chatProblem_ plus the field-by-field reasons of a VALIDATION or CONFLICT error. */
+function chatProblemDetails_(error) {
+  const base = chatProblem_(error);
+  const details = error && (error.code === 'VALIDATION' || error.code === 'CONFLICT') && error.details && typeof error.details === 'object'
+    ? Object.keys(error.details).map(k => k + ': ' + error.details[k]).join('; ') : '';
+  return details ? base + ' ' + details : base;
+}
+
 /** The documented reply shape: a new message in the space where the interaction happened. */
 function chatReply_(content, card) {
   let text = '';
@@ -274,6 +417,7 @@ function chatReply_(content, card) {
   }
 
   const message = { text: chatClip_(text) };
+  if (content && typeof content === 'object' && Array.isArray(content.accessoryWidgets)) message.accessoryWidgets = content.accessoryWidgets;
   if (cardPayload) {
     message.cardsV2 = [{
       cardId: 'card_' + Math.random().toString(36).slice(2, 9),

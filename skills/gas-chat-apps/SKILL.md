@@ -55,7 +55,20 @@ function onCardClick(event)     { /* handle a card button action, return a messa
 - The event is **untrusted input** — validate the user, arguments and form values before acting; keep roles on the server (`gas-auth-security`). Don't echo secrets into a space.
 
 ## 4. Reuse the kit backend
-Handlers are ordinary functions. `ChatAddOn.gs` routes each command id in `CHAT_COMMANDS` to an existing route through `api(action, payload)`, so the person's role, row rules and validation apply exactly as on the app's pages; a refusal becomes a plain "no access" reply, never data. Add a command: create it on the Chat API Configuration page, add `'<id>': { help, run }` to `CHAT_COMMANDS`, call a route, test on fakes like `tests/chat.test.mjs`. Long work must not block the reply: acknowledge, then do the work in a **job** (`gas-automation-engine`) and post back to the space later through the Chat API (advanced Chat service, `chatAdvanced`) if needed.
+Handlers are ordinary functions. `ChatAddOn.gs` routes each command id in `CHAT_COMMANDS` to an existing route through `api(action, payload)`, so the person's role, row rules and validation apply exactly as on the app's pages; a refusal becomes a plain "no access" reply, never data. Add a command: create it on the Chat API Configuration page, add `'<id>': { help, run }` to `CHAT_COMMANDS`, call a route, test on fakes like `tests/chat.test.mjs`.
+
+**Buttons and dialogs** (checked 2026-10-22: `chatDialogs`, `chatCollectInfo`, `chatContactFormSample`):
+- `/add` answers with a button that opens a dialog with the `CHAT_ADD_FIELDS`; Save calls `records.create`.
+- Every `/find` result has a **Change status** button: a dropdown of the schema's status values, saved with `records.update`.
+- The documented shapes, from Google's Apps Script contact-form sample:
+  - A button runs the function named in `onClick.action.function`; `interaction: "OPEN_DIALOG"` opens a dialog.
+  - Open a dialog with `{ action: { navigations: [{ pushCard: card }] } }`.
+  - Typed values arrive as `commonEventObject.formInputs[name].stringInputs.value[0]`, button parameters as `commonEventObject.parameters`.
+  - On failure, close it with `endNavigation: { action: "CLOSE_DIALOG" }` and a `notification`. On success, post a message.
+- Dialogs open only in answer to a click or command, and only the person who opened one sees it.
+- **Every function a button names is public.** So it reads and writes through `api()` as the active user, never with a fixed role. The "can write" check before opening a dialog only spares people a form they couldn't save; the server checks again.
+- Chat may retry a failed request, so give the add table a unique field (Customers has `email`). A repeat is then a CONFLICT, not a duplicate.
+- Unverified: whether posting the success message also closes the dialog; the sample relies on it. Long work must not block the reply: acknowledge, then do the work in a **job** (`gas-automation-engine`) and post back to the space later through the Chat API (advanced Chat service, `chatAdvanced`) if needed.
 
 **AI agents behind a Chat app** (checked 2026-10-22: `chatAdkAgent`, `chatA2aAgent`, `chatAgentSamples`). Two ways:
 

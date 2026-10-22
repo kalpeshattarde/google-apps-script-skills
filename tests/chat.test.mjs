@@ -139,3 +139,80 @@ test('/ask queries AI Copilot or returns clear configuration guidance', () => {
   const replyEmpty = text(call(e, 'onAppCommand', command('3', '/ask   ')));
   assert.match(replyEmpty, /Add a question or request/);
 });
+
+// ------------------------------------------------------------ actions: buttons and dialogs
+const click = (inputs = {}, params = {}) => ({
+  chat: { buttonClickedPayload: { isDialogEvent: true, dialogEventType: 'SUBMIT_DIALOG' } },
+  commonEventObject: {
+    parameters: params,
+    formInputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { stringInputs: { value: [v] } }]))
+  }
+});
+const buttons = (widgets) => widgets.filter(w => w.buttonList).flatMap(w => w.buttonList.buttons);
+const closed = (res) => res.action && res.action.navigations[0].endNavigation && res.action.navigations[0].endNavigation.action === 'CLOSE_DIALOG' ? res.action.notification.text : null;
+
+test('/add answers with a button that opens the add dialog; every function a button names is public', () => {
+  const e = env();
+  const reply = call(e, 'onAppCommand', command('4', '/add'));
+  const msg = reply.hostAppDataAction.chatDataAction.createMessageAction.message;
+  const [button] = buttons(msg.accessoryWidgets);
+  assert.deepEqual(button.onClick.action, { function: 'chatOpenAddDialog', interaction: 'OPEN_DIALOG' });
+  e.run(`Db.create('Customers', { name: 'Asha Rao', status: 'Lead' })`);
+  const card = call(e, 'onAppCommand', command('1', '/find asha')).hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0].card;
+  const named = [button, ...buttons(card.sections[0].widgets)].map(b => b.onClick.action.function);
+  named.push(...buttons(call(e, 'chatOpenAddDialog', {}).action.navigations[0].pushCard.sections[0].widgets).map(b => b.onClick.action.function));
+  for (const fn of new Set(named)) {
+    assert.equal(e.run('typeof ' + fn), 'function', fn);
+    assert.ok(!fn.endsWith('_'), fn + ' must be public (a button names it)');
+  }
+});
+
+test('add dialog: fields from CHAT_ADD_FIELDS; save goes through records.create with the person\'s role', () => {
+  const e = env();
+  const dialog = call(e, 'chatOpenAddDialog', {}).action.navigations[0].pushCard;
+  assert.deepEqual(dialog.sections[0].widgets.filter(w => w.textInput).map(w => w.textInput.name), ['name', 'email', 'phone', 'city']);
+  assert.match(dialog.sections[0].widgets[0].textInput.label, /\(required\)/);
+
+  const ok = call(e, 'chatSubmitAddDialog', click({ name: '  Asha Rao ', email: 'asha@example.com', city: 'Pune' }));
+  assert.match(text(ok), /^Added Asha Rao — Lead to Customers\.$/);
+  assert.equal(e.json("Db.all('Customers').map(r => r.city).join()"), 'Pune');
+
+  assert.match(closed(call(e, 'chatSubmitAddDialog', click({ email: 'x@example.com' }))), /name: Required/);
+  assert.match(closed(call(e, 'chatSubmitAddDialog', click({ name: 'Dup', email: 'asha@example.com' }))), /email/i, 'a repeat hits the unique email');
+  assert.equal(e.json("Db.all('Customers').length"), 1, 'nothing extra written');
+
+  e.run(`Db.create('Users', { email: 'viewer@example.com', name: 'Viewer', role: 'viewer', active: true }, Auth.context())`);
+  for (const who of ['viewer@example.com', 'stranger@example.com']) {
+    e.as(who);
+    assert.match(closed(call(e, 'chatOpenAddDialog', {})), /don't have permission/, who);
+    assert.ok(closed(call(e, 'chatSubmitAddDialog', click({ name: 'Mallory' }))), who + ': a forged submit is refused too');
+  }
+  e.as('owner@example.com');
+  assert.equal(e.json("Db.all('Customers').length"), 1);
+});
+
+test('change-status dialog: a button per /find result; dropdown of the allowed values; save through records.update', () => {
+  const e = env();
+  const id = e.run(`Db.create('Customers', { name: 'Asha Rao', status: 'Lead' }).id`);
+  const card = call(e, 'onAppCommand', command('1', '/find asha')).hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0].card;
+  const [change] = buttons(card.sections[0].widgets);
+  assert.deepEqual(change.onClick.action, { function: 'chatOpenStatusDialog', interaction: 'OPEN_DIALOG', parameters: [{ key: 'id', value: id }] });
+
+  const dialog = call(e, 'chatOpenStatusDialog', click({}, { id })).action.navigations[0].pushCard;
+  const select = dialog.sections[0].widgets[0].selectionInput;
+  assert.equal(select.type, 'DROPDOWN');
+  assert.deepEqual(select.items.map(i => i.value), ['Lead', 'Active', 'Paused', 'Churned']);
+  assert.deepEqual(select.items.filter(i => i.selected).map(i => i.value), ['Lead']);
+  assert.deepEqual(buttons(dialog.sections[0].widgets)[0].onClick.action.parameters, [{ key: 'id', value: id }]);
+
+  assert.match(text(call(e, 'chatSubmitStatusDialog', click({ status: 'Active' }, { id }))), /status changed to Active\.$/);
+  assert.equal(e.run(`Db.get('Customers', ${JSON.stringify(id)}).status`), 'Active');
+  assert.match(closed(call(e, 'chatSubmitStatusDialog', click({ status: 'Deleted' }, { id }))), /status:/, 'values outside the list are refused by the schema');
+  assert.match(closed(call(e, 'chatOpenStatusDialog', click({}, { id: '../x' }))), /doesn't point to a record/);
+  assert.match(closed(call(e, 'chatOpenStatusDialog', click({}, { id: 'missing-id' }))), /isn't available|not found/i);
+
+  e.as('stranger@example.com');
+  assert.ok(closed(call(e, 'chatSubmitStatusDialog', click({ status: 'Churned' }, { id }))));
+  e.as('owner@example.com');
+  assert.equal(e.run(`Db.get('Customers', ${JSON.stringify(id)}).status`), 'Active');
+});
