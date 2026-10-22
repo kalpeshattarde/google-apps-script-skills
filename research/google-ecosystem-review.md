@@ -56,7 +56,7 @@
 | Calendar | `CalendarSync.gs`, booking routes, recipe 26 | Built |
 | Forms: `FormApp`, `onFormSubmit`, `setPublished` (2025-04-08) | `FormsBridge.gs`, `Forms.gs`, recipe 27; publishing state added to `gas-forms-workflows` | Built |
 | Docs, Slides, Drive; PDFs; Excel files | `Reports.gs`, `PdfEngine.gs`, `DriveFiles.gs`, `ExcelBridge.gs`, `gas-docs-drive-automation` | Built (Docs tabs: see section 3, item 13) |
-| Workspace Events advanced service (event subscriptions) | Mentioned in `gas-advanced-services` | Gap |
+| Workspace Events advanced service (event subscriptions) | Researched 2026-10-22 in `gas-advanced-services`: Pub/Sub-only delivery, short-lived subscriptions, restricted scopes; no template (see item 8) | Advisory, by decision |
 | Drive Labels, Drive Activity | Mentioned in `gas-advanced-services` | Gap |
 
 ### Extending Workspace apps
@@ -151,7 +151,7 @@ Ranked by value to people building business apps with the kit, then by effort. N
 | 5 | **Built 2026-10-22:** Looker Studio community connector | BI for many viewers over the app's sheets, without rebuilding charts | `templates/integrations/LookerConnector.gs` + manifest fragment: documented JSON, reads as the active user with table allowlist, optional KEY auth; tested on fakes (`tests/looker.test.mjs`); needs a real data source |
 | 6 | **Out of scope (user decision 2026-10-22):** AppSheet → Apps Script tasks — built, then removed; the kit stays on Apps Script | AppSheet is a separate no-code product; the kit only names it as the offline/mobile alternative | — (facts kept in sources.md as research) |
 | 7 | **Built 2026-10-22:** Docs tabs in `Reports.gs` (`collectDocSections_`, `tests/reports.test.mjs`) | Multi-tab templates were filled only on the first tab | Walk `getTabs()`/`getChildTabs()`; test with a tab-aware fake |
-| 8 | Workspace Events subscriptions | React to Drive, Chat or Meet changes without polling | Research first (delivery, quotas, scopes are unverified here) |
+| 8 | **Researched 2026-10-22, not built:** Workspace Events subscriptions | React to Drive, Chat or Meet changes without polling | Events reach only a Pub/Sub topic, and Apps Script can't be its push endpoint. Pulling from Apps Script is undocumented. It needs billing, a topic and renewals (4 h or 7 days). Findings and alternatives are in `gas-advanced-services` |
 | 9 | **Built 2026-10-22:** Marketplace publishing and OAuth verification (`skills/gas-workspace-addons/publishing.md`) | Needed before selling an add-on to other organisations | Guide in `gas-workspace-addons` + checklist |
 | 10 | **Built 2026-10-22:** Data-region note (`gas-deployment-maintenance`) | Workspace organisations with location policies; Rhino excluded | A line in `gas-deployment-maintenance` |
 | 11 | **Built 2026-10-22:** Custom-function and macro templates (`templates/sheets/`, `tests/sheets.test.mjs`) | Common Sheets asks; were only advisory | Small tested templates (pure custom functions under the 30 s limit) |

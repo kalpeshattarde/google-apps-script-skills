@@ -33,6 +33,14 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Changed
 
+- **Workspace Events researched, deliberately not built** (review item 8). `gas-advanced-services` now records what Google documents:
+  - what can be watched (Chat, Drive in Developer Preview, Meet);
+  - delivery only to Pub/Sub, and Apps Script can't be a push endpoint;
+  - setup with billing and a publisher grant;
+  - lifetimes of 4 h or 7 days, deletion on expiry, and scheduled renewal;
+  - scopes per event (several restricted), and quotas.
+
+  It also explains why the kit ships no template (pulling Pub/Sub from Apps Script isn't documented) and gives alternatives. Checked 2026-10-22: 6 doc keys, sources rows.
 - `AGENTS.md`: the list of allowed public functions now includes manifest-named callbacks and pure custom functions, and says why each must be harmless: every public function is reachable through `google.script.run`.
 - **Scope: Google Apps Script only** (user decision 2026-10-22). The AppSheet bridge added earlier the same day (c5b91da: `AppSheetTasks.gs`, recipe 35, its tests and skill notes) is removed. AppSheet is now named only as a separate no-code alternative in comparison tables: `gas-project-scaffolding`, `APP-FLOWS.md`, `research/limitations.md` and the catalog entry no longer suggest calling Apps Script from AppSheet. The review lists item 6 as out of scope; the AppSheet facts stay in `research/sources.md` as research.
 - `gas-workspace-addons`: link-preview section, the add-on surfaces table points to the three templates, and "set `SPREADSHEET_ID`" for every add-on (an add-on run has no container of the app). Its backend example no longer references an undefined `People` global; it calls `api()` and shows the error. `templates/README.md` lists `SPREADSHEET_ID` for the Studio, Chat and link-preview templates.

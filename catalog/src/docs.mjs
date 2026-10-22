@@ -126,6 +126,13 @@ export const DOC = {
   docsTabs: { title: 'Work with tabs in Google Docs (Apps Script)', url: `${GAS}/guides/docs/tabs` },
   chatAdvanced: { title: 'Advanced Chat service', url: `${GAS}/advanced/chat` },
   workspaceEvents: { title: 'Workspace Events advanced service', url: `${GAS}/advanced/events` },
+  // Added 2026-10-22 for the Workspace Events research (review item 8; each checked that day)
+  workspaceEventsOverview: { title: 'Google Workspace Events API: overview and supported events', url: 'https://developers.google.com/workspace/events' },
+  workspaceEventsCreate: { title: 'Workspace Events: create a subscription', url: 'https://developers.google.com/workspace/events/guides/create-subscription' },
+  workspaceEventsAuth: { title: 'Workspace Events: authentication and scopes', url: 'https://developers.google.com/workspace/events/guides/auth' },
+  workspaceEventsLifecycle: { title: 'Workspace Events: subscription lifecycle events', url: 'https://developers.google.com/workspace/events/guides/events-lifecycle' },
+  workspaceEventsUpdate: { title: 'Workspace Events: update or renew a subscription', url: 'https://developers.google.com/workspace/events/guides/update-subscription' },
+  workspaceEventsLimits: { title: 'Workspace Events: usage limits', url: 'https://developers.google.com/workspace/events/guides/limits' },
   driveLabels: { title: 'Drive Labels advanced service', url: `${GAS}/advanced/drive-labels` },
   analyticsData: { title: 'Analytics Data advanced service', url: `${GAS}/advanced/analyticsdata` },
   charts: { title: 'Google Charts', url: 'https://developers.google.com/chart' },

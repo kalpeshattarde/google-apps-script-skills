@@ -19,7 +19,26 @@ Try the built-in service first; drop to the advanced service for scale or missin
 **Changes to know (release notes, checked 2026-10-21 — `releaseNotes`):**
 - The Google Analytics Management/Reporting advanced service is deprecated (2025-06-04); use the **Analytics Data** service (`analyticsData`).
 - The **Vertex AI** service is generally available (2026-01-12). Its page now calls the product "Agent Platform API"; it needs a Cloud project with billing (`vertexAi`). The kit's `AiClient.gs` calls `VertexAI.Endpoints.generateContent` for Gemini.
-- New in the service list since the kit's first check: **Chat** (post messages, manage spaces — `chatAdvanced`), **Workspace Events** (subscriptions to Workspace resource events — `workspaceEvents`), **Drive Labels** (`driveLabels`). Their quotas and event delivery details are unverified here.
+- New in the service list since the kit's first check: **Chat** (post messages, manage spaces — `chatAdvanced`), **Workspace Events** (subscriptions to Workspace resource events — `workspaceEvents`; checked 2026-10-22, see below), **Drive Labels** (`driveLabels`; its quotas are unverified here).
+
+**Workspace Events: what it takes, and why the kit ships no template** (checked 2026-10-22: `workspaceEvents`, `workspaceEventsOverview`, `workspaceEventsCreate`, `workspaceEventsAuth`, `workspaceEventsLifecycle`, `workspaceEventsUpdate`, `workspaceEventsLimits`):
+
+| Topic | What Google documents |
+|---|---|
+| What you can watch | Chat spaces (messages, memberships, reactions, space) and Chat users (memberships, read states); Drive files and shared drives (files, comments, replies, approvals, access proposals). Drive is in Developer Preview. Meet meeting spaces and users (conferences, participant sessions, recordings, transcripts, smart notes). One target resource per subscription |
+| Delivery | **Only to a Google Cloud Pub/Sub topic**, as CloudEvents (`ce-type` such as `google.workspace.chat.message.v1.created`; base64 `data`). "You can't set an Apps Script project as a push delivery endpoint in Pub/Sub." |
+| Setup | A Cloud project with billing (not the default Apps Script project); enable the Workspace Events API and Pub/Sub. Create the topic in that project and grant **Pub/Sub Publisher** to the product's service account: `chat-api-push@system.gserviceaccount.com`, `drive-api-event-push@…` or `meet-api-event-push@…` |
+| Lifetime | With resource data in the event: up to 4 hours (24 with domain-wide delegation). Without it: up to 7 days. Reminder events come 12 h and 1 h before expiry. An **expired subscription is deleted** and must be created again. Google: renew on a schedule (`patch` with `ttl: 0`), don't rely on reminders alone |
+| Scopes | Per event type, for example `chat.messages(.readonly)`, `drive`/`drive.file`/`drive.metadata(.readonly)`, `meetings.space.readonly`. Several are **restricted** (`chat.messages.readonly`, `drive`, `drive.readonly`, `drive.metadata`), so a public app needs verification and a security assessment (`skills/gas-workspace-addons/publishing.md`). Chat apps can subscribe with app authentication after one-time admin approval |
+| Apps Script service | `WorkspaceEvents.Subscriptions.create / list / get / patch / reactivate / remove`, `WorkspaceEvents.Operations.get` |
+| Quotas | Writes (create, patch, delete, reactivate) and reads (get, list): 600 a minute per project and 100 a minute per user; 429 → back off |
+
+**Decision (kit):** the consumer would have to pull Pub/Sub from Apps Script, and Google doesn't document that (unverified). Add to that billing, a topic, renewals every few hours or days, and restricted scopes, and it isn't a template the kit can test honestly. If you need it:
+- Consume Pub/Sub outside Apps Script (Cloud Run), and let it call the app (`AgentApi.gs` or a webhook into `_Inbox`).
+- Or use what Apps Script receives directly:
+  - a Chat app for messages addressed to it (`ChatAddOn.gs`, `gas-chat-apps`);
+  - installable triggers for spreadsheet edits, form submits and Calendar changes (`installable`);
+  - a time-driven check for Drive.
 
 ## 2. Enable one (two edits + Cloud)
 1. **Editor:** project → **Services** → Add a service → pick it → Add. This writes the manifest for you.
