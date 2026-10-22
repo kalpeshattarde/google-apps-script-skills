@@ -6,6 +6,19 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **App maker: the New project wizard writes a project prompt** (`previews/brief.js`, `tools/lib/brief.mjs`, `create-app --brief`).
+  - New step 4, **Describe it**: goal, users, data, rules, automations, integrations and "done when", all optional. Extras can be ticked: Chat app, Workspace Studio steps, link previews, Looker Studio connector, sheet formulas, agent access (MCP).
+  - New step 6, **Project prompt**: one Markdown file for an AI coding agent, shown live with **Copy prompt** and **Download .md**. It holds:
+    - the first line for the chosen agent: Claude Code plugin or skills, Codex, Antigravity, Gemini CLI, Cursor, Copilot, or none;
+    - the eight-part brief from your answers, with _Not given_ parts marked for the agent to propose;
+    - every table with its fields and rules (from `SCHEMAS`), and every page with its server actions, production rules and limits (from the mockup notes);
+    - the plan (files, routes, scopes, Script Properties, triggers, web app) and the build steps with exact commands (`create-app`, tests, `gas-local`, `live-check`);
+    - the skills in order, working rules, a "done when" checklist, and what to check on a real account (recipe 35).
+  - `node tools/create-app.mjs … --brief <file|->` writes the same file, with `--agent`, `--extras`, `--detail short` and `--goal` … `--done`. Both run the same code: `tools/lib/brief.mjs` loads the browser's `planner.js` and `brief.js` in a VM.
+  - `GAS_CATALOG.planner` gained page notes, table fields and blueprint rename hints and prompts (`tools/lib/planner-data.mjs`).
+  - Tests: `tests/brief.test.mjs` (7). It covers every blueprint, the agents' first lines, answers kept, short and full detail, extras, the kit paths and skills it names, and that the CLI output equals the wizard's. The browser test checks that the wizard's prompt equals `create-app --brief` and that the download works, at 1366 px light and 390 px dark.
+  - Docs: recipe 32 §5, USER-GUIDE, PROMPT-GUIDE §3.2, APP-FLOWS stage 1, README, `gas-app-blueprints`.
+- `tools/screenshot.mjs` keeps a `#hash` on a file path (`previews/index.html#project`).
 - **Chat actions: add and change records from Google Chat** (`ChatAddOn.gs`).
   - `/add` (command 4) answers with a button that opens a dialog. Its fields come from `CHAT_ADD_FIELDS`, and Save calls `records.create`.
   - Each `/find` result has a **Change status** button: a dropdown of the schema's status values, saved with `records.update`.

@@ -14,6 +14,7 @@ import path from 'node:path';
 import { launch, findBrowser, fileUrl } from './lib/cdp.mjs';
 import { ROOT } from './lib/load-gs.mjs';
 import { planApp } from '../tools/lib/create-app.mjs';
+import { projectBrief } from '../tools/lib/brief.mjs';
 
 const rel = (...p) => path.join(ROOT, ...p);
 const read = p => fs.readFileSync(rel(p), 'utf8');
@@ -433,6 +434,22 @@ test('New project tab: deep link from a component, blueprint switch, live plan e
     const cmd = await p.eval(`document.querySelector('.pv-cmd').textContent`);
     assert.match(cmd, /--dry-run/);
     assert.ok(cmd.trim().endsWith('node tools/create-app.mjs --blueprint crm --name "Acme CRM" --pages ' + want.options.pages.join(',') + ' --out ../acme-crm'), cmd);
+
+    // The project prompt: the same Markdown as create-app --brief (tools/lib/brief.mjs), and a .md download
+    await p.eval(`(function () {
+      var g = document.getElementById('pj-b-goal'); g.value = 'Track every deal.'; g.dispatchEvent(new Event('input'));
+      document.querySelector('#panel-project input[type=checkbox][value=chat]').click();
+      var a = document.getElementById('pj-agent'); a.value = 'codex'; a.dispatchEvent(new Event('change'));
+    })()`);
+    await p.wait(150);
+    const shown = await p.eval(`document.querySelector('.pv-brief').textContent`);
+    const expected = projectBrief({ blueprint: 'crm', name: 'Acme CRM', company: '', color: '#0f766e', logo: '', locale: 'en-IN', currency: 'INR', timeZone: 'Asia/Kolkata', supportEmail: '',
+      pages: want.options.pages, standalone: false, agent: 'codex', detail: 'full', extras: ['chat'], goal: 'Track every deal.' });
+    const today = (s) => s.replace(/Made on \d{4}-\d{2}-\d{2} /, 'Made on DATE ');
+    assert.equal(today(shown), today(expected), file + ': wizard prompt = create-app --brief');
+    const saved = await p.eval(`(function () { var got = null; var keep = UI.download; UI.download = function (n, t, m) { got = [n, t.length, m]; };
+      [...document.querySelectorAll('#panel-project button')].find(function (b) { return /Download \\.md/.test(b.textContent); }).click(); UI.download = keep; return got; })()`);
+    assert.deepEqual(saved, ['acme-crm-brief.md', expected.length, 'text/markdown;charset=utf-8'], file + ': download');
 
     await p.eval(`(function () { var s = document.getElementById('pj-auth'); s.value = 'password'; s.dispatchEvent(new Event('change')); })()`);
     assert.match(await p.eval(`document.querySelector('#panel-project .pv-review-block').textContent`), /ANYONE_ANONYMOUS/, 'app accounts → anyone, even anonymous');

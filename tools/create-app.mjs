@@ -11,9 +11,14 @@
 //          [--auth google|password|both] [--access DOMAIN|ANYONE|ANYONE_ANONYMOUS|MYSELF]
 //          [--execute-as USER_DEPLOYING|USER_ACCESSING] [--pages A,B,C] [--home Page] [--standalone]
 //          [--dry-run] [--force]
-// Nothing is sent anywhere: the tool only reads the kit and writes the new folder.
+//          [--brief <file.md|->  [--agent <id>] [--extras chat,studio,…] [--detail full|short]
+//           [--goal "…"] [--users "…"] [--data "…"] [--rules "…"] [--automations "…"] [--integrations "…"] [--done "…"]]
+// Nothing is sent anywhere: the tool only reads the kit and writes the new folder (or, with --brief,
+// only the project prompt — the same Markdown as the catalog's New project wizard, previews/brief.js).
+import fs from 'node:fs';
 import path from 'node:path';
 import { BLUEPRINTS, planApp, writeApp, slug } from './lib/create-app.mjs';
+import { projectBrief, briefKit } from './lib/brief.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes('--' + name);
@@ -37,7 +42,15 @@ Options
   --pages A,B,C  --home A     choose pages yourself (names from --list)
   --standalone                not bound to a spreadsheet (set SPREADSHEET_ID later)
   --dry-run                   show what would be created; write nothing
-  --force                     write into a non-empty folder (overwrites generated files only)`);
+  --force                     write into a non-empty folder (overwrites generated files only)
+
+Project prompt (instead of the project): a Markdown brief for an AI coding agent
+  --brief <file.md|->         write it to a file (- = print); nothing else is written
+  --agent <id>                first line for: ${briefKit().KB.agents.map(a => a.id).join(', ')}
+  --extras a,b                also plan: ${briefKit().KB.extras.map(x => x.id).join(', ')}
+  --detail short              leave out table fields and per-page notes
+  --goal, --users, --data, --rules, --automations, --integrations, --done "<text>"
+                              the brief's parts; left out = the agent proposes them`);
   process.exit(0);
 }
 
@@ -58,6 +71,26 @@ try {
   });
   const o = plan.options;
   const out = value('out') || path.join('..', slug(o.name));
+  if (args.includes('--brief')) {
+    const target = value('brief');
+    if (!target) throw new Error('--brief needs a file name, or - to print.');
+    const agents = briefKit().KB.agents.map(a => a.id), known = briefKit().KB.extras.map(x => x.id);
+    const agent = value('agent') || 'claude-plugin';
+    if (!agents.includes(agent)) throw new Error('--agent: ' + agents.join(', ') + '.');
+    const extras = (value('extras') || '').split(',').map(x => x.trim()).filter(Boolean);
+    const bad = extras.filter(x => !known.includes(x));
+    if (bad.length) throw new Error('--extras: unknown ' + bad.join(', ') + ' (known: ' + known.join(', ') + ').');
+    const md = projectBrief({
+      blueprint: o.blueprint.id, name: o.name, company: value('company'), color: value('color'), logo: value('logo'), locale: value('locale'),
+      currency: value('currency'), timeZone: value('timezone'), supportEmail: value('support-email'), auth: value('auth'), access: value('access'),
+      executeAs: value('execute-as'), pages: value('pages') ? o.pages : undefined, home: value('home'), standalone: flag('standalone'), out: value('out'),
+      agent, extras, detail: value('detail') === 'short' ? 'short' : 'full',
+      goal: value('goal'), users: value('users'), data: value('data'), rules: value('rules'), automations: value('automations'), integrations: value('integrations'), done: value('done')
+    });
+    if (target === '-') process.stdout.write(md);
+    else { fs.writeFileSync(target, md); console.log('Wrote the project prompt to ' + path.resolve(target) + ' (' + md.split('\n').length + ' lines). Give it to your AI agent in the kit folder.'); }
+    process.exit(0);
+  }
   const short = (f) => path.basename(f);
   console.log(`${o.name} — blueprint ${o.blueprint.id}, sign-in ${o.auth}, home ${o.home}
   pages        ${o.pages.join(', ')}

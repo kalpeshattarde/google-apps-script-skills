@@ -131,6 +131,8 @@
     if (f.timeZone && f.timeZone !== 'Asia/Kolkata') add('timezone', f.timeZone);
     add('support-email', f.supportEmail);
     if (f.auth && f.auth !== bp.auth) add('auth', f.auth);
+    add('access', f.access); // set only by create-app --brief; the wizard keeps the defaults
+    add('execute-as', f.executeAs);
     if (f.pages && f.pages.join(',') !== bp.pages.join(',')) add('pages', f.pages.join(','));
     if (f.home && f.home !== (f.pages && f.pages.indexOf(bp.home) === -1 ? (f.pages || bp.pages)[0] : bp.home)) add('home', f.home);
     if (f.standalone) args.push('--standalone');

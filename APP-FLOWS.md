@@ -64,7 +64,7 @@ Not sure? Ask the agent with the `gas-project-scaffolding` skill and "don't writ
 
 | # | Stage | Frontend | Code | Skill | Command or output | Done when |
 |---|---|---|---|---|---|---|
-| 1 | Brief | — | — | — | The eight-part brief in [PROMPT-GUIDE.md](PROMPT-GUIDE.md#2-the-app-brief--the-structure-of-a-good-first-prompt) | Goal, users, data, screens, rules, automations, integrations, "done" written down |
+| 1 | Brief | — | — | — | The eight-part brief in [PROMPT-GUIDE.md](PROMPT-GUIDE.md#2-the-app-brief--the-structure-of-a-good-first-prompt); for a blueprint app, the catalog's **New project** → **Project prompt** (or `create-app --brief`) writes it with the plan and these stages filled in | Goal, users, data, screens, rules, automations, integrations, "done" written down |
 | 2 | Architecture | Sidebar, dialog, web app, add-on or Chat | Execute-as and access settings; Google sign-in or app accounts | `gas-project-scaffolding` or `gas-app-blueprints` | Decision and reason in the app README | Limits checked against [limitations.md](research/limitations.md) |
 | 3 | Generate or scaffold | The blueprint's pages | Only the modules, tables, integrations and scopes those pages need | `gas-app-blueprints` | `node tools/create-app.mjs --blueprint <id> --name "<App>" --out ../<folder> --dry-run`, then without `--dry-run` | Dry run reviewed (scopes!); generated tests pass |
 | 4 | Brand and people | Settings → Branding; Users page | `Branding.gs`, `People.gs`, `Accounts.gs` | `gas-app-branding`, `gas-user-accounts` | — | Nothing hard-coded; sign-in fits the audience |

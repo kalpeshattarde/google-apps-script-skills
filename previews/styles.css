@@ -231,4 +231,5 @@ a { color: var(--primary); }
 .pv-chip { display: inline-block; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: var(--fs-xs); overflow-wrap: anywhere; max-width: 100%; }
 .pv-tight { margin: 4px 0 0; padding-left: 18px; }
 .pv-cmd { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.pv-brief { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-height: 32rem; overflow-y: auto; font-size: var(--fs-xs); }
 .pv-color { padding: 2px; height: 38px; max-width: 120px; }

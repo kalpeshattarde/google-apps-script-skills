@@ -35,6 +35,7 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 | Create a new branded app (CRM, bookings, inventory, approvals, portal…) | [recipes/32-new-app-from-blueprint.md](recipes/32-new-app-from-blueprint.md) — or run `node tools/create-app.mjs --list` |
 | Browse components visually | [previews/index.html](previews/index.html) — double-click it; no server or install needed |
 | Plan a new app and see its permissions first | The catalog's **New project** tab: blueprint, pages and company details → server files, tables, Google permissions, Script Properties, triggers and the `create-app` command to copy |
+| Get a full build prompt for an AI agent | The same tab, step 6: a **project prompt** in Markdown (copy or download): your goal and rules, every page with its server actions, every table with its fields, the build steps with exact commands, the skills in order and the checks for "done". From the command line: `node tools/create-app.mjs --blueprint <id> --name "<App>" --brief app-brief.md` |
 | Everything in one offline file (catalog, mockups, docs) | [dist/gas-kit-standalone.html](dist/gas-kit-standalone.html) |
 | Change the app's name, logo, colours or currency | [recipes/30-company-branding.md](recipes/30-company-branding.md) |
 | Add users, or let people sign in with an ID and password | [recipes/31-password-sign-in.md](recipes/31-password-sign-in.md) |

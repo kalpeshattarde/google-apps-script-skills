@@ -5,6 +5,10 @@
 // planApp() reads whole files; every part of its result is a union over pages, route keys and
 // files, so storing the per-page / per-route / per-file pieces is enough to rebuild it exactly.
 // tests/planner.test.mjs checks that the two agree for every blueprint and sign-in mode.
+//
+// The page notes and table fields are for the project prompt (previews/brief.js): what each page
+// is for and must do in production (the mockup's implementation notes), and each table's columns.
+import vm from 'node:vm';
 import * as G from './kit-graph.mjs';
 import { BLUEPRINTS } from './blueprints.mjs';
 import { CORE, MOCK_ONLY, SIDEBAR_ACTIONS } from './create-app.mjs';
@@ -27,6 +31,38 @@ function fileFacts(file) {
     handlers: isModule ? uniq([...src.matchAll(/handler:\s*'(\w+)'/g)].map(m => m[1])) : [],
     http: /\bHttp\.\w+\(/.test(src)
   };
+}
+
+// The mockup's implementation notes (<script id="gas-notes">): the parts a project prompt uses.
+function pageNotes(mockup) {
+  const m = G.read('mockups/' + mockup).match(/<script type="application\/json" id="gas-notes">([\s\S]*?)<\/script>/);
+  const n = m ? JSON.parse(m[1]) : {};
+  return { summary: n.summary || '', catalogId: n.catalogId || '', production: n.production || [], limits: n.limits || [] };
+}
+
+// SCHEMAS evaluated on its own (Schemas.gs reads no other file at load time — kit rule), reduced to
+// what a person or an agent needs to know about each table. Function defaults are reported as "computed".
+function tableFacts() {
+  const S = vm.runInNewContext(G.read(G.SCHEMAS_FILE) + '\n;SCHEMAS', {});
+  const out = {};
+  Object.keys(S).forEach(name => {
+    const t = S[name];
+    out[name] = {
+      sheet: t.sheet || name,
+      key: t.key,
+      access: t.access ? { read: t.access.read, write: t.access.write, delete: t.access.delete } : null,
+      ownRows: t.access && t.access.ownRows ? { field: t.access.ownRows.field, role: t.access.ownRows.role, ops: t.access.ownRows.ops } : null,
+      fields: Object.keys(t.fields).map(f => {
+        const d = t.fields[f], x = { name: f, type: d.type };
+        ['required', 'unique', 'readOnly', 'hidden'].forEach(k => { if (d[k]) x[k] = true; });
+        if (d.values) x.values = d.values.slice();
+        if (d.auto) x.auto = d.auto;
+        if (d.computed || d.formula) x.computed = true;
+        return x;
+      })
+    };
+  });
+  return out;
 }
 
 function routeFacts(keys) {
@@ -56,7 +92,8 @@ export function plannerData() {
     files,
     appRoutesBase: routeFacts([]),
     appRoutes,
-    pages: G.PAGE_SPECS.map(s => ({ name: s.name, title: s.title, section: s.section, mockup: 'mockups/' + s.mockup, minRole: s.minRole, actions: G.pageActions(s), tables: G.pageTables(s) })),
-    blueprints: BLUEPRINTS.map(b => ({ id: b.id, name: b.name, summary: b.summary, home: b.home, pages: b.pages, auth: b.auth, integrations: b.integrations || [], tables: b.tables || [], toBuild: b.toBuild || [] }))
+    pages: G.PAGE_SPECS.map(s => Object.assign({ name: s.name, title: s.title, section: s.section, mockup: 'mockups/' + s.mockup, minRole: s.minRole, actions: G.pageActions(s), tables: G.pageTables(s) }, pageNotes(s.mockup))),
+    schemas: tableFacts(),
+    blueprints: BLUEPRINTS.map(b => ({ id: b.id, name: b.name, summary: b.summary, home: b.home, pages: b.pages, auth: b.auth, integrations: b.integrations || [], tables: b.tables || [], toBuild: b.toBuild || [], rename: b.rename || {}, prompts: b.prompts || [] }))
   };
 }

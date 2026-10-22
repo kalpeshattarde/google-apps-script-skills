@@ -28,12 +28,28 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — S1 pushed; C2 done (committing); next T2 (Studio starter). |
-| Tests | **261/261 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
+| Last checkpoint | 2026-10-22 — App maker (M1–M5) done and pushed by this session. Other session: S1 and C2 pushed; next T2 (Studio starter). |
+| Tests | **273/273 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
-## Current task (done) — Complete Business Application Development System (2026-10-22)
+## Current task (done) — App maker: the New project wizard writes a project prompt (2026-10-22)
+
+User: "build this option [the catalog's #project wizard] as a proper new app maker … it will generate the detailed prompt md for that selected function project … tell me the possibilities with this feature … read all md files first" (all Markdown read first, done). Owner: this session; files in `previews/`, `tools/`, `tests/brief.test.mjs`, docs. The other session owns `templates/integrations/`, `templates/studio/` (T2/Z1 below).
+
+| # | Work | Status |
+|---|---|---|
+| M1 | Planner data for briefs (`tools/lib/planner-data.mjs`): per page `summary`, `catalogId`, `production`, `limits` (mockup gas-notes); per table key, access, ownRows, fields (type, required, unique, enum values) from `SCHEMAS`; blueprint `rename`, `prompts` | done |
+| M2 | `previews/brief.js` (classic script, `KitBrief.markdown(D, plan, form)`): first line per agent; eight-part brief prefilled from the choices; plan (pages + actions, modules, routes, tables + fields, integrations, scopes, Script Properties, triggers, deployment); build stages with exact commands; skill order; still to build; HOW TO WORK; acceptance checklist; limits and unverified items. `tools/lib/brief.mjs` loads the same file in Node; `create-app.mjs --brief <file\|->` | done — also `--agent`, `--extras`, `--detail`, `--goal` … `--done` |
+| M3 | Wizard (`renderProject`): step "Describe your app" (goal, users, data, rules, automations, integrations, done-when; blueprint-based placeholders), agent select, "Project prompt" step (preview, Copy, Download .md); bundle inlines `brief.js`; styles | done — steps 4 Describe it, 6 Project prompt, 7 commands; checked at 1366 light and 390 dark |
+| M4 | Tests: `tests/brief.test.mjs` (every blueprint; agent first lines; user text kept; empty parts say "propose"; CLI output = browser function); browser test (prompt step at 1366 light + 390 dark, download) | done — 7 tests + browser test extended; 273/273 |
+| M5 | Docs (recipe 32, PROMPT-GUIDE, USER-GUIDE, APP-FLOWS stage 1, README), CHANGES, MEMORY; rebuild all; full tests; fetch; commit + push | done — 273/273; pushed |
+
+Next step: none for the app maker. Ideas the user may pick: save and load the wizard answers as JSON (`--answers`); write `BRIEF.md` into projects made by `create-app`; a "brief" for apps without a blueprint (`gas-project-scaffolding`).
+
+Decisions: one generator for browser and Node (`previews/brief.js`, run in a VM by `tools/lib/brief.mjs`), so the wizard and `create-app --brief` can't drift. Extras (Chat, Studio, link previews, Looker, sheet formulas, agent access) are only planned in the prompt; `create-app` doesn't copy them. `tools/screenshot.mjs` now keeps a `#hash` on file paths.
+
+## Previous task (done) — Complete Business Application Development System (2026-10-22)
 
 Transform the repository into a complete business application development framework that helps developers build complete business systems in Google Apps Script.
 
@@ -221,5 +237,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | Item 8: Workspace Events researched (8 pages, 6 doc keys); not built (Pub/Sub-only delivery); findings in `gas-advanced-services`; 258/258, 163/163 URLs; pushed. |
 | 2026-10-22 | Item 12: agent-backed Chat apps researched (ADK/A2A samples); comparison in `gas-chat-apps`, no new code; review §4 done; 258/258, 166/166 URLs; pushed. |
 | 2026-10-22 | User chose "all": release notes re-checked (nothing after 2026-09-14); recipe 35 + `ContextProbe.gs` (3 tests) for real-account checks; 261/261, 166/166 URLs; pushed. Feature choice asked. |
+| 2026-10-22 | App maker: New project wizard writes a project prompt (`previews/brief.js`, `create-app --brief`), M1–M5; 273/273; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

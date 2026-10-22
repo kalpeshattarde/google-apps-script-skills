@@ -108,6 +108,8 @@ Ask me at most five questions.
 
 ### 3.2 Start a new app
 
+If the app fits a blueprint, let the catalog write this prompt for you: **New project** tab → step 6, **Project prompt**. It fills the eight parts from your answers and the blueprint, and adds the kit's own plan: pages with server actions, tables with fields, permissions, settings and triggers. It also adds the build steps with commands, the skills in order and an acceptance checklist. Empty parts are marked for the agent to propose. From the command line: `node tools/create-app.mjs --blueprint <id> --name "<App>" --brief app-brief.md`. Otherwise:
+
 ```text
 /gas:gas-project-scaffolding
 <APP BRIEF from section 2>

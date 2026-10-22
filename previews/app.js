@@ -573,13 +573,16 @@
 
     // ---------------------------------------------------------- new project (wizard)
     // The plan comes from previews/planner.js over G.planner (facts read from the kit's files at
-    // build time); tests/planner.test.mjs keeps it equal to tools/create-app.mjs. Nothing is
-    // generated here: the result is the create-app command to run in the kit folder.
+    // build time); tests/planner.test.mjs keeps it equal to tools/create-app.mjs. The results are
+    // the project prompt (previews/brief.js — the same Markdown as create-app --brief) and the
+    // create-app commands to run in the kit folder. Nothing leaves the browser.
     function renderProject(panel) {
-      const KP = window.KitPlanner, D = G.planner;
-      if (!KP || !D) { UI.mount(panel, UI.emptyState('Planner data missing', 'Run node tools/build-catalog.mjs in the kit folder, then reload.')); return; }
-      const DEF = { blueprint: 'starter', pages: null, home: '', name: '', company: '', color: '#0f766e', logo: '', locale: 'en-IN', currency: 'INR', timeZone: 'Asia/Kolkata', supportEmail: '', auth: '', standalone: false };
+      const KP = window.KitPlanner, KB = window.KitBrief, D = G.planner;
+      if (!KP || !KB || !D) { UI.mount(panel, UI.emptyState('Planner data missing', 'Run node tools/build-catalog.mjs in the kit folder, then reload.')); return; }
+      const DEF = { blueprint: 'starter', pages: null, home: '', name: '', company: '', color: '#0f766e', logo: '', locale: 'en-IN', currency: 'INR', timeZone: 'Asia/Kolkata', supportEmail: '', auth: '', standalone: false,
+        agent: 'claude-plugin', detail: 'full', extras: [], goal: '', users: '', data: '', rules: '', automations: '', integrations: '', done: '' };
       const f = Object.assign({}, DEF, UI.storage.get('pv-project', {}));
+      if (!Array.isArray(f.extras)) f.extras = [];
       const bpOf = function (id) { return D.blueprints.filter(function (b) { return b.id === id; })[0] || D.blueprints[0]; };
       if (!D.blueprints.some(function (b) { return b.id === f.blueprint; })) f.blueprint = DEF.blueprint;
       const save = function () { UI.storage.set('pv-project', f); };
@@ -611,7 +614,7 @@
           const input = h('input', { type: 'radio', name: 'pv-bp', value: b.id, checked: b.id === f.blueprint, on: { change: function () {
             f.blueprint = b.id; f.pages = null; f.home = ''; f.auth = ''; save();
             applyHash(); // keep the page a component link asked for
-            renderPages(); syncAuth(); update();
+            renderPages(); syncAuth(); syncPlaceholders(); update();
           } } });
           return h('label', { class: 'card pv-bp' + (b.id === f.blueprint ? ' is-selected' : '') }, input,
             h('span', null, h('strong', null, b.name), h('span', { class: 'muted small' }, b.summary), h('span', { class: 'small' }, b.pages.length + ' pages · sign-in: ' + b.auth)));
@@ -666,6 +669,52 @@
         field('pj-auth', 'How people sign in', authSel, 'App accounts let people without Google accounts sign in (the web app then runs as you, for anyone).'),
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Spreadsheet'), h('label', { class: 'check' }, standalone, h('span', null, 'Standalone script (not bound to a spreadsheet)')), h('span', { class: 'help' }, 'Then set the Script Property SPREADSHEET_ID.')));
 
+      // Step 4: the brief (PROMPT-GUIDE.md section 2). Free text, all optional: the prompt asks the
+      // agent to propose any part left empty.
+      const BRIEF = [
+        ['goal', 'Goal', 'What the app is for and what version 1 must do.', ''],
+        ['users', 'Users and where it runs', 'Who uses it, how many, phones or desktops.', 'e.g. 3 staff at the front desk on laptops; about 200 clients on phones'],
+        ['data', 'Data', 'Your record types and main columns, rough size.', 'e.g. Clients: name, phone, plan, start date — about 500 now'],
+        ['rules', 'Rules', 'Who may see, edit or approve what; business rules.', 'e.g. only managers change prices; no double booking'],
+        ['automations', 'Automations', 'Schedules, reactions, messages, documents.', 'e.g. every day at 9 am, remind clients with a payment due in 3 days'],
+        ['integrations', 'Integrations', 'Outside services and the accounts you already have.', 'e.g. Razorpay (test keys ready), WhatsApp Cloud API not set up yet'],
+        ['done', 'Done when', 'One acceptance check per line.', 'e.g. I can add a booking from my phone']
+      ];
+      const areas = {};
+      const describe = h('div', { class: 'form-grid' }, BRIEF.map(function (b) {
+        const el = h('textarea', { class: 'textarea', rows: 2, maxlength: '2000', placeholder: b[3] });
+        el.value = f[b[0]] || '';
+        el.addEventListener('input', function () { f[b[0]] = el.value; save(); update(); });
+        areas[b[0]] = el;
+        return field('pj-b-' + b[0], b[1], el, b[2], b[0] === 'goal' || b[0] === 'done');
+      }));
+      function syncPlaceholders() { areas.goal.placeholder = 'Blueprint default: ' + bpOf(f.blueprint).summary; }
+      const extrasBox = h('fieldset', { class: 'pv-fieldset' }, h('legend', { class: 'label' }, 'Also plan (kit templates beside the pages)'),
+        h('div', { class: 'stack-sm' }, KB.extras.map(function (x) {
+          return h('label', { class: 'check' }, h('input', { type: 'checkbox', value: x.id, checked: f.extras.indexOf(x.id) !== -1, on: { change: function (e) {
+            f.extras = f.extras.filter(function (id) { return id !== x.id; });
+            if (e.target.checked) f.extras.push(x.id);
+            save(); update();
+          } } }), h('span', null, h('strong', null, x.label), ' ', h('span', { class: 'muted small' }, x.what)));
+        })));
+
+      // Step 6: the project prompt
+      const agentSel = h('select', { class: 'select' }, KB.agents.map(function (a) { return h('option', { value: a.id }, a.label); }));
+      agentSel.value = f.agent;
+      if (agentSel.value !== f.agent) { f.agent = DEF.agent; agentSel.value = DEF.agent; }
+      agentSel.addEventListener('change', function () { f.agent = agentSel.value; save(); update(); });
+      const detailSel = h('select', { class: 'select' }, h('option', { value: 'full' }, 'Full (table fields, page rules)'), h('option', { value: 'short' }, 'Short (names only)'));
+      detailSel.value = f.detail === 'short' ? 'short' : 'full';
+      detailSel.addEventListener('change', function () { f.detail = detailSel.value; save(); update(); });
+      const briefBox = h('pre', { class: 'code-block pv-brief', tabindex: '0', 'aria-label': 'Project prompt (Markdown)' });
+      const briefInfo = h('span', { class: 'muted small', 'aria-live': 'polite' });
+      let briefText = '';
+      const downloadBtn = h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () {
+        if (!briefText) return;
+        UI.download(KB.fileName(f.name), briefText, 'text/markdown;charset=utf-8');
+        UI.toast('Saved ' + KB.fileName(f.name), { type: 'success' });
+      } } }, UI.icon('download'), 'Download .md');
+
       // Review
       const review = h('div', { class: 'stack' });
       const cmdBox = h('pre', { class: 'code-block pv-cmd', 'aria-live': 'polite' });
@@ -699,6 +748,11 @@
         const notes = [];
         if (bad.length) notes.push(h('div', { class: 'alert alert-warning', role: 'status' }, h('span', { class: 'alert-icon' }, '!'), h('div', null, h('strong', null, 'Before you run it'), h('ul', { class: 'pv-tight' }, bad.map(function (b) { return h('li', null, b); })))));
         if (err) notes.push(h('div', { class: 'alert alert-danger', role: 'alert' }, h('span', { class: 'alert-icon' }, '!'), h('span', null, err)));
+        briefText = plan ? KB.markdown(D, plan, Object.assign({}, form, { agent: f.agent, detail: f.detail, extras: f.extras,
+          goal: f.goal, users: f.users, data: f.data, rules: f.rules, automations: f.automations, integrations: f.integrations, done: f.done })) : '';
+        UI.mount(briefBox, briefText || 'Choose at least one page that the kit can plan (see step 5).');
+        briefInfo.textContent = briefText ? briefText.split('\n').length + ' lines · ' + KB.fileName(f.name) : '';
+        downloadBtn.disabled = !briefText;
         if (!plan) { UI.mount(review, notes); return; }
         const o = plan.options;
         const toBuild = bpOf(f.blueprint).toBuild || [];
@@ -717,16 +771,24 @@
       }
 
       UI.mount(panel, h('div', { class: 'stack' },
-        h('p', { class: 'pv-section-intro' }, 'Plan a new branded app from the kit: choose a blueprint, adjust the pages, add your company details. The list below is worked out from the kit\'s own files — the same way tools/create-app.mjs does it — so you can see the Google permissions and settings before anything is created. Nothing is generated in the browser: copy the command and run it in the kit folder.'),
+        h('p', { class: 'pv-section-intro' }, 'Make a new branded app from the kit: choose a blueprint, adjust the pages, add your company details and describe what the app must do. The plan below is worked out from the kit\'s own files — the same way tools/create-app.mjs does it — so you see the Google permissions and settings before anything is created. The result is a project prompt (Markdown) for your AI coding agent, and the commands to create the project yourself. Nothing leaves this browser.'),
         h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h1' }, h('h2', { id: 'pj-h1', class: 'pv-step-h' }, '1. Blueprint'), bpList),
         h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h2' }, h('h2', { id: 'pj-h2', class: 'pv-step-h' }, '2. Pages'), pagesBox, field('pj-home', 'Home page', homeSel, 'The page the web app opens.')),
         h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h3' }, h('h2', { id: 'pj-h3', class: 'pv-step-h' }, '3. Your app'), details),
-        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h4' }, h('h2', { id: 'pj-h4', class: 'pv-step-h' }, '4. What you get'), review),
-        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h5' },
-          h('div', { class: 'row-between' }, h('h2', { id: 'pj-h5', class: 'pv-step-h' }, '5. Create it'), copyBtn(function () { return cmdBox.textContent; }, 'Copy commands', 'Commands')),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h4' }, h('h2', { id: 'pj-h4', class: 'pv-step-h' }, '4. Describe it'),
+          h('p', { class: 'muted small', style: { margin: 0 } }, 'All optional. Whatever you leave empty, the prompt asks your agent to propose and check with you.'), describe, extrasBox),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h5' }, h('h2', { id: 'pj-h5', class: 'pv-step-h' }, '5. What you get'), review),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h6' },
+          h('div', { class: 'row-between' }, h('h2', { id: 'pj-h6', class: 'pv-step-h' }, '6. Project prompt'),
+            h('div', { class: 'row' }, copyBtn(function () { return briefText; }, 'Copy prompt', 'Project prompt', 'btn-primary'), downloadBtn)),
+          h('p', { class: 'muted small', style: { margin: 0 } }, 'A build brief for an AI coding agent: your answers, every page with its server actions and rules, the tables and their fields, permissions, settings, the build steps with exact commands, the skills in order and the checks for "done". Paste it into your agent opened in the kit folder, or save it as BRIEF.md in the project.'),
+          h('div', { class: 'form-grid' }, field('pj-agent', 'Your AI agent', agentSel, 'Sets the first line: how this agent starts a kit skill.'), field('pj-detail', 'Detail', detailSel)),
+          briefInfo, briefBox),
+        h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h7' },
+          h('div', { class: 'row-between' }, h('h2', { id: 'pj-h7', class: 'pv-step-h' }, '7. Or create it yourself'), copyBtn(function () { return cmdBox.textContent; }, 'Copy commands', 'Commands')),
           cmdBox,
           h('p', { class: 'muted small', style: { margin: 0 } }, 'Then follow the README in the new folder: run its tests, clasp push, setupDatabase(), deploy. To try it first on your computer: node tools/gas-local.mjs serve --project <the new folder>.'))));
-      renderBlueprints(); renderPages(); syncAuth(); update();
+      renderBlueprints(); renderPages(); syncAuth(); syncPlaceholders(); update();
       bpList.addEventListener('change', renderBlueprints);
       window.addEventListener('hashchange', function () { if (location.hash.indexOf('#project/') === 0) { applyHash(); renderPages(); update(); } });
     }

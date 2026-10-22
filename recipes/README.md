@@ -35,7 +35,7 @@ Task-focused guides. Each has: problem → recommended solution → prerequisite
 | 29 | [Safe testing sandbox, fault injection & edge cases](29-safe-testing-sandbox-edge-cases.md) | sandbox.mjs, tools/sandbox.mjs |
 | 30 | [Company branding: name, logo, colours, locale, currency](30-company-branding.md) | Branding.gs, Settings.gs, UiKit (UI.brand) |
 | 31 | [Sign-in with app accounts (login ID + password)](31-password-sign-in.md) | Accounts.gs, Auth.gs, AppShell.html, UiKit (UI.signIn) |
-| 32 | [A new app from a blueprint](32-new-app-from-blueprint.md) | tools/create-app.mjs |
+| 32 | [A new app from a blueprint](32-new-app-from-blueprint.md) (and its project prompt) | tools/create-app.mjs, previews/brief.js |
 | 33 | [Rehearse a deployment locally, then check the real one](33-local-deployment-emulator.md) | tools/gas-local.mjs, tools/live-check.mjs |
 | 34 | [Your app's actions as Workspace Studio steps](34-workspace-studio-steps.md) | StudioSteps.gs, templates/studio/manifest-fragment.json |
 | 35 | [Check the unverified parts on your account](35-verify-on-your-account.md) | templates/diagnostics/ContextProbe.gs, tools/live-check.mjs |

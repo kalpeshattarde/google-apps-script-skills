@@ -66,7 +66,27 @@ What decides what:
 2. Follow the generated README: `clasp create-script … --rootDir src`, `clasp push`, run `setupDatabase`, deploy, **Settings → Branding**.
 3. Extend with the kit's skills: new screens with `gas-ui-ux-builder`, new tables in `src/Schemas.gs`, routes in `src/AppRoutes.gs`.
 
-## 5. Checklist
+## 5. Or: a project prompt for your AI agent
+
+The catalog's **New project** tab (`previews/index.html#project`, also in the standalone bundle) writes the whole job down as one Markdown file. Step 4, **Describe it**, takes your goal, users, data, rules, automations, integrations and "done when", plus optional extras (Chat app, Studio steps, link previews, Looker connector, sheet formulas, agent access). Step 6, **Project prompt**, shows the result, with **Copy prompt** and **Download .md**. The same file from the command line:
+
+```bash
+node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd" --brief acme-brief.md \
+  --agent codex --extras chat,looker --goal "Track every deal from lead to invoice." --done "Weekly pipeline review works on a phone"
+```
+
+| Part of the prompt | Comes from |
+|---|---|
+| First line (`/gas:gas-app-blueprints`, `$gas-app-blueprints`, "Use the gas-app-blueprints skill.") | The agent you pick (PROMPT-GUIDE §2) |
+| 1–8: goal, users, data, screens, rules, automations, integrations, done | Your answers. An empty part says _Not given_ and asks the agent to propose it. Each part adds what the plan already fixes |
+| Data: one table per record type, with fields and rules | `SCHEMAS` in `templates/data/Schemas.gs` (type, required, unique, values, access, `ownRows`) |
+| Screens: each page's server actions, production rules and limits | The mockup's implementation notes and MOCK ROUTES |
+| The plan: files, routes, tables, scopes, Script Properties, triggers, web app | `planApp()`: the same plan as `--dry-run` |
+| Build steps with commands; skills in order; how to work; done when; checks on a real account | APP-FLOWS.md stages 3–11, the kit's rules, recipe 35 |
+
+`--detail short` leaves out the field tables and per-page notes. The wizard and `--brief` run the same code (`previews/brief.js`, loaded in Node by `tools/lib/brief.mjs`); `tests/brief.test.mjs` checks that every path and skill the prompt names exists.
+
+## 6. Checklist
 
 - [ ] `--dry-run` reviewed: no scope you cannot explain to your users.
 - [ ] App name and company correct (they also show in the sheet menu and emails).

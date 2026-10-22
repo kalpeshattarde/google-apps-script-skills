@@ -33,6 +33,8 @@ Admin pages in every blueprint: Notifications, Users, Settings, Logs. `node tool
 5. Walk the user through the generated `README.md`: `clasp create-script … --rootDir src`, `clasp push`, `setupDatabase`, `installTriggers` (if listed), deploy, **Settings → Branding**, Script Properties.
 6. Record the deployment id and /exec URL in the app's README.
 
+Given a project prompt from the catalog's New project wizard (or `create-app --brief`)? Follow its "Build it, step by step" section. Its plan is worked out from the kit's files, so prefer it to guesses. Before building, ask the user about every part marked _Not given_, and save the prompt in the new project as `BRIEF.md`.
+
 ## 3. What the generator decides (so you don't hand-pick)
 | Copied | Rule |
 |---|---|

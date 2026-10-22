@@ -123,6 +123,16 @@ Press **Copy prompt**. Nothing is sent anywhere — the prompt is built in your 
 
 To see the plan before asking Claude: open the catalog's **New project** tab (or press **Start a project with this page** on a component). Pick a blueprint, tick the pages you want and fill in your company details; it lists the server files, spreadsheet tables, Google permissions, Script Properties and triggers your app will need, and gives you the exact `node tools/create-app.mjs …` command to copy. Nothing is created in the browser.
 
+In step 4, **Describe it**, write what you know about the goal, users, data, rules, automations, integrations and "done when". All of these are optional, and you can tick extras: a Chat app, Workspace Studio steps, link previews, a Looker Studio connector, sheet formulas or agent access. Step 6, **Project prompt**, turns all of it into one Markdown file for your AI agent. It contains:
+
+- your answers, as the eight-part brief from [PROMPT-GUIDE.md](PROMPT-GUIDE.md#2-the-app-brief--the-structure-of-a-good-first-prompt);
+- every page with its server actions, production rules and limits;
+- every table with its fields;
+- the permissions, settings and triggers;
+- the build steps with exact commands, the skills in order, working rules and an acceptance checklist.
+
+Pick your agent (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot) so the first line starts the right skill. Then press **Copy prompt** or **Download .md**. Paste the prompt into the agent opened in the kit folder, or keep the file in the project as `BRIEF.md`. Parts you left empty are marked for the agent to propose and check with you. The same file from the command line: `node tools/create-app.mjs --blueprint crm --name "Acme CRM" --brief acme-brief.md` (add `--agent codex`, `--goal "…"`, `--extras chat`; `--help` lists them).
+
 Want a working app, not one screen? `/gas:gas-app-blueprints` (or "build me a CRM / booking / inventory / approvals / client-portal / membership app"). Claude Code runs `node tools/create-app.mjs`, which assembles a clasp-ready project with only the pages, modules, tables and Google permissions that app needs. It will ask for your **app name, company name, brand colour, locale, currency** and **who signs in**, show you a dry-run plan (especially the permissions), then write the folder and run its tests before any Google step. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md).
 
 ### Plan and orchestrate a complete business app
