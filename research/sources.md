@@ -66,6 +66,11 @@ The single list of documentation URLs used by the catalog lives in `catalog/src/
 | Testing unpublished Studio steps needs the admin setting "Allow unpublished (test) custom steps" | Documented (codelab) | [Codelab](https://codelabs.developers.google.com/workspace-studio-custom-extensions) |
 | Studio manifest path: `addOns.studio.flows` (build-a-step guide, codelab) vs `addOns.flows` (calculator quickstart) — Google's pages disagree (2026-10-22) | Unverified | The kit uses `addOns.studio.flows`; confirm on a real account |
 | Whose account a Studio step runs as; a per-step time limit; which editions include Studio | Unverified | Not stated on the Studio pages; `StudioSteps.gs` acts as `Session.getActiveUser()` with the app role |
+| Chat add-on trigger functions: defaults `onMessage`, `onAddedToSpace`, `onRemovedFromSpace`, `onAppCommand` (slash commands, quick commands, message actions) and `onAppHome`, renamable under Connection settings → Triggers (page updated 2026-10-16) | Documented | [Configure the Chat API](https://developers.google.com/workspace/chat/configure-chat-api) |
+| Chat add-on event: `chat.user`, `chat.space`, `chat.eventTime` and one payload (`messagePayload.message`, `addedToSpacePayload`, `removedFromSpacePayload`, `buttonClickedPayload`, `widgetUpdatedPayload`, `appCommandPayload` with `appCommandMetadata.appCommandId`/`appCommandType` SLASH_COMMAND or QUICK_COMMAND and, for slash commands, `message`) (page updated 2026-10-09) | Documented | [Add-on event objects](https://developers.google.com/workspace/add-ons/concepts/event-objects) |
+| Chat add-on reply: `{ hostAppDataAction: { chatDataAction: { createMessageAction: { message } } } }` with a Chat API Message; plain JSON or `AddOnsResponseService`; within 30 seconds; applies to the space of the interaction (page updated 2026-10-21) | Documented | [Receive and respond to interactions](https://developers.google.com/workspace/chat/receive-respond-interactions) |
+| Chat add-on manifest: `addOns.chat` required, `oauthScopes` if the app uses OAuth; `addOns.common` is ignored in Chat (name, logo, description, triggers are set in the Chat API) (page updated 2026-10-09) | Documented | [Add-on manifests](https://developers.google.com/workspace/add-ons/concepts/workspace-manifests) |
+| Chat add-on: the sender's email in the event, `message.text`/`argumentText` values, whose authorization the handlers run with, message size limit | Unverified | Not stated on the event pages; `ChatAddOn.gs` uses the active user through `api()` and caps replies at 3,000 characters (kit choice) |
 | External sites can call a web app with a `text/plain` POST (no CORS preflight) and read the JSON after the redirect | Community pattern | No official page; see `recipes/28-external-frontend-cors.md` |
 | `UrlFetchApp.fetchAll` has a fixed maximum batch size | Unverified | Not stated in the reference; the kit does not assume a number |
 | `google.script.run` maximum payload size | Unverified | Not documented; the kit caps uploads at 5 MB and recommends Google Picker for larger files |
@@ -214,6 +219,11 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | [Workspace Studio: handle errors](https://developers.google.com/workspace/add-ons/studio/handle-errors) | studioErrors |
 | [Workspace Studio: event objects](https://developers.google.com/workspace/add-ons/studio/event-objects) | studioEvents |
 | [Codelab: Workspace Studio custom steps with Apps Script](https://codelabs.developers.google.com/workspace-studio-custom-extensions) | studioCodelab |
+| [Quickstart: a Google Chat app as a Workspace add-on (Apps Script)](https://developers.google.com/workspace/add-ons/chat/quickstart-apps-script) | chatAddOnQuickstart |
+| [Configure the Google Chat API (app settings and triggers)](https://developers.google.com/workspace/chat/configure-chat-api) | chatConfigure |
+| [Receive and respond to Google Chat interactions](https://developers.google.com/workspace/chat/receive-respond-interactions) | chatInteractions |
+| [Google Workspace add-on event objects](https://developers.google.com/workspace/add-ons/concepts/event-objects) | addOnEvents |
+| [Google Workspace add-on manifests](https://developers.google.com/workspace/add-ons/concepts/workspace-manifests) | addOnManifests |
 | [AddOnsResponseService (Apps Script reference)](https://developers.google.com/apps-script/reference/add-ons-response-service) | addOnsResponse |
 | [Preview links with smart chips (Workspace add-ons)](https://developers.google.com/workspace/add-ons/editors/gsao/preview-links) | linkPreviews |
 | [Build a Looker Studio community connector](https://developers.google.com/looker-studio/connector/build) | lookerConnectors |

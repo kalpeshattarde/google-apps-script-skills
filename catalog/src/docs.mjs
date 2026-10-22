@@ -84,6 +84,12 @@ export const DOC = {
   studioErrors: { title: 'Workspace Studio: handle errors', url: 'https://developers.google.com/workspace/add-ons/studio/handle-errors' },
   studioEvents: { title: 'Workspace Studio: event objects', url: 'https://developers.google.com/workspace/add-ons/studio/event-objects' },
   studioCodelab: { title: 'Codelab: Workspace Studio custom steps with Apps Script', url: 'https://codelabs.developers.google.com/workspace-studio-custom-extensions' },
+  // Added 2026-10-22 for templates/integrations/ChatAddOn.gs (each checked that day)
+  chatAddOnQuickstart: { title: 'Quickstart: a Google Chat app as a Workspace add-on (Apps Script)', url: 'https://developers.google.com/workspace/add-ons/chat/quickstart-apps-script' },
+  chatConfigure: { title: 'Configure the Google Chat API (app settings and triggers)', url: 'https://developers.google.com/workspace/chat/configure-chat-api' },
+  chatInteractions: { title: 'Receive and respond to Google Chat interactions', url: 'https://developers.google.com/workspace/chat/receive-respond-interactions' },
+  addOnEvents: { title: 'Google Workspace add-on event objects', url: 'https://developers.google.com/workspace/add-ons/concepts/event-objects' },
+  addOnManifests: { title: 'Google Workspace add-on manifests', url: 'https://developers.google.com/workspace/add-ons/concepts/workspace-manifests' },
   addOnsResponse: { title: 'AddOnsResponseService (Apps Script reference)', url: 'https://developers.google.com/apps-script/reference/add-ons-response-service' },
   linkPreviews: { title: 'Preview links with smart chips (Workspace add-ons)', url: 'https://developers.google.com/workspace/add-ons/editors/gsao/preview-links' },
   lookerConnectors: { title: 'Build a Looker Studio community connector', url: 'https://developers.google.com/looker-studio/connector/build' },

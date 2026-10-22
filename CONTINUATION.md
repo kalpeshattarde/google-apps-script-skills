@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — added seven business-app specialist skills and routed them in `SKILL.md`, indexed them in `README.md`, and logged the batch in `CHANGES.md`. Remote file checks passed; full local builds/test suite have not been run in this connector-only edit. |
-| Tests | **222/222 pass** (`node tests/run-all.mjs`, 2026-10-22, on `main` at 6d3b17b). External URLs: 120/120 on 2026-10-21. |
+| Last checkpoint | 2026-10-22 — rebased the Chat add-on template (C1–C3) onto the other session's seven business-app skills; validating the combined tree locally (builds + full suite) before pushing. |
+| Tests | Pending for the combined tree. Chat template alone: 228/228 and 132/132 URLs (2026-10-22). |
 | Builds | `--check` clean for all three builds (2026-10-22). |
 | Other sessions | Several sessions worked on 2026-10-21/22 (last commit 6d3b17b, Workspace Studio template). None active at this check. |
 
@@ -101,15 +101,17 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 ### Next step
 
-**In progress (2026-10-22): Chat app template on the add-on model** — ranked #3 in `research/google-ecosystem-review.md` §4. Batches:
+**Nothing in progress.** Next candidate: link previews (smart chips), `research/google-ecosystem-review.md` §4 item 4 — start by re-checking `linkPreviews` in `catalog/src/docs.mjs` (manifest `linkPreviewTriggers`, scope `workspace.linkpreview`), then plan batches here like C1–C3 below.
+
+Done 2026-10-22 — Chat app template on the add-on model (review item #3):
 
 | # | Work | Status |
 |---|---|---|
-| C1 | Verify against Google's pages: the `addOns.chat` manifest, the add-on event object for Chat (message text, user, space, slash/app commands, card clicks), and the reply shape (`hostAppDataAction` / `AddOnsResponseService`); record facts in `research/sources.md` | pending |
-| C2 | `templates/integrations/ChatAddOn.gs`: handlers that route a message or command to the kit's `api()` routes with the sender's role, reply with text or a card; never act for unknown senders; tests on fakes (`tests/integrations.test.mjs`) | pending |
-| C3 | `gas-chat-apps` skill section + recipe or README note; manifest example; review doc gap #3 marked built; CHANGES/MEMORY; rebuild; full tests; commit + push (the user asked for pushes to `main`) | pending |
+| C1 | Verify Google's pages: triggers, event object, reply shape, manifest; facts in `research/sources.md`, 5 keys in `docs.mjs` | done — sender email and `message.text`/`argumentText` are not on the event pages (labelled Unverified) |
+| C2 | `templates/integrations/ChatAddOn.gs` + `tests/chat.test.mjs` (6) | done — commands go through `api()` as the active user (not the event's user), so no role is ever trusted from Chat; text replies only (cards/App Home not yet) |
+| C3 | `gas-chat-apps` add-on section (also corrected: plain-object replies are accepted), `templates/README.md`, review gap #3 built, CHANGES/MEMORY, rebuilds, 228/228, 132/132 URLs, push | done |
 
-Still open for the user: verify the Studio steps and the skills in Codex/Antigravity on their accounts (MEMORY.md open items).
+Still open for the user: verify the Studio steps, the Chat app (in a real space) and the skills in Codex/Antigravity on their accounts (MEMORY.md open items).
 
 ### Decisions (this task)
 
@@ -130,5 +132,6 @@ Still open for the user: verify the Studio steps and the skills in Codex/Antigra
 | 2026-10-21 | Deleted branch standalone-per-page-build (user). Added `.gitattributes` (LF): fresh checkouts were failing `--check`; rebuilt pages from LF sources; 215/215. |
 | 2026-10-21 | Wizard UI done: `renderProject` in `previews/app.js`, `planner.js` loaded in `previews/index.html` and inlined in the bundle, component link, styles, browser test (catalog 1366 light + bundle 390 dark, numbers equal `planApp`); 216/216. |
 | 2026-10-22 | Codex tried (offline prompt-input): nested-skill duplicates fixed in the installer. Antigravity installed + checked only. Workspace Studio step template built (5 tests). |
+| 2026-10-22 | Working copy refreshed to LF. Chat add-on template (C1–C3): `ChatAddOn.gs`, 6 tests; 228/228, 132/132 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

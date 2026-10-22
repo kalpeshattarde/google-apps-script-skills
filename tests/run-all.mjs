@@ -16,7 +16,7 @@ if (major < 22) { console.error(`Node ${process.versions.node}: need 22+ (global
 
 console.log(`Node ${process.versions.node} · browser: ${findBrowser() || 'none (browser tests will be skipped)'}\n`);
 const steps = [
-  ['Unit, integration, module, accounts, planner, playbook, edge cases, edge workers, skill installer, deployment emulator, static, browser and page tests', ['--test', '--test-reporter=spec', 'tests/backend.test.mjs', 'tests/integrations.test.mjs', 'tests/modules.test.mjs', 'tests/accounts.test.mjs', 'tests/create-app.test.mjs', 'tests/planner.test.mjs', 'tests/studio.test.mjs', 'tests/playbook.test.mjs', 'tests/production-edge-cases.test.mjs', 'tests/edge.test.mjs', 'tests/install-skills.test.mjs', 'tests/gas-local.test.mjs', 'tests/static.test.mjs', 'tests/browser.test.mjs', 'tests/pages.test.mjs']]
+  ['Unit, integration, module, accounts, planner, playbook, edge cases, edge workers, skill installer, deployment emulator, static, browser and page tests', ['--test', '--test-reporter=spec', 'tests/backend.test.mjs', 'tests/integrations.test.mjs', 'tests/modules.test.mjs', 'tests/accounts.test.mjs', 'tests/create-app.test.mjs', 'tests/planner.test.mjs', 'tests/studio.test.mjs', 'tests/chat.test.mjs', 'tests/playbook.test.mjs', 'tests/production-edge-cases.test.mjs', 'tests/edge.test.mjs', 'tests/install-skills.test.mjs', 'tests/gas-local.test.mjs', 'tests/static.test.mjs', 'tests/browser.test.mjs', 'tests/pages.test.mjs']]
 ];
 if (process.argv.includes('--external')) steps.push(['Official documentation links (network)', ['tests/external-links.mjs']]);
 
