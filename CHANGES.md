@@ -6,6 +6,7 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Publishing guide for add-ons** (`skills/gas-workspace-addons/publishing.md`): private versus public (permanent; private has no app review), the standard Cloud project, consent screen and scopes, Marketplace SDK fields, store-listing assets and limits, OAuth verification (when it's needed, internal exemption, 100-user cap, brand verification, security assessment for restricted scopes), and updates (Manage deployments → Edit → New version, never "New deployment"; new scopes mean re-verification). Checklist included. Checked on Google's pages 2026-10-22: 11 doc keys, sources rows. `gas-auth-security` and the add-ons skill link to it.
 - **Custom functions and macros for a bound sheet** (`templates/sheets/`, `tests/sheets.test.mjs`, 8 tests):
   - Four pure custom functions that take a whole range and return one, so a single formula fills a column: `DAYS_OVERDUE` (counted in the spreadsheet's time zone; the test fails with a naive UTC count), `TAX_SPLIT` (net and tax side by side), `PHONE_E164` and `APP_LINK` (links that `LinkPreviews.gs` previews).
   - Two macros with a `sheets.macros` fragment: header style, and trimming spaces in a selection. The trim macro refuses the app's own tables.

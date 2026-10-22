@@ -86,7 +86,8 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 - Verify the Looker Studio connector with a real data source: whether `Session.getActiveUser()` names the effective user there (else it answers "no access"), how Looker treats `''` for an empty NUMBER value.
 - **Scope: Google Apps Script only** (user, 2026-10-22). No AppSheet templates, recipes or skill guidance; AppSheet appears only as a separate no-code alternative in comparisons. The AppSheet bridge was built (c5b91da) and removed at the user's request.
 - Verify the sheet templates in a real spreadsheet: `#ERROR!` text for a thrown custom function, whether a cell holding `=TODAY()` keeps `DAYS_OVERDUE` current, which menu holds macros (Extensions or Tools — the pages disagree).
-- Next candidates (`research/google-ecosystem-review.md` §4, Apps Script only): 9 Marketplace publishing guide, 8 Workspace Events (research first), 12 agent-backed Chat apps.
+- Ask Google before publishing an add-on publicly: whether a private add-on needs OAuth verification, whether code-only updates are reviewed again (`skills/gas-workspace-addons/publishing.md`).
+- Next candidates (`research/google-ecosystem-review.md` §4, Apps Script only): 8 Workspace Events (research first), 12 agent-backed Chat apps.
 
 - Verify on a real Google account and record results: `/exec` behaviour and redirects, trigger timing, Drive/Calendar/Docs-to-PDF, provider webhooks (Meta, Razorpay), the `text/plain` CORS pattern, MailApp quota reporting; for the modules also WhatsApp template sends + status webhooks (campaigns, reminders), Razorpay payment links, Calendar event deletion on cancel, the two settings connection checks.
 - **Done 2026-10-19:** every mockup action has a server route (ten feature modules in `templates/modules/`; only `projects.list` is demo-only). `tests/modules.test.mjs` fails if a new mockup action has no route.

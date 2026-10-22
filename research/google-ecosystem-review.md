@@ -152,7 +152,7 @@ Ranked by value to people building business apps with the kit, then by effort. N
 | 6 | **Out of scope (user decision 2026-10-22):** AppSheet → Apps Script tasks — built, then removed; the kit stays on Apps Script | AppSheet is a separate no-code product; the kit only names it as the offline/mobile alternative | — (facts kept in sources.md as research) |
 | 7 | **Built 2026-10-22:** Docs tabs in `Reports.gs` (`collectDocSections_`, `tests/reports.test.mjs`) | Multi-tab templates were filled only on the first tab | Walk `getTabs()`/`getChildTabs()`; test with a tab-aware fake |
 | 8 | Workspace Events subscriptions | React to Drive, Chat or Meet changes without polling | Research first (delivery, quotas, scopes are unverified here) |
-| 9 | Marketplace publishing and OAuth verification | Needed before selling an add-on to other organisations | Guide in `gas-workspace-addons` + checklist |
+| 9 | **Built 2026-10-22:** Marketplace publishing and OAuth verification (`skills/gas-workspace-addons/publishing.md`) | Needed before selling an add-on to other organisations | Guide in `gas-workspace-addons` + checklist |
 | 10 | **Built 2026-10-22:** Data-region note (`gas-deployment-maintenance`) | Workspace organisations with location policies; Rhino excluded | A line in `gas-deployment-maintenance` |
 | 11 | **Built 2026-10-22:** Custom-function and macro templates (`templates/sheets/`, `tests/sheets.test.mjs`) | Common Sheets asks; were only advisory | Small tested templates (pure custom functions under the 30 s limit) |
 | 12 | Agent-backed Chat apps | Google now ships ADK and Agent2Agent samples | After item 3; reuse `AiTools.gs` allowlists |

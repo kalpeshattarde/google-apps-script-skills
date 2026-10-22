@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — review items 10 and 11 done and pushed to `main`. |
-| Tests | **258/258 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 146/146 on 2026-10-22. |
+| Last checkpoint | 2026-10-22 — review item 9 (publishing guide) done and pushed to `main`. |
+| Tests | **258/258 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 157/157 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
 | Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
 
@@ -112,10 +112,16 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 
 **Nothing in progress.** Scope decision (user, 2026-10-22): **the skills stay on Google Apps Script — not AppSheet.** The AppSheet bridge (c5b91da) was reverted; AppSheet is named only as a separate no-code alternative in comparisons.
 
-**Nothing in progress.** Next candidates (`research/google-ecosystem-review.md` §4, Apps Script only, see the scope decision above):
-- Item 9, Marketplace publishing and OAuth verification: a guide and checklist in `skills/gas-workspace-addons/SKILL.md`. Re-check Google's publish pages first.
-- Item 8, Workspace Events subscriptions: research first.
-- Item 12, agent-backed Chat apps.
+**Nothing in progress.** Next candidates (`research/google-ecosystem-review.md` §4, Apps Script only):
+- Item 8, Workspace Events subscriptions: research first — delivery, quotas and scopes. Re-check `workspaceEvents` in `catalog/src/docs.mjs` and write findings into the review before any code.
+- Item 12, agent-backed Chat apps: `/ask` in `ChatAddOn.gs` already calls `ai.chat`. Compare it with Google's ADK and Agent2Agent samples before adding anything.
+
+Done 2026-10-22 — review item 9, Marketplace publishing and OAuth verification:
+
+| # | Work | Status |
+|---|---|---|
+| M1 | Verify Google's pages: Marketplace SDK setup, Apps Script deployment id/version, public vs private (domain) listing, app review, OAuth consent and verification (sensitive/restricted scopes, Apps Script specifics), unverified-app limits; facts in `research/sources.md`, keys in `docs.mjs` | done — 12 pages; 11 doc keys, 5 sources rows; corrected: add-ons publish by deployment ID, updates are New version (never New deployment) |
+| M2 | Guide + checklist in `skills/gas-workspace-addons/SKILL.md` (or a reference file next to it if long); review item 9 built; CHANGES/MEMORY; rebuild; full tests; fetch; push | done — `publishing.md` next to the skill; linked from `gas-auth-security`; 258/258, 157/157 URLs; pushed |
 
 Done 2026-10-22 — review items 10 and 11:
 
@@ -179,5 +185,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | Reviewed the other session's 3 commits (249/249). Looker connector repaired (data exposure through google.script.run, KEY auth, documented JSON) (K1–K3); 250/250, 143/143 URLs; pushed. |
 | 2026-10-22 | AppSheet tasks built and pushed (c5b91da), then reverted: user wants the skills on Apps Script only. |
 | 2026-10-22 | Items 10/11: data-region note; `templates/sheets/` custom functions and macros, 8 tests; 258/258, 146/146 URLs; pushed. |
+| 2026-10-22 | Item 9: `skills/gas-workspace-addons/publishing.md` (Marketplace + OAuth verification), 11 doc keys; 258/258, 157/157 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

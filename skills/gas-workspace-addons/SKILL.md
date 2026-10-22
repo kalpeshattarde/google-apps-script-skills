@@ -83,8 +83,8 @@ Keep validation, locks and `SCHEMAS` on the server exactly as for a web app. **S
 
 ## 5. Limits and testing (verify on a real account — `gas-performance-quotas`)
 - Each trigger runs under the host's add-on execution limits and the standard quotas (`quotas`); keep card builders fast and do heavy work in jobs (`gas-automation-engine`).
-- Test with **Deploy → Test deployments → Install**; the add-on appears in the host's side panel for your account. Marketplace publishing (OAuth verification, listing) is a separate, documented process — say so; the kit does not automate it.
-- **Unverified here (needs a real account and host):** exact per-host trigger timing and card-size limits, Marketplace review. Build against the host manifest reference and test live.
+- Test with **Deploy → Test deployments → Install**; the add-on appears in the host's side panel for your account. Publishing (Marketplace listing, app review, OAuth verification) is documented step by step in [publishing.md](publishing.md). Private versus public is **permanent**. Updates are a **new version on the same deployment**, never a new deployment. The kit does not automate it.
+- **Unverified here (needs a real account and host):** exact per-host trigger timing and card-size limits; whether private add-ons need OAuth verification, and whether code-only updates are reviewed again ([publishing.md](publishing.md)). Build against the host manifest reference and test live.
 
 ## 6. Checklist
 - [ ] Right shape chosen (table 1) — an add-on, not a web app/sidebar.

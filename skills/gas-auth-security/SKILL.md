@@ -27,7 +27,7 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 ## 3. Scopes and consent
 - Declare `oauthScopes` explicitly in `appsscript.json`; prefer narrow scopes (`spreadsheets.currentonly`, `drive.file`, `script.send_mail`, `script.external_request`) over `drive`/`mail.google.com`.
 - Granular consent: users may grant only some scopes. Check with `ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL, scopes)` or require them with `ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, scopes)` / `requireAllScopes` before a feature that needs them.
-- Broad or sensitive scopes trigger "unverified app" warnings and Google verification for public add-ons/web apps.
+- Broad or sensitive scopes trigger "unverified app" warnings and Google verification for public add-ons and web apps. Apps used only inside your Workspace domain are exempt, while unverified external apps are capped at 100 users. Restricted scopes also need an annual security assessment. Steps: `skills/gas-workspace-addons/publishing.md`.
 
 ## 4. Secrets
 Script Properties (Project Settings → Script properties) read via `getSecret_('NAME')` (throws CONFIG if missing). Never in code, HTML, client payloads, Sheets cells or logs. A settings UI may **write** secrets (admin only) but must never read them back — show "set ✓ / not set". Rotate on staff changes. User Properties for per-user tokens.
