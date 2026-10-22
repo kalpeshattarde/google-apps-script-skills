@@ -22,6 +22,7 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Fixed
 
+- The seven business-app skills (added from a session that could not run the tests) failed `tests/static.test.mjs`: each had its own "Kit root:" wording instead of the portable line, so an installed skill could not find the kit. They now open with the standard line and keep their file lists as "Files used here"; all paths they name exist. Skill counts updated to 34 + master (README, AGENT-SETUP, CONTEXT, plugin description, MEMORY). Validated locally: 228/228.
 - `tests/production-edge-cases.test.mjs`: the job-checkpoint test used a 40 ms budget and failed when the machine was busy (claiming the job used the whole budget). Now a 400 ms budget ends during a 600 ms chunk; same check, no timing race.
 - **Line endings:** new `.gitattributes` (`* text=auto eol=lf`). With `core.autocrlf=true` (Windows) a checkout gave files CRLF endings; the page generator then kept an extra blank line and every `--check` failed on a fresh checkout. Pages and `catalog-data.js` rebuilt from LF sources.
 - Generated production pages (`templates/frontend/pages/*`, `KitPages.gs`) and the standalone bundle were stale on main (`build-catalog --check` failed: an input changed in "normalize trailing newlines" without a rebuild); rebuilt.

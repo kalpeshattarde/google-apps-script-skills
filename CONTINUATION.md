@@ -28,12 +28,12 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-22 — rebased the Chat add-on template (C1–C3) onto the other session's seven business-app skills; validating the combined tree locally (builds + full suite) before pushing. |
-| Tests | Pending for the combined tree. Chat template alone: 228/228 and 132/132 URLs (2026-10-22). |
+| Last checkpoint | 2026-10-22 — Chat add-on template (C1–C3) rebased onto the other session's seven business-app skills; those skills validated locally and fixed (portable kit-root line); counts updated; pushed to `main`. |
+| Tests | **228/228 pass** on the combined tree (`node tests/run-all.mjs`, 2026-10-22). External URLs: 132/132 on 2026-10-22. |
 | Builds | `--check` clean for all three builds (2026-10-22). |
-| Other sessions | Several sessions worked on 2026-10-21/22 (last commit 6d3b17b, Workspace Studio template). None active at this check. |
+| Other sessions | A GitHub-connector session added seven business-app skills on 2026-10-22 (6f1a2ac) without running tests; validated and fixed here. Fetch before pushing — sessions push to `main` directly. |
 
-## Current task — validate newly added business-app skills (2026-10-22)
+## Previous task (done) — validate newly added business-app skills (2026-10-22)
 
 Added:
 - `gas-business-app-architect`
@@ -44,7 +44,7 @@ Added:
 - `gas-business-data-modeling`
 - `gas-business-workflow-engine`
 
-Master routing, README skills index, and CHANGES.md were updated. Each of the seven `SKILL.md` files was fetched back from GitHub successfully. **Next step:** on the local checkout, run the complete verification prompt below (static structure, line limits, README/master routing, catalog/build checks, standalone bundles and `node tests/run-all.mjs`). The GitHub connector cannot execute those repository commands; do not report the local test suite as passed until actually run. Resolve any Agent Skills format or link-check failures and amend this hand-off.
+Master routing, README skills index, and CHANGES.md were updated. Each of the seven `SKILL.md` files was fetched back from GitHub successfully. **Validated locally 2026-10-22:** builds rebuilt (`--check` clean), `node tests/run-all.mjs` 228/228. One failure fixed: all seven lacked the portable kit-root line (`tests/static.test.mjs`); now standard, with their file lists kept as "Files used here". All paths they name exist. Not reviewed: the guidance itself against official pages (they cite no `docs.mjs` keys) — a follow-up for whoever extends them.
 
 ## Previous task — try the skills in other agents; a new Workspace template (2026-10-21)
 
@@ -132,6 +132,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-21 | Deleted branch standalone-per-page-build (user). Added `.gitattributes` (LF): fresh checkouts were failing `--check`; rebuilt pages from LF sources; 215/215. |
 | 2026-10-21 | Wizard UI done: `renderProject` in `previews/app.js`, `planner.js` loaded in `previews/index.html` and inlined in the bundle, component link, styles, browser test (catalog 1366 light + bundle 390 dark, numbers equal `planApp`); 216/216. |
 | 2026-10-22 | Codex tried (offline prompt-input): nested-skill duplicates fixed in the installer. Antigravity installed + checked only. Workspace Studio step template built (5 tests). |
-| 2026-10-22 | Working copy refreshed to LF. Chat add-on template (C1–C3): `ChatAddOn.gs`, 6 tests; 228/228, 132/132 URLs; pushed. |
+| 2026-10-22 | Working copy refreshed to LF. Chat add-on template (C1–C3): `ChatAddOn.gs`, 6 tests. Rebased on the other session's 7 business-app skills; fixed their kit-root lines; 228/228, 132/132 URLs; pushed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

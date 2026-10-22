@@ -5,8 +5,7 @@ description: Plan and orchestrate complete Google Apps Script business applicati
 
 # Business app architect
 
-Kit root: the `google-apps-script-skills` repository, or the installed kit root containing `tools/create-app.mjs` and `templates/backend/Api.gs`.
-
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `tools/create-app.mjs` and `templates/backend/Api.gs`.
 ## Objective
 Turn a business problem into a scoped, testable and deployable application plan. Coordinate specialist skills; do not reimplement their capabilities or add every feature to every app.
 

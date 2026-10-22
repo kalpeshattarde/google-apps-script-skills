@@ -5,8 +5,7 @@ description: Run an evidence-based release-readiness review of a Google Apps Scr
 
 # Production readiness gate
 
-Kit root: the folder containing `tests/run-all.mjs`, `tools/security-scan.mjs`, `tools/gas-local.mjs` and `tools/live-check.mjs`.
-
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `tests/run-all.mjs`, `tools/security-scan.mjs`, `tools/gas-local.mjs` and `tools/live-check.mjs`.
 ## Gate 1 — build and static checks
 Run documented build --check commands and static/security scans. Verify no secrets, real customer data, unsafe HTML injection, duplicate globals, broken links, stale generated pages or unreviewed broad OAuth scopes. Confirm modules/pages/routes are registered and generator dependencies are complete.
 

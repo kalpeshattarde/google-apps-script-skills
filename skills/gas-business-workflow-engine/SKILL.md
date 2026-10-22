@@ -5,8 +5,7 @@ description: Implement reliable business workflows in Google Apps Script, includ
 
 # Business workflow engine
 
-Kit root: the folder containing `templates/backend/Jobs.gs`, `Triggers.gs`, `Db.gs` and existing business modules.
-
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Files used here: `templates/backend/Jobs.gs`, `Triggers.gs`, `Db.gs` and existing business modules.
 ## Procedure
 1. Define workflow states, allowed transitions, actor/role per transition, preconditions, deadlines, cancellation and recovery before coding.
 2. Use explicit state-transition functions; reject illegal jumps server-side. Store actor, timestamp, reason and correlation ID for meaningful transitions.
