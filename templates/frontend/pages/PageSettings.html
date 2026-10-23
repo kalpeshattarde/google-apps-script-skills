@@ -23,7 +23,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Admin</a></li><li>Settings</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Admin</li><li aria-current="page">Settings</li></ol></nav>
       <h1>Settings</h1>
       <p>Your company's name, logo and colours, plus app settings. Everything is stored in Script Properties; secrets are <strong>write-only</strong> from this screen.</p>
     </div>
@@ -176,7 +176,7 @@
         h('div', { class: 'row-between' }, h('div', null, h('strong', null, 'Clear caches'), h('div', { class: 'muted small' }, 'Role cache and dashboard caches (CacheService).')), h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { UI.toast('Caches cleared (mock)', { type: 'success' }); } } }, 'Clear'))
       ]]
     ];
-    UI.mount($('#sections'), sections.map(function (s, i) { return h('a', { class: 'nav-link' + (i === 0 ? ' is-active' : ''), href: '#sec-' + s[0] }, s[1]); }));
+    UI.mount($('#sections'), sections.map(function (s, i) { return h('a', { class: 'nav-link' + (i === 0 ? ' is-active' : ''), href: '#sec-' + s[0], target: '_self' }, s[1]); })); // _self: <base target="_top"> would send in-page links to the top window
     UI.mount($('#form'), sections.map(function (s) { return h('section', { class: 'card' + (s[0] === 'danger' ? ' danger-zone' : ''), id: 'sec-' + s[0] }, h('div', { class: 'card-header' }, h('h2', null, s[1])), h('div', { class: 'card-body stack-sm' }, s[2])); }));
     savebar = h('div', { class: 'savebar', hidden: true }, h('span', { style: { flex: 1 } }, 'You have unsaved changes.'), h('button', { type: 'button', class: 'btn', on: { click: function () { render(data); dirty = false; } } }, 'Discard'), h('button', { type: 'submit', class: 'btn btn-primary', id: 'save' }, 'Save changes'));
     $('#form').appendChild(savebar);
@@ -198,7 +198,8 @@
     UI.busy($('#save'), gasRun('settings.save', { values: values }), 'Saving…').then(function (res) {
       original = UI.formData($('#form')); dirty = false; savebar.hidden = true; saved.values = res; UI.toast('Settings saved', { type: 'success' });
       // The server resolves the final branding (defaults, uploaded logo): show exactly that.
-      gasRun('settings.get').then(function (d) { saved.brand = d.brand; saved.logoUploaded = d.logoUploaded; UI.brand.set(d.brand); drawLogo(); });
+      gasRun('settings.get').then(function (d) { saved.brand = d.brand; saved.logoUploaded = d.logoUploaded; UI.brand.set(d.brand); drawLogo(); })
+        .catch(function (err) { UI.toast('Saved, but the new branding could not be loaded: ' + err.message, { type: 'warning' }); });
     })
       .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors($('#form'), err.details); else UI.toast(err.message, { type: 'danger' }); });
   });

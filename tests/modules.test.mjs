@@ -831,6 +831,40 @@ test('hr: employee onboarding, leave requests, manager decision and quota balanc
   assert.equal(over.error.code, 'VALIDATION');
 });
 
+test('hr: a viewer requests leave only for themselves; an editor may file it for someone else', () => {
+  const env = app();
+  env.addUser('vee@example.com', 'viewer');
+  env.addUser('ed@example.com', 'editor');
+  ok(env.api('hr.onboard', { name: 'Vee Viewer', email: 'vee@example.com' }));
+  ok(env.api('hr.onboard', { name: 'Devon Miles', email: 'devon@example.com' }));
+  const leave = { leaveType: 'Sick', startDate: '2026-11-02', endDate: '2026-11-02', days: 1 };
+
+  const own = ok(env.as('vee@example.com').api('hr.requestLeave', leave)); // no email: the caller
+  assert.equal(own.employeeEmail, 'vee@example.com');
+  assert.equal(env.api('hr.requestLeave', Object.assign({ employeeEmail: 'devon@example.com' }, leave)).error.code, 'FORBIDDEN');
+  const filed = ok(env.as('ed@example.com').api('hr.requestLeave', Object.assign({ employeeEmail: 'devon@example.com' }, leave)));
+  assert.equal(filed.employeeEmail, 'devon@example.com');
+
+  const bad = env.as('vee@example.com').api('hr.requestLeave', Object.assign({}, leave, { days: 0 }));
+  assert.equal(bad.error.code, 'VALIDATION');
+  assert.ok(bad.error.details.days, 'the page can highlight the days field');
+});
+
+test('viewer routes work for a viewer even where the table is editor-only (helpdesk, events)', () => {
+  const env = app();
+  env.addUser('vee@example.com', 'viewer');
+  const ev = ok(env.api('events.create', { title: 'Open day', date: '2026-12-01', capacity: 5, location: 'Pune' }));
+  env.as('vee@example.com');
+  const ticket = ok(env.api('helpdesk.createTicket', { subject: 'Cannot sign in', customerEmail: 'c@example.com', body: 'Help' }));
+  const reply = ok(env.api('helpdesk.reply', { ticketId: ticket.id, body: 'Looking into it' }));
+  assert.equal(reply.authorEmail, 'vee@example.com');
+  const att = ok(env.api('events.register', { eventId: ev.id, name: 'Guest One', email: 'guest@example.com' }));
+  assert.ok(att.ticketCode);
+  // The editor-only actions stay editor-only.
+  assert.equal(env.api('helpdesk.close', { ticketId: ticket.id }).error.code, 'FORBIDDEN');
+  assert.equal(env.api('events.checkIn', { ticketCode: att.ticketCode }).error.code, 'FORBIDDEN');
+});
+
 // ------------------------------------------------------------ Events
 test('events: create event, capacity limit, ticket generation, check-in scanner and stats', () => {
   const { api } = app();

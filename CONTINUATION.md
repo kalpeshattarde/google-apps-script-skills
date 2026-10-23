@@ -28,12 +28,34 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-23 — Pictures (P1–P5): logo upload fixed, Images module + page, UI.image/prepareImage, skill gas-image-urls, recipe 36; pushed. Other session: S1 and C2 pushed; next T2 (Studio starter). |
-| Tests | **287/287 pass** (`node tests/run-all.mjs`, 2026-10-22). External URLs: 166/166 on 2026-10-22. |
+| Last checkpoint | 2026-10-23 — Skills and frontend templates fixed (Q1–Q6 done); all builds rebuilt; 293/293; committed and pushed to main. |
+| Tests | **293/293 pass** and **176/176 external URLs** (`node tests/run-all.mjs --external`, 2026-10-23). |
 | Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
-| Other sessions | Another session pushed 8a9fa3f, efcf345, 2341b28 (membership blueprint, skill guides, Chat cards, Looker connector, Docs tabs) on 2026-10-22; reviewed here. Fetch before pushing — sessions push to `main` directly. |
+| Other sessions | None active on 2026-10-23 (origin/main = 26402f7, clean). Fetch before pushing — sessions push to `main` directly. |
 
-## Current task (done) — picture upload and image URLs (2026-10-22/23)
+## Current task (done, pushed) — fix the skills and all frontend templates (2026-10-23)
+
+User: "find and fix the skills, also fix the all frontend templates". Found by a reference checker over every skill file (paths, tool flags, identifiers vs the code), reading the 7 business skills and their guides against the templates, and a scratch audit that loads each of the 26 pages against the real modules, clicks every control and checks 1366/390, light/dark. Committed and pushed to main at the user's request.
+
+Findings — skills: wrong APIs in guides (`Jobs.nearDeadline_`, `budget.nearDeadline()`, job `step(state, budget)` shape, `Branding.formatMoney`, `Branding.currency`, `PdfEngine.htmlToPdfBlob`), a renewal-job example that would do nothing (its id list is not stored by the runner), a report "safe send" that holds the script lock while emailing and dedupes in CacheService, invented CSS classes and viewport tag in the viewport guide, overclaims in the architect's blueprint table (Events "QR ticket codes", Approvals "multi-level"), "<50k rows" stated as a limit (kit heuristic), `replaceText(..., sanitize_())` in docs-drive (no `sanitize_`; the kit's `replaceLiteral_` exists because replaceText takes a regex), `gas-local serve` without `--project`. The kit's skills are not installed for Claude Code on this machine (`install-skills --check`: 36 missing) — offered to the user, not done.
+Findings — frontend: every page's breadcrumb is `<a href="#">` and Settings' section menu is `#sec-…` links; with `<base target="_top">` they target the top window (would leave the app); `location.reload()` in Dashboard/Analytics/Register (App.html itself says iframe reloads are unreliable); copy-to-clipboard toasts success when blocked (Customers, App.html) or fails silently (Logs); calls without failure handling (Automations `jobs.cancel`, `triggers.list`; Notifications `markRead`, `prefs.get`, "Mark all read"; Settings reload after save); HR shows load errors as an empty state; Events/Helpdesk/HR KPI tiles use classes nothing defines (`kpi-grid`, `kpi-card`, `val`); Notifications ships demo-only buttons with fake behaviour ("Delete committed to the server"); notification links `?page=X` resolve against the sandbox URL; horizontal bar chart draws NaN with no categories (Dashboard "7 days"); AiCopilot avatar hard-coded colour, nav icon `command` missing from the icon set; Change-password dialog sends twice on double click. Tests: `pages.test.mjs` and `browser.test.mjs` render templates without the viewport tag WebApp.gs adds, so their "390 px" checks lay out at 980 px.
+
+| # | Work | Status |
+|---|---|---|
+| Q1 | Skills: architect + orchestration checklist; workflow-state-patterns (job example on the real `Jobs.gs` contract); reporting-cookbook (real `runDue_`, `PdfEngine.generatePdf`, `I18n.formatCurrency`); viewport guide (real classes, WebApp.gs tag); readiness checklist commands; ai-guardrails (no inline onclick); docs-drive (`replaceLiteral_`); gas-html-service + gas-responsive-app-builder lessons (in-page links, no reload, clipboard, viewport tag in tests) | done (edits; snippet tests in Q5) |
+| Q2 | UI kit (`mockups/shared/`): `UI.copy`, `UI.download` target `_self`, chart empty-data guards, modal actions get their button (`UI.changePassword` busy), skip link `target="_self"` (shell.js, AppShell, Index), icons `image`/`spark` | done — also UI.tabs (APG tabs), UI.format.date reads bare yyyy-MM-dd as a local date |
+| Q3 | Mockups → pages: breadcrumbs, Settings section links, no reloads, copy, missing failure handlers, HR error state, Events/Helpdesk/HR KPI markup, Notifications demo buttons into its MOCK block + safe links, AiCopilot colour/icon, Campaigns load error; generator (`tools/lib/pages.mjs`) refuses `href="#"`, in-page links without `target="_self"` and `location.reload` | done — breadcrumbs (27 mockups), Settings links, no reloads, UI.copy (8 places), failure handlers, Notifications MOCKUP ONLY card + links, Events/Helpdesk/HR reworked, AiCopilot ink + icons, Campaigns Retry, UI.tabs on 7 pages; generator rules |
+| Q4 | Hand-written templates: App.html (copy), Index.html (skip link), Sidebar.html (sequence guard) | done |
+| Q5 | Tests: viewport tag in both template renderers; static test for the generator rules; charts with empty data; page test clicks breadcrumbs/links safely | done — viewport tag in both renderers; generator rules test; UI kit browser test; 2 viewer-route tests; tests/skill-snippets.test.mjs (in run-all) |
+| Q6 | Rebuild all; full tests; 1366/390 light/dark screenshots of changed pages; docs (AGENTS §2/§3 list generated pages, CHANGES, MEMORY, sources.md sandbox row) | done — audit clean (only expected validation/CONFIG results), screenshots checked (1366 light, 390 dark, Helpdesk dark with data, HR 390 with data); AGENTS §2/§3 + mockup rule 8, CHANGES, MEMORY, sources.md |
+
+Server fixes found on the way (tested in tests/modules.test.mjs): HR page sent `note`/`annualLeaveQuota` but HR.gs reads `notes`/`quota`; viewer routes `hr.requestLeave`, `helpdesk.createTicket`, `helpdesk.reply`, `events.register` always failed for viewers (editor-only tables) — LeaveRequests got ownRows (viewer writes own), the other three write trusted after the route check (as `requests.submit` does); `hr.requestLeave` for another person now needs editor.
+
+Next step: none in progress. Offer the user: (1) install the skills for Claude Code on this machine (`node tools/install-skills.mjs --agent claude` — user scope, links back to the kit; `--check` showed 36 missing); (2) check the in-page link rule on a real deployment (recipe 35) to move it from Kit convention to verified.
+
+Decisions: fix pages at their source (mockups + `tools/lib/pages.mjs`), never in `templates/frontend/pages/` (generated). In-page link rule and "no reload" are derived from browser behaviour under `<base target="_top">` (the restrictions page says nothing about fragments or reloads) — label them Kit convention, not Documented. Sandbox keywords verified 2026-10-23 on the restrictions page: allow-same-origin, allow-forms, allow-scripts, allow-popups, allow-downloads, allow-modals, allow-popups-to-escape-sandbox, allow-top-navigation-by-user-activation (standalone scripts only); not allow-top-navigation.
+
+## Previous task (done) — picture upload and image URLs (2026-10-22/23)
 
 User (mid-turn): "fix pic upload and pic url maker … add function to upload photo to generate url … add skill so apps can have url based pics on frontend".
 
@@ -270,5 +292,7 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-22 | App maker: New project wizard writes a project prompt (`previews/brief.js`, `create-app --brief`), M1–M5; 273/273; pushed. |
 | 2026-10-22 | App maker N1–N5: own page (`previews/app-maker.html`, `dist/gas-app-maker.html`), own tables, answers files, BRIEF.md; 282/282; pushed. |
 | 2026-10-23 | Pictures P1–P5: logo upload takes any photo (browser resize); `Images.gs` (private app-image refs, optional public link), `UI.image`, page Images, skill `gas-image-urls`, recipe 36; 287/287, 171/171 URLs; pushed. |
+| 2026-10-23 | Skills + frontend review: findings and plan Q1–Q6 written; baseline 287/287; no code changed yet. |
+| 2026-10-23 | Q1–Q6 done: 7 skill guides corrected (guide code now tested), 27 mockups / 26 pages fixed, 4 viewer routes fixed, generator rules; 293/293; builds rebuilt; pushed to main. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

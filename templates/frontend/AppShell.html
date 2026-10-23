@@ -205,7 +205,7 @@
       main.setAttribute('tabindex', '-1');
       main.parentNode.insertBefore(app, main);
       content.appendChild(main);
-      app.appendChild(h('a', { class: 'skip-link', href: '#main' }, 'Skip to content'));
+      app.appendChild(h('a', { class: 'skip-link', href: '#main', target: '_self' }, 'Skip to content'));
       app.appendChild(nav);
       app.appendChild(content);
       return app;

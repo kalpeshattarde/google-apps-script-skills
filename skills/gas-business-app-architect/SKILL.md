@@ -19,17 +19,17 @@ Turn a business problem into a scoped, testable and deployable application. Coor
 | Sales & pipeline | `crm` | Leads, deals, drag-and-drop pipeline, tasks, booking calendar |
 | Services & bookings | `services` | Appointments, installments, client portal, automated campaigns, reports |
 | Stock & orders | `inventory` | Products, stock movements, low-stock warnings, advanced search |
-| Internal requests | `approvals` | Leave/expense requests, multi-level approvals, audit trail, form builder |
+| Internal requests | `approvals` | Purchase, leave, refund and discount requests with one approve/reject decision and a note, tasks, form builder, file uploads (more approval levels: build them with `gas-business-workflow-engine`) |
 | Customer portal | `portal` | App accounts (login ID + password), self-service invoices, booking history |
 | Support & ticketing | `helpdesk` | Support queues, SLA calculation, ticket replies, agent assignment |
-| Staff & leaves | `hr` | Employee directory, onboarding checklist, leave balance quotas |
-| Events & tickets | `events` | Event capacity management, attendee registration, QR ticket codes |
+| Staff & leaves | `hr` | Employee directory, onboarding, leave requests and balances |
+| Events & tickets | `events` | Event capacity, attendee registration, check-in by ticket code (typed or from a keyboard-style scanner; QR codes are not built) |
 | General custom app | `starter` | Single records CRUD, user roles, branding, settings, execution logs |
 
 ## 10-step orchestration protocol
 
 1. **Intake & gap analysis:** Discover users, roles, core records, statuses, workflows, notifications, reports, volumes and deployment target. Consult `skills/gas-business-app-architect/orchestration-checklist.md`.
-2. **Platform fit check:** Verify suitability for Apps Script (6-minute limit, batch I/O, < 50k rows). Direct offline/PWA or high-concurrency needs to external architectures (`research/limitations.md`).
+2. **Platform fit check:** Verify suitability for Apps Script (6-minute execution limit, batch I/O, roughly 50k hot rows per table — a kit planning heuristic, not a Google limit). Direct offline/PWA or high-concurrency needs to external architectures (`research/limitations.md`).
 3. **Skill & blueprint composition:** Select the base blueprint and coordinate:
    - Data modeling: `gas-business-data-modeling`
    - Responsive UI: `gas-responsive-app-builder`
@@ -39,11 +39,11 @@ Turn a business problem into a scoped, testable and deployable application. Coor
    - Production readiness: `gas-production-readiness`
 4. **Data model & validation:** Design UUID primary keys, required fields, foreign references, unique constraints, and status enums in `SCHEMAS`. Enforce validation server-side.
 5. **Scaffolding:** Run `node tools/create-app.mjs --blueprint <id> --name <name> --dry-run` to preview files, scopes, and tables before generating into `--out <path>`.
-6. **Authentication & roles:** Configure `APP.AUTH_MODE` (`google`, `password`, or `both`) and enforce role matrices (`viewer`, `editor`, `admin`, `customer`) in `Api.gs`.
+6. **Authentication & roles:** Configure `APP.AUTH_MODE` (`google`, `password`, or `both`) in `Config.gs`. Roles are `APP.ROLES` (`none` < `customer` < `viewer` < `editor` < `admin`); every route in `API_ROUTES`/`APP_ROUTES`/a module declares its minimum `role`, and `api()` (`Api.gs`) enforces it.
 7. **Business workflows & automation:** Implement status transitions in module routes. Use `Jobs.gs` and `Triggers.gs` for background work with checkpoints.
 8. **Deterministic reporting:** Implement KPI queries in code. Schedule reports with `Analytics.gs` / `Reports.gs` and prevent duplicate sends with idempotency keys.
 9. **Governed AI assistant:** Restrict tools to `AGENT_TABLES`. Require human confirmation for data mutations. Never execute arbitrary code or URLs.
-10. **Evidence-based gating:** Execute unit tests (`node tests/app.test.mjs`), security scanner (`tools/security-scan.mjs`), emulator checks (`tools/gas-local.mjs`), and responsive multi-viewport audits.
+10. **Evidence-based gating:** In the generated project run its tests (`node --test "tests/*.test.mjs"`); from the kit run the security scanner (`node tools/security-scan.mjs --check`) and the emulator (`node tools/gas-local.mjs serve --project <app>`), then the responsive multi-viewport checks (`gas-responsive-app-builder`).
 
 ## Non-negotiable rules
 

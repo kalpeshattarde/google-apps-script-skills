@@ -148,7 +148,7 @@ export const BLUEPRINTS = [
   {
     id: 'events',
     name: 'Events & attendee ticketing',
-    summary: 'Event capacity management, attendee registrations with QR ticket codes, and check-in scanner.',
+    summary: 'Event capacity management, attendee registrations with ticket codes, and a check-in console (typed or keyboard-scanner codes).',
     home: 'Events',
     pages: ['Events', 'Register', 'Customers', ...ADMIN],
     auth: 'google',

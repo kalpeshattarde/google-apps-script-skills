@@ -511,7 +511,8 @@ const SCHEMAS = {
 
   LeaveRequests: {
     key: 'id',
-    access: { read: 'viewer', write: 'editor', delete: 'admin' },
+    // Viewers file their own requests (hr.requestLeave); editors file and decide anyone's.
+    access: { read: 'viewer', write: 'editor', delete: 'admin', ownRows: { field: 'employeeEmail', role: 'viewer', ops: ['write'] } },
     searchable: ['employeeEmail', 'employeeName', 'leaveType'],
     fields: {
       id: { type: 'id' },

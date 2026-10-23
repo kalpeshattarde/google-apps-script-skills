@@ -26,7 +26,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Forms</a></li><li>Builder</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Forms</li><li aria-current="page">Builder</li></ol></nav>
       <h1>Form builder</h1>
       <p>Design a form once; get a live preview, a <code>SCHEMAS</code> entry for <code>Db</code>/<code>Validate</code>, and the equivalent Google Forms code.</p>
     </div>
@@ -49,10 +49,10 @@
     </section>
 
     <section class="card">
-      <div class="tabs" role="tablist" style="padding:0 12px">
-        <button class="tab" role="tab" aria-selected="true" data-tab="preview">Preview</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="schema">Schema (Db)</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="gform">Google Form code</button>
+      <div class="tabs" role="tablist" aria-label="Output" style="padding:0 12px">
+        <button type="button" class="tab" role="tab" aria-selected="true" data-tab="preview">Preview</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="schema">Schema (Db)</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="gform">Google Form code</button>
       </div>
       <div class="card-body" id="tab-host"></div>
     </section>
@@ -221,7 +221,7 @@
   function codeBlock(text) {
     const pre = h('pre', { class: 'code-block' }, text);
     const copy = h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () {
-      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied', { type: 'success' }); }, function () { UI.toast('Copy blocked by the browser; select the text instead.', { type: 'warning' }); });
+      UI.copy(text, { label: 'Copy the code' });
     } } }, UI.icon('copy'), 'Copy');
     return [h('div', { class: 'row-between', style: { marginBottom: '8px' } }, h('span', { class: 'muted small' }, 'Generated from the current fields'), copy), pre];
   }
@@ -236,7 +236,7 @@
 
   function renderAll() { renderCanvas(); renderProps(); renderTab(); }
 
-  UI.$$('.tab').forEach(function (t) { t.addEventListener('click', function () { tab = t.dataset.tab; renderTab(); }); });
+  UI.tabs($('[role=tablist]'), function (name) { tab = name; renderTab(); });
   $('#form-title').addEventListener('input', renderTab);
   $('#save').addEventListener('click', function () {
     UI.busy($('#save'), gasRun('forms.saveDefinition', { id: savedId, title: $('#form-title').value.trim(), fields: fields }), 'Saving…')

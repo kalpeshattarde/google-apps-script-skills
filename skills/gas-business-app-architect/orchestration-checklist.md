@@ -53,7 +53,7 @@ User Request: "Membership application with registration, renewals, dashboard, re
    - `Members.status`: `['Active', 'Pending', 'Grace Period', 'Expired', 'Cancelled']`
    - `Payments.status`: `['Paid', 'Due', 'Overdue', 'Refunded']`
 4. Enforce currency and date formats explicitly:
-   - Store amounts as numbers; format with `Branding.currency`.
+   - Store amounts as numbers (`type: 'money'`); the currency and locale come from `getBranding_()` (`.currency`, `.locale`) on the server and `UI.format.money()` in pages.
    - Store dates as `yyyy-MM-dd` strings or ISO timestamps; parse with `parseDateInput_`.
 5. Guard against formula injection on text fields (`sanitizeCellValue_` via `Validate.gs`).
 
@@ -71,22 +71,22 @@ node tools/create-app.mjs --blueprint membership --name "MemberFlow" --company "
 node tools/create-app.mjs --blueprint membership --name "MemberFlow" --company "Wellness Club" --out ../memberflow-app
 
 # 3. Enter project and run generated test suite:
-cd ../memberflow-app && node tests/app.test.mjs
+cd ../memberflow-app && node --test "tests/*.test.mjs"
 ```
 
 ---
 
 ## 5. Workflow & Scheduled Job Implementation
 
-1. **State Transitions**: Implement server-side transition checks in module routes:
+1. **State Transitions**: Implement server-side transition checks in module routes (these two routes are examples to build — the blueprint does not include them; pattern in `skills/gas-business-workflow-engine/workflow-state-patterns.md`):
    - `members.activate`: verifies status is `Pending`, sets `status = 'Active'`, sets `joinedDate = today`.
    - `members.renew`: verifies member exists, extends `renewalDate`, creates corresponding `Payments` record.
 2. **Background Jobs (`Jobs.gs`)**:
-   - Register idempotent job types in `APP_JOB_HANDLERS`.
-   - Check time budget with `Jobs.nearDeadline_()`; save cursor checkpoint before 6-minute cutoff.
+   - Register idempotent job types as entries of an `APP_JOB_HANDLERS` object: `init(params)` → `{ cursor, total }`, `step(job, params)` → `{ cursor, processed, done, message, state? }`.
+   - Each `step` does one bounded chunk; the runner (`runJobs`) owns the time budget (`JOBS_CONFIG.BUDGET_MS`) and saves the cursor after every chunk, so nothing in your code watches the 6-minute limit.
 3. **Triggers (`Triggers.gs`)**:
    - Install hourly scheduled report runner (`runScheduledReports`).
-   - Install daily overdue payment and renewal reminder check (`markOverduePayments`).
+   - Install the daily overdue check (`markOverduePayments`: marks unpaid installments past their due date as Overdue). Renewal reminders are not built — add them as a job type plus a trigger spec.
 
 ---
 
@@ -111,7 +111,7 @@ cd ../memberflow-app && node tests/app.test.mjs
 
 Execute the five readiness gates before production hand-off:
 1. `node tools/security-scan.mjs --check`: Verify no hardcoded secrets or XSS risks.
-2. `node tools/gas-local.mjs serve`: Rehearse web app execution, sign-in, and triggers locally.
+2. `node tools/gas-local.mjs serve --project ../memberflow-app`: Rehearse web app execution, sign-in, and triggers locally.
 3. Multi-viewport check: Test 320px mobile up to 1920px desktop.
 4. Verify least-privilege OAuth scopes in `src/appsscript.json`.
 5. Document all required Script Properties and setup steps in project `README.md`.

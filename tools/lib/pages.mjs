@@ -22,11 +22,11 @@ export const PAGE_SPECS = [
   { mockup: 'business/helpdesk-tickets.html', name: 'Helpdesk', title: 'Helpdesk tickets', section: 'Work', icon: 'mail', minRole: 'viewer' },
   { mockup: 'business/hr-portal.html', name: 'Hr', title: 'HR & leave portal', section: 'Work', icon: 'users', minRole: 'viewer' },
   { mockup: 'business/event-checkin.html', name: 'Events', title: 'Event check-in', section: 'Work', icon: 'check', minRole: 'viewer' },
-  { mockup: 'business/ai-copilot.html', name: 'AiCopilot', title: 'AI Copilot', section: 'Work', icon: 'command', minRole: 'viewer' },
+  { mockup: 'business/ai-copilot.html', name: 'AiCopilot', title: 'AI Copilot', section: 'Work', icon: 'spark', minRole: 'viewer' },
   { mockup: 'forms/multi-step-form.html', name: 'Register', title: 'Registration', section: 'Forms & files', icon: 'file', minRole: 'none' },
   { mockup: 'forms/dynamic-form-builder.html', name: 'FormBuilder', title: 'Form builder', section: 'Forms & files', icon: 'edit', minRole: 'admin' },
   { mockup: 'forms/file-upload-manager.html', name: 'Files', title: 'File uploads', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },
-  { mockup: 'forms/image-library.html', name: 'Images', title: 'Images', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },
+  { mockup: 'forms/image-library.html', name: 'Images', title: 'Images', section: 'Forms & files', icon: 'image', minRole: 'viewer' },
   { mockup: 'automation/automation-control-center.html', name: 'Automations', title: 'Automations', section: 'Operations', icon: 'bolt', minRole: 'admin' },
   { mockup: 'automation/campaign-manager.html', name: 'Campaigns', title: 'Campaigns', section: 'Operations', icon: 'mail', minRole: 'editor' },
   { mockup: 'automation/execution-logs-monitor.html', name: 'Logs', title: 'Execution logs', section: 'Operations', icon: 'clock', minRole: 'admin' },
@@ -66,6 +66,11 @@ export function buildPage(spec, html) {
   const firstScript = html.indexOf('<script', bodyStart);
   if (bodyOpen < 0 || firstScript < 0) fail('no <body> or no <script>');
   let markup = html.slice(bodyStart, firstScript).replace(/^\s*\n|\s+$/g, '');
+  // Demo-only markup (e.g. a gallery of toasts) sits between <!-- MOCKUP ONLY … --> and <!-- /MOCKUP ONLY -->;
+  // its script belongs in the MOCK block, which pages drop too.
+  const opens = (markup.match(/<!-- MOCKUP ONLY\b/g) || []).length;
+  if (opens !== (markup.match(/<!-- \/MOCKUP ONLY -->/g) || []).length) fail('unbalanced <!-- MOCKUP ONLY --> … <!-- /MOCKUP ONLY --> comments');
+  markup = markup.replace(/[ \t]*<!-- MOCKUP ONLY\b[\s\S]*?<!-- \/MOCKUP ONLY -->[ \t]*\n?/g, '');
   if ((markup.match(/<main[\s>]/g) || []).length !== 1) fail('needs exactly one <main>');
   markup = markup.replace(/href="(\.\.\/[a-z-]+\/[a-z-]+\.html)"/g, (m, href) => 'href="<?= baseUrl ?>?page=' + pageFor(href).name + '" target="_top"');
 
@@ -83,6 +88,12 @@ export function buildPage(spec, html) {
     if (/\bMock(Server|Data)\b/.test(text)) fail(what + ' still uses MockServer/MockData — move that code into the MOCK block or the server');
     if (/\.\.\/[a-z-]+\/[a-z-]+\.html/.test(text)) fail(what + ' still links to another mockup file');
   }
+  // Pages run in the HtmlService frame with <base target="_top">: every link targets the top window,
+  // in-page ones too, and reloading the frame is unreliable (research/sources.md, gas-html-service).
+  if (/href="#"|href: '#'/.test(markup + logic)) fail('has an href="#" placeholder link — use a button, or plain text');
+  for (const m of markup.matchAll(/<a\b[^>]*\bhref="#[^"]+"[^>]*>/g)) if (!/\btarget="_self"/.test(m[0])) fail('in-page link without target="_self": ' + m[0]);
+  for (const m of logic.matchAll(/h\('a', \{[^}]*\bhref: '#[^}]*\}/g)) if (!/target: '_self'/.test(m[0])) fail('in-page link without target: \'_self\': ' + m[0].slice(0, 80));
+  if (/\blocation\.reload\s*\(/.test(logic)) fail('calls location.reload() — re-render the view or retry the call instead');
   if (/<\?/.test(css + logic) || /<\?(?!= baseUrl \?>)/.test(markup)) fail('contains "<?", which Apps Script templates would evaluate');
   if (/<\/script/i.test(logic) || /<\/style/i.test(css)) fail('contains a closing tag inside inline code');
 

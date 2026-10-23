@@ -26,7 +26,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Patterns</a></li><li>Design system</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Patterns</li><li aria-current="page">Design system</li></ol></nav>
       <h1>Kit UI design system</h1>
       <p>Tokens and components from <code>mockups/shared/ui.css</code> — the same file is copied into <code>templates/frontend/UiKit.html</code> for real apps.</p>
     </div>
@@ -127,7 +127,7 @@
   }
   function lum(c) { return c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
   function ratio(a, b) { const x = lum(rgb(a)), y = lum(rgb(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
-  function copy(text) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied ' + text, { type: 'success', timeout: 1500 }); }, function () { UI.toast(text); }); }
+  function copy(text) { UI.copy(text, { success: 'Copied ' + text, label: 'Copy the token' }); }
 
   function renderSwatches() {
     UI.mount($('#colors'), COLORS.map(function (v) {

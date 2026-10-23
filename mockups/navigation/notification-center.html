@@ -23,9 +23,9 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Operations</a></li><li>Notifications</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Operations</li><li aria-current="page">Notifications</li></ol></nav>
       <h1>Notifications</h1>
-      <p>In-app inbox, feedback patterns, and per-user delivery preferences.</p>
+      <p>In-app inbox and per-user delivery preferences.</p>
     </div>
   </div>
   <div class="split">
@@ -37,8 +37,9 @@
       <div id="inbox" aria-live="polite"></div>
     </section>
     <div class="stack">
+      <!-- MOCKUP ONLY: demo of the kit's feedback components; tools/lib/pages.mjs leaves it out of PageNotifications.html -->
       <section class="card">
-        <div class="card-header"><h2>Feedback patterns</h2></div>
+        <div class="card-header"><h2>Feedback patterns (demo)</h2></div>
         <div class="card-body stack-sm">
           <div class="row">
             <button type="button" class="btn btn-sm" data-toast="success">Success toast</button>
@@ -54,11 +55,12 @@
           <div id="banners" class="stack-sm"></div>
         </div>
       </section>
+      <!-- /MOCKUP ONLY -->
       <section class="card">
         <div class="card-header"><h2>Delivery preferences</h2></div>
         <div class="card-body">
           <table class="prefs" id="prefs"><thead><tr><th>Event</th><th>In-app</th><th>Email</th><th>WhatsApp</th></tr></thead><tbody></tbody></table>
-          <div class="row" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm" id="save-prefs">Save preferences</button><span class="muted small">Stored per user (UserProperties).</span></div>
+          <div class="row" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm" id="save-prefs">Save preferences</button><span class="muted small">Stored per user (NotificationPrefs sheet).</span></div>
         </div>
       </section>
     </div>
@@ -101,43 +103,9 @@
   });
 })();
 
-/* ---------------- PAGE LOGIC ---------------- */
+/* Demo-only: the "Feedback patterns" card (between the MOCKUP ONLY comments) is not part of the production page. */
 (function () {
-  KitShell.mount({ active: 'notification-center', title: 'Notifications' });
   const $ = UI.$, h = UI.h;
-  let show = 'unread';
-  const EVENTS = { payment: 'Payment received', approval: 'Approval needed', jobFailed: 'Background job failed', booking: 'New booking', lowStock: 'Low stock' };
-
-  function load() {
-    UI.mount($('#inbox'), h('div', { class: 'card-body stack-sm' }, [1, 2, 3].map(function () { return h('span', { class: 'skeleton', style: { height: '48px' } }); })));
-    gasRun('notifications.list', { show: show }).then(function (list) {
-      if (!list.length) { UI.mount($('#inbox'), UI.emptyState(show === 'unread' ? 'You are all caught up' : 'No notifications', 'New activity will show up here.')); return; }
-      const today = new Date().toDateString();
-      const groups = { Today: [], Earlier: [] };
-      list.forEach(function (n) { groups[new Date(n.at).toDateString() === today ? 'Today' : 'Earlier'].push(n); });
-      UI.mount($('#inbox'), Object.keys(groups).filter(function (g) { return groups[g].length; }).map(function (g) {
-        return [h('div', { class: 'group' }, g), groups[g].map(function (n) {
-          return h('a', { class: 'notif' + (n.readAt ? '' : ' unread'), href: n.link, on: { click: function () { gasRun('notifications.markRead', { ids: [n.id] }); } } },
-            h('span', { class: 'dot', 'aria-hidden': 'true' }),
-            h('div', null, h('div', { class: 't' }, n.readAt ? null : h('span', { class: 'sr-only' }, 'Unread: '), n.title), h('div', { class: 'b' }, n.body)),
-            h('span', { class: 'muted small nowrap' }, UI.format.relative(n.at)));
-        })];
-      }));
-    }).catch(function (err) { UI.mount($('#inbox'), UI.errorState(err, load)); });
-  }
-
-  function prefsTable() {
-    gasRun('notifications.prefs.get').then(function (prefs) {
-      UI.mount($('#prefs tbody'), Object.keys(EVENTS).map(function (ev) {
-        return h('tr', null, h('td', null, EVENTS[ev]), ['inapp', 'email', 'whatsapp'].map(function (ch) {
-          return h('td', null, h('input', { type: 'checkbox', checked: !!(prefs[ev] || {})[ch], dataset: { ev: ev, ch: ch }, 'aria-label': EVENTS[ev] + ' via ' + ch }));
-        }));
-      }));
-    });
-  }
-
-  UI.$$('[data-show]').forEach(function (b) { b.addEventListener('click', function () { show = b.dataset.show; UI.$$('[data-show]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); load(); }); });
-  $('#mark-all').addEventListener('click', function () { gasRun('notifications.markRead', { all: true }).then(function () { UI.toast('All caught up', { type: 'success' }); load(); }); });
   const MSG = { success: 'Customer saved.', info: 'Sync started — this can take a minute.', warning: 'Email quota is below 10%.', danger: 'Could not save: the database is busy.' };
   UI.$$('[data-toast]').forEach(function (b) { b.addEventListener('click', function () {
     const t = b.dataset.toast;
@@ -157,6 +125,70 @@
     const b = h('div', { class: 'alert alert-warning', role: 'status' }, h('span', { class: 'alert-icon' }, '!'), h('span', null, 'Scheduled maintenance tonight 11 pm–11:30 pm: the app may be read-only.'), close);
     close.addEventListener('click', function () { b.remove(); });
     $('#banners').appendChild(b);
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'notification-center', title: 'Notifications' });
+  const $ = UI.$, h = UI.h;
+  let show = 'unread';
+  const EVENTS = { payment: 'Payment received', approval: 'Approval needed', jobFailed: 'Background job failed', booking: 'New booking', lowStock: 'Low stock' };
+
+  function load() {
+    UI.mount($('#inbox'), h('div', { class: 'card-body stack-sm' }, [1, 2, 3].map(function () { return h('span', { class: 'skeleton', style: { height: '48px' } }); })));
+    gasRun('notifications.list', { show: show }).then(function (list) {
+      if (!list.length) { UI.mount($('#inbox'), UI.emptyState(show === 'unread' ? 'You are all caught up' : 'No notifications', 'New activity will show up here.')); return; }
+      const today = new Date().toDateString();
+      const groups = { Today: [], Earlier: [] };
+      list.forEach(function (n) { groups[new Date(n.at).toDateString() === today ? 'Today' : 'Earlier'].push(n); });
+      UI.mount($('#inbox'), Object.keys(groups).filter(function (g) { return groups[g].length; }).map(function (g) {
+        return [h('div', { class: 'group' }, g), groups[g].map(function (n) {
+          const href = hrefFor(n.link);
+          const here = /^#/.test(href || '');
+          const open = function () {
+            // A link that leaves the page may unload it before this call finishes; the item then stays unread.
+            gasRun('notifications.markRead', { ids: [n.id] }).then(function () { if (here) load(); }, function (err) { if (here) UI.toast(err.message, { type: 'danger' }); });
+          };
+          return h(href ? 'a' : 'div', { class: 'notif' + (n.readAt ? '' : ' unread'), href: href, target: here ? '_self' : null, on: href ? { click: open } : null },
+            h('span', { class: 'dot', 'aria-hidden': 'true' }),
+            h('div', null, h('div', { class: 't' }, n.readAt ? null : h('span', { class: 'sr-only' }, 'Unread: '), n.title), h('div', { class: 'b' }, n.body)),
+            h('span', { class: 'muted small nowrap' }, UI.format.relative(n.at)));
+        })];
+      }));
+    }).catch(function (err) { UI.mount($('#inbox'), UI.errorState(err, load)); });
+  }
+
+  /**
+   * Stored links (Notifications.gs safeLink_) are '?page=…' (another page of this app), '#…' (this page)
+   * or https://…. Pages run in a sandboxed frame with <base target="_top">, so '?page=…' must become the
+   * full /exec URL (KitShell.url) — a relative one would resolve against the frame's own address.
+   */
+  function hrefFor(link) {
+    const s = String(link || '');
+    if (s.charAt(0) !== '?' || !KitShell.url) return s || null;
+    const q = new URLSearchParams(s.slice(1));
+    const page = q.get('page');
+    q.delete('page');
+    const params = {};
+    q.forEach(function (v, k) { params[k] = v; });
+    return page ? KitShell.url(page, params) : null;
+  }
+
+  function prefsTable() {
+    gasRun('notifications.prefs.get').then(function (prefs) {
+      UI.mount($('#prefs tbody'), Object.keys(EVENTS).map(function (ev) {
+        return h('tr', null, h('td', null, EVENTS[ev]), ['inapp', 'email', 'whatsapp'].map(function (ch) {
+          return h('td', null, h('input', { type: 'checkbox', checked: !!(prefs[ev] || {})[ch], dataset: { ev: ev, ch: ch }, 'aria-label': EVENTS[ev] + ' via ' + ch }));
+        }));
+      }));
+    }).catch(function (err) { UI.mount($('#prefs tbody'), h('tr', null, h('td', { colspan: 4 }, UI.errorState(err, prefsTable)))); });
+  }
+
+  UI.$$('[data-show]').forEach(function (b) { b.addEventListener('click', function () { show = b.dataset.show; UI.$$('[data-show]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); load(); }); });
+  $('#mark-all').addEventListener('click', function () {
+    UI.busy($('#mark-all'), gasRun('notifications.markRead', { all: true }), 'Marking…').then(function () { UI.toast('All caught up', { type: 'success' }); load(); })
+      .catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
   });
   $('#save-prefs').addEventListener('click', function () {
     const prefs = {};

@@ -72,6 +72,7 @@ const EventsModule = {
       const randHex = Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.floor(1000 + Math.random() * 9000);
       const ticketCode = 'EVT-' + randHex;
 
+      // Trusted write: events.register (viewer) is the permission; EventAttendees itself is editor-only.
       const attendee = Db.create('EventAttendees', {
         eventId: event.id,
         ticketCode: ticketCode,
@@ -79,7 +80,7 @@ const EventsModule = {
         email: email.value,
         phone: p.phone ? String(p.phone) : null,
         checkedIn: false
-      }, ctx);
+      });
 
       const nextCount = regCount + 1;
       Db.setFields('Events', event.id, {
@@ -92,8 +93,8 @@ const EventsModule = {
   },
 
   checkIn_: function (p, ctx) {
-    const code = String(p.ticketCode || '').trim();
-    if (!code) throw new AppError('VALIDATION', 'Ticket code is required.');
+    const code = String(p.ticketCode || '').trim().toUpperCase(); // codes are issued in upper case; people type them any way
+    if (!code) throw new AppError('VALIDATION', 'Ticket code is required.', { ticketCode: 'Enter or scan a ticket code.' });
 
     return Db.withLock_(() => {
       const attendeeQuery = Db.query('EventAttendees', { filters: { ticketCode: code } }, ctx);

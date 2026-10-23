@@ -49,6 +49,7 @@
       <button type="submit" class="btn btn-primary" id="next">Continue</button>
     </div>
   </form>
+  <div class="card" id="done" hidden></div>
 </main>
 
 <script type="application/json" id="gas-notes">
@@ -97,6 +98,7 @@ MockServer.routes({
   const DRAFT_KEY = 'wizard-draft-v1';
   let step = 0;
   let data = { program: 'Individual coaching', mode: 'Online', slot: 'Morning (7–10 am)', goals: [], members: [] };
+  const BLANK = JSON.stringify(data); // a fresh registration starts from these answers
 
   function age(dob) { if (!dob) return null; const d = new Date(dob), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; }
   function today() { return new Date().toISOString().slice(0, 10); }
@@ -271,12 +273,14 @@ MockServer.routes({
     UI.busy($('#next'), gasRun('registrations.submit', { data: data }), 'Submitting…').then(function (res) {
       UI.storage.remove(DRAFT_KEY);
       $('#steps').hidden = true;
-      UI.mount($('#form'), h('div', { class: 'success', role: 'status' },
+      $('#form').hidden = true;
+      $('#done').hidden = false;
+      UI.mount($('#done'), h('div', { class: 'success', role: 'status' },
         h('div', { class: 'icon', 'aria-hidden': 'true' }, '✓'),
         h('h2', null, 'You are registered!'),
         h('p', { class: 'text-2' }, 'Reference ', h('strong', null, res.reference), '. A confirmation was sent to ', res.email, '.'),
         h('p', { class: 'muted small' }, 'Next: we will WhatsApp you within one working day to confirm your first session.'),
-        h('button', { type: 'button', class: 'btn', on: { click: function () { location.reload(); } } }, 'Register someone else')));
+        h('button', { type: 'button', class: 'btn', on: { click: restart } }, 'Register someone else')));
     }).catch(function (err) {
       if (err.code === 'VALIDATION' && err.details) {
         const firstField = Object.keys(err.details)[0];
@@ -288,6 +292,16 @@ MockServer.routes({
       }
     });
   });
+
+  /** A new, empty registration on the same page (no reload: HTML Service frames reload unreliably). */
+  function restart() {
+    data = JSON.parse(BLANK);
+    $('#done').hidden = true;
+    $('#steps').hidden = false;
+    $('#form').hidden = false;
+    UI.clear($('#saved'));
+    go(0);
+  }
 
   const draft = UI.storage.get(DRAFT_KEY, null);
   if (draft && draft.data && draft.data.fullName !== undefined) {

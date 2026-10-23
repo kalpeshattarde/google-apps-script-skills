@@ -166,7 +166,7 @@
       state.rows.forEach(function (row) {
         const more = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Actions for ' + row.name, 'aria-haspopup': 'menu' }, '⋯');
         more.addEventListener('click', function () {
-          const items = [{ label: 'Copy email', icon: 'copy', onClick: function () { if (navigator.clipboard) navigator.clipboard.writeText(row.email || ''); UI.toast('Email copied'); } }];
+          const items = [{ label: 'Copy email', icon: 'copy', onClick: function () { UI.copy(row.email || '', { success: 'Email copied', label: 'Copy the email' }); } }];
           if (atLeast('editor')) items.unshift({ label: 'Edit', icon: 'edit', onClick: function () { openForm(row); } });
           if (atLeast('admin')) items.push({ separator: true }, { label: 'Delete', icon: 'trash', danger: true, onClick: function () { remove(row); } });
           UI.menu(more, items);

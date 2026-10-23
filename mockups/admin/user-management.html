@@ -16,16 +16,16 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Admin</a></li><li>Users</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Admin</li><li aria-current="page">Users</li></ol></nav>
       <h1>Users & roles</h1>
       <p>Rows in the <code>_Users</code> sheet decide who can do what. Identity comes from the signed-in Google account, never from the browser.</p>
     </div>
     <button type="button" class="btn btn-primary" id="invite">Add user</button>
   </div>
-  <div class="tabs" role="tablist" style="margin-bottom:16px">
-    <button class="tab" role="tab" aria-selected="true" data-tab="users">Users</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="perms">Permissions</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="attendance">Team attendance</button>
+  <div class="tabs" role="tablist" aria-label="Users views" style="margin-bottom:16px">
+    <button type="button" class="tab" role="tab" aria-selected="true" data-tab="users">Users</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="perms">Permissions</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="attendance">Team attendance</button>
   </div>
   <div id="panel"></div>
 </main>
@@ -132,7 +132,7 @@
   function showTemporary(res) {
     const code = h('code', { class: 'mono', style: { fontSize: '1.1rem', letterSpacing: '1px' } }, res.tempPassword);
     const copy = h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () {
-      (navigator.clipboard ? navigator.clipboard.writeText(res.tempPassword) : Promise.reject()).then(function () { UI.toast('Copied', { type: 'success', timeout: 1500 }); }, function () { UI.toast('Copy blocked by the browser; select the text instead.', { type: 'warning' }); });
+      UI.copy(res.tempPassword, { label: 'Copy the temporary password' });
     } } }, UI.icon('copy'), 'Copy');
     UI.modal({ title: 'Temporary password', body: [
       h('p', { style: { marginTop: 0 } }, 'Give this to ', h('strong', null, res.email), ' in person or by a different channel than their email. It is shown only once; they choose their own password when they first sign in.'),
@@ -224,7 +224,7 @@
     UI.mount($('#panel'), h('span', { class: 'skeleton', style: { height: '220px' } }));
     VIEWS[tab]().then(function (node) { UI.mount($('#panel'), node); }).catch(function (err) { UI.mount($('#panel'), UI.errorState(err, render)); });
   }
-  UI.$$('[role=tab]').forEach(function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; UI.$$('[role=tab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); }); render(); }); });
+  UI.tabs($('[role=tablist]'), function (name) { tab = name; render(); });
   $('#invite').addEventListener('click', function () {
     const method = function (value, label, help, checked) {
       return h('label', { class: 'check', style: { alignItems: 'flex-start' } }, h('input', { type: 'radio', name: 'signIn', value: value, checked: checked }),

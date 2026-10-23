@@ -30,8 +30,8 @@ node tools/security-scan.mjs --check
 ## Gate 2: Business Logic & Data Integrity
 
 ```bash
-# In the generated application directory:
-node tests/app.test.mjs
+# In the generated application directory (Node.js 22+):
+node --test "tests/*.test.mjs"
 ```
 
 - [ ] `setupDatabase()` executes cleanly and is idempotent.

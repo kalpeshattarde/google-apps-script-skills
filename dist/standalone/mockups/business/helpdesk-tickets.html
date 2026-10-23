@@ -414,6 +414,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 .chart-tooltip .tt-key { width: 12px; height: 2px; border-radius: 2px; }
 .chart-table { margin-top: 8px; }
 .chart-toolbar { display: flex; justify-content: flex-end; }
+.chart-empty { margin: 0; padding: 32px 8px; text-align: center; color: var(--text-3); font-size: var(--fs-sm); }
 
 /* ------------------------------------------------------------- responsive */
 @media (max-width: 1100px) {
@@ -464,52 +465,57 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   .helpdesk-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .helpdesk-layout { grid-template-columns: 1fr; } }
   .tkt-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); width: 100%; text-align: left; font: inherit; color: inherit; background: none; border-left: 0; border-right: 0; border-top: 0; cursor: pointer; }
-  .tkt-row:hover, .tkt-row.active { background: var(--surface-2); }
+  .tkt-row:hover, .tkt-row[aria-current="true"] { background: var(--surface-2); }
   .tkt-row .subject { font-weight: 600; font-size: var(--fs-md); }
   .tkt-row .meta { color: var(--text-3); font-size: var(--fs-sm); }
+  .thread { max-height: 350px; overflow-y: auto; margin-bottom: 16px; }
   .comment-box { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
-  .comment-box.internal { background: #fffbeb; border-color: #fde68a; }
-  .comment-header { display: flex; justify-content: space-between; font-size: var(--fs-sm); color: var(--text-3); margin-bottom: 6px; }
-  .sla-badge { font-weight: 600; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
-  .sla-ok { background: #dcfce7; color: #166534; }
-  .sla-warn { background: #fef9c3; color: #854d0e; }
-  .sla-breach { background: #fee2e2; color: #991b1b; }
+  .comment-box.internal { background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+  .comment-header { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); color: var(--text-3); margin-bottom: 6px; }
+  .comment-body { font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sla-badge { font-weight: 600; font-size: 11px; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+  .sla-ok { background: var(--success-soft); color: var(--success); }
+  .sla-warn { background: var(--warning-soft); color: var(--warning); }
+  .sla-breach { background: var(--danger-soft); color: var(--danger); }
 </style>
 </head>
 <body>
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Work</a></li><li>Helpdesk</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Work</li><li aria-current="page">Helpdesk</li></ol></nav>
       <h1>Helpdesk tickets</h1>
       <p class="muted">Support tickets, SLA deadlines, customer thread replies, and staff assignment.</p>
     </div>
-    <div style="display:flex;gap:8px">
+    <div class="row">
       <button type="button" class="btn" id="btn-audit">Audit SLAs</button>
       <button type="button" class="btn btn-primary" id="btn-new">New ticket</button>
     </div>
   </div>
 
-  <div class="kpi-grid" style="margin-bottom:16px">
-    <div class="kpi-card"><div class="label">Open tickets</div><div class="val" id="k-open">0</div></div>
-    <div class="kpi-card"><div class="label">Urgent / High</div><div class="val" id="k-urgent">0</div></div>
-    <div class="kpi-card"><div class="label">Pending reply</div><div class="val" id="k-pending">0</div></div>
-    <div class="kpi-card"><div class="label">Resolved today</div><div class="val" id="k-resolved">0</div></div>
-  </div>
+  <section class="grid grid-4" aria-label="Ticket counts" style="margin-bottom:16px">
+    <article class="card kpi"><span class="kpi-label">Open tickets</span><span class="kpi-value" id="k-open">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Urgent / High open</span><span class="kpi-value" id="k-urgent">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Waiting for customer</span><span class="kpi-value" id="k-pending">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Resolved today</span><span class="kpi-value" id="k-resolved">—</span></article>
+  </section>
 
   <div class="helpdesk-layout">
     <section class="card">
-      <div class="tabs" role="tablist" style="padding:0 12px" id="tabs"></div>
-      <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
-        <input type="search" class="input" id="search-input" placeholder="Search ticket number, customer, subject…">
+      <div class="tabs" role="tablist" aria-label="Ticket status" style="padding:0 12px" id="tabs">
+        <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="ticket-list" data-tab="all">All</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="ticket-list" data-tab="open">Open</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="ticket-list" data-tab="pending">Pending</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="ticket-list" data-tab="resolved">Resolved</button>
       </div>
-      <div id="ticket-list" aria-live="polite"></div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
+        <label class="search"><input type="search" class="input" id="search-input" placeholder="Search ticket number, customer, subject…" aria-label="Search tickets" autocomplete="off"></label>
+      </div>
+      <div id="ticket-list" role="tabpanel" aria-live="polite"></div>
     </section>
 
-    <section class="card" id="detail-card" style="padding:16px">
-      <div id="detail-body">
-        <p class="muted" style="text-align:center;padding:32px 0">Select a ticket from the queue to view conversation.</p>
-      </div>
+    <section class="card card-body" id="detail-card" aria-label="Ticket conversation">
+      <p class="muted" style="text-align:center;padding:32px 0;margin:0">Select a ticket from the queue to see its conversation.</p>
     </section>
   </div>
 </main>
@@ -520,12 +526,12 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   "catalogId": "helpdesk-ticketing",
   "summary": "Ticket queue with SLA countdowns, customer conversations, internal staff notes, and assignment workflows.",
   "contexts": ["Web app for support agents & admins", "Sheets sidebar for quick ticket lookups"],
-  "services": ["Db (Tickets, TicketComments)", "LockService", "MailApp", "Session"],
-  "server": ["api('records.list', { table: 'Tickets' })", "api('records.list', { table: 'TicketComments' })", "api('helpdesk.createTicket', { ... })", "api('helpdesk.reply', { ... })", "api('helpdesk.assign', { ... })", "api('helpdesk.close', { ... })", "api('helpdesk.slaAudit', {})"],
-  "client": ["Ticket queue with SLA urgency indicators", "Thread view with internal vs external notes", "Quick reply and assignment dialogs"],
+  "services": ["Db (Tickets, TicketComments)", "LockService (Db.withLock_)", "Session (the agent)"],
+  "server": ["api('records.list', { table: 'Tickets', query: { pageSize: 500 } })", "api('records.list', { table: 'TicketComments', query: { filters: { ticketId }, pageSize: 100 } })", "api('helpdesk.createTicket', { subject, customerEmail, customerName?, priority?, body }) — viewer", "api('helpdesk.reply', { ticketId, body, isInternal? }) — viewer", "api('helpdesk.assign', { ticketId, assignedTo }) — editor", "api('helpdesk.close', { ticketId, resolutionNotes? }) — editor", "api('helpdesk.slaAudit', {}) → { audited, breached } — admin"],
+  "client": ["Ticket queue with SLA badges (due, due soon, breached)", "Thread view with internal vs external notes", "Reply box, assignment and close dialogs (busy buttons, field errors)", "Assign / Close shown to editors, Audit SLAs to admins — the server checks every call"],
   "files": ["Helpdesk.gs", "Schemas.gs (Tickets, TicketComments)", "PageHelpdesk.html"],
   "production": ["Automate inbound ticket creation from Gmail via GmailSync", "Trigger hourly SLA breach escalation jobs"],
-  "limits": ["Email replies subject to MailApp daily recipient quota"]
+  "limits": ["Replies are stored in the sheet; emailing them to the customer is not built (Messaging.gs, MailApp recipient quota)", "The queue loads up to 500 tickets"]
 }
 </script>
 <script>
@@ -621,6 +627,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     pause: '<path d="M7 4h4v16H7zM13 4h4v16h-4z" />',
     sheet: '<path d="M4 3h16v18H4zM4 9h16M4 15h16M10 3v18" />',
     sun: '<path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />',
+    image: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5" /><path d="M15.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />'
   };
   UI.icon = function (name, cls) {
@@ -671,7 +679,10 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     /** ISO string (as returned by google.script.run) → readable date. */
     date: function (iso, opts) {
       if (!iso) return '—';
-      const d = new Date(iso);
+      // A bare yyyy-MM-dd is a calendar date, not a UTC instant: read it as local midnight so it
+      // doesn't show as the day before west of UTC.
+      const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+      const d = ymd ? new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])) : new Date(iso);
       if (isNaN(d.getTime())) return '—';
       return d.toLocaleDateString(FORMAT.locale, opts || { day: 'numeric', month: 'short', year: 'numeric' });
     },
@@ -747,9 +758,49 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
+    a.target = '_self'; // pages use <base target="_top">: keep the download in this frame
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  };
+
+  /**
+   * Copies text and says whether it worked. HTML Service pages run in a sandboxed frame where the
+   * Clipboard API can be refused; then the older copy command is tried, and if the browser blocks
+   * that too, the text is shown selected in a dialog so the person can copy it by hand.
+   * @param {string} text
+   * @param {{success?:string, label?:string, toast?:boolean}} [opts] success = toast text ('Copied');
+   *   label = dialog title; toast: false = no success toast
+   * @return {Promise<boolean>} true when the text reached the clipboard
+   */
+  UI.copy = function (text, opts) {
+    const o = opts || {};
+    const value = String(text === null || text === undefined ? '' : text);
+    const copied = function () {
+      if (o.toast !== false) UI.toast(o.success || 'Copied', { type: 'success', timeout: 1500 });
+      return true;
+    };
+    const command = function () {
+      const ta = UI.h('textarea', { class: 'sr-only', readonly: true, 'aria-hidden': 'true', tabindex: '-1' });
+      ta.value = value;
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    };
+    const byHand = function () {
+      const ta = UI.h('textarea', { class: 'textarea', readonly: true, rows: 3, 'aria-label': o.label || 'Text to copy' });
+      ta.value = value;
+      UI.modal({ title: o.label || 'Copy this text', body: [UI.h('p', { class: 'muted small' }, 'Your browser did not allow copying. Select the text and press Ctrl+C (⌘C on a Mac).'), ta],
+        actions: [{ label: 'Done', variant: 'primary' }] });
+      setTimeout(function () { ta.focus(); ta.select(); }, 0);
+      return false;
+    };
+    const clip = global.navigator && global.navigator.clipboard;
+    const first = clip && global.isSecureContext !== false ? clip.writeText(value) : Promise.reject(new Error('no clipboard'));
+    return first.then(copied, function () { return command() ? copied() : byHand(); });
   };
 
   UI.uid = function (prefix) { return (prefix || 'id') + '-' + Math.random().toString(36).slice(2, 9); };
@@ -837,8 +888,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   }
 
   /**
-   * Modal dialog. body: Node or string. actions: [{label, variant, onClick(close) }]
-   * Returns { close, root, body }.
+   * Modal dialog. body: Node or string. actions: [{label, variant, onClick(close, button) }]
+   * (button = the clicked button, e.g. for UI.busy). Returns { close, root, body }.
    */
   UI.modal = function (opts) {
     const o = opts || {};
@@ -851,7 +902,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     };
     const bodyEl = UI.h('div', { class: 'modal-body' }, o.body);
     const footer = (o.actions || []).length ? UI.h('div', { class: 'modal-footer' }, o.actions.map(function (a) {
-      return UI.h('button', { type: 'button', class: 'btn' + (a.variant ? ' btn-' + a.variant : ''), on: { click: function () { a.onClick ? a.onClick(close) : close(); } } }, a.label);
+      return UI.h('button', { type: 'button', class: 'btn' + (a.variant ? ' btn-' + a.variant : ''), on: { click: function (e) { a.onClick ? a.onClick(close, e.currentTarget) : close(); } } }, a.label);
     })) : null;
     const modal = UI.h('div', { class: 'modal' + (o.size === 'lg' ? ' modal-lg' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
       UI.h('div', { class: 'modal-header' },
@@ -935,6 +986,41 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     const first = menu.querySelector('button');
     if (first) first.focus();
     return { close: close };
+  };
+
+  /**
+   * Keyboard and state for a role="tablist" of role="tab" buttons with data-tab names (WAI-ARIA APG
+   * tabs, automatic activation): one tab in the Tab order, ←/→/Home/End move and select.
+   * @param {HTMLElement} list the tablist element
+   * @param {function(string)} onSelect called with the chosen tab's data-tab
+   * @return {{select: function(string)}} select(name) marks a tab without calling onSelect
+   */
+  UI.tabs = function (list, onSelect) {
+    const all = function () { return UI.$$('[role="tab"]', list); };
+    const mark = function (name, focus) {
+      all().forEach(function (t) {
+        const on = t.dataset.tab === name;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+    };
+    const choose = function (t, focus) { mark(t.dataset.tab, focus); onSelect(t.dataset.tab); };
+    list.addEventListener('click', function (e) {
+      const t = e.target.closest('[role="tab"]');
+      if (t && list.contains(t)) choose(t, false);
+    });
+    list.addEventListener('keydown', function (e) {
+      const tabs = all(), i = tabs.indexOf(document.activeElement);
+      if (i === -1) return;
+      const j = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      choose(tabs[j], true);
+    });
+    const first = all().filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || all()[0];
+    if (first) mark(first.dataset.tab, false);
+    return { select: function (name) { mark(name, false); } };
   };
 
   // ------------------------------------------------------------ forms
@@ -1532,11 +1618,11 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     };
     const form = h('form', { class: 'stack-sm', novalidate: true }, field('current', 'Current password', 'current-password'), field('password', 'New password', 'new-password'),
       h('div', { class: 'help' }, 'At least 15 characters. Your other signed-in devices will be signed out.'), field('confirm', 'Repeat new password', 'new-password'));
-    UI.modal({ title: 'Change password', body: form, actions: [{ label: 'Cancel' }, { label: 'Change password', variant: 'primary', onClick: function (close) {
+    UI.modal({ title: 'Change password', body: form, actions: [{ label: 'Cancel' }, { label: 'Change password', variant: 'primary', onClick: function (close, button) {
       UI.clearFieldErrors(form);
       const d = UI.formData(form);
       if (d.password !== d.confirm) return UI.showFieldErrors(form, { confirm: 'The passwords do not match.' });
-      gasRun('auth.changePassword', { current: d.current, password: d.password }).then(function (r) {
+      UI.busy(button, gasRun('auth.changePassword', { current: d.current, password: d.password }), 'Changing…').then(function (r) {
         close();
         UI.toast('Password changed' + (r.otherSessionsEnded ? ' · signed out ' + r.otherSessionsEnded + ' other session(s)' : ''), { type: 'success' });
       }).catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
@@ -2031,13 +2117,13 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       ['helpdesk-tickets', 'Helpdesk tickets', 'business/helpdesk-tickets.html', 'mail'],
       ['hr-portal', 'HR & leave portal', 'business/hr-portal.html', 'users'],
       ['event-checkin', 'Event check-in', 'business/event-checkin.html', 'check'],
-      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'command']
+      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'spark']
     ] },
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
       ['dynamic-form-builder', 'Form builder', 'forms/dynamic-form-builder.html', 'edit'],
       ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload'],
-      ['image-library', 'Images', 'forms/image-library.html', 'upload']
+      ['image-library', 'Images', 'forms/image-library.html', 'image']
     ] },
     { section: 'Operations', items: [
       ['automation-control-center', 'Automations', 'automation/automation-control-center.html', 'bolt'],
@@ -2106,7 +2192,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       main.setAttribute('tabindex', '-1');
       main.parentNode.insertBefore(app, main);
       content.appendChild(main);
-      app.appendChild(h('a', { class: 'skip-link', href: '#main' }, 'Skip to content'));
+      app.appendChild(h('a', { class: 'skip-link', href: '#main', target: '_self' }, 'Skip to content'));
       app.appendChild(nav);
       app.appendChild(content);
       return app;
@@ -2116,79 +2202,65 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 })(window);
 </script>
 <script>
-/* ---------------- MOCK DATA & ROUTES (production: Helpdesk.gs) ---------------- */
+/* ---------------- MOCK ROUTES (production: modules/Helpdesk.gs — same actions and payloads) ---------------- */
 (function () {
-  const ME = 'support@example.com';
+  const ME = 'asha@example.com'; // KitShell.user() in mockups
   const tickets = [
-    { id: 't1', ticketNumber: 'TCK-881920', subject: 'Login issue with 2FA token', customerEmail: 'alex@example.com', customerName: 'Alex Mercer', priority: 'Urgent', status: 'Open', assignedTo: ME, slaHours: 4, slaDueAt: MockData.day(0), slaBreached: false, createdAt: MockData.day(-1) },
+    { id: 't1', ticketNumber: 'TCK-881920', subject: 'Login issue with 2FA token', customerEmail: 'alex@example.com', customerName: 'Alex Mercer', priority: 'Urgent', status: 'Open', assignedTo: ME, slaHours: 4, slaDueAt: new Date(Date.now() + 90 * 60000).toISOString(), slaBreached: false, createdAt: MockData.day(-1) },
     { id: 't2', ticketNumber: 'TCK-881921', subject: 'Invoice billing breakdown request', customerEmail: 'sara@example.com', customerName: 'Sara Connor', priority: 'Medium', status: 'Pending', assignedTo: ME, slaHours: 24, slaDueAt: MockData.day(1), slaBreached: false, createdAt: MockData.day(-2) },
-    { id: 't3', ticketNumber: 'TCK-881922', subject: 'Feature inquiry regarding API webhooks', customerEmail: 'david@example.com', customerName: 'David Kim', priority: 'Low', status: 'Open', assignedTo: '', slaHours: 48, slaDueAt: MockData.day(2), slaBreached: false, createdAt: MockData.day(-1) }
+    { id: 't3', ticketNumber: 'TCK-881922', subject: 'Feature inquiry regarding API webhooks', customerEmail: 'david@example.com', customerName: 'David Kim', priority: 'Low', status: 'Open', assignedTo: '', slaHours: 48, slaDueAt: MockData.day(-1), slaBreached: true, createdAt: MockData.day(-3) },
+    { id: 't4', ticketNumber: 'TCK-881918', subject: 'Receipt shows the old address', customerEmail: 'meera@example.com', customerName: 'Meera Iyer', priority: 'High', status: 'Closed', assignedTo: ME, slaHours: 12, slaDueAt: MockData.day(0), slaBreached: false, createdAt: MockData.day(-1), resolvedAt: new Date(Date.now() - 2 * 3600000).toISOString() }
   ];
   const comments = [
     { id: 'c1', ticketId: 't1', authorEmail: 'alex@example.com', authorName: 'Alex Mercer', isInternal: false, body: 'Getting 401 Unauthorized code when verifying SMS 2FA code.', createdAt: MockData.day(-1) },
-    { id: 'c2', ticketId: 't1', authorEmail: ME, authorName: 'Support Agent', isInternal: true, body: 'Checked logs: auth rate limiter was engaged. Cleared IP throttle.', createdAt: MockData.day(0) }
+    { id: 'c2', ticketId: 't1', authorEmail: ME, authorName: 'Asha Rao', isInternal: true, body: 'Checked logs: auth rate limiter was engaged. Cleared IP throttle.', createdAt: MockData.day(0) }
   ];
+  const find = function (id) { const t = tickets.find(function (x) { return x.id === id; }); if (!t) throw MockServer.error('NOT_FOUND', 'Ticket not found.'); return t; };
+  const SLA = { Urgent: 4, High: 12, Medium: 24, Low: 48 };
 
   MockServer.routes({
     'records.list': function (p) {
-      if (p.table === 'Tickets') {
-        const q = String(p.query && p.query.search || '').toLowerCase();
-        return {
-          rows: tickets.filter(function (t) {
-            return !q || t.ticketNumber.toLowerCase().includes(q) || t.subject.toLowerCase().includes(q) || t.customerEmail.toLowerCase().includes(q);
-          }),
-          total: tickets.length
-        };
-      }
-      if (p.table === 'TicketComments') {
-        const tId = p.query && p.query.filters && p.query.filters.ticketId;
-        return {
-          rows: comments.filter(function (c) { return !tId || c.ticketId === tId; }),
-          total: comments.length
-        };
-      }
-      return { rows: [], total: 0 };
+      const rows = p.table === 'Tickets' ? tickets
+        : p.table === 'TicketComments' ? comments.filter(function (c) { return c.ticketId === (p.query && p.query.filters && p.query.filters.ticketId); }) : [];
+      return { rows: rows, total: rows.length, page: 1, pages: 1 };
     },
     'helpdesk.createTicket': function (p) {
-      const t = {
-        id: 't' + (tickets.length + 1),
-        ticketNumber: 'TCK-' + Math.floor(100000 + Math.random() * 900000),
-        subject: p.subject,
-        customerEmail: p.customerEmail,
-        customerName: p.customerName || p.customerEmail.split('@')[0],
-        priority: p.priority || 'Medium',
-        status: 'Open',
-        assignedTo: '',
-        slaHours: p.priority === 'Urgent' ? 4 : 24,
-        slaDueAt: new Date(Date.now() + 24 * 3600000).toISOString(),
-        slaBreached: false,
-        createdAt: new Date().toISOString()
-      };
+      const details = {};
+      if (!String(p.subject || '').trim()) details.subject = 'Enter a subject.';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.customerEmail || '')) details.customerEmail = 'Enter a valid email.';
+      if (Object.keys(details).length) throw MockServer.error('VALIDATION', 'Subject and valid email are required.', details);
+      const priority = SLA[p.priority] ? p.priority : 'Medium';
+      const t = { id: 't' + (tickets.length + 1), ticketNumber: 'TCK-' + Math.floor(100000 + Math.random() * 900000), subject: p.subject, customerEmail: p.customerEmail, customerName: p.customerName || '',
+        priority: priority, status: 'Open', assignedTo: '', slaHours: SLA[priority], slaDueAt: new Date(Date.now() + SLA[priority] * 3600000).toISOString(), slaBreached: false, createdAt: new Date().toISOString() };
       tickets.unshift(t);
-      if (p.body) {
-        comments.push({ id: 'c' + (comments.length + 1), ticketId: t.id, authorEmail: p.customerEmail, authorName: t.customerName, isInternal: false, body: p.body, createdAt: t.createdAt });
-      }
+      if (p.body) comments.push({ id: 'c' + (comments.length + 1), ticketId: t.id, authorEmail: p.customerEmail, authorName: p.customerName || p.customerEmail, isInternal: false, body: p.body, createdAt: t.createdAt });
       return t;
     },
     'helpdesk.reply': function (p) {
-      const c = { id: 'c' + (comments.length + 1), ticketId: p.ticketId, authorEmail: ME, authorName: 'Support Agent', isInternal: !!p.isInternal, body: p.body, createdAt: new Date().toISOString() };
+      if (!p.ticketId || !String(p.body || '').trim()) throw MockServer.error('VALIDATION', 'ticketId and reply body are required.');
+      const t = find(p.ticketId);
+      const c = { id: 'c' + (comments.length + 1), ticketId: t.id, authorEmail: ME, authorName: 'Asha Rao', isInternal: !!p.isInternal, body: p.body, createdAt: new Date().toISOString() };
       comments.push(c);
-      const t = tickets.find(function (x) { return x.id === p.ticketId; });
-      if (t && !p.isInternal) t.status = 'Pending';
+      t.status = !p.isInternal ? 'Pending' : 'Open';
       return c;
     },
     'helpdesk.assign': function (p) {
-      const t = tickets.find(function (x) { return x.id === p.ticketId; });
-      if (t) t.assignedTo = p.assignedTo;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.assignedTo || '')) throw MockServer.error('VALIDATION', 'Valid assignee email is required.', { assignedTo: 'Enter a valid email.' });
+      const t = find(p.ticketId);
+      t.assignedTo = p.assignedTo;
       return t;
     },
     'helpdesk.close': function (p) {
-      const t = tickets.find(function (x) { return x.id === p.ticketId; });
-      if (t) { t.status = 'Closed'; t.resolvedAt = new Date().toISOString(); }
+      const t = find(p.ticketId);
+      t.status = 'Closed';
+      t.resolvedAt = new Date().toISOString();
+      if (p.resolutionNotes) comments.push({ id: 'c' + (comments.length + 1), ticketId: t.id, authorEmail: ME, authorName: 'Asha Rao', isInternal: true, body: 'Resolution: ' + p.resolutionNotes, createdAt: t.resolvedAt });
       return t;
     },
     'helpdesk.slaAudit': function () {
-      return { audited: tickets.length, breached: 0 };
+      let breached = 0;
+      tickets.forEach(function (t) { if (t.status !== 'Closed' && t.status !== 'Resolved' && new Date(t.slaDueAt) < new Date()) { t.slaBreached = true; breached++; } });
+      return { audited: tickets.length, breached: breached };
     }
   });
 })();
@@ -2197,266 +2269,185 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 (function () {
   KitShell.mount({ active: 'helpdesk-tickets', title: 'Helpdesk' });
   const $ = UI.$, h = UI.h;
-  const TABS = [['all', 'All'], ['open', 'Open'], ['pending', 'Pending'], ['resolved', 'Resolved']];
-  let currentTab = 'all';
-  let allTickets = [];
-  let selectedTicket = null;
+  const RANK = { none: 0, customer: 1, viewer: 2, editor: 3, admin: 4 };
+  const me = KitShell.user() || {};
+  const canManage = (RANK[me.role] || 0) >= RANK.editor, isAdmin = (RANK[me.role] || 0) >= RANK.admin; // only hides controls: Helpdesk.gs checks every call
+  const DONE = { Resolved: true, Closed: true };
+  let tab = 'all', tickets = [], selectedId = null, loaded = false, seq = 0, threadSeq = 0;
 
-  function statusBadge(s) {
-    const map = { Open: 'info', Pending: 'warning', Resolved: 'success', Closed: '' };
-    return UI.badge(s, map[s] || '');
+  if (!isAdmin) $('#btn-audit').hidden = true;
+
+  function statusBadge(s) { return UI.badge(s || '—', { Open: 'info', Pending: 'warning', Resolved: 'success', Closed: 'success' }[s] || 'info'); }
+  function priorityBadge(p) { return UI.badge(p || '—', { Urgent: 'danger', High: 'warning', Medium: 'info', Low: 'info' }[p] || 'info'); }
+
+  /** SLA state of an open ticket: breached, due within 2 hours, or on time. */
+  function slaBadge(t) {
+    if (DONE[t.status] || !t.slaDueAt) return null;
+    const left = new Date(t.slaDueAt).getTime() - Date.now();
+    if (t.slaBreached || left < 0) return h('span', { class: 'sla-badge sla-breach' }, 'SLA breached');
+    return h('span', { class: 'sla-badge ' + (left < 2 * 3600000 ? 'sla-warn' : 'sla-ok') }, 'Due ' + UI.format.relative(t.slaDueAt));
   }
 
-  function priorityBadge(p) {
-    const map = { Urgent: 'danger', High: 'warning', Medium: 'info', Low: '' };
-    return UI.badge(p, map[p] || '');
+  /** A labelled field for the dialogs; name = the route's payload key, so UI.showFieldErrors can mark it. */
+  function field(name, label, input, help) {
+    input.id = 'hd-' + name;
+    input.name = name;
+    return h('div', { class: 'field' }, h('label', { class: 'label', for: input.id }, label), input, help ? h('div', { class: 'help' }, help) : null);
   }
 
-  function renderTabs() {
-    UI.mount($('#tabs'), TABS.map(function (t) {
-      return h('button', {
-        class: 'tab',
-        role: 'tab',
-        'aria-selected': String(currentTab === t[0]),
-        on: { click: function () { currentTab = t[0]; renderTabs(); renderList(); } }
-      }, t[1]);
-    }));
+  /** A dialog whose main button sends the form: busy while waiting, field errors on VALIDATION. */
+  function formDialog(title, form, submitLabel, send, variant) {
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    return UI.modal({ title: title, body: form, actions: [{ label: 'Cancel' }, { label: submitLabel, variant: variant || 'primary', onClick: function (close, button) {
+      UI.clearFieldErrors(form);
+      UI.busy(button, send(UI.formData(form)), 'Saving…').then(close).catch(function (err) {
+        if (err.code === 'VALIDATION' && err.details && Object.keys(err.details).length) UI.showFieldErrors(form, err.details);
+        else UI.toast(err.message, { type: 'danger' });
+      });
+    } }] });
   }
 
   function renderKpis() {
-    UI.mount($('#k-open'), String(allTickets.filter(function (t) { return t.status === 'Open'; }).length));
-    UI.mount($('#k-urgent'), String(allTickets.filter(function (t) { return t.priority === 'Urgent' || t.priority === 'High'; }).length));
-    UI.mount($('#k-pending'), String(allTickets.filter(function (t) { return t.status === 'Pending'; }).length));
-    UI.mount($('#k-resolved'), String(allTickets.filter(function (t) { return t.status === 'Resolved' || t.status === 'Closed'; }).length));
+    const today = new Date().toDateString();
+    const open = tickets.filter(function (t) { return !DONE[t.status]; });
+    UI.mount($('#k-open'), String(tickets.filter(function (t) { return t.status === 'Open'; }).length));
+    UI.mount($('#k-urgent'), String(open.filter(function (t) { return t.priority === 'Urgent' || t.priority === 'High'; }).length));
+    UI.mount($('#k-pending'), String(tickets.filter(function (t) { return t.status === 'Pending'; }).length));
+    UI.mount($('#k-resolved'), String(tickets.filter(function (t) { return DONE[t.status] && t.resolvedAt && new Date(t.resolvedAt).toDateString() === today; }).length));
   }
 
   function renderList() {
     const q = String($('#search-input').value || '').trim().toLowerCase();
-    const filtered = allTickets.filter(function (t) {
-      if (currentTab === 'open' && t.status !== 'Open') return false;
-      if (currentTab === 'pending' && t.status !== 'Pending') return false;
-      if (currentTab === 'resolved' && t.status !== 'Resolved' && t.status !== 'Closed') return false;
-      if (!q) return true;
-      return (t.ticketNumber || '').toLowerCase().includes(q) ||
-             (t.subject || '').toLowerCase().includes(q) ||
-             (t.customerEmail || '').toLowerCase().includes(q);
+    const shown = tickets.filter(function (t) {
+      if (tab === 'open' && t.status !== 'Open') return false;
+      if (tab === 'pending' && t.status !== 'Pending') return false;
+      if (tab === 'resolved' && !DONE[t.status]) return false;
+      return !q || [t.ticketNumber, t.subject, t.customerEmail, t.customerName].some(function (v) { return String(v || '').toLowerCase().indexOf(q) !== -1; });
     });
-
-    const list = UI.clear($('#ticket-list'));
-    if (!filtered.length) {
-      list.appendChild(UI.emptyState('No tickets found', 'Tickets matching this filter will appear here.'));
+    if (!shown.length) {
+      UI.mount($('#ticket-list'), UI.emptyState(tickets.length ? 'No matching tickets' : 'No tickets yet', tickets.length ? 'Try another tab or search.' : 'New tickets appear here.'));
       return;
     }
-
-    filtered.forEach(function (t) {
-      const isSelected = selectedTicket && selectedTicket.id === t.id;
-      const row = h('button', {
-        type: 'button',
-        class: 'tkt-row' + (isSelected ? ' active' : ''),
-        on: { click: function () { selectTicket(t); } }
-      },
-        h('div', null, priorityBadge(t.priority)),
-        h('div', null,
+    UI.mount($('#ticket-list'), shown.map(function (t) {
+      return h('button', { type: 'button', class: 'tkt-row', 'aria-current': t.id === selectedId ? 'true' : null, on: { click: function () { select(t.id); } } },
+        priorityBadge(t.priority),
+        h('div', { style: { minWidth: 0 } },
           h('div', { class: 'subject truncate' }, t.subject),
-          h('div', { class: 'meta' }, t.ticketNumber + ' · ' + (t.customerName || t.customerEmail))
-        ),
-        h('div', { style: { textAlign: 'right' } }, statusBadge(t.status))
-      );
-      list.appendChild(row);
-    });
+          h('div', { class: 'meta truncate' }, t.ticketNumber + ' · ' + (t.customerName || t.customerEmail)),
+          slaBadge(t)),
+        statusBadge(t.status));
+    }));
   }
 
-  function selectTicket(t) {
-    selectedTicket = t;
+  function select(id) {
+    selectedId = id;
     renderList();
-    loadDetail(t);
+    const t = tickets.filter(function (x) { return x.id === id; })[0];
+    if (t) renderDetail(t);
   }
 
-  function loadDetail(t) {
-    const body = UI.clear($('#detail-body'));
-    body.appendChild(h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' } },
-      h('div', null,
-        h('h3', { style: { margin: 0 } }, t.subject),
-        h('p', { class: 'muted', style: { margin: '4px 0 0 0', fontSize: 'var(--fs-sm)' } },
-          t.ticketNumber + ' · Customer: ' + t.customerEmail + (t.assignedTo ? ' · Assigned: ' + t.assignedTo : ' · Unassigned'))
-      ),
-      h('div', { style: { display: 'flex', gap: '6px' } },
-        h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { assignDialog(t); } } }, 'Assign'),
-        t.status !== 'Closed' ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { closeTicket(t); } } }, 'Close') : null
-      )
-    ));
+  function renderDetail(t) {
+    const thread = h('div', { class: 'thread', 'aria-live': 'polite' }, h('span', { class: 'skeleton', style: { height: '64px' } }));
+    const reply = h('textarea', { class: 'textarea', rows: 3, placeholder: 'Write to the customer, or a note for the team…' });
+    const internal = h('input', { type: 'checkbox', name: 'isInternal' });
+    const send = h('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Send reply');
+    const form = h('form', { class: 'stack-sm', novalidate: true, style: { borderTop: '1px solid var(--border)', paddingTop: '12px' } },
+      field('body', 'Reply', reply),
+      h('div', { class: 'row-between' }, h('label', { class: 'check' }, internal, 'Internal note (not for the customer)'), send));
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      UI.clearFieldErrors(form);
+      const text = reply.value.trim();
+      if (!text) return UI.showFieldErrors(form, { body: 'Write a reply first.' });
+      UI.busy(send, gasRun('helpdesk.reply', { ticketId: t.id, body: text, isInternal: internal.checked }), 'Sending…').then(function () {
+        UI.toast(internal.checked ? 'Note added' : 'Reply saved', { type: 'success' });
+        load(t.id);
+      }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+    });
 
-    const commentsContainer = h('div', { id: 'thread-comments', style: { maxHeight: '350px', overflowY: 'auto', marginBottom: '16px' } },
-      h('p', { class: 'muted' }, 'Loading messages…')
-    );
-    body.appendChild(commentsContainer);
+    UI.mount($('#detail-card'),
+      h('div', { class: 'row-between', style: { marginBottom: '12px', alignItems: 'flex-start' } },
+        h('div', { style: { minWidth: 0 } },
+          h('h2', { style: { margin: 0, fontSize: 'var(--fs-md)' } }, t.subject),
+          h('p', { class: 'muted small', style: { margin: '4px 0 0' } }, t.ticketNumber + ' · ' + (t.customerName ? t.customerName + ' <' + t.customerEmail + '>' : t.customerEmail) + ' · ' + (t.assignedTo ? 'Assigned to ' + t.assignedTo : 'Unassigned'))),
+        canManage ? h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { assign(t); } } }, 'Assign'),
+          DONE[t.status] ? null : h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { closeTicket(t); } } }, 'Close')) : null),
+      thread, form);
 
+    const my = ++threadSeq; // a newer ticket may be selected before this answer arrives
     gasRun('records.list', { table: 'TicketComments', query: { filters: { ticketId: t.id }, pageSize: 100 } }).then(function (res) {
+      if (my !== threadSeq) return;
       const rows = res.rows || [];
-      UI.clear(commentsContainer);
-      if (!rows.length) {
-        commentsContainer.appendChild(h('p', { class: 'muted' }, 'No messages recorded yet.'));
-        return;
-      }
-      rows.forEach(function (c) {
-        commentsContainer.appendChild(h('div', { class: 'comment-box' + (c.isInternal ? ' internal' : '') },
-          h('div', { class: 'comment-header' },
-            h('strong', null, c.authorName || c.authorEmail + (c.isInternal ? ' (Internal Note)' : '')),
-            h('span', null, UI.format.relative ? UI.format.relative(c.createdAt) : c.createdAt)
-          ),
-          h('div', { style: { fontSize: 'var(--fs-sm)', whiteSpace: 'pre-wrap' } }, c.body)
-        ));
-      });
+      UI.mount(thread, rows.length ? rows.map(function (c) {
+        return h('div', { class: 'comment-box' + (c.isInternal ? ' internal' : '') },
+          h('div', { class: 'comment-header' }, h('strong', null, (c.authorName || c.authorEmail) + (c.isInternal ? ' · internal note' : '')), h('span', null, UI.format.relative(c.createdAt))),
+          h('div', { class: 'comment-body' }, c.body));
+      }) : h('p', { class: 'muted' }, 'No messages yet.'));
     }).catch(function (err) {
-      UI.clear(commentsContainer).appendChild(h('p', { class: 'is-danger' }, err.message));
+      if (my === threadSeq) UI.mount(thread, UI.errorState(err, function () { renderDetail(t); }));
     });
-
-    // Reply form
-    const replyInput = h('textarea', { class: 'input', rows: '3', placeholder: 'Write a response to the customer or internal note…' });
-    const isInternalCheck = h('input', { type: 'checkbox', id: 'chk-internal' });
-    const replyBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm' }, 'Send reply');
-
-    replyBtn.addEventListener('click', function () {
-      const text = String(replyInput.value || '').trim();
-      if (!text) return;
-      replyBtn.disabled = true;
-      gasRun('helpdesk.reply', {
-        ticketId: t.id,
-        body: text,
-        isInternal: isInternalCheck.checked
-      }).then(function () {
-        replyInput.value = '';
-        isInternalCheck.checked = false;
-        replyBtn.disabled = false;
-        loadDetail(t);
-        load();
-      }).catch(function (err) {
-        replyBtn.disabled = false;
-        UI.toast(err.message, { type: 'danger' });
-      });
-    });
-
-    body.appendChild(h('div', { class: 'stack', style: { gap: '8px', borderTop: '1px solid var(--border)', paddingTop: '12px' } },
-      replyInput,
-      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-        h('label', { class: 'label', style: { display: 'flex', alignItems: 'center', gap: '6px', margin: 0, fontWeight: 'normal', fontSize: 'var(--fs-sm)' } },
-          isInternalCheck, 'Internal staff note only'
-        ),
-        replyBtn
-      )
-    ));
   }
 
-  function assignDialog(t) {
-    const input = h('input', { class: 'input', type: 'email', placeholder: 'agent@example.com', value: t.assignedTo || '' });
-    UI.modal({
-      title: 'Assign ticket · ' + t.ticketNumber,
-      body: h('div', { class: 'field' }, h('label', { class: 'label' }, 'Assignee email'), input),
-      actions: [
-        { label: 'Cancel' },
-        {
-          label: 'Save assignment',
-          variant: 'primary',
-          onClick: function (close) {
-            gasRun('helpdesk.assign', { ticketId: t.id, assignedTo: input.value }).then(function () {
-              t.assignedTo = input.value;
-              close();
-              selectTicket(t);
-              UI.toast('Ticket assigned', { type: 'success' });
-            }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          }
-        }
-      ]
+  function assign(t) {
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      field('assignedTo', 'Assignee email', h('input', { class: 'input', type: 'email', value: t.assignedTo || '', placeholder: 'agent@example.com' })));
+    formDialog('Assign ' + t.ticketNumber, form, 'Save assignment', function (d) {
+      return gasRun('helpdesk.assign', { ticketId: t.id, assignedTo: d.assignedTo }).then(function () { UI.toast('Ticket assigned', { type: 'success' }); load(t.id); });
     });
   }
 
   function closeTicket(t) {
-    UI.modal({
-      title: 'Close ticket · ' + t.ticketNumber,
-      body: h('p', null, 'Are you sure you want to mark this ticket as closed?'),
-      actions: [
-        { label: 'Cancel' },
-        {
-          label: 'Close ticket',
-          variant: 'primary',
-          onClick: function (close) {
-            gasRun('helpdesk.close', { ticketId: t.id }).then(function () {
-              t.status = 'Closed';
-              close();
-              selectTicket(t);
-              renderKpis();
-              UI.toast('Ticket closed', { type: 'success' });
-            }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          }
-        }
-      ]
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      field('resolutionNotes', 'Resolution (optional)', h('textarea', { class: 'textarea', rows: 2 }), 'Saved with the ticket for the team.'));
+    formDialog('Close ' + t.ticketNumber, form, 'Close ticket', function (d) {
+      return gasRun('helpdesk.close', { ticketId: t.id, resolutionNotes: d.resolutionNotes }).then(function () { UI.toast('Ticket closed', { type: 'success' }); load(t.id); });
     });
   }
 
   $('#btn-audit').addEventListener('click', function () {
-    gasRun('helpdesk.slaAudit', {}).then(function (res) {
-      UI.toast('SLA audit complete: ' + res.audited + ' checked, ' + res.breached + ' breached.', { type: 'info' });
+    UI.busy($('#btn-audit'), gasRun('helpdesk.slaAudit', {}), 'Auditing…').then(function (res) {
+      UI.toast('SLA audit: ' + res.audited + ' checked, ' + res.breached + ' breached.', { type: res.breached ? 'warning' : 'success' });
+      load(selectedId);
     }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
   });
 
   $('#btn-new').addEventListener('click', function () {
-    const sub = h('input', { class: 'input', placeholder: 'e.g. Cannot access billing portal' });
-    const email = h('input', { class: 'input', type: 'email', placeholder: 'customer@example.com' });
-    const prio = h('select', { class: 'select' },
-      ['Medium', 'Urgent', 'High', 'Low'].map(function (p) { return h('option', { value: p }, p); })
-    );
-    const body = h('textarea', { class: 'input', rows: '3', placeholder: 'Description of the issue…' });
-    const form = h('div', { class: 'stack', style: { gap: '10px' } },
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Subject'), sub),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Customer email'), email),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Priority'), prio),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Initial message'), body)
-    );
-
-    UI.modal({
-      title: 'Create new ticket',
-      body: form,
-      actions: [
-        { label: 'Cancel' },
-        {
-          label: 'Create ticket',
-          variant: 'primary',
-          onClick: function (close) {
-            gasRun('helpdesk.createTicket', {
-              subject: sub.value,
-              customerEmail: email.value,
-              priority: prio.value,
-              body: body.value
-            }).then(function (newT) {
-              close();
-              UI.toast('Ticket created: ' + newT.ticketNumber, { type: 'success' });
-              load();
-            }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          }
-        }
-      ]
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      field('subject', 'Subject', h('input', { class: 'input', required: true, placeholder: 'e.g. Cannot open the billing page' })),
+      h('div', { class: 'form-grid' },
+        field('customerEmail', 'Customer email', h('input', { class: 'input', type: 'email', required: true })),
+        field('customerName', 'Customer name', h('input', { class: 'input' }))),
+      field('priority', 'Priority', h('select', { class: 'select' }, ['Medium', 'Low', 'High', 'Urgent'].map(function (p) { return h('option', null, p); }))),
+      field('body', 'First message', h('textarea', { class: 'textarea', rows: 3 })));
+    formDialog('New ticket', form, 'Create ticket', function (d) {
+      return gasRun('helpdesk.createTicket', d).then(function (t) { UI.toast('Ticket created: ' + t.ticketNumber, { type: 'success' }); load(t.id); });
     });
   });
 
-  $('#search-input').addEventListener('input', renderList);
+  $('#search-input').addEventListener('input', UI.debounce(renderList, 150));
+  UI.tabs($('#tabs'), function (name) { tab = name; if (loaded) renderList(); });
 
-  function load() {
-    renderTabs();
+  /** Loads the queue; selects `keep` (or the first ticket) afterwards. */
+  function load(keep) {
+    const my = ++seq; // google.script.run answers can arrive out of order
+    if (!loaded) UI.mount($('#ticket-list'), h('div', { class: 'card-body stack-sm' }, [1, 2, 3].map(function () { return h('span', { class: 'skeleton', style: { height: '48px' } }); })));
     gasRun('records.list', { table: 'Tickets', query: { pageSize: 500 } }).then(function (res) {
-      allTickets = res.rows || [];
+      if (my !== seq) return;
+      tickets = res.rows || [];
+      loaded = true;
       renderKpis();
-      renderList();
-      if (allTickets.length && !selectedTicket) {
-        selectTicket(allTickets[0]);
-      }
+      const target = keep || selectedId || (tickets[0] && tickets[0].id);
+      if (target && tickets.some(function (t) { return t.id === target; })) select(target); else renderList();
     }).catch(function (err) {
-      UI.mount($('#ticket-list'), UI.emptyState('Could not load tickets', err.message));
+      if (my !== seq) return;
+      UI.mount($('#ticket-list'), UI.errorState(err, function () { load(keep); }));
     });
   }
 
+  document.addEventListener('mock:reload', function () { load(); });
   load();
 })();
 </script>
 </body>
 </html>
-

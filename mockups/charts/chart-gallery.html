@@ -19,7 +19,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Dashboards</a></li><li>Charts</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Dashboards</li><li aria-current="page">Charts</li></ol></nav>
       <h1>Chart gallery</h1>
       <p>Pick the form from the data's job. Each card shows the built-in SVG chart, when to use it, and the Google Charts / native Sheets equivalent.</p>
     </div>
@@ -102,7 +102,7 @@
     const btns = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Code variant' }, [['gcharts', 'Google Charts'], ['sheets', 'Native Sheets chart']].map(function (v) {
       return h('button', { type: 'button', 'aria-pressed': String(v[0] === which), on: { click: function (e) { which = v[0]; pre.textContent = c[which]; UI.$$('button', btns).forEach(function (b) { b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); } } }, v[1]);
     }));
-    const copy = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', on: { click: function () { navigator.clipboard && navigator.clipboard.writeText(c[which]).then(function () { UI.toast('Copied', { type: 'success' }); }); } } }, UI.icon('copy'), 'Copy');
+    const copy = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', on: { click: function () { UI.copy(c[which], { label: 'Copy the code' }); } } }, UI.icon('copy'), 'Copy');
     return h('details', null, h('summary', { class: 'small', style: { cursor: 'pointer', fontWeight: 600 } }, 'Equivalent code'), h('div', { class: 'stack-sm', style: { marginTop: '8px' } }, h('div', { class: 'row-between' }, btns, copy), pre));
   }
 

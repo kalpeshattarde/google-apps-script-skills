@@ -25,7 +25,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Forms & files</a></li><li>Images</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Forms & files</li><li aria-current="page">Images</li></ol></nav>
       <h1>Images</h1>
       <p>Upload a photo once and use it anywhere in the app — product pictures, profile photos, pictures for documents. Each picture gets a link.</p>
     </div>
@@ -193,17 +193,8 @@
         h('div', { class: 'actions' }, actions)));
   }
 
-  function copy(text, done) {
-    // The clipboard may be blocked inside the HtmlService iframe: then show the link, selected, to copy by hand.
-    const show = function () {
-      const input = h('input', { class: 'input', readonly: true, 'aria-label': 'Picture link' });
-      input.value = text;
-      UI.modal({ title: 'Copy the link', body: h('div', { class: 'stack-sm' }, input, h('p', { class: 'help', style: { margin: 0 } }, 'Press Ctrl+C (⌘C on a Mac) to copy it.')), actions: [{ label: 'Done', variant: 'primary' }] });
-      input.focus(); input.select();
-    };
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { UI.toast(done, { type: 'success' }); }, show);
-    else show();
-  }
+  // UI.copy falls back to a dialog with the link selected when the HtmlService frame blocks the clipboard.
+  function copy(text, done) { UI.copy(text, { success: done, label: 'Copy the link' }); }
 
   // New picture: choose → shrink in the browser → describe → upload
   function start() {

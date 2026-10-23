@@ -561,10 +561,10 @@ add({
 });
 add({
   id: 'event-checkin', name: 'Event registration & check-in', category: 'business', thumb: 'workflow', complexity: 'intermediate', implementation: 'custom', contexts: WIDE,
-  summary: 'Live attendee check-in console, unique ticket code validation, venue capacity tracking, and PDF passes.', problem: 'Long registration queues and duplicate event check-ins without live synchronization.',
+  summary: 'Live attendee check-in console, unique ticket code validation and venue capacity tracking.', problem: 'Long registration queues and duplicate event check-ins without live synchronization.',
   ux: 'Rapid ticket code scan input, live capacity utilization gauge, attendee roster with verified status.', whenToUse: ['Conferences, workshops, meetups'], whenNotToUse: ['Reserved seating stadium ticketing'],
-  services: ['SpreadsheetApp', 'HtmlService', 'LockService'], functions: ["api('events.createEvent' | 'events.register' | 'events.checkIn' | 'events.stats')"], client: ['Rapid barcode/ticket scan input', 'Real-time capacity gauge'], files: ['Events.gs', 'Schemas.gs (Events, EventAttendees)', 'PdfEngine.gs'],
-  connect: ['Issue branded PDF ticket passes via PdfEngine.'], production: ['Enforce venue capacity under lock during registration', 'One-time check-in validation'], limitations: [], security: ['Ticket code uniqueness enforcement', 'Honeypot protection on public registration'], performance: [],
+  services: ['SpreadsheetApp', 'HtmlService', 'LockService'], functions: ["api('events.create' | 'events.register' | 'events.checkIn' | 'events.stats')"], client: ['Rapid barcode/ticket scan input', 'Real-time capacity gauge'], files: ['Events.gs', 'Schemas.gs (Events, EventAttendees)', 'PdfEngine.gs'],
+  connect: ['Issue PDF ticket passes with PdfEngine.ticketPdf (ticket code as text; not wired to the page, no QR code).'], production: ['Enforce venue capacity under lock during registration', 'One-time check-in validation'], limitations: [], security: ['Ticket code uniqueness enforcement', 'Honeypot protection on public registration'], performance: [],
   mockup: 'mockups/business/event-checkin.html', mappings: ['submit-form', 'pdf-generation'], recipes: ['recipes/27-forms-workflows.md'], docs: [DOC.lock], keywords: ['events', 'check-in', 'attendees', 'tickets', 'capacity', 'qr code']
 });
 add({

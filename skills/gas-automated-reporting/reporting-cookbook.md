@@ -31,15 +31,10 @@ function calculateMembershipMetrics_(members, payments, fromDate, toDate) {
   });
   const totalRevenue = round(paidInvoices.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
   
-  // Renewal rate (guard zero denominator)
-  const renewedCount = dueRenewals.filter(m => m.status === 'Active' && new Date(m.renewalDate) > toDate).length;
-  const renewalRate = dueRenewals.length > 0 ? round((renewedCount / dueRenewals.length) * 100) : 100;
-
   return {
     totalMembers: members.length,
     activeCount: activeMembers.length,
     renewalsDueCount: dueRenewals.length,
-    renewalRatePercent: renewalRate,
     totalRevenue: totalRevenue,
     paidCount: paidInvoices.length,
     generatedAt: new Date().toISOString()
@@ -47,70 +42,31 @@ function calculateMembershipMetrics_(members, payments, fromDate, toDate) {
 }
 ```
 
+**Renewal rate needs history.** A member's `renewalDate` moves forward when they renew, so the current Members rows cannot say who renewed in a past period. Keep a record per renewal (a `Renewals` table, or Payments rows with a renewal flag and the period they cover) and compute `renewed ÷ due` from those rows; report "no renewals due" instead of a rate when the denominator is 0.
+
 ---
 
 ## 2. Duplicate Prevention & Idempotency
 
-Trigger executions can fire more than once or retry automatically. Prevent duplicate emails using a deterministic run key:
+How the kit's scheduled reports avoid double sends (`templates/modules/Analytics.gs`, tested in `tests/membership-app.test.mjs`):
 
-```javascript
-function sendScheduledReportSafely_(scheduleId, config, periodKey) {
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) throw new AppError('BUSY', 'Report lock contention.');
-  
-  try {
-    const idempotencyKey = 'report:' + scheduleId + ':' + periodKey; // e.g. report:sch_123:2026-W42
-    const cache = CacheService.getScriptCache();
-    if (cache.get(idempotencyKey)) {
-      Log.info('reports', 'Skipping duplicate report delivery for key: ' + idempotencyKey);
-      return { skipped: true, reason: 'already_sent' };
-    }
-    
-    // Execute report and send email
-    const result = AnalyticsModule.run_(config, { email: 'system@cron', role: 'admin' });
-    AnalyticsModule.email_(config.recipients, config, result);
-    
-    // Mark as sent for 48 hours
-    cache.put(idempotencyKey, 'sent', 172800);
-    return { ok: true, sentAt: new Date().toISOString() };
-  } finally {
-    lock.releaseLock();
-  }
-}
-```
+1. One hourly trigger, `runScheduledReports`, calls `AnalyticsModule.runDue_()` — never one trigger per report.
+2. `runDue_` takes every active `ReportSchedules` row whose `nextRunAt` has passed, re-checks that the owner still has a role (`Auth.roleFor`), runs the report with the owner's rights (`run_`) and emails it (`email_`).
+3. It then writes `lastRunAt`, the next `nextRunAt` and `lastError` to that row with `Db.setFields`, so the next hourly run skips it.
+
+When a duplicate would be costly (customer statements, invoices), make the period the identity of the work, as in recipe 14 (`recipes/14-idempotency-dedup.md`):
+
+- Key = schedule id + period, e.g. `sch_123:2026-W42`. Store it on the schedule row (a `lastPeriodKey` field), not in CacheService: cache entries live at most 6 hours and may be evicted earlier.
+- Claim the key inside `Db.withLock_` (read the row, skip if `lastPeriodKey` already equals the key, write the key), then build and send **outside** the lock — no slow work or mail under the script lock.
+- If sending fails, write `lastError` and decide per report whether to clear the claim (retry next hour, possible duplicate) or keep it (no duplicate, possible miss).
 
 ---
 
 ## 3. PDF Report Generation via `PdfEngine.gs`
 
-Generate executive PDF reports using `PdfEngine` (HTML to PDF) or `Reports.gs` (Google Docs template replacement):
+- `PdfEngine.generatePdf(html, fileName)` turns a complete HTML document (inline CSS) into a PDF blob; `PdfEngine.invoicePdf(data, opts)` is the tested branded example (`tests/integrations.test.mjs`).
+- Build the HTML on the server with `escapeHtml_()` around every value; money and dates through `I18n.formatCurrency(amount, currency, locale)` (optional `I18n.gs`) with `getBranding_().currency` and `.locale` — never a hard-coded currency, company name or colour.
+- For Google Docs templates use `Reports.pdfFromDocTemplate` (`templates/integrations/Reports.gs`): it replaces placeholders as literal text in every tab, header and footer.
+- Attach the blob with `Messaging.sendEmail` or `MailApp`, or store it with `DriveFiles.gs`; record the file id on the report row.
 
-```javascript
-// Using PdfEngine to create a formatted PDF report attachment
-function createReportPdf_(title, periodLabel, metrics, tableRows) {
-  const html = [
-    '<html><body style="font-family:sans-serif;padding:24px;color:#1e293b;">',
-    '<h1 style="color:#0f766e;margin-bottom:4px;">' + escapeHtml_(title) + '</h1>',
-    '<p style="color:#64748b;margin-top:0;">Reporting Period: ' + escapeHtml_(periodLabel) + '</p>',
-    '<hr style="border:0;border-top:1px solid #e2e8f0;margin:16px 0;">',
-    '<div style="display:flex;gap:20px;margin-bottom:24px;">',
-    '  <div style="background:#f8fafc;padding:12px 16px;border-radius:6px;border:1px solid #e2e8f0;">',
-    '    <div style="font-size:12px;color:#64748b;">Total Revenue</div>',
-    '    <div style="font-size:20px;font-weight:bold;">' + Branding.formatMoney(metrics.totalRevenue) + '</div>',
-    '  </div>',
-    '  <div style="background:#f8fafc;padding:12px 16px;border-radius:6px;border:1px solid #e2e8f0;">',
-    '    <div style="font-size:12px;color:#64748b;">Active Members</div>',
-    '    <div style="font-size:20px;font-weight:bold;">' + metrics.activeCount + '</div>',
-    '  </div>',
-    '</div>',
-    '<h3>Summary Details</h3>',
-    '<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;border-color:#cbd5e1;">',
-    tableRows,
-    '</table>',
-    '</body></html>'
-  ].join('\n');
-
-  return PdfEngine.htmlToPdfBlob(html, title + '.pdf');
-}
-```
 

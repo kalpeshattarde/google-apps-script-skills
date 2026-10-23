@@ -15,7 +15,8 @@
   .msg-row { display: flex; gap: 12px; align-items: flex-start; }
   .msg-row.user { flex-direction: row-reverse; }
   .msg-bubble { max-width: 80%; padding: 12px 16px; border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.5; }
-  .msg-bubble.user { background: var(--primary); color: #fff; border-bottom-right-radius: 2px; }
+  .ai-avatar { background: var(--primary); color: var(--primary-ink); }
+  .msg-bubble.user { background: var(--primary); color: var(--primary-ink); border-bottom-right-radius: 2px; }
   .msg-bubble.assistant { background: var(--surface-2); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
   .tool-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin-top: 10px; }
   .tool-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; font-size: var(--fs-sm); }
@@ -30,7 +31,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Work</a></li><li>AI Copilot</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Work</li><li aria-current="page">AI Copilot</li></ol></nav>
       <h1>AI Assistant & Sheet Copilot</h1>
       <p class="muted">Query your database in natural language, draft responses, and trigger safe tool actions.</p>
     </div>
@@ -49,7 +50,7 @@
 
     <div class="chat-messages" id="chat-messages" aria-live="polite">
       <div class="msg-row assistant">
-        <div class="avatar" style="background:#7c3aed;color:#fff">AI</div>
+        <div class="avatar ai-avatar" aria-hidden="true">AI</div>
         <div class="msg-bubble assistant">
           Hello! I'm your Sheet Copilot. You can ask me questions about your records, query overdue payments, check tickets, or tell me to perform actions like creating tickets or approving leave requests.
         </div>
@@ -73,7 +74,7 @@
 
   function appendMessage(text, role, tool) {
     const isUser = role === 'user';
-    const avatar = isUser ? globalThis.UI.avatar(KitShell.user().name) : h('div', { class: 'avatar', style: { background: '#7c3aed', color: '#fff' } }, 'AI');
+    const avatar = isUser ? globalThis.UI.avatar(KitShell.user().name) : h('div', { class: 'avatar ai-avatar', 'aria-hidden': 'true' }, 'AI');
     const bubble = h('div', { class: 'msg-bubble ' + role }, text);
 
     if (tool && !isUser) {

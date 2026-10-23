@@ -22,7 +22,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Dashboards</a></li><li>Collections</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Dashboards</li><li aria-current="page">Collections</li></ol></nav>
       <h1>Collections overview</h1>
       <p>Money collected, due and overdue across all plans.</p>
     </div>
@@ -38,6 +38,7 @@
   </div>
 
   <div id="error" hidden></div>
+  <div id="empty" hidden></div>
   <div id="content" class="stack">
     <section class="kpi-row" aria-label="Key metrics">
       <article class="card kpi kpi-hero">
@@ -165,9 +166,11 @@
 
   function render(data) {
     $('#error').hidden = true;
-    $('#content').hidden = false;
+    // The empty state has its own box, so the KPI markup survives and the next load can fill it again.
+    $('#empty').hidden = !data.empty;
+    $('#content').hidden = !!data.empty;
     if (data.empty) {
-      UI.mount($('#content'), UI.emptyState('No payments in this period', 'Payments appear here as soon as they are recorded in the Payments sheet.', { label: 'Add a payment', onClick: function () { MockServer.navigate('../business/payment-tracker.html'); } }));
+      UI.mount($('#empty'), UI.emptyState('No payments in this period', 'Payments appear here as soon as they are recorded in the Payments sheet.', { label: 'Add a payment', onClick: function () { MockServer.navigate('../business/payment-tracker.html'); } }));
       return;
     }
     const k = data.kpis;
@@ -208,7 +211,6 @@
     return UI.busy(refresh, gasRun('dashboard.kpis', { range: range }), 'Refreshing…').then(function (data) {
       if (seq !== requestSeq) return;
       loadedOnce = true;
-      if ($('#content').querySelector('.empty-state') && !data.empty) return location.reload();
       render(data);
     }).catch(function (err) {
       if (seq !== requestSeq) return;

@@ -27,13 +27,13 @@
       ['helpdesk-tickets', 'Helpdesk tickets', 'business/helpdesk-tickets.html', 'mail'],
       ['hr-portal', 'HR & leave portal', 'business/hr-portal.html', 'users'],
       ['event-checkin', 'Event check-in', 'business/event-checkin.html', 'check'],
-      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'command']
+      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'spark']
     ] },
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
       ['dynamic-form-builder', 'Form builder', 'forms/dynamic-form-builder.html', 'edit'],
       ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload'],
-      ['image-library', 'Images', 'forms/image-library.html', 'upload']
+      ['image-library', 'Images', 'forms/image-library.html', 'image']
     ] },
     { section: 'Operations', items: [
       ['automation-control-center', 'Automations', 'automation/automation-control-center.html', 'bolt'],
@@ -102,7 +102,7 @@
       main.setAttribute('tabindex', '-1');
       main.parentNode.insertBefore(app, main);
       content.appendChild(main);
-      app.appendChild(h('a', { class: 'skip-link', href: '#main' }, 'Skip to content'));
+      app.appendChild(h('a', { class: 'skip-link', href: '#main', target: '_self' }, 'Skip to content'));
       app.appendChild(nav);
       app.appendChild(content);
       return app;

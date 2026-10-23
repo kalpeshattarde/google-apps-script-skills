@@ -21,7 +21,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Dashboards</a></li><li>Analytics</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Dashboards</li><li aria-current="page">Analytics</li></ol></nav>
       <h1>Revenue analytics</h1>
       <p>Filters apply to every chart and number on this page. Click a column to drill down.</p>
     </div>
@@ -36,6 +36,8 @@
     <span class="muted small" id="updated" aria-live="polite"></span>
   </div>
 
+  <div id="error" hidden></div>
+  <div id="empty" hidden></div>
   <div id="content">
     <section class="kpis" id="kpis" aria-label="Key metrics"></section>
     <section class="charts">
@@ -139,8 +141,11 @@
 
   function render(data) {
     last = data;
-    if (data.empty) { UI.mount($('#content'), UI.emptyState('No orders match these filters', 'Try a longer date range or remove the plan/channel filter.')); charts = {}; return; }
-    if (!$('#kpis')) location.reload();
+    // The empty state has its own box: the KPI and chart markup stay for the next load.
+    $('#error').hidden = true;
+    $('#empty').hidden = !data.empty;
+    $('#content').hidden = !!data.empty;
+    if (data.empty) { UI.mount($('#empty'), UI.emptyState('No orders match these filters', 'Try a longer date range or remove the plan/channel filter.')); return; }
     UI.mount($('#kpis'), data.kpis.map(kpiTile));
     const weekly = { categories: data.weekly.map(function (w) { return weekLabel(w.weekStart); }), stacked: true, title: 'Revenue by week',
       series: [{ name: 'New customers', values: data.weekly.map(function (w) { return w.newRev; }) }, { name: 'Renewals', values: data.weekly.map(function (w) { return w.renewalRev; }) }], onSelect: drill };
@@ -159,7 +164,13 @@
     Object.keys(charts).forEach(function (k) { charts[k].setLoading(true); }); // refetch keeps the frame
     if (!last) UI.mount($('#kpis'), [1, 2, 3, 4].map(function () { return h('span', { class: 'skeleton', style: { height: '110px' } }); }));
     return UI.busy($('#refresh'), gasRun('analytics.summary', state), 'Refreshing…').then(function (data) { if (my === seq) render(data); })
-      .catch(function (err) { if (my === seq) UI.toast(err.message, { type: 'danger', action: { label: 'Retry', onClick: load } }); })
+      .catch(function (err) {
+        if (my !== seq) return;
+        if (last) return UI.toast(err.message, { type: 'danger', action: { label: 'Retry', onClick: load } });
+        $('#content').hidden = true; // nothing loaded yet: an error with Retry instead of skeletons
+        UI.mount($('#error'), UI.errorState(err, load));
+        $('#error').hidden = false;
+      })
       .finally(function () { Object.keys(charts).forEach(function (k) { charts[k].setLoading(false); }); });
   }
 
@@ -171,7 +182,7 @@
     if (!last || last.empty) return UI.toast('Nothing to export', { type: 'warning' });
     UI.download('revenue-by-week.csv', ['Week starting,New customers,Renewals,Total'].concat(last.weekly.map(function (w) { return [w.weekStart, w.newRev, w.renewalRev, w.newRev + w.renewalRev].join(','); })).join('\r\n'));
   });
-  document.addEventListener('mock:reload', function () { if (last && last.empty) location.reload(); else load(); });
+  document.addEventListener('mock:reload', load);
   load();
 })();
 </script>

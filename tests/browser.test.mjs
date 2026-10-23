@@ -192,7 +192,9 @@ test('standalone bundle works from a single file', opts, async () => {
 function renderTemplate(file, boot, setup) {
   const escapeAttr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   let html = read('templates/frontend/' + file);
-  // Stand-ins for what HtmlService does on the server.
+  // Stand-ins for what HtmlService does on the server. Web app pages get the viewport tag from
+  // renderPage_ (addMetaTag); sidebars and dialogs don't.
+  if (file !== 'Sidebar.html') html = html.replace('<head>', () => '<head><meta name="viewport" content="width=device-width, initial-scale=1">');
   html = html.split("<?!= include('UiKit'); ?>").join(read('templates/frontend/UiKit.html') + '<script>' + read('mockups/shared/mock.js') + '</script>' +
     '<script>MockServer.settings.latency = 0;' + setup + '</script>');
   html = html.split("<?!= include('App'); ?>").join(fs.existsSync(rel('templates/frontend/App.html')) ? read('templates/frontend/App.html') : '');
@@ -568,4 +570,72 @@ test('Pictures: UI.prepareImage shrinks photos; UI.image shows only safe referen
     assert.deepEqual(m.errors, [], file);
     await m.close();
   }
+});
+
+test('UI kit: charts say "no data" instead of drawing NaN; UI.copy is honest when the clipboard is blocked; UI.tabs keys; calendar dates', opts, async () => {
+  const p = await page(1366, 900, 'light');
+  await p.goto(url('mockups/charts/chart-gallery.html'), 600);
+  p.errors.length = 0;
+  // Every chart type with nothing to draw (e.g. the Dashboard's "7 days" with no plans) — charts draw after ResizeObserver.
+  const charts = await p.eval(`new Promise(function (done) {
+    const cases = {
+      line: function (el) { Charts.line(el, { x: [], series: [{ name: 'A', values: [] }] }); },
+      bar: function (el) { Charts.bar(el, { categories: [], series: [{ name: 'A', values: [] }] }); },
+      hbar: function (el) { Charts.bar(el, { horizontal: true, categories: [], series: [{ name: 'A', values: [] }] }); },
+      donut: function (el) { Charts.donut(el, { items: [{ label: 'a', value: 0 }] }); },
+      scatter: function (el) { Charts.scatter(el, { series: [{ name: 'A', points: [] }] }); },
+      funnel: function (el) { Charts.funnel(el, { stages: [] }); },
+      spark: function (el) { Charts.sparkline(el, [], {}); }
+    };
+    const els = {};
+    Object.keys(cases).forEach(function (k) { const el = document.createElement('div'); el.style.width = '500px'; document.body.appendChild(el); cases[k](el); els[k] = el; });
+    setTimeout(function () {
+      const out = {};
+      Object.keys(els).forEach(function (k) {
+        const el = els[k];
+        const bad = [].some.call(el.querySelectorAll('*'), function (n) { return [].some.call(n.attributes, function (a) { return /NaN|Infinity/.test(a.value); }); });
+        out[k] = (bad ? 'NaN' : 'clean') + (k === 'spark' || /No data for this period/.test(el.textContent) ? ' + says no data' : '');
+        el.remove();
+      });
+      done(out);
+    }, 250);
+  })`);
+  for (const [k, v] of Object.entries(charts)) assert.equal(v, 'clean + says no data', k);
+  assert.deepEqual(p.errors, [], 'no SVG attribute errors');
+
+  // UI.copy: allowed → toast and true; blocked twice → a dialog with the text selected and false (never a false "Copied").
+  const copy = await p.eval(`(async function () {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function () { return Promise.resolve(); } } });
+    const ok = await UI.copy('alpha', { success: 'Email copied' });
+    const toast = [].map.call(document.querySelectorAll('.toast'), function (t) { return t.textContent; }).join('|');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function () { return Promise.reject(new Error('blocked')); } } });
+    document.execCommand = function () { return false; };
+    const blocked = await UI.copy('beta-123', { label: 'Copy the code' });
+    const ta = document.querySelector('.modal textarea');
+    const r = { ok: ok, toast: /Email copied/.test(toast), blocked: blocked, dialog: !!ta && ta.value === 'beta-123' && /Copy the code/.test(document.querySelector('.modal h2').textContent) };
+    document.querySelector('.modal-footer .btn').click();
+    return r;
+  })()`);
+  assert.deepEqual(copy, { ok: true, toast: true, blocked: false, dialog: true });
+
+  // UI.tabs: one tab in the Tab order; arrow keys, Home and End move and select.
+  const tabs = await p.eval(`(function () {
+    const list = UI.h('div', { role: 'tablist' }, ['a', 'b', 'c'].map(function (n, i) { return UI.h('button', { type: 'button', role: 'tab', 'aria-selected': String(i === 0), dataset: { tab: n } }, n); }));
+    document.body.appendChild(list);
+    const seen = [];
+    UI.tabs(list, function (n) { seen.push(n); });
+    const tab = function (n) { return list.querySelector('[data-tab="' + n + '"]'); };
+    const key = function (k) { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); };
+    const order = [].map.call(list.children, function (t) { return t.tabIndex; }).join(',');
+    tab('a').focus(); key('ArrowRight'); key('End'); key('ArrowRight'); key('ArrowLeft'); key('Home');
+    tab('b').click();
+    const r = { order: order, seen: seen.join(','), selected: list.querySelector('[aria-selected="true"]').dataset.tab, focusable: [].filter.call(list.children, function (t) { return t.tabIndex === 0; }).length };
+    list.remove();
+    return r;
+  })()`);
+  assert.deepEqual(tabs, { order: '0,-1,-1', seen: 'b,c,a,c,a,b', selected: 'b', focusable: 1 });
+
+  // A bare yyyy-MM-dd is a calendar date: the same day in every time zone.
+  assert.equal(await p.eval(`UI.format.date('2026-11-02', { day: 'numeric', month: 'numeric', year: 'numeric' }) === new Date(2026, 10, 2).toLocaleDateString(UI.format.locale(), { day: 'numeric', month: 'numeric', year: 'numeric' })`), true);
+  await p.close();
 });

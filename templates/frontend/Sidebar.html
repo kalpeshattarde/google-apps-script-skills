@@ -53,10 +53,13 @@
     forbidden: 'You do not have access to this table.'
   };
   let current = null; // { table, row, record }
+  let seq = 0;         // google.script.run answers can arrive out of order
 
   function load() {
+    const my = ++seq;
     UI.mount($('#record'), h('span', { class: 'skeleton', style: { height: '56px' } }));
     return gasRun('sheet.selection').then(function (sel) {
+      if (my !== seq) return;
       current = sel;
       const r = sel.record;
       if (!r) {
@@ -74,7 +77,7 @@
       $('#save').disabled = !Object.prototype.hasOwnProperty.call(r, 'notes');
       $('#note').value = r.notes || '';
     }).catch(function (err) {
-      UI.mount($('#record'), UI.errorState(err, load));
+      if (my === seq) UI.mount($('#record'), UI.errorState(err, load));
     });
   }
 

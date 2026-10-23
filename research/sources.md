@@ -29,6 +29,9 @@ The single list of documentation URLs used by the catalog lives in `catalog/src/
 | `google.script.run` rejects `Date`, functions and DOM elements (other than a single form) as parameters and return values | Documented | [Client-to-server communication](https://developers.google.com/apps-script/guides/html/communication) |
 | Functions whose names end in `_` cannot be called from the client | Documented | [Client-to-server communication](https://developers.google.com/apps-script/guides/html/communication) |
 | HTML Service serves pages in the IFRAME sandbox only; links need `target="_top"` or `_blank` | Documented | [HTML Service restrictions](https://developers.google.com/apps-script/guides/html/restrictions) |
+| IFRAME sandbox keywords: `allow-same-origin`, `allow-forms`, `allow-scripts`, `allow-popups`, `allow-downloads`, `allow-modals`, `allow-popups-to-escape-sandbox`, `allow-top-navigation-by-user-activation` (stand-alone script projects only); `allow-top-navigation` is not set — "add a link or a button for the user" (read 2026-10-23) | Documented | [HTML Service restrictions](https://developers.google.com/apps-script/guides/html/restrictions) |
+| With `<base target="_top">`, in-page links (`href="#id"`, `href="#"`) also target the top window, so they leave the app; give them `target="_self"` or use buttons. Don't `location.reload()` the page frame — re-render or retry the call. The restrictions page says nothing about fragments, reloads or the clipboard | Kit convention (HTML `<base>` behaviour; not checked on a live deployment) | [HTML Service restrictions](https://developers.google.com/apps-script/guides/html/restrictions) |
+| Pointer targets at least 24 × 24 CSS px, or spaced so a 24 px circle around each doesn't overlap another (SC 2.5.8, Level AA; read 2026-10-23) | Documented | [WCAG: Target size (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) |
 | Meta tags inside HTML files are ignored; use `HtmlOutput.addMetaTag` | Documented | [HTML Service best practices](https://developers.google.com/apps-script/guides/html/best-practices) |
 | `<?= ?>` escapes output; `<?!= ?>` prints raw | Documented | [HTML templates](https://developers.google.com/apps-script/guides/html/templates) |
 | `setWidth` applies to dialogs; sidebar width is fixed by Google | Documented | [Dialogs and sidebars](https://developers.google.com/apps-script/guides/dialogs) |
@@ -370,6 +373,7 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | [ARIA APG: Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | apgTabs |
 | [ARIA APG: Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) | apgGrid |
 | [WCAG: Contrast (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) | wcagContrast |
+| [WCAG: Target size (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | wcagTargetSize |
 | [OWASP: CSV injection](https://owasp.org/www-community/attacks/CSV_Injection) | csvInjection |
 | [OWASP: Password storage cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) | owaspPasswords |
 | [NIST SP 800-63B-4: Authentication (passwords)](https://pages.nist.gov/800-63-4/sp800-63b.html) | nistPasswords |

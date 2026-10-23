@@ -38,18 +38,8 @@ const checkTable = (op) => {
 
 When an AI proposes an action (e.g. creating a record, sending an email, or updating status):
 
-1. **Step 1 (Proposal):** The AI returns structured tool parameters. The UI renders an **Action Proposed** card:
-   ```html
-   <div class="tool-card">
-     <div class="tool-card-head">
-       <span>⚡ Action Proposed: update_record</span>
-       <span class="badge badge-warning">Confirmation needed</span>
-     </div>
-     <pre class="tool-args">{ "table": "Members", "id": "m-123", "patch": { "status": "Active" } }</pre>
-     <button class="btn btn-primary" onclick="confirmAction(...)">Confirm & Execute</button>
-   </div>
-   ```
-2. **Step 2 (Execution):** The human clicks the confirmation button, calling `gasRun('ai.executeTool', { tool, args })`.
+1. **Step 1 (Proposal):** The AI returns structured tool parameters and the page shows them in an **Action proposed** card (tool name, the arguments as text, a "Confirmation needed" badge, a Confirm button) built with `UI.h` and `textContent` — never an HTML string or an inline `onclick`. The AI Copilot mockup (`mockups/business/ai-copilot.html`) draws this card. **Not built in the templates:** `ai.chat` only answers read-only questions; the server never proposes a tool call, so the card in the mockup is demo data until you add that step.
+2. **Step 2 (Execution):** The human clicks the confirmation button, calling `gasRun('ai.executeTool', { tool, args })` (editor role; tools from `AiTools.getToolsSchema`).
 3. **Step 3 (Re-authorization):** The server verifies that the *human user* currently holds the required role (`editor` or `admin`) before executing the mutation via `Db.update`.
 
 ---

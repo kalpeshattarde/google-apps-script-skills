@@ -19,7 +19,7 @@ Advanced services (`Docs`, `Slides`, `Drive`) must be **enabled** in the project
 ## 2. Document from a template (the kit's pattern)
 The kit generates PDFs by copying a Google Doc template and replacing placeholders — see `Reports.gs` and recipe 15:
 1. Keep a Doc template with `{{placeholders}}`; store its id in a Script Property (not hard-coded).
-2. Copy it (`DriveApp.getFileById(id).makeCopy()` into a working folder), open with `DocumentApp`, `body.replaceText('{{name}}', sanitize_(value))` for each field.
+2. Copy it (`DriveApp.getFileById(id).makeCopy()` into a working folder), open with `DocumentApp` and replace each `{{field}}` as literal text with `replaceLiteral_(section, '{{name}}', value)` (`Reports.gs`) — or call `Reports.pdfFromDocTemplate(templateId, folderId, fileName, values)`, which does steps 2–3 for every tab. Avoid `body.replaceText(placeholder, value)` with user data: its first argument is a regular expression (escape `{`, `.`, `$` …) and it is easy to get wrong.
 3. `doc.saveAndClose()`, then export: `DriveApp.getFileById(copyId).getAs('application/pdf')` (or the doc's export URL in `Reports.gs`).
 4. Deliver (email via `Messaging.gs`/`gas-gmail-automation`, or store with `DriveFiles.gs`); trash the working copy if not needed.
 

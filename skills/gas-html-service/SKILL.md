@@ -51,7 +51,10 @@ google.script.run
 - Web apps only: `google.script.url.getLocation(cb)` (query + hash), `google.script.history.push/replace/setChangeHandler` (deep links; kit Router in `mockups/navigation/app-shell.html`).
 
 ## Sandbox & browser rules
-- Only the IFRAME sandbox remains: links that leave the app need `target="_top"` or `_blank` (`<base target="_top">`); top navigation needs a user gesture.
+- Only the IFRAME sandbox remains: links that leave the app need `target="_top"` or `_blank` (`<base target="_top">`); top navigation needs a user gesture (`allow-top-navigation` is not set). Links to other pages of the app use the full `/exec` URL (`KitShell.url('Page')`), never a relative `?page=…`, which resolves against the sandbox frame's address.
+- `<base target="_top">` applies to **every** link, in-page ones too: `href="#section"` or `href="#"` would send the whole tab to the frame's own URL. Give in-page links `target="_self"` (skip links, section menus) or use a `<button>`; never use `href="#"` as a placeholder. Kit convention: derived from how `<base>` works, not stated by Google (`research/sources.md`).
+- Don't `location.reload()` a page: retry the server call or re-render the view (`App.html` does this).
+- Downloads work (`allow-downloads`; `UI.download`). Clipboard writes may be refused in the frame: use `UI.copy(text)`, which falls back and says honestly when copying failed.
 - Meta tags in the HTML file are ignored — use `addMetaTag` (viewport, mobile-web-app-capable, apple-mobile-web-app-capable, google-site-verification).
 - Load external JS/CSS over HTTPS with pinned versions; prefer inline kit files (`UiKit.html`).
 - Embedding a web app in another site: `setXFrameOptionsMode(ALLOWALL)` and add your own clickjacking protection.
@@ -67,5 +70,7 @@ Loading, empty, error and success states; buttons disabled while busy (`UI.busy`
 | Nothing happens on click | No failure handler; server threw | Add `withFailureHandler`, check Executions |
 | "Script function not found" | Function private (`_`) or file not saved/pushed | Expose via `api()`; push |
 | Link opens blank inside frame | Missing `target="_top"` | `<base target="_top">` |
+| Clicking a `#section` link or a breadcrumb leaves the app | `<base target="_top">` also targets in-page links | `target="_self"`, or a button |
 | Page tiny on phone | Viewport meta in file | `addMetaTag('viewport', …)` |
+| Test says "no overflow at 390 px" but phones overflow | Test page rendered without the viewport tag `addMetaTag` adds → laid out 980 px wide | Add `<meta name="viewport" content="width=device-width, initial-scale=1">` when rendering templates in tests |
 | Sidebar layout broken | Desktop grid in 300 px | Single column, `min-width:0` |

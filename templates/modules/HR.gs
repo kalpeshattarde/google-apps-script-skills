@@ -3,7 +3,8 @@
  *
  * Routes:
  *   hr.onboard       editor  { name, email, department?, role?, managerEmail?, quota? } → employee
- *   hr.requestLeave  viewer  { employeeEmail, leaveType, startDate, endDate, days, reason? } → leaveRequest
+ *   hr.requestLeave  viewer  { employeeEmail?, leaveType, startDate, endDate, days, reason? } → leaveRequest
+ *                            (employeeEmail defaults to the caller; another person's needs editor)
  *   hr.decideLeave   editor  { requestId, decision: 'Approved'|'Rejected', notes? } → leaveRequest
  *   hr.getBalance    viewer  { employeeEmail } → { quota, used, remaining }
  *
@@ -51,10 +52,17 @@ const HrModule = {
   },
 
   requestLeave_: function (p, ctx) {
-    const empEmail = String(p.employeeEmail || (ctx && ctx.email) || '').trim().toLowerCase();
+    const self = String((ctx && ctx.email) || '').trim().toLowerCase();
+    const asked = String(p.employeeEmail || '').trim().toLowerCase();
+    // Viewers request leave for themselves; filing it for someone else (managers, HR) needs editor.
+    if (asked && asked !== self && !Auth.atLeast(ctx && ctx.role, 'editor')) {
+      throw new AppError('FORBIDDEN', 'You can only request leave for yourself.');
+    }
+    const empEmail = asked || self;
     const days = Number(p.days);
     if (!empEmail || !days || days <= 0) {
-      throw new AppError('VALIDATION', 'Valid employee email and positive days count are required.');
+      throw new AppError('VALIDATION', 'Valid employee email and positive days count are required.',
+        Object.assign({}, empEmail ? {} : { employeeEmail: 'Enter the employee’s email.' }, days > 0 ? {} : { days: 'Enter a number of days above 0.' }));
     }
 
     return Db.withLock_(() => {

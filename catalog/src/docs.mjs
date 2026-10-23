@@ -177,6 +177,7 @@ export const DOC = {
   apgTabs: { title: 'ARIA APG: Tabs', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/tabs/' },
   apgGrid: { title: 'ARIA APG: Grid', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/' },
   wcagContrast: { title: 'WCAG: Contrast (minimum)', url: 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html' },
+  wcagTargetSize: { title: 'WCAG: Target size (minimum)', url: 'https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html' },
   csvInjection: { title: 'OWASP: CSV injection', url: 'https://owasp.org/www-community/attacks/CSV_Injection' },
   owaspPasswords: { title: 'OWASP: Password storage cheat sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html' },
   nistPasswords: { title: 'NIST SP 800-63B-4: Authentication (passwords)', url: 'https://pages.nist.gov/800-63-4/sp800-63b.html' },

@@ -3498,7 +3498,7 @@ Conversational assistant with natural language sheet querying, schema tool calli
 
 ### <a id="event-checkin"></a>Event registration & check-in
 
-Live attendee check-in console, unique ticket code validation, venue capacity tracking, and PDF passes.
+Live attendee check-in console, unique ticket code validation and venue capacity tracking.
 
 **Problem:** Long registration queues and duplicate event check-ins without live synchronization.
 
@@ -3515,7 +3515,7 @@ Live attendee check-in console, unique ticket code validation, venue capacity tr
 **Apps Script services:** SpreadsheetApp, HtmlService, LockService
 
 **Server functions**
-- `api('events.createEvent' | 'events.register' | 'events.checkIn' | 'events.stats')`
+- `api('events.create' | 'events.register' | 'events.checkIn' | 'events.stats')`
 
 **Client techniques**
 - Rapid barcode/ticket scan input
@@ -3524,7 +3524,7 @@ Live attendee check-in console, unique ticket code validation, venue capacity tr
 **Files:** `Events.gs`, `Schemas.gs (Events, EventAttendees)`, `PdfEngine.gs`
 
 **Connect to data**
-- Issue branded PDF ticket passes via PdfEngine.
+- Issue PDF ticket passes with PdfEngine.ticketPdf (ticket code as text; not wired to the page, no QR code).
 
 **Make it production-ready**
 - Enforce venue capacity under lock during registration

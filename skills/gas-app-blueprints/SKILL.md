@@ -18,7 +18,7 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 | Customers who log in to see their bookings and invoices | `portal` | Customers | both |
 | Customer support ticket queues, SLA tracking, agent replies | `helpdesk` | Helpdesk | google |
 | Employee directory, onboarding checklist, leave quotas | `hr` | Hr | google |
-| Events, ticket QR codes, attendee check-in console | `events` | Events | google |
+| Events, ticket codes, attendee check-in console | `events` | Events | google |
 | Member directory, registration, renewals, dues, reports, AI assistant | `membership` | Dashboard | both |
 | None of these | `--pages A,B,C --home A` with any pages from `--list`, or `gas-project-scaffolding` | | |
 

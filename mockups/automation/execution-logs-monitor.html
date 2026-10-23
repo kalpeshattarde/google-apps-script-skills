@@ -19,7 +19,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Operations</a></li><li>Logs</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Operations</li><li aria-current="page">Logs</li></ol></nav>
       <h1>Execution logs</h1>
       <p>Entries written by <code>Log.gs</code> to the capped <code>_Logs</code> sheet (full history lives in Cloud Logging / the Executions page).</p>
     </div>
@@ -132,7 +132,7 @@
     UI.drawer({ title: l.level + ' · ' + l.category, width: 520, body: h('div', { class: 'stack' },
       h('p', { style: { margin: 0, fontWeight: 600 } }, l.message), h('p', { class: 'muted small', style: { margin: 0 } }, new Date(l.timestamp).toLocaleString(UI.format.locale()) + ' · request ' + l.requestId),
       h('pre', { class: 'code-block' }, json),
-      h('div', null, h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { navigator.clipboard && navigator.clipboard.writeText(json).then(function () { UI.toast('Copied', { type: 'success' }); }); } } }, UI.icon('copy'), 'Copy JSON'))) });
+      h('div', null, h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { UI.copy(json, { label: 'Copy the log entry' }); } } }, UI.icon('copy'), 'Copy JSON'))) });
   }
 
   function fetchLogs(manual) {

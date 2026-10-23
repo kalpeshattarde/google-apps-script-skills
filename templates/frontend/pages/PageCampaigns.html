@@ -31,7 +31,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Operations</a></li><li>Campaigns</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Operations</li><li aria-current="page">Campaigns</li></ol></nav>
       <h1>New campaign</h1>
       <p>WhatsApp template first, email fallback. Sends run as a background job that respects quotas and opt-outs.</p>
     </div>
@@ -174,14 +174,24 @@
   $('#form').addEventListener('submit', function (e) { e.preventDefault(); launch(); });
   document.addEventListener('mock:reload', refreshCount);
 
-  Promise.all([gasRun('campaigns.templates'), gasRun('campaigns.cities'), gasRun('campaigns.quota')]).then(function (res) {
-    templates = res[0];
-    UI.mount($('#tpl'), templates.map(function (t) { return h('option', { value: t.name }, t.name + ' (' + t.language + ')'); }));
-    res[1].forEach(function (c) { $('#a-city').appendChild(h('option', null, c)); });
-    const q = res[2];
-    UI.mount($('#quota-text'), 'Quota today: ' + (q.whatsappTierPerDay - q.sentToday) + ' WhatsApp conversations left in your tier, ' + q.emailsLeft + ' email recipients left.');
-    renderVars(); refreshCount();
-  }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+  /** Templates, cities and quota; until they load, nothing can be launched. */
+  function init() {
+    $('#launch').disabled = true;
+    UI.mount($('#quota-text'), 'Checking quotas…');
+    Promise.all([gasRun('campaigns.templates'), gasRun('campaigns.cities'), gasRun('campaigns.quota')]).then(function (res) {
+      $('#launch').disabled = false;
+      templates = res[0];
+      UI.mount($('#tpl'), templates.map(function (t) { return h('option', { value: t.name }, t.name + ' (' + t.language + ')'); }));
+      res[1].forEach(function (c) { $('#a-city').appendChild(h('option', null, c)); });
+      const q = res[2];
+      UI.mount($('#quota-text'), 'Quota today: ' + (q.whatsappTierPerDay - q.sentToday) + ' WhatsApp conversations left in your tier, ' + q.emailsLeft + ' email recipients left.');
+      renderVars(); refreshCount();
+    }).catch(function (err) {
+      UI.mount($('#quota-text'), 'Could not load templates and quotas: ' + err.message);
+      UI.toast(err.message, { type: 'danger', action: { label: 'Retry', onClick: init } });
+    });
+  }
+  init();
 })();
 </script>
 </body>

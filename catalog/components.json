@@ -4869,7 +4869,7 @@
         "webapp": "yes",
         "external": "yes"
       },
-      "summary": "Live attendee check-in console, unique ticket code validation, venue capacity tracking, and PDF passes.",
+      "summary": "Live attendee check-in console, unique ticket code validation and venue capacity tracking.",
       "problem": "Long registration queues and duplicate event check-ins without live synchronization.",
       "ux": "Rapid ticket code scan input, live capacity utilization gauge, attendee roster with verified status.",
       "whenToUse": [
@@ -4884,7 +4884,7 @@
         "LockService"
       ],
       "functions": [
-        "api('events.createEvent' | 'events.register' | 'events.checkIn' | 'events.stats')"
+        "api('events.create' | 'events.register' | 'events.checkIn' | 'events.stats')"
       ],
       "client": [
         "Rapid barcode/ticket scan input",
@@ -4896,7 +4896,7 @@
         "PdfEngine.gs"
       ],
       "connect": [
-        "Issue branded PDF ticket passes via PdfEngine."
+        "Issue PDF ticket passes with PdfEngine.ticketPdf (ticket code as text; not wired to the page, no QR code)."
       ],
       "production": [
         "Enforce venue capacity under lock during registration",

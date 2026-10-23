@@ -22,7 +22,7 @@ Use existing UI CSS tokens, components, icons and chart utilities. Avoid adding 
 - Check portrait/landscape where relevant, zoom/text scaling where feasible, and light/dark themes.
 
 ## Verification
-At minimum use existing headless browser tools at 320x700, 390x844, 430x932, 768x1024, 1366x768 and 1920x1080 where relevant. Use 1366 and 390 in light/dark as the kit baseline. Check overflow, clipping, overlap, navigation and readability. Capture screenshots for changed pages. Test only browsers actually available; Chromium is not proof of Safari/Firefox compatibility.
+At minimum use existing headless browser tools at 320x700, 390x844, 430x932, 768x1024, 1366x768 and 1920x1080 where relevant. Use 1366 and 390 in light/dark as the kit baseline. A template rendered outside Apps Script needs the viewport tag that `WebApp.gs` adds with `addMetaTag` (guide §3); without it a phone-sized browser lays the page out 980 px wide and the check proves nothing. Check overflow, clipping, overlap, navigation and readability. Capture screenshots for changed pages. Test only browsers actually available; Chromium is not proof of Safari/Firefox compatibility.
 
 Exercise realistic long values and loading, empty, success, validation failure, permission denied, server failure, slow response and repeated clicks. Test keyboard navigation/focus. Use textContent or safe DOM construction, never untrusted data in innerHTML. Disable duplicate submissions and guard stale responses.
 

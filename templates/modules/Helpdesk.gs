@@ -46,6 +46,7 @@ const HelpdeskModule = {
     const ticketNumber = 'TCK-' + Math.floor(100000 + Math.random() * 900000);
 
     return Db.withLock_(() => {
+      // Trusted write: the route already checked the caller's role (viewer may open tickets and reply); the table itself is editor-only.
       const ticket = Db.create('Tickets', {
         ticketNumber: ticketNumber,
         subject: subject.value,
@@ -56,7 +57,7 @@ const HelpdeskModule = {
         slaHours: slaHours,
         slaDueAt: slaDue.toISOString(),
         slaBreached: false
-      }, ctx);
+      });
 
       if (p.body) {
         Db.create('TicketComments', {
@@ -65,7 +66,7 @@ const HelpdeskModule = {
           authorName: p.customerName || email.value,
           isInternal: false,
           body: String(p.body).slice(0, 5000)
-        }, ctx);
+        });
       }
 
       return ticket;
@@ -82,13 +83,14 @@ const HelpdeskModule = {
       if (!ticket) throw new AppError('NOT_FOUND', 'Ticket not found.');
 
       const authorEmail = (ctx && ctx.email) || 'support@local';
+      // Trusted write: the route already checked the caller's role (viewer may open tickets and reply); the table itself is editor-only.
       const comment = Db.create('TicketComments', {
         ticketId: ticket.id,
         authorEmail: authorEmail,
         authorName: (ctx && ctx.name) || authorEmail,
         isInternal: !!p.isInternal,
         body: String(p.body).slice(0, 5000)
-      }, ctx);
+      });
 
       // If support agent replies externally, update status to Pending
       const newStatus = (!p.isInternal && authorEmail !== ticket.customerEmail) ? 'Pending' : 'Open';
@@ -102,8 +104,9 @@ const HelpdeskModule = {
   },
 
   assign_: function (p, ctx) {
-    if (!p.ticketId || !p.assignedTo) {
-      throw new AppError('VALIDATION', 'ticketId and assignedTo email are required.');
+    const assignee = Validate.value({ type: 'email', required: true }, p.assignedTo);
+    if (!p.ticketId || assignee.error) {
+      throw new AppError('VALIDATION', 'ticketId and assignedTo email are required.', assignee.error ? { assignedTo: assignee.error } : null);
     }
 
     return Db.withLock_(() => {

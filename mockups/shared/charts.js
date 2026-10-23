@@ -152,6 +152,18 @@
     tip.style.top = Math.max(0, y - 10) + 'px';
   }
 
+  /** Removes the previous drawing (an SVG or the "no data" note) before a redraw. */
+  function clearPlot(plot) {
+    Array.prototype.slice.call(plot.querySelectorAll('svg, .chart-empty')).forEach(function (n) { n.remove(); });
+  }
+  /** Nothing to draw (e.g. a period without data): one sentence instead of an empty or broken axis. */
+  function noData(plot, o) {
+    const p = document.createElement('p');
+    p.className = 'chart-empty';
+    p.textContent = o.emptyText || 'No data for this period.';
+    plot.appendChild(p);
+  }
+
   function responsive(el, draw) {
     let last = 0;
     const run = function () {
@@ -180,9 +192,10 @@
     legendItems(parts.legend, names, 'line'); // legend mirrors the mark: lines get line keys
 
     const r = responsive(parts.plot, function (width) {
-      Array.prototype.slice.call(parts.plot.querySelectorAll('svg')).forEach(function (n) { n.remove(); });
+      clearPlot(parts.plot);
       const H = o.height;
       const all = [].concat.apply([], o.series.map(function (s) { return s.values.filter(function (v) { return v !== null && v !== undefined; }); }));
+      if (!o.x.length || !all.length) return noData(parts.plot, o);
       const yt = ticks(Math.min(0, Math.min.apply(null, all)), Math.max.apply(null, all), 4);
       const labelW = Math.max.apply(null, yt.map(function (t) { return o.format(t).length; })) * 6.5 + 10;
       const pad = { l: labelW, r: 12, t: 10, b: 26 };
@@ -274,8 +287,9 @@
     legendItems(parts.legend, names, 'bar');
 
     const r = responsive(parts.plot, function (width) {
-      Array.prototype.slice.call(parts.plot.querySelectorAll('svg')).forEach(function (n) { n.remove(); });
+      clearPlot(parts.plot);
       const nC = o.categories.length, nS = o.series.length;
+      if (!nC || !nS) return noData(parts.plot, o);
       const totals = o.categories.map(function (_, i) { return o.series.reduce(function (a, s) { return a + (Number(s.values[i]) || 0); }, 0); });
       const maxV = o.stacked ? Math.max.apply(null, totals) : Math.max.apply(null, [].concat.apply([], o.series.map(function (s) { return s.values; })));
       const vt = ticks(0, Math.max(maxV, 0) || 1, 4);
@@ -382,7 +396,8 @@
     const parts = frame(el, o, function () { return table(['', 'Value', 'Share'], items.map(function (it) { return [it.label, o.format(it.value), Math.round((it.value / total) * 100) + '%']; })); });
     legendItems(parts.legend, items.map(function (it) { return it.label + ' · ' + Math.round((it.value / total) * 100) + '%'; }), 'bar');
     const r = responsive(parts.plot, function (width) {
-      Array.prototype.slice.call(parts.plot.querySelectorAll('svg')).forEach(function (n) { n.remove(); });
+      clearPlot(parts.plot);
+      if (!total) return noData(parts.plot, o);
       const H = o.height, W = width;
       const R = Math.min(H, W) / 2 - 4, r0 = R * 0.62, cx = W / 2, cy = H / 2;
       const root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': (o.title || 'Donut chart') + '. Use Table view for values.' });
@@ -426,8 +441,9 @@
     });
     legendItems(parts.legend, names, 'bar');
     const r = responsive(parts.plot, function (width) {
-      Array.prototype.slice.call(parts.plot.querySelectorAll('svg')).forEach(function (n) { n.remove(); });
+      clearPlot(parts.plot);
       const pts = [].concat.apply([], o.series.map(function (s) { return s.points; }));
+      if (!pts.length) return noData(parts.plot, o);
       const xt = ticks(Math.min.apply(null, pts.map(function (p) { return p.x; })), Math.max.apply(null, pts.map(function (p) { return p.x; })), 5);
       const yt = ticks(Math.min(0, Math.min.apply(null, pts.map(function (p) { return p.y; }))), Math.max.apply(null, pts.map(function (p) { return p.y; })), 4);
       const W = width, H = o.height, pad = { l: 44, r: 12, t: 10, b: 36 };
@@ -471,7 +487,8 @@
       }));
     });
     const r = responsive(parts.plot, function (width) {
-      Array.prototype.slice.call(parts.plot.querySelectorAll('svg')).forEach(function (n) { n.remove(); });
+      clearPlot(parts.plot);
+      if (!o.stages.length) return noData(parts.plot, o);
       const rowH = 40, W = width, H = o.stages.length * rowH;
       const labelW = Math.min(140, W * 0.3), pad = { l: labelW, r: 96 };
       // Scale to the largest stage: with real data a later stage can exceed the first.
@@ -494,6 +511,11 @@
     const o = Object.assign({ height: 32, width: 120 }, opts);
     while (el.firstChild) el.removeChild(el.firstChild);
     const W = o.width, H = o.height, n = values.length;
+    if (!n) {
+      const none = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': o.label ? o.label + ': no data' : 'No data' });
+      el.appendChild(none);
+      return none;
+    }
     const min = Math.min.apply(null, values), max = Math.max.apply(null, values);
     const xs = function (i) { return 2 + (i * (W - 4)) / Math.max(1, n - 1); };
     const ys = function (v) { return H - 3 - ((v - min) / (max - min || 1)) * (H - 6); };

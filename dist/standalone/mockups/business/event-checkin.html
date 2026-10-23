@@ -414,6 +414,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 .chart-tooltip .tt-key { width: 12px; height: 2px; border-radius: 2px; }
 .chart-table { margin-top: 8px; }
 .chart-toolbar { display: flex; justify-content: flex-end; }
+.chart-empty { margin: 0; padding: 32px 8px; text-align: center; color: var(--text-3); font-size: var(--fs-sm); }
 
 /* ------------------------------------------------------------- responsive */
 @media (max-width: 1100px) {
@@ -461,63 +462,63 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 }
 </style>
 <style>
-  .scan-box { display: flex; gap: 8px; align-items: center; background: var(--surface-2); padding: 12px; border-radius: var(--radius); margin-bottom: 16px; border: 1px dashed var(--border); }
-  .scan-input { flex: 1; font-family: monospace; font-size: var(--fs-md); text-transform: uppercase; letter-spacing: 0.05em; }
-  .cap-bar { background: var(--surface-2); border-radius: 4px; height: 10px; width: 100%; overflow: hidden; margin-top: 4px; }
-  .cap-fill { background: var(--primary); height: 100%; border-radius: 4px; transition: width 0.3s; }
-  .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .event-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .event-pick .select { width: auto; max-width: 100%; min-width: 0; flex: 0 1 320px; }
+  .scan-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--surface-2); padding: 12px; border-radius: var(--radius); margin-bottom: 16px; border: 1px dashed var(--border); }
+  .scan-box .input { flex: 1 1 220px; min-width: 0; font-family: var(--mono); font-size: var(--fs-md); letter-spacing: 0.05em; }
 </style>
 </head>
 <body>
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Work</a></li><li>Events</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Work</li><li aria-current="page">Events</li></ol></nav>
       <h1>Event Check-in & Ticketing</h1>
       <p class="muted">Live attendee check-in console, ticket code verification, and venue capacity tracking.</p>
     </div>
-    <div style="display:flex;gap:8px">
+    <div class="row">
       <button type="button" class="btn" id="btn-new-event">Create event</button>
       <button type="button" class="btn btn-primary" id="btn-register">Register attendee</button>
     </div>
   </div>
 
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
-    <label for="event-select" class="label" style="margin:0;font-weight:600">Active event:</label>
-    <select class="select" id="event-select" style="max-width:320px"></select>
+  <div class="event-pick">
+    <label for="event-select" class="label" style="margin:0">Active event</label>
+    <select class="select" id="event-select"></select>
   </div>
 
-  <div class="kpi-grid" style="margin-bottom:16px">
-    <div class="kpi-card"><div class="label">Checked-in</div><div class="val" id="k-checked">0</div></div>
-    <div class="kpi-card"><div class="label">Registered total</div><div class="val" id="k-total">0</div></div>
-    <div class="kpi-card">
-      <div class="label">Capacity utilization</div>
-      <div class="val" id="k-pct">0%</div>
-      <div class="cap-bar"><div class="cap-fill" id="cap-fill-bar" style="width:0%"></div></div>
-    </div>
-    <div class="kpi-card"><div class="label">Seats remaining</div><div class="val" id="k-remaining">0</div></div>
-  </div>
+  <section class="grid grid-4" aria-label="Attendance" style="margin-bottom:16px">
+    <article class="card kpi"><span class="kpi-label">Checked-in</span><span class="kpi-value" id="k-checked">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Registered total</span><span class="kpi-value" id="k-total">—</span></article>
+    <article class="card kpi">
+      <span class="kpi-label">Capacity used</span>
+      <span class="kpi-value" id="k-pct">—</span>
+      <div class="progress" role="progressbar" aria-label="Capacity used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="cap-bar"><span id="cap-fill-bar" style="width:0%"></span></div>
+    </article>
+    <article class="card kpi"><span class="kpi-label">Seats remaining</span><span class="kpi-value" id="k-remaining">—</span></article>
+  </section>
 
-  <div class="scan-box">
-    <span style="font-size:20px" aria-hidden="true">🎟️</span>
-    <input type="text" class="input scan-input" id="ticket-scan-input" placeholder="Type or scan ticket code (e.g. EVT-748920)…" autocomplete="off">
-    <button type="button" class="btn btn-primary" id="btn-scan">Check in</button>
-  </div>
+  <form class="scan-box" id="scan-form" novalidate>
+    <label for="ticket-scan-input" class="label" style="margin:0">Ticket code</label>
+    <input type="text" class="input" id="ticket-scan-input" name="ticketCode" placeholder="Type or scan, e.g. EVT-748920" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button type="submit" class="btn btn-primary" id="btn-scan">Check in</button>
+  </form>
 
   <section class="card">
     <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
-      <input type="search" class="input" id="attendee-search" placeholder="Filter attendees by name, email, or ticket code…">
+      <label class="search"><input type="search" class="input" id="attendee-search" placeholder="Filter attendees by name, email, or ticket code…" aria-label="Filter attendees" autocomplete="off"></label>
     </div>
-    <div class="table-responsive">
-      <table class="table" id="attendee-table">
+    <div class="table-wrap">
+      <table class="table table-stack">
+        <caption class="sr-only">Attendees of the active event</caption>
         <thead>
           <tr>
-            <th>Ticket code</th>
-            <th>Attendee name</th>
-            <th>Email</th>
-            <th>Registered</th>
-            <th>Check-in status</th>
-            <th style="text-align:right">Action</th>
+            <th scope="col">Ticket code</th>
+            <th scope="col">Attendee</th>
+            <th scope="col">Email</th>
+            <th scope="col">Registered</th>
+            <th scope="col">Check-in</th>
+            <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody id="attendee-body"></tbody>
@@ -530,14 +531,14 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 {
   "title": "Event Check-in & Ticketing — implementation",
   "catalogId": "event-checkin",
-  "summary": "Live attendee check-in console, QR code verification, ticket PDF generation, and real-time capacity monitoring.",
+  "summary": "Attendee check-in console with ticket code verification (typed or from a keyboard-style scanner) and live capacity monitoring.",
   "contexts": ["Staff tablet/mobile check-in scanner at venue entrance", "Web app for event organizers"],
-  "services": ["Db (Events, EventAttendees)", "LockService", "PdfEngine", "HtmlService"],
-  "server": ["api('records.list', { table: 'Events' })", "api('records.list', { table: 'EventAttendees' })", "api('events.checkIn', { ticketCode })", "api('events.register', { eventId, name, email })", "api('events.stats', { eventId })", "api('events.create', { ... })"],
-  "client": ["Rapid ticket code scanner simulation with keyboard/camera input", "Live capacity gauge", "Instant check-in status updates"],
-  "files": ["Events.gs", "PdfEngine.gs", "Schemas.gs (Events, EventAttendees)", "PageEvents.html"],
-  "production": ["Integrate with device camera using HTML5 BarcodeDetector or jsQR", "Auto-generate PDF ticket passes with QR codes via PdfEngine"],
-  "limits": ["Concurrent check-in protected by Db.withLock_ on EventAttendees table"]
+  "services": ["Db (Events, EventAttendees)", "LockService (Db.withLock_)"],
+  "server": ["api('records.list', { table: 'Events', query: { pageSize: 500 } })", "api('records.list', { table: 'EventAttendees', query: { filters: { eventId }, pageSize: 500 } })", "api('events.create', { title, eventDate, capacity, location?, description? }) — editor", "api('events.register', { eventId, name, email, phone? }) → attendee with ticketCode — viewer", "api('events.checkIn', { ticketCode }) → { success, alreadyCheckedIn, attendee, message } — editor", "api('events.stats', { eventId }) → { capacity, registered, checkedIn, percentCheckedIn }"],
+  "client": ["Check-in box that works with a keyboard-style barcode scanner (it types the code and presses Enter)", "Live capacity gauge", "Already-checked-in tickets are flagged, not counted twice", "Create event and Check in shown to editors — the server checks every call"],
+  "files": ["Events.gs", "Schemas.gs (Events, EventAttendees)", "PageEvents.html"],
+  "production": ["Camera scanning (HTML5 BarcodeDetector or a QR library) is not built", "Ticket passes with QR codes (PdfEngine) are not built"],
+  "limits": ["Concurrent check-in protected by Db.withLock_ on EventAttendees table", "Lists show up to 500 attendees per event"]
 }
 </script>
 <script>
@@ -633,6 +634,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     pause: '<path d="M7 4h4v16H7zM13 4h4v16h-4z" />',
     sheet: '<path d="M4 3h16v18H4zM4 9h16M4 15h16M10 3v18" />',
     sun: '<path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />',
+    image: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5" /><path d="M15.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />'
   };
   UI.icon = function (name, cls) {
@@ -683,7 +686,10 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     /** ISO string (as returned by google.script.run) → readable date. */
     date: function (iso, opts) {
       if (!iso) return '—';
-      const d = new Date(iso);
+      // A bare yyyy-MM-dd is a calendar date, not a UTC instant: read it as local midnight so it
+      // doesn't show as the day before west of UTC.
+      const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+      const d = ymd ? new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])) : new Date(iso);
       if (isNaN(d.getTime())) return '—';
       return d.toLocaleDateString(FORMAT.locale, opts || { day: 'numeric', month: 'short', year: 'numeric' });
     },
@@ -759,9 +765,49 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
+    a.target = '_self'; // pages use <base target="_top">: keep the download in this frame
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  };
+
+  /**
+   * Copies text and says whether it worked. HTML Service pages run in a sandboxed frame where the
+   * Clipboard API can be refused; then the older copy command is tried, and if the browser blocks
+   * that too, the text is shown selected in a dialog so the person can copy it by hand.
+   * @param {string} text
+   * @param {{success?:string, label?:string, toast?:boolean}} [opts] success = toast text ('Copied');
+   *   label = dialog title; toast: false = no success toast
+   * @return {Promise<boolean>} true when the text reached the clipboard
+   */
+  UI.copy = function (text, opts) {
+    const o = opts || {};
+    const value = String(text === null || text === undefined ? '' : text);
+    const copied = function () {
+      if (o.toast !== false) UI.toast(o.success || 'Copied', { type: 'success', timeout: 1500 });
+      return true;
+    };
+    const command = function () {
+      const ta = UI.h('textarea', { class: 'sr-only', readonly: true, 'aria-hidden': 'true', tabindex: '-1' });
+      ta.value = value;
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    };
+    const byHand = function () {
+      const ta = UI.h('textarea', { class: 'textarea', readonly: true, rows: 3, 'aria-label': o.label || 'Text to copy' });
+      ta.value = value;
+      UI.modal({ title: o.label || 'Copy this text', body: [UI.h('p', { class: 'muted small' }, 'Your browser did not allow copying. Select the text and press Ctrl+C (⌘C on a Mac).'), ta],
+        actions: [{ label: 'Done', variant: 'primary' }] });
+      setTimeout(function () { ta.focus(); ta.select(); }, 0);
+      return false;
+    };
+    const clip = global.navigator && global.navigator.clipboard;
+    const first = clip && global.isSecureContext !== false ? clip.writeText(value) : Promise.reject(new Error('no clipboard'));
+    return first.then(copied, function () { return command() ? copied() : byHand(); });
   };
 
   UI.uid = function (prefix) { return (prefix || 'id') + '-' + Math.random().toString(36).slice(2, 9); };
@@ -849,8 +895,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   }
 
   /**
-   * Modal dialog. body: Node or string. actions: [{label, variant, onClick(close) }]
-   * Returns { close, root, body }.
+   * Modal dialog. body: Node or string. actions: [{label, variant, onClick(close, button) }]
+   * (button = the clicked button, e.g. for UI.busy). Returns { close, root, body }.
    */
   UI.modal = function (opts) {
     const o = opts || {};
@@ -863,7 +909,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     };
     const bodyEl = UI.h('div', { class: 'modal-body' }, o.body);
     const footer = (o.actions || []).length ? UI.h('div', { class: 'modal-footer' }, o.actions.map(function (a) {
-      return UI.h('button', { type: 'button', class: 'btn' + (a.variant ? ' btn-' + a.variant : ''), on: { click: function () { a.onClick ? a.onClick(close) : close(); } } }, a.label);
+      return UI.h('button', { type: 'button', class: 'btn' + (a.variant ? ' btn-' + a.variant : ''), on: { click: function (e) { a.onClick ? a.onClick(close, e.currentTarget) : close(); } } }, a.label);
     })) : null;
     const modal = UI.h('div', { class: 'modal' + (o.size === 'lg' ? ' modal-lg' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
       UI.h('div', { class: 'modal-header' },
@@ -947,6 +993,41 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     const first = menu.querySelector('button');
     if (first) first.focus();
     return { close: close };
+  };
+
+  /**
+   * Keyboard and state for a role="tablist" of role="tab" buttons with data-tab names (WAI-ARIA APG
+   * tabs, automatic activation): one tab in the Tab order, ←/→/Home/End move and select.
+   * @param {HTMLElement} list the tablist element
+   * @param {function(string)} onSelect called with the chosen tab's data-tab
+   * @return {{select: function(string)}} select(name) marks a tab without calling onSelect
+   */
+  UI.tabs = function (list, onSelect) {
+    const all = function () { return UI.$$('[role="tab"]', list); };
+    const mark = function (name, focus) {
+      all().forEach(function (t) {
+        const on = t.dataset.tab === name;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+    };
+    const choose = function (t, focus) { mark(t.dataset.tab, focus); onSelect(t.dataset.tab); };
+    list.addEventListener('click', function (e) {
+      const t = e.target.closest('[role="tab"]');
+      if (t && list.contains(t)) choose(t, false);
+    });
+    list.addEventListener('keydown', function (e) {
+      const tabs = all(), i = tabs.indexOf(document.activeElement);
+      if (i === -1) return;
+      const j = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      choose(tabs[j], true);
+    });
+    const first = all().filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || all()[0];
+    if (first) mark(first.dataset.tab, false);
+    return { select: function (name) { mark(name, false); } };
   };
 
   // ------------------------------------------------------------ forms
@@ -1544,11 +1625,11 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     };
     const form = h('form', { class: 'stack-sm', novalidate: true }, field('current', 'Current password', 'current-password'), field('password', 'New password', 'new-password'),
       h('div', { class: 'help' }, 'At least 15 characters. Your other signed-in devices will be signed out.'), field('confirm', 'Repeat new password', 'new-password'));
-    UI.modal({ title: 'Change password', body: form, actions: [{ label: 'Cancel' }, { label: 'Change password', variant: 'primary', onClick: function (close) {
+    UI.modal({ title: 'Change password', body: form, actions: [{ label: 'Cancel' }, { label: 'Change password', variant: 'primary', onClick: function (close, button) {
       UI.clearFieldErrors(form);
       const d = UI.formData(form);
       if (d.password !== d.confirm) return UI.showFieldErrors(form, { confirm: 'The passwords do not match.' });
-      gasRun('auth.changePassword', { current: d.current, password: d.password }).then(function (r) {
+      UI.busy(button, gasRun('auth.changePassword', { current: d.current, password: d.password }), 'Changing…').then(function (r) {
         close();
         UI.toast('Password changed' + (r.otherSessionsEnded ? ' · signed out ' + r.otherSessionsEnded + ' other session(s)' : ''), { type: 'success' });
       }).catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
@@ -2043,13 +2124,13 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       ['helpdesk-tickets', 'Helpdesk tickets', 'business/helpdesk-tickets.html', 'mail'],
       ['hr-portal', 'HR & leave portal', 'business/hr-portal.html', 'users'],
       ['event-checkin', 'Event check-in', 'business/event-checkin.html', 'check'],
-      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'command']
+      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'spark']
     ] },
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
       ['dynamic-form-builder', 'Form builder', 'forms/dynamic-form-builder.html', 'edit'],
       ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload'],
-      ['image-library', 'Images', 'forms/image-library.html', 'upload']
+      ['image-library', 'Images', 'forms/image-library.html', 'image']
     ] },
     { section: 'Operations', items: [
       ['automation-control-center', 'Automations', 'automation/automation-control-center.html', 'bolt'],
@@ -2118,7 +2199,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       main.setAttribute('tabindex', '-1');
       main.parentNode.insertBefore(app, main);
       content.appendChild(main);
-      app.appendChild(h('a', { class: 'skip-link', href: '#main' }, 'Skip to content'));
+      app.appendChild(h('a', { class: 'skip-link', href: '#main', target: '_self' }, 'Skip to content'));
       app.appendChild(nav);
       app.appendChild(content);
       return app;
@@ -2128,74 +2209,63 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 })(window);
 </script>
 <script>
-/* ---------------- MOCK DATA & ROUTES (production: Events.gs) ---------------- */
+/* ---------------- MOCK ROUTES (production: modules/Events.gs — same actions and payloads) ---------------- */
 (function () {
   const events = [
     { id: 'ev1', title: 'Global AI Summit 2026', location: 'Grand Ballroom, Tech Center', eventDate: '2026-11-15T09:00:00Z', capacity: 150, registeredCount: 3, status: 'Open' },
-    { id: 'ev2', title: 'Product Engineering Workshop', location: 'Lab 402', eventDate: '2026-11-20T14:00:00Z', capacity: 30, registeredCount: 1, status: 'Open' }
+    { id: 'ev2', title: 'Product Engineering Workshop', location: 'Lab 402', eventDate: '2026-11-20T14:00:00Z', capacity: 30, registeredCount: 0, status: 'Open' }
   ];
   const attendees = [
-    { id: 'att1', eventId: 'ev1', ticketCode: 'EVT-748920', name: 'Alex Mercer', email: 'alex@example.com', phone: '+1 555-0199', checkedIn: true, checkedInAt: MockData.day(0), createdAt: MockData.day(-5) },
-    { id: 'att2', eventId: 'ev1', ticketCode: 'EVT-748921', name: 'Sara Connor', email: 'sara@example.com', phone: '+1 555-0188', checkedIn: false, checkedInAt: null, createdAt: MockData.day(-4) },
-    { id: 'att3', eventId: 'ev1', ticketCode: 'EVT-748922', name: 'David Kim', email: 'david@example.com', phone: '+1 555-0177', checkedIn: false, checkedInAt: null, createdAt: MockData.day(-2) }
+    { id: 'att1', eventId: 'ev1', ticketCode: 'EVT-748920', name: 'Alex Mercer', email: 'alex@example.com', phone: '', checkedIn: true, checkedInAt: MockData.day(0), createdAt: MockData.day(-5) },
+    { id: 'att2', eventId: 'ev1', ticketCode: 'EVT-748921', name: 'Sara Connor', email: 'sara@example.com', phone: '', checkedIn: false, checkedInAt: null, createdAt: MockData.day(-4) },
+    { id: 'att3', eventId: 'ev1', ticketCode: 'EVT-748922', name: 'David Kim', email: 'david@example.com', phone: '', checkedIn: false, checkedInAt: null, createdAt: MockData.day(-2) }
   ];
+  const valid = function (email) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || ''); };
 
   MockServer.routes({
     'records.list': function (p) {
-      if (p.table === 'Events') return { rows: events, total: events.length };
-      if (p.table === 'EventAttendees') {
-        const evId = p.query && p.query.filters && p.query.filters.eventId;
-        const list = attendees.filter(function (a) { return !evId || a.eventId === evId; });
-        return { rows: list, total: list.length };
-      }
-      return { rows: [], total: 0 };
+      const evId = p.query && p.query.filters && p.query.filters.eventId;
+      const rows = p.table === 'Events' ? events : p.table === 'EventAttendees' ? attendees.filter(function (a) { return a.eventId === evId; }) : [];
+      return { rows: rows, total: rows.length, page: 1, pages: 1 };
     },
     'events.checkIn': function (p) {
-      const a = attendees.find(function (x) { return x.ticketCode.toUpperCase() === String(p.ticketCode || '').trim().toUpperCase(); });
-      if (!a) throw MockServer.error('NOT_FOUND', 'Ticket code not found.');
-      if (a.checkedIn) throw MockServer.error('CONFLICT', a.name + ' was already checked in.');
+      const code = String(p.ticketCode || '').trim().toUpperCase();
+      if (!code) throw MockServer.error('VALIDATION', 'Ticket code is required.', { ticketCode: 'Enter or scan a ticket code.' });
+      const a = attendees.find(function (x) { return x.ticketCode === code; });
+      if (!a) throw MockServer.error('NOT_FOUND', 'Invalid ticket code: ' + code);
+      if (a.checkedIn) return { success: false, alreadyCheckedIn: true, attendee: a, message: 'Attendee ' + a.name + ' was already checked in at ' + a.checkedInAt };
       a.checkedIn = true;
       a.checkedInAt = new Date().toISOString();
-      return a;
+      return { success: true, alreadyCheckedIn: false, attendee: a, message: 'Welcome ' + a.name + '! Check-in successful.' };
     },
     'events.register': function (p) {
-      const code = 'EVT-' + Math.floor(100000 + Math.random() * 900000);
-      const a = {
-        id: 'att' + (attendees.length + 1),
-        eventId: p.eventId,
-        ticketCode: code,
-        name: p.name,
-        email: p.email,
-        phone: p.phone || '',
-        checkedIn: false,
-        checkedInAt: null,
-        createdAt: new Date().toISOString()
-      };
-      attendees.unshift(a);
+      const details = {};
+      if (!String(p.name || '').trim()) details.name = 'Enter a name.';
+      if (!valid(p.email)) details.email = 'Enter a valid email.';
+      if (!p.eventId || Object.keys(details).length) throw MockServer.error('VALIDATION', 'Event, name and valid email are required.', details);
       const ev = events.find(function (x) { return x.id === p.eventId; });
-      if (ev) ev.registeredCount = (ev.registeredCount || 0) + 1;
+      if (!ev) throw MockServer.error('NOT_FOUND', 'Event not found.');
+      if (ev.registeredCount >= ev.capacity) throw MockServer.error('CONFLICT', 'Event is sold out.');
+      const a = { id: 'att' + (attendees.length + 1), eventId: p.eventId, ticketCode: 'EVT-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.floor(1000 + Math.random() * 9000),
+        name: p.name, email: p.email, phone: p.phone || '', checkedIn: false, checkedInAt: null, createdAt: new Date().toISOString() };
+      attendees.unshift(a);
+      ev.registeredCount++;
       return a;
     },
     'events.create': function (p) {
-      const ev = {
-        id: 'ev' + (events.length + 1),
-        title: p.title,
-        description: p.description || '',
-        location: p.location || '',
-        eventDate: p.eventDate || new Date().toISOString(),
-        capacity: Number(p.capacity) || 100,
-        registeredCount: 0,
-        status: 'Open'
-      };
+      const capacity = Number(p.capacity);
+      if (!String(p.title || '').trim() || !(capacity > 0)) throw MockServer.error('VALIDATION', 'Title and valid positive capacity are required.',
+        Object.assign({}, String(p.title || '').trim() ? {} : { title: 'Enter a title.' }, capacity > 0 ? {} : { capacity: 'Capacity must be greater than 0.' }));
+      const ev = { id: 'ev' + (events.length + 1), title: p.title, description: p.description || '', location: p.location || 'Main Hall', eventDate: p.eventDate || new Date().toISOString(), capacity: capacity, registeredCount: 0, status: 'Open' };
       events.push(ev);
       return ev;
     },
     'events.stats': function (p) {
       const ev = events.find(function (x) { return x.id === p.eventId; });
+      if (!ev) throw MockServer.error('NOT_FOUND', 'Event not found.');
       const list = attendees.filter(function (a) { return a.eventId === p.eventId; });
       const checked = list.filter(function (a) { return a.checkedIn; }).length;
-      const cap = ev ? ev.capacity : 100;
-      return { total: list.length, checkedIn: checked, capacity: cap, percentFull: Math.round((list.length / cap) * 100) };
+      return { capacity: ev.capacity, registered: list.length, checkedIn: checked, percentCheckedIn: list.length ? Math.round(checked / list.length * 100) : 0 };
     }
   });
 })();
@@ -2204,211 +2274,165 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 (function () {
   KitShell.mount({ active: 'event-checkin', title: 'Events' });
   const $ = UI.$, h = UI.h;
-  let events = [];
-  let attendees = [];
-  let activeEventId = '';
+  const RANK = { none: 0, customer: 1, viewer: 2, editor: 3, admin: 4 };
+  const me = KitShell.user() || {};
+  const canManage = (RANK[me.role] || 0) >= RANK.editor; // only hides controls: Events.gs checks every call
+  let events = [], attendees = [], activeEventId = '', eventSeq = 0, listSeq = 0;
+
+  if (!canManage) { $('#btn-new-event').hidden = true; $('#scan-form').hidden = true; }
+
+  /** A labelled field for the dialogs; name = the route's payload key, so UI.showFieldErrors can mark it. */
+  function field(name, label, input, help) {
+    input.id = 'ev-' + name;
+    input.name = name;
+    return h('div', { class: 'field' }, h('label', { class: 'label', for: input.id }, label), input, help ? h('div', { class: 'help' }, help) : null);
+  }
+
+  /** A dialog whose main button sends the form: busy while waiting, field errors on VALIDATION. */
+  function formDialog(title, form, submitLabel, send) {
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    return UI.modal({ title: title, body: form, actions: [{ label: 'Cancel' }, { label: submitLabel, variant: 'primary', onClick: function (close, button) {
+      UI.clearFieldErrors(form);
+      UI.busy(button, send(UI.formData(form)), 'Saving…').then(close).catch(function (err) {
+        if (err.code === 'VALIDATION' && err.details && Object.keys(err.details).length) UI.showFieldErrors(form, err.details);
+        else UI.toast(err.message, { type: 'danger' });
+      });
+    } }] });
+  }
+
+  function activeEvent() { return events.filter(function (x) { return x.id === activeEventId; })[0] || null; }
 
   function renderEventSelect() {
-    const sel = UI.clear($('#event-select'));
-    events.forEach(function (ev) {
-      sel.appendChild(h('option', { value: ev.id, selected: ev.id === activeEventId }, ev.title + ' (' + (ev.location || 'Online') + ')'));
-    });
+    const sel = $('#event-select');
+    UI.mount(sel, events.length ? events.map(function (ev) {
+      return h('option', { value: ev.id, selected: ev.id === activeEventId }, ev.title + ' · ' + UI.format.date(ev.eventDate) + (ev.location ? ' · ' + ev.location : ''));
+    }) : h('option', { value: '' }, 'No events yet'));
+    sel.disabled = !events.length;
   }
 
   function renderKpis() {
-    const ev = events.find(function (x) { return x.id === activeEventId; }) || { capacity: 100 };
+    const ev = activeEvent();
+    const cap = ev ? Number(ev.capacity) || 0 : 0;
     const checked = attendees.filter(function (a) { return a.checkedIn; }).length;
-    const total = attendees.length;
-    const cap = ev.capacity || 100;
-    const pct = Math.min(100, Math.round((total / cap) * 100));
-
-    UI.mount($('#k-checked'), String(checked));
-    UI.mount($('#k-total'), String(total));
-    UI.mount($('#k-pct'), pct + '%');
+    const pct = cap ? Math.min(100, Math.round((attendees.length / cap) * 100)) : 0;
+    UI.mount($('#k-checked'), ev ? String(checked) : '—');
+    UI.mount($('#k-total'), ev ? String(attendees.length) : '—');
+    UI.mount($('#k-pct'), ev ? pct + '%' : '—');
     $('#cap-fill-bar').style.width = pct + '%';
-    UI.mount($('#k-remaining'), String(Math.max(0, cap - total)));
+    $('#cap-bar').setAttribute('aria-valuenow', String(pct));
+    UI.mount($('#k-remaining'), ev ? String(Math.max(0, cap - attendees.length)) : '—');
   }
 
   function renderList() {
     renderKpis();
     const q = String($('#attendee-search').value || '').trim().toLowerCase();
-    const filtered = attendees.filter(function (a) {
-      if (!q) return true;
-      return (a.ticketCode || '').toLowerCase().includes(q) ||
-             (a.name || '').toLowerCase().includes(q) ||
-             (a.email || '').toLowerCase().includes(q);
+    const shown = attendees.filter(function (a) {
+      return !q || [a.ticketCode, a.name, a.email].some(function (v) { return String(v || '').toLowerCase().indexOf(q) !== -1; });
     });
-
-    const tbody = UI.clear($('#attendee-body'));
-    if (!filtered.length) {
-      tbody.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState('No attendees found', 'Register attendees to start check-in.'))));
+    const tbody = $('#attendee-body');
+    if (!shown.length) {
+      UI.mount(tbody, h('tr', null, h('td', { colspan: 6 }, !activeEventId
+        ? UI.emptyState('No event selected', canManage ? 'Create an event to start registering attendees.' : 'An editor creates events.')
+        : UI.emptyState(attendees.length ? 'No matching attendees' : 'No attendees yet', attendees.length ? 'Try another search.' : 'Register attendees to start check-in.'))));
       return;
     }
-
-    filtered.forEach(function (a) {
-      tbody.appendChild(h('tr', null,
-        h('td', null, h('code', null, a.ticketCode)),
-        h('td', null, h('strong', null, a.name)),
-        h('td', null, a.email),
-        h('td', null, UI.format.date ? UI.format.date(a.createdAt) : (a.createdAt || '—')),
-        h('td', null,
-          a.checkedIn ? UI.badge('Checked in', 'success') : UI.badge('Awaiting', 'warning'),
-          a.checkedInAt ? h('div', { class: 'muted', style: { fontSize: 'var(--fs-sm)' } }, UI.format.time ? UI.format.time(a.checkedInAt) : a.checkedInAt) : null
-        ),
-        h('td', { style: { textAlign: 'right' } },
-          !a.checkedIn ? h('button', {
-            type: 'button',
-            class: 'btn btn-sm btn-primary',
-            on: { click: function () { checkInTicket(a.ticketCode); } }
-          }, 'Check in') : h('span', { class: 'muted', style: { fontSize: 'var(--fs-sm)' } }, 'Verified')
-        )
-      ));
-    });
+    UI.mount(tbody, shown.map(function (a) {
+      return h('tr', null,
+        h('td', { 'data-label': 'Ticket code' }, h('code', null, a.ticketCode)),
+        h('td', { 'data-label': 'Attendee' }, h('strong', null, a.name)),
+        h('td', { 'data-label': 'Email' }, a.email || '—'),
+        h('td', { 'data-label': 'Registered' }, UI.format.date(a.createdAt)),
+        h('td', { 'data-label': 'Check-in' }, a.checkedIn ? UI.badge('Checked in', 'success') : UI.badge('Not yet', 'warning'),
+          a.checkedInAt ? h('div', { class: 'muted small' }, UI.format.dateTime(a.checkedInAt)) : null),
+        h('td', { class: 'col-actions', 'data-label': '' }, !a.checkedIn && canManage
+          ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'aria-label': 'Check in ' + a.name, on: { click: function (e) { checkIn(a.ticketCode, e.currentTarget); } } }, 'Check in')
+          : null));
+    }));
   }
 
-  function checkInTicket(code) {
-    if (!code) return;
-    gasRun('events.checkIn', { ticketCode: code }).then(function (res) {
-      UI.toast('Checked in: ' + res.name + ' (' + res.ticketCode + ')', { type: 'success' });
+  /** Checks a code in; `button` shows the busy state. A repeated ticket is a warning, not a second entry. */
+  function checkIn(code, button) {
+    const value = String(code || '').trim().toUpperCase();
+    UI.clearFieldErrors($('#scan-form'));
+    if (!value) return UI.showFieldErrors($('#scan-form'), { ticketCode: 'Enter or scan a ticket code.' });
+    UI.busy(button, gasRun('events.checkIn', { ticketCode: value }), 'Checking…').then(function (res) {
+      UI.toast(res.message, { type: res.alreadyCheckedIn ? 'warning' : 'success' });
       $('#ticket-scan-input').value = '';
+      $('#ticket-scan-input').focus(); // ready for the next scan
       loadAttendees();
     }).catch(function (err) {
-      UI.toast(err.message, { type: 'danger' });
+      if (err.code === 'VALIDATION' && err.details) UI.showFieldErrors($('#scan-form'), err.details);
+      else UI.toast(err.message, { type: 'danger' });
     });
   }
 
-  $('#btn-scan').addEventListener('click', function () {
-    checkInTicket($('#ticket-scan-input').value);
-  });
-
-  $('#ticket-scan-input').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      checkInTicket($('#ticket-scan-input').value);
-    }
-  });
-
-  $('#event-select').addEventListener('change', function (e) {
-    activeEventId = e.target.value;
-    loadAttendees();
-  });
-
-  $('#attendee-search').addEventListener('input', renderList);
+  // A keyboard-style scanner types the code and presses Enter: that submits this form.
+  $('#scan-form').addEventListener('submit', function (e) { e.preventDefault(); checkIn($('#ticket-scan-input').value, $('#btn-scan')); });
+  $('#event-select').addEventListener('change', function (e) { activeEventId = e.target.value; loadAttendees(); });
+  $('#attendee-search').addEventListener('input', UI.debounce(renderList, 150));
 
   $('#btn-register').addEventListener('click', function () {
-    if (!activeEventId) {
-      UI.toast('Please select an active event first.', { type: 'warning' });
-      return;
-    }
-    const name = h('input', { class: 'input', placeholder: 'Attendee full name' });
-    const email = h('input', { class: 'input', type: 'email', placeholder: 'attendee@example.com' });
-    const phone = h('input', { class: 'input', type: 'tel', placeholder: '+1 555-0199' });
-
-    const form = h('div', { class: 'stack', style: { gap: '8px' } },
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Full name'), name),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Email address'), email),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Phone number (optional)'), phone)
-    );
-
-    UI.modal({
-      title: 'Register attendee',
-      body: form,
-      actions: [
-        { label: 'Cancel' },
-        {
-          label: 'Register & issue ticket',
-          variant: 'primary',
-          onClick: function (close) {
-            gasRun('events.register', {
-              eventId: activeEventId,
-              name: name.value,
-              email: email.value,
-              phone: phone.value
-            }).then(function (res) {
-              close();
-              UI.toast('Registered! Ticket code: ' + res.ticketCode, { type: 'success' });
-              loadAttendees();
-            }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          }
-        }
-      ]
+    if (!activeEventId) return UI.toast(canManage ? 'Create an event first.' : 'There is no event to register for yet.', { type: 'warning' });
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      field('name', 'Full name', h('input', { class: 'input', autocomplete: 'off', required: true })),
+      field('email', 'Email', h('input', { class: 'input', type: 'email', required: true })),
+      field('phone', 'Phone (optional)', h('input', { class: 'input', type: 'tel' })));
+    formDialog('Register attendee · ' + (activeEvent() || {}).title, form, 'Register & issue ticket', function (d) {
+      return gasRun('events.register', { eventId: activeEventId, name: d.name, email: d.email, phone: d.phone }).then(function (res) {
+        UI.toast('Registered. Ticket code: ' + res.ticketCode, { type: 'success', timeout: 8000 });
+        load(activeEventId);
+      });
     });
   });
 
   $('#btn-new-event').addEventListener('click', function () {
-    const title = h('input', { class: 'input', placeholder: 'e.g. Annual Developers Meetup' });
-    const loc = h('input', { class: 'input', placeholder: 'e.g. Auditorium A or Zoom' });
-    const date = h('input', { class: 'input', type: 'datetime-local' });
-    const cap = h('input', { class: 'input', type: 'number', min: '1', value: '100' });
-    const desc = h('textarea', { class: 'input', rows: '2', placeholder: 'Event description…' });
-
-    const form = h('div', { class: 'stack', style: { gap: '8px' } },
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Event title'), title),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Location / Venue'), loc),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Date & time'), date),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Capacity limit'), cap),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Description'), desc)
-    );
-
-    UI.modal({
-      title: 'Create new event',
-      body: form,
-      actions: [
-        { label: 'Cancel' },
-        {
-          label: 'Create event',
-          variant: 'primary',
-          onClick: function (close) {
-            gasRun('events.create', {
-              title: title.value,
-              location: loc.value,
-              eventDate: date.value || new Date().toISOString(),
-              capacity: Number(cap.value),
-              description: desc.value
-            }).then(function (newEvent) {
-              close();
-              UI.toast('Event created: ' + newEvent.title, { type: 'success' });
-              events.push(newEvent);
-              activeEventId = newEvent.id;
-              renderEventSelect();
-              loadAttendees();
-            }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          }
-        }
-      ]
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      field('title', 'Event title', h('input', { class: 'input', required: true, placeholder: 'e.g. Annual members meetup' })),
+      field('location', 'Location / venue', h('input', { class: 'input', placeholder: 'e.g. Auditorium A or Zoom' })),
+      h('div', { class: 'form-grid' },
+        field('eventDate', 'Date & time', h('input', { class: 'input', type: 'datetime-local' })),
+        field('capacity', 'Capacity', h('input', { class: 'input', type: 'number', min: '1', value: '100', inputmode: 'numeric' }))),
+      field('description', 'Description', h('textarea', { class: 'textarea', rows: 2 })));
+    formDialog('Create event', form, 'Create event', function (d) {
+      return gasRun('events.create', { title: d.title, location: d.location, eventDate: d.eventDate, capacity: Number(d.capacity), description: d.description }).then(function (ev) {
+        UI.toast('Event created: ' + ev.title, { type: 'success' });
+        load(ev.id);
+      });
     });
   });
 
   function loadAttendees() {
-    if (!activeEventId) {
-      attendees = [];
-      renderList();
-      return;
-    }
+    const my = ++listSeq; // a newer event may be picked before this answer arrives
+    if (!activeEventId) { attendees = []; renderList(); return; }
+    UI.skeletonRows($('#attendee-body'), 3, 6);
     gasRun('records.list', { table: 'EventAttendees', query: { filters: { eventId: activeEventId }, pageSize: 500 } }).then(function (res) {
+      if (my !== listSeq) return;
       attendees = res.rows || [];
       renderList();
     }).catch(function (err) {
-      UI.mount($('#attendee-body'), h('tr', null, h('td', { colspan: 6 }, UI.emptyState('Error loading attendees', err.message))));
+      if (my === listSeq) UI.mount($('#attendee-body'), h('tr', null, h('td', { colspan: 6 }, UI.errorState(err, loadAttendees))));
     });
   }
 
-  function load() {
+  /** Loads the events (keeping `keep` or the current one selected), then its attendees. */
+  function load(keep) {
+    const my = ++eventSeq;
     gasRun('records.list', { table: 'Events', query: { pageSize: 500 } }).then(function (res) {
+      if (my !== eventSeq) return;
       events = res.rows || [];
-      if (events.length && !activeEventId) {
-        activeEventId = events[0].id;
-      }
+      const want = keep || activeEventId;
+      activeEventId = events.some(function (e) { return e.id === want; }) ? want : (events[0] ? events[0].id : '');
       renderEventSelect();
       loadAttendees();
     }).catch(function (err) {
-      UI.mount($('#attendee-body'), h('tr', null, h('td', { colspan: 6 }, UI.emptyState('Error loading events', err.message))));
+      if (my === eventSeq) UI.mount($('#attendee-body'), h('tr', null, h('td', { colspan: 6 }, UI.errorState(err, function () { load(keep); }))));
     });
   }
 
+  UI.skeletonRows($('#attendee-body'), 3, 6);
+  document.addEventListener('mock:reload', function () { load(); });
   load();
 })();
 </script>
 </body>
 </html>
-

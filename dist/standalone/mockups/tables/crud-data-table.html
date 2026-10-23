@@ -414,6 +414,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 .chart-tooltip .tt-key { width: 12px; height: 2px; border-radius: 2px; }
 .chart-table { margin-top: 8px; }
 .chart-toolbar { display: flex; justify-content: flex-end; }
+.chart-empty { margin: 0; padding: 32px 8px; text-align: center; color: var(--text-3); font-size: var(--fs-sm); }
 
 /* ------------------------------------------------------------- responsive */
 @media (max-width: 1100px) {
@@ -480,7 +481,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Records</a></li><li>Customers</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Records</li><li aria-current="page">Customers</li></ol></nav>
       <h1>Customers</h1>
       <p>Search, edit and manage customer records stored in the <code>Customers</code> sheet.</p>
     </div>
@@ -636,6 +637,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     pause: '<path d="M7 4h4v16H7zM13 4h4v16h-4z" />',
     sheet: '<path d="M4 3h16v18H4zM4 9h16M4 15h16M10 3v18" />',
     sun: '<path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />',
+    image: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5" /><path d="M15.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />'
   };
   UI.icon = function (name, cls) {
@@ -686,7 +689,10 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     /** ISO string (as returned by google.script.run) → readable date. */
     date: function (iso, opts) {
       if (!iso) return '—';
-      const d = new Date(iso);
+      // A bare yyyy-MM-dd is a calendar date, not a UTC instant: read it as local midnight so it
+      // doesn't show as the day before west of UTC.
+      const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+      const d = ymd ? new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])) : new Date(iso);
       if (isNaN(d.getTime())) return '—';
       return d.toLocaleDateString(FORMAT.locale, opts || { day: 'numeric', month: 'short', year: 'numeric' });
     },
@@ -762,9 +768,49 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
+    a.target = '_self'; // pages use <base target="_top">: keep the download in this frame
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  };
+
+  /**
+   * Copies text and says whether it worked. HTML Service pages run in a sandboxed frame where the
+   * Clipboard API can be refused; then the older copy command is tried, and if the browser blocks
+   * that too, the text is shown selected in a dialog so the person can copy it by hand.
+   * @param {string} text
+   * @param {{success?:string, label?:string, toast?:boolean}} [opts] success = toast text ('Copied');
+   *   label = dialog title; toast: false = no success toast
+   * @return {Promise<boolean>} true when the text reached the clipboard
+   */
+  UI.copy = function (text, opts) {
+    const o = opts || {};
+    const value = String(text === null || text === undefined ? '' : text);
+    const copied = function () {
+      if (o.toast !== false) UI.toast(o.success || 'Copied', { type: 'success', timeout: 1500 });
+      return true;
+    };
+    const command = function () {
+      const ta = UI.h('textarea', { class: 'sr-only', readonly: true, 'aria-hidden': 'true', tabindex: '-1' });
+      ta.value = value;
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    };
+    const byHand = function () {
+      const ta = UI.h('textarea', { class: 'textarea', readonly: true, rows: 3, 'aria-label': o.label || 'Text to copy' });
+      ta.value = value;
+      UI.modal({ title: o.label || 'Copy this text', body: [UI.h('p', { class: 'muted small' }, 'Your browser did not allow copying. Select the text and press Ctrl+C (⌘C on a Mac).'), ta],
+        actions: [{ label: 'Done', variant: 'primary' }] });
+      setTimeout(function () { ta.focus(); ta.select(); }, 0);
+      return false;
+    };
+    const clip = global.navigator && global.navigator.clipboard;
+    const first = clip && global.isSecureContext !== false ? clip.writeText(value) : Promise.reject(new Error('no clipboard'));
+    return first.then(copied, function () { return command() ? copied() : byHand(); });
   };
 
   UI.uid = function (prefix) { return (prefix || 'id') + '-' + Math.random().toString(36).slice(2, 9); };
@@ -852,8 +898,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   }
 
   /**
-   * Modal dialog. body: Node or string. actions: [{label, variant, onClick(close) }]
-   * Returns { close, root, body }.
+   * Modal dialog. body: Node or string. actions: [{label, variant, onClick(close, button) }]
+   * (button = the clicked button, e.g. for UI.busy). Returns { close, root, body }.
    */
   UI.modal = function (opts) {
     const o = opts || {};
@@ -866,7 +912,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     };
     const bodyEl = UI.h('div', { class: 'modal-body' }, o.body);
     const footer = (o.actions || []).length ? UI.h('div', { class: 'modal-footer' }, o.actions.map(function (a) {
-      return UI.h('button', { type: 'button', class: 'btn' + (a.variant ? ' btn-' + a.variant : ''), on: { click: function () { a.onClick ? a.onClick(close) : close(); } } }, a.label);
+      return UI.h('button', { type: 'button', class: 'btn' + (a.variant ? ' btn-' + a.variant : ''), on: { click: function (e) { a.onClick ? a.onClick(close, e.currentTarget) : close(); } } }, a.label);
     })) : null;
     const modal = UI.h('div', { class: 'modal' + (o.size === 'lg' ? ' modal-lg' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
       UI.h('div', { class: 'modal-header' },
@@ -950,6 +996,41 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     const first = menu.querySelector('button');
     if (first) first.focus();
     return { close: close };
+  };
+
+  /**
+   * Keyboard and state for a role="tablist" of role="tab" buttons with data-tab names (WAI-ARIA APG
+   * tabs, automatic activation): one tab in the Tab order, ←/→/Home/End move and select.
+   * @param {HTMLElement} list the tablist element
+   * @param {function(string)} onSelect called with the chosen tab's data-tab
+   * @return {{select: function(string)}} select(name) marks a tab without calling onSelect
+   */
+  UI.tabs = function (list, onSelect) {
+    const all = function () { return UI.$$('[role="tab"]', list); };
+    const mark = function (name, focus) {
+      all().forEach(function (t) {
+        const on = t.dataset.tab === name;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+    };
+    const choose = function (t, focus) { mark(t.dataset.tab, focus); onSelect(t.dataset.tab); };
+    list.addEventListener('click', function (e) {
+      const t = e.target.closest('[role="tab"]');
+      if (t && list.contains(t)) choose(t, false);
+    });
+    list.addEventListener('keydown', function (e) {
+      const tabs = all(), i = tabs.indexOf(document.activeElement);
+      if (i === -1) return;
+      const j = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      choose(tabs[j], true);
+    });
+    const first = all().filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || all()[0];
+    if (first) mark(first.dataset.tab, false);
+    return { select: function (name) { mark(name, false); } };
   };
 
   // ------------------------------------------------------------ forms
@@ -1547,11 +1628,11 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     };
     const form = h('form', { class: 'stack-sm', novalidate: true }, field('current', 'Current password', 'current-password'), field('password', 'New password', 'new-password'),
       h('div', { class: 'help' }, 'At least 15 characters. Your other signed-in devices will be signed out.'), field('confirm', 'Repeat new password', 'new-password'));
-    UI.modal({ title: 'Change password', body: form, actions: [{ label: 'Cancel' }, { label: 'Change password', variant: 'primary', onClick: function (close) {
+    UI.modal({ title: 'Change password', body: form, actions: [{ label: 'Cancel' }, { label: 'Change password', variant: 'primary', onClick: function (close, button) {
       UI.clearFieldErrors(form);
       const d = UI.formData(form);
       if (d.password !== d.confirm) return UI.showFieldErrors(form, { confirm: 'The passwords do not match.' });
-      gasRun('auth.changePassword', { current: d.current, password: d.password }).then(function (r) {
+      UI.busy(button, gasRun('auth.changePassword', { current: d.current, password: d.password }), 'Changing…').then(function (r) {
         close();
         UI.toast('Password changed' + (r.otherSessionsEnded ? ' · signed out ' + r.otherSessionsEnded + ' other session(s)' : ''), { type: 'success' });
       }).catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
@@ -2046,13 +2127,13 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       ['helpdesk-tickets', 'Helpdesk tickets', 'business/helpdesk-tickets.html', 'mail'],
       ['hr-portal', 'HR & leave portal', 'business/hr-portal.html', 'users'],
       ['event-checkin', 'Event check-in', 'business/event-checkin.html', 'check'],
-      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'command']
+      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'spark']
     ] },
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
       ['dynamic-form-builder', 'Form builder', 'forms/dynamic-form-builder.html', 'edit'],
       ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload'],
-      ['image-library', 'Images', 'forms/image-library.html', 'upload']
+      ['image-library', 'Images', 'forms/image-library.html', 'image']
     ] },
     { section: 'Operations', items: [
       ['automation-control-center', 'Automations', 'automation/automation-control-center.html', 'bolt'],
@@ -2121,7 +2202,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       main.setAttribute('tabindex', '-1');
       main.parentNode.insertBefore(app, main);
       content.appendChild(main);
-      app.appendChild(h('a', { class: 'skip-link', href: '#main' }, 'Skip to content'));
+      app.appendChild(h('a', { class: 'skip-link', href: '#main', target: '_self' }, 'Skip to content'));
       app.appendChild(nav);
       app.appendChild(content);
       return app;
@@ -2254,7 +2335,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       const more = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Actions for ' + row.name, 'aria-haspopup': 'menu', on: { click: function () {
         UI.menu(more, [
           { label: 'Edit', icon: 'edit', onClick: function () { openForm(row); } },
-          { label: 'Copy email', icon: 'copy', onClick: function () { navigator.clipboard && navigator.clipboard.writeText(row.email || ''); UI.toast('Email copied'); } },
+          { label: 'Copy email', icon: 'copy', onClick: function () { UI.copy(row.email || '', { success: 'Email copied', label: 'Copy the email' }); } },
           { separator: true },
           { label: 'Delete', icon: 'trash', danger: true, onClick: function () { removeRows([row.id], row.name); } }
         ]);

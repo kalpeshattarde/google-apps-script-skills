@@ -414,6 +414,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 .chart-tooltip .tt-key { width: 12px; height: 2px; border-radius: 2px; }
 .chart-table { margin-top: 8px; }
 .chart-toolbar { display: flex; justify-content: flex-end; }
+.chart-empty { margin: 0; padding: 32px 8px; text-align: center; color: var(--text-3); font-size: var(--fs-sm); }
 
 /* ------------------------------------------------------------- responsive */
 @media (max-width: 1100px) {
@@ -461,38 +462,41 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 }
 </style>
 <style>
-  .quota-bar { background: var(--surface-2); border-radius: 4px; height: 8px; width: 100px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
-  .quota-fill { background: var(--primary); height: 100%; border-radius: 4px; }
-  .quota-fill.warn { background: var(--warning); }
-  .quota-fill.danger { background: var(--danger); }
-  .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .quota { display: flex; align-items: center; gap: 8px; }
+  .quota .progress { width: 100px; flex: none; }
+  .quota .progress.warn > span { background: var(--warning); }
+  .quota .progress.danger > span { background: var(--danger); }
 </style>
 </head>
 <body>
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Work</a></li><li>HR</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Work</li><li aria-current="page">HR</li></ol></nav>
       <h1>HR & Leave Portal</h1>
       <p class="muted">Employee directory, annual leave quotas, and manager approval workflows.</p>
     </div>
-    <div style="display:flex;gap:8px">
+    <div class="row">
       <button type="button" class="btn" id="btn-onboard">Onboard employee</button>
       <button type="button" class="btn btn-primary" id="btn-request">Request leave</button>
     </div>
   </div>
 
-  <div class="kpi-grid" style="margin-bottom:16px">
-    <div class="kpi-card"><div class="label">Total staff</div><div class="val" id="k-staff">0</div></div>
-    <div class="kpi-card"><div class="label">Pending approvals</div><div class="val" id="k-pending">0</div></div>
-    <div class="kpi-card"><div class="label">Approved requests</div><div class="val" id="k-approved">0</div></div>
-    <div class="kpi-card"><div class="label">Departments</div><div class="val" id="k-depts">0</div></div>
-  </div>
+  <section class="grid grid-4" aria-label="Staff and leave counts" style="margin-bottom:16px">
+    <article class="card kpi"><span class="kpi-label">Total staff</span><span class="kpi-value" id="k-staff">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Pending approvals</span><span class="kpi-value" id="k-pending">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Approved requests</span><span class="kpi-value" id="k-approved">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Departments</span><span class="kpi-value" id="k-depts">—</span></article>
+  </section>
 
   <section class="card">
-    <div class="tabs" role="tablist" style="padding:0 12px" id="tabs"></div>
-    <div class="table-responsive">
-      <table class="table" id="data-table">
+    <div class="tabs" role="tablist" aria-label="HR views" style="padding:0 12px" id="tabs">
+      <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="hr-panel" data-tab="requests">Leave requests</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="hr-panel" data-tab="directory">Employee directory</button>
+    </div>
+    <div class="table-wrap" id="hr-panel" role="tabpanel">
+      <table class="table table-stack">
+        <caption class="sr-only" id="table-caption">Leave requests</caption>
         <thead id="table-head"></thead>
         <tbody id="table-body"></tbody>
       </table>
@@ -506,12 +510,12 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   "catalogId": "hr-portal",
   "summary": "Employee directory with leave request lifecycle, quota balance tracking, and manager approvals.",
   "contexts": ["Internal employee and manager portal", "Google Workspace domain restricted"],
-  "services": ["Db (Employees, LeaveRequests)", "LockService", "MailApp", "Session"],
-  "server": ["api('records.list', { table: 'Employees' })", "api('records.list', { table: 'LeaveRequests' })", "api('hr.requestLeave', { ... })", "api('hr.decideLeave', { ... })", "api('hr.onboard', { ... })", "api('hr.getQuota', { ... })"],
-  "client": ["Leave quota progress bars", "Manager approval dialog with rejection reasons", "Employee directory table"],
+  "services": ["Db (Employees, LeaveRequests)", "LockService (Db.withLock_)", "Session (the signed-in employee)"],
+  "server": ["api('records.list', { table: 'Employees' | 'LeaveRequests', query: { pageSize: 500 } })", "api('hr.requestLeave', { employeeEmail?, leaveType, startDate, endDate, days, reason? }) — viewer, for themselves; another person's request needs editor", "api('hr.decideLeave', { requestId, decision: 'Approved'|'Rejected', notes? }) — editor", "api('hr.onboard', { name, email, department?, role?, quota? }) — editor", "api('hr.getBalance', { employeeEmail }) → { quota, used, remaining }"],
+  "client": ["Tabs (UI.tabs): leave requests and employee directory", "Leave quota progress bars", "Approve / reject dialog with a note", "Viewers get a request form for themselves; editors also file for others, onboard and decide"],
   "files": ["HR.gs", "Schemas.gs (Employees, LeaveRequests)", "PageHr.html"],
-  "production": ["Annual leave quota reset background job (APP_JOB_HANDLERS)", "Sync approved leaves to team Google Calendar via CalendarSync"],
-  "limits": ["Session identity requires Domain Workspace sign-in"]
+  "production": ["Annual leave quota reset background job (APP_JOB_HANDLERS)", "Sync approved leaves to team Google Calendar via CalendarSync", "Working days are typed in; derive them from the dates and your holiday calendar if you need that"],
+  "limits": ["Session identity requires Domain Workspace sign-in", "Lists show up to 500 rows per table"]
 }
 </script>
 <script>
@@ -607,6 +611,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     pause: '<path d="M7 4h4v16H7zM13 4h4v16h-4z" />',
     sheet: '<path d="M4 3h16v18H4zM4 9h16M4 15h16M10 3v18" />',
     sun: '<path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />',
+    image: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5" /><path d="M15.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />'
   };
   UI.icon = function (name, cls) {
@@ -657,7 +663,10 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     /** ISO string (as returned by google.script.run) → readable date. */
     date: function (iso, opts) {
       if (!iso) return '—';
-      const d = new Date(iso);
+      // A bare yyyy-MM-dd is a calendar date, not a UTC instant: read it as local midnight so it
+      // doesn't show as the day before west of UTC.
+      const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+      const d = ymd ? new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])) : new Date(iso);
       if (isNaN(d.getTime())) return '—';
       return d.toLocaleDateString(FORMAT.locale, opts || { day: 'numeric', month: 'short', year: 'numeric' });
     },
@@ -733,9 +742,49 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
+    a.target = '_self'; // pages use <base target="_top">: keep the download in this frame
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  };
+
+  /**
+   * Copies text and says whether it worked. HTML Service pages run in a sandboxed frame where the
+   * Clipboard API can be refused; then the older copy command is tried, and if the browser blocks
+   * that too, the text is shown selected in a dialog so the person can copy it by hand.
+   * @param {string} text
+   * @param {{success?:string, label?:string, toast?:boolean}} [opts] success = toast text ('Copied');
+   *   label = dialog title; toast: false = no success toast
+   * @return {Promise<boolean>} true when the text reached the clipboard
+   */
+  UI.copy = function (text, opts) {
+    const o = opts || {};
+    const value = String(text === null || text === undefined ? '' : text);
+    const copied = function () {
+      if (o.toast !== false) UI.toast(o.success || 'Copied', { type: 'success', timeout: 1500 });
+      return true;
+    };
+    const command = function () {
+      const ta = UI.h('textarea', { class: 'sr-only', readonly: true, 'aria-hidden': 'true', tabindex: '-1' });
+      ta.value = value;
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    };
+    const byHand = function () {
+      const ta = UI.h('textarea', { class: 'textarea', readonly: true, rows: 3, 'aria-label': o.label || 'Text to copy' });
+      ta.value = value;
+      UI.modal({ title: o.label || 'Copy this text', body: [UI.h('p', { class: 'muted small' }, 'Your browser did not allow copying. Select the text and press Ctrl+C (⌘C on a Mac).'), ta],
+        actions: [{ label: 'Done', variant: 'primary' }] });
+      setTimeout(function () { ta.focus(); ta.select(); }, 0);
+      return false;
+    };
+    const clip = global.navigator && global.navigator.clipboard;
+    const first = clip && global.isSecureContext !== false ? clip.writeText(value) : Promise.reject(new Error('no clipboard'));
+    return first.then(copied, function () { return command() ? copied() : byHand(); });
   };
 
   UI.uid = function (prefix) { return (prefix || 'id') + '-' + Math.random().toString(36).slice(2, 9); };
@@ -823,8 +872,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   }
 
   /**
-   * Modal dialog. body: Node or string. actions: [{label, variant, onClick(close) }]
-   * Returns { close, root, body }.
+   * Modal dialog. body: Node or string. actions: [{label, variant, onClick(close, button) }]
+   * (button = the clicked button, e.g. for UI.busy). Returns { close, root, body }.
    */
   UI.modal = function (opts) {
     const o = opts || {};
@@ -837,7 +886,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     };
     const bodyEl = UI.h('div', { class: 'modal-body' }, o.body);
     const footer = (o.actions || []).length ? UI.h('div', { class: 'modal-footer' }, o.actions.map(function (a) {
-      return UI.h('button', { type: 'button', class: 'btn' + (a.variant ? ' btn-' + a.variant : ''), on: { click: function () { a.onClick ? a.onClick(close) : close(); } } }, a.label);
+      return UI.h('button', { type: 'button', class: 'btn' + (a.variant ? ' btn-' + a.variant : ''), on: { click: function (e) { a.onClick ? a.onClick(close, e.currentTarget) : close(); } } }, a.label);
     })) : null;
     const modal = UI.h('div', { class: 'modal' + (o.size === 'lg' ? ' modal-lg' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
       UI.h('div', { class: 'modal-header' },
@@ -921,6 +970,41 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     const first = menu.querySelector('button');
     if (first) first.focus();
     return { close: close };
+  };
+
+  /**
+   * Keyboard and state for a role="tablist" of role="tab" buttons with data-tab names (WAI-ARIA APG
+   * tabs, automatic activation): one tab in the Tab order, ←/→/Home/End move and select.
+   * @param {HTMLElement} list the tablist element
+   * @param {function(string)} onSelect called with the chosen tab's data-tab
+   * @return {{select: function(string)}} select(name) marks a tab without calling onSelect
+   */
+  UI.tabs = function (list, onSelect) {
+    const all = function () { return UI.$$('[role="tab"]', list); };
+    const mark = function (name, focus) {
+      all().forEach(function (t) {
+        const on = t.dataset.tab === name;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+    };
+    const choose = function (t, focus) { mark(t.dataset.tab, focus); onSelect(t.dataset.tab); };
+    list.addEventListener('click', function (e) {
+      const t = e.target.closest('[role="tab"]');
+      if (t && list.contains(t)) choose(t, false);
+    });
+    list.addEventListener('keydown', function (e) {
+      const tabs = all(), i = tabs.indexOf(document.activeElement);
+      if (i === -1) return;
+      const j = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      choose(tabs[j], true);
+    });
+    const first = all().filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || all()[0];
+    if (first) mark(first.dataset.tab, false);
+    return { select: function (name) { mark(name, false); } };
   };
 
   // ------------------------------------------------------------ forms
@@ -1518,11 +1602,11 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     };
     const form = h('form', { class: 'stack-sm', novalidate: true }, field('current', 'Current password', 'current-password'), field('password', 'New password', 'new-password'),
       h('div', { class: 'help' }, 'At least 15 characters. Your other signed-in devices will be signed out.'), field('confirm', 'Repeat new password', 'new-password'));
-    UI.modal({ title: 'Change password', body: form, actions: [{ label: 'Cancel' }, { label: 'Change password', variant: 'primary', onClick: function (close) {
+    UI.modal({ title: 'Change password', body: form, actions: [{ label: 'Cancel' }, { label: 'Change password', variant: 'primary', onClick: function (close, button) {
       UI.clearFieldErrors(form);
       const d = UI.formData(form);
       if (d.password !== d.confirm) return UI.showFieldErrors(form, { confirm: 'The passwords do not match.' });
-      gasRun('auth.changePassword', { current: d.current, password: d.password }).then(function (r) {
+      UI.busy(button, gasRun('auth.changePassword', { current: d.current, password: d.password }), 'Changing…').then(function (r) {
         close();
         UI.toast('Password changed' + (r.otherSessionsEnded ? ' · signed out ' + r.otherSessionsEnded + ' other session(s)' : ''), { type: 'success' });
       }).catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
@@ -2017,13 +2101,13 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       ['helpdesk-tickets', 'Helpdesk tickets', 'business/helpdesk-tickets.html', 'mail'],
       ['hr-portal', 'HR & leave portal', 'business/hr-portal.html', 'users'],
       ['event-checkin', 'Event check-in', 'business/event-checkin.html', 'check'],
-      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'command']
+      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'spark']
     ] },
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],
       ['dynamic-form-builder', 'Form builder', 'forms/dynamic-form-builder.html', 'edit'],
       ['file-upload-manager', 'File uploads', 'forms/file-upload-manager.html', 'upload'],
-      ['image-library', 'Images', 'forms/image-library.html', 'upload']
+      ['image-library', 'Images', 'forms/image-library.html', 'image']
     ] },
     { section: 'Operations', items: [
       ['automation-control-center', 'Automations', 'automation/automation-control-center.html', 'bolt'],
@@ -2092,7 +2176,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       main.setAttribute('tabindex', '-1');
       main.parentNode.insertBefore(app, main);
       content.appendChild(main);
-      app.appendChild(h('a', { class: 'skip-link', href: '#main' }, 'Skip to content'));
+      app.appendChild(h('a', { class: 'skip-link', href: '#main', target: '_self' }, 'Skip to content'));
       app.appendChild(nav);
       app.appendChild(content);
       return app;
@@ -2102,8 +2186,9 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 })(window);
 </script>
 <script>
-/* ---------------- MOCK DATA & ROUTES (production: HR.gs) ---------------- */
+/* ---------------- MOCK ROUTES (production: modules/HR.gs — same actions and payloads) ---------------- */
 (function () {
+  const ME = 'asha@example.com'; // KitShell.user() in mockups
   const employees = [
     { id: 'e1', employeeId: 'EMP-101', name: 'Asha Rao', email: 'asha@example.com', department: 'Engineering', role: 'Staff Engineer', status: 'Active', annualLeaveQuota: 20, leaveUsed: 8, joinedAt: '2024-01-15' },
     { id: 'e2', employeeId: 'EMP-102', name: 'Kabir Mehta', email: 'kabir@example.com', department: 'Marketing', role: 'Growth Lead', status: 'Active', annualLeaveQuota: 20, leaveUsed: 14, joinedAt: '2024-03-01' },
@@ -2113,62 +2198,50 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     { id: 'lr1', employeeEmail: 'kabir@example.com', employeeName: 'Kabir Mehta', leaveType: 'Vacation', startDate: '2026-11-02', endDate: '2026-11-06', days: 5, reason: 'Family trip', status: 'Pending', createdAt: MockData.day(-1) },
     { id: 'lr2', employeeEmail: 'asha@example.com', employeeName: 'Asha Rao', leaveType: 'Personal', startDate: '2026-10-14', endDate: '2026-10-15', days: 2, reason: 'Home renovation', status: 'Approved', decidedBy: 'admin@example.com', decidedAt: MockData.day(-5), createdAt: MockData.day(-7) }
   ];
+  const byEmail = function (email) { return employees.find(function (e) { return e.email === email; }); };
 
   MockServer.routes({
     'records.list': function (p) {
-      if (p.table === 'Employees') return { rows: employees, total: employees.length };
-      if (p.table === 'LeaveRequests') return { rows: leaveRequests, total: leaveRequests.length };
-      return { rows: [], total: 0 };
+      const rows = p.table === 'Employees' ? employees : p.table === 'LeaveRequests' ? leaveRequests : [];
+      return { rows: rows, total: rows.length, page: 1, pages: 1 };
     },
     'hr.requestLeave': function (p) {
-      const emp = employees.find(function (e) { return e.email === p.employeeEmail; });
-      const req = {
-        id: 'lr' + (leaveRequests.length + 1),
-        employeeEmail: p.employeeEmail,
-        employeeName: emp ? emp.name : p.employeeEmail.split('@')[0],
-        leaveType: p.leaveType || 'Vacation',
-        startDate: p.startDate,
-        endDate: p.endDate,
-        days: Number(p.days) || 1,
-        reason: p.reason || '',
-        status: 'Pending',
-        createdAt: new Date().toISOString()
-      };
+      const email = String(p.employeeEmail || ME).toLowerCase();
+      const days = Number(p.days);
+      if (!(days > 0)) throw MockServer.error('VALIDATION', 'Valid employee email and positive days count are required.', { days: 'Enter a number of days above 0.' });
+      const emp = byEmail(email);
+      if (!emp) throw MockServer.error('NOT_FOUND', 'Employee record not found for ' + email);
+      if (days > emp.annualLeaveQuota - emp.leaveUsed) throw MockServer.error('VALIDATION', 'Insufficient leave balance. Remaining: ' + (emp.annualLeaveQuota - emp.leaveUsed) + ' days, requested: ' + days + ' days.');
+      const req = { id: 'lr' + (leaveRequests.length + 1), employeeEmail: email, employeeName: emp.name, leaveType: p.leaveType || 'Vacation', startDate: p.startDate, endDate: p.endDate,
+        days: days, reason: p.reason || '', status: 'Pending', createdAt: new Date().toISOString() };
       leaveRequests.unshift(req);
       return req;
     },
     'hr.decideLeave': function (p) {
       const req = leaveRequests.find(function (x) { return x.id === p.requestId; });
       if (!req) throw MockServer.error('NOT_FOUND', 'Leave request not found.');
+      if (req.status !== 'Pending') throw MockServer.error('CONFLICT', 'Leave request is already ' + req.status + '.');
       req.status = p.decision;
-      req.decisionNotes = p.note || '';
+      req.decisionNotes = p.notes || '';
+      req.decidedBy = ME;
       req.decidedAt = new Date().toISOString();
-      if (p.decision === 'Approved') {
-        const emp = employees.find(function (e) { return e.email === req.employeeEmail; });
-        if (emp) emp.leaveUsed = (emp.leaveUsed || 0) + req.days;
-      }
+      if (p.decision === 'Approved') { const emp = byEmail(req.employeeEmail); if (emp) emp.leaveUsed += req.days; }
       return req;
     },
     'hr.onboard': function (p) {
-      const emp = {
-        id: 'e' + (employees.length + 1),
-        employeeId: p.employeeId || ('EMP-' + (100 + employees.length + 1)),
-        name: p.name,
-        email: p.email,
-        department: p.department || 'Engineering',
-        role: p.role || 'Team Member',
-        status: 'Active',
-        annualLeaveQuota: Number(p.annualLeaveQuota) || 20,
-        leaveUsed: 0,
-        joinedAt: p.joinedAt || new Date().toISOString().slice(0, 10)
-      };
+      const details = {};
+      if (!String(p.name || '').trim()) details.name = 'Enter a name.';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email || '')) details.email = 'Enter a valid email.';
+      if (Object.keys(details).length) throw MockServer.error('VALIDATION', 'Name and valid email are required.', details);
+      const emp = { id: 'e' + (employees.length + 1), employeeId: 'EMP-' + (100 + employees.length + 1), name: p.name, email: p.email.toLowerCase(), department: p.department || 'Engineering',
+        role: p.role || 'Team Member', status: 'Active', annualLeaveQuota: Number(p.quota) || 20, leaveUsed: 0, joinedAt: new Date().toISOString().slice(0, 10) };
       employees.push(emp);
       return emp;
     },
-    'hr.getQuota': function (p) {
-      const emp = employees.find(function (e) { return e.email === p.employeeEmail; });
+    'hr.getBalance': function (p) {
+      const emp = byEmail(String(p.employeeEmail || ME).toLowerCase());
       if (!emp) throw MockServer.error('NOT_FOUND', 'Employee not found.');
-      return { total: emp.annualLeaveQuota, used: emp.leaveUsed, remaining: emp.annualLeaveQuota - emp.leaveUsed };
+      return { quota: emp.annualLeaveQuota, used: emp.leaveUsed, remaining: emp.annualLeaveQuota - emp.leaveUsed };
     }
   });
 })();
@@ -2177,251 +2250,148 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 (function () {
   KitShell.mount({ active: 'hr-portal', title: 'HR & Leave' });
   const $ = UI.$, h = UI.h;
-  const TABS = [['requests', 'Leave requests'], ['directory', 'Employee directory']];
-  let currentTab = 'requests';
-  let employees = [];
-  let leaveRequests = [];
+  const RANK = { none: 0, customer: 1, viewer: 2, editor: 3, admin: 4 };
+  const me = KitShell.user() || {};
+  const canManage = (RANK[me.role] || 0) >= RANK.editor; // only hides controls: HR.gs checks every call again
+  const LEAVE_TYPES = ['Vacation', 'Sick', 'Personal', 'Maternity/Paternity'];
+  const DEPARTMENTS = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Operations'];
+  let tab = 'requests', employees = [], leaveRequests = [], loaded = false, seq = 0;
 
-  function statusBadge(s) {
-    const map = { Approved: 'success', Pending: 'warning', Rejected: 'danger', Cancelled: '' };
-    return UI.badge(s, map[s] || '');
+  if (!canManage) $('#btn-onboard').hidden = true;
+
+  function statusBadge(s) { return UI.badge(s || '—', { Approved: 'success', Pending: 'warning', Rejected: 'danger' }[s] || 'info'); }
+
+  /** A labelled field for the dialogs; name = the route's payload key, so UI.showFieldErrors can mark it. */
+  function field(name, label, input, help) {
+    input.id = 'hr-' + name;
+    input.name = name;
+    return h('div', { class: 'field' }, h('label', { class: 'label', for: input.id }, label), input, help ? h('div', { class: 'help' }, help) : null);
   }
 
-  function renderTabs() {
-    UI.mount($('#tabs'), TABS.map(function (t) {
-      return h('button', {
-        class: 'tab',
-        role: 'tab',
-        'aria-selected': String(currentTab === t[0]),
-        on: { click: function () { currentTab = t[0]; renderTabs(); render(); } }
-      }, t[1]);
-    }));
+  /** A dialog whose main button sends the form: busy while waiting, field errors on VALIDATION. */
+  function formDialog(title, form, submitLabel, send, variant) {
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    return UI.modal({ title: title, body: form, actions: [{ label: 'Cancel' }, { label: submitLabel, variant: variant || 'primary', onClick: function (close, button) {
+      UI.clearFieldErrors(form);
+      UI.busy(button, send(UI.formData(form)), 'Saving…').then(close).catch(function (err) {
+        if (err.code === 'VALIDATION' && err.details && Object.keys(err.details).length) UI.showFieldErrors(form, err.details);
+        else UI.toast(err.message, { type: 'danger' });
+      });
+    } }] });
   }
 
   function renderKpis() {
     UI.mount($('#k-staff'), String(employees.length));
     UI.mount($('#k-pending'), String(leaveRequests.filter(function (r) { return r.status === 'Pending'; }).length));
     UI.mount($('#k-approved'), String(leaveRequests.filter(function (r) { return r.status === 'Approved'; }).length));
-    const depts = new Set(employees.map(function (e) { return e.department; }).filter(Boolean));
-    UI.mount($('#k-depts'), String(depts.size));
+    UI.mount($('#k-depts'), String(new Set(employees.map(function (e) { return e.department; }).filter(Boolean)).size));
   }
+
+  function headRow(cols) { return h('tr', null, cols.map(function (c) { return h('th', { scope: 'col' }, c); })); }
 
   function render() {
     renderKpis();
-    const thead = UI.clear($('#table-head'));
     const tbody = UI.clear($('#table-body'));
-
-    if (currentTab === 'requests') {
-      thead.appendChild(h('tr', null,
-        h('th', null, 'Employee'),
-        h('th', null, 'Type'),
-        h('th', null, 'Dates'),
-        h('th', null, 'Days'),
-        h('th', null, 'Status'),
-        h('th', { style: { textAlign: 'right' } }, 'Actions')
-      ));
-
-      if (!leaveRequests.length) {
-        tbody.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState('No leave requests', 'Staff leave requests will appear here.'))));
-        return;
-      }
-
+    if (tab === 'requests') {
+      UI.mount($('#table-caption'), 'Leave requests');
+      UI.mount($('#table-head'), headRow(['Employee', 'Type', 'Dates', 'Days', 'Status', 'Actions']));
+      if (!leaveRequests.length) { tbody.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState('No leave requests', 'Leave requests appear here once someone files one.')))); return; }
       leaveRequests.forEach(function (r) {
+        const who = r.employeeName || r.employeeEmail;
+        const actions = r.status === 'Pending' && canManage
+          ? h('div', { class: 'row' },
+              h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'aria-label': 'Approve leave for ' + who, on: { click: function () { decide(r, 'Approved'); } } }, 'Approve'),
+              h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': 'Reject leave for ' + who, on: { click: function () { decide(r, 'Rejected'); } } }, 'Reject'))
+          : h('span', { class: 'muted small' }, r.decidedBy ? 'Decided by ' + r.decidedBy : r.status === 'Pending' ? 'Waiting for a manager' : '—');
         tbody.appendChild(h('tr', null,
-          h('td', null,
-            h('strong', null, r.employeeName || r.employeeEmail),
-            h('div', { class: 'muted', style: { fontSize: 'var(--fs-sm)' } }, r.employeeEmail)
-          ),
-          h('td', null, r.leaveType),
-          h('td', null, r.startDate + ' → ' + r.endDate),
-          h('td', null, String(r.days)),
-          h('td', null, statusBadge(r.status)),
-          h('td', { style: { textAlign: 'right' } },
-            r.status === 'Pending' ? h('div', { style: { display: 'inline-flex', gap: '6px' } },
-              h('button', { type: 'button', class: 'btn btn-sm btn-primary', on: { click: function () { decideModal(r, 'Approved'); } } }, 'Approve'),
-              h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { decideModal(r, 'Rejected'); } } }, 'Reject')
-            ) : h('span', { class: 'muted', style: { fontSize: 'var(--fs-sm)' } }, r.decidedBy ? 'Decided by ' + r.decidedBy : 'Completed')
-          )
-        ));
+          h('td', { 'data-label': 'Employee' }, h('div', null, h('strong', null, who), h('div', { class: 'muted small' }, r.employeeEmail))),
+          h('td', { 'data-label': 'Type' }, r.leaveType || '—'),
+          h('td', { 'data-label': 'Dates' }, UI.format.date(r.startDate) + ' → ' + UI.format.date(r.endDate)),
+          h('td', { 'data-label': 'Days', class: 'num' }, String(r.days)),
+          h('td', { 'data-label': 'Status' }, statusBadge(r.status)),
+          h('td', { 'data-label': 'Actions' }, actions)));
       });
     } else {
-      thead.appendChild(h('tr', null,
-        h('th', null, 'Employee ID'),
-        h('th', null, 'Name'),
-        h('th', null, 'Department'),
-        h('th', null, 'Role'),
-        h('th', null, 'Leave quota used'),
-        h('th', null, 'Status')
-      ));
-
-      if (!employees.length) {
-        tbody.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState('No employees found', 'Onboard employees to populate directory.'))));
-        return;
-      }
-
+      UI.mount($('#table-caption'), 'Employee directory');
+      UI.mount($('#table-head'), headRow(['Employee ID', 'Name', 'Department', 'Role', 'Leave used', 'Status']));
+      if (!employees.length) { tbody.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState('No employees yet', canManage ? 'Onboard employees to fill the directory.' : 'An editor adds employees with "Onboard employee".')))); return; }
       employees.forEach(function (e) {
-        const quota = e.annualLeaveQuota || 20;
-        const used = e.leaveUsed || 0;
+        const quota = Number(e.annualLeaveQuota) || 20, used = Number(e.leaveUsed) || 0;
         const pct = Math.min(100, Math.round((used / quota) * 100));
-        const fillClass = pct > 85 ? 'danger' : pct > 60 ? 'warn' : '';
-
         tbody.appendChild(h('tr', null,
-          h('td', null, h('code', null, e.employeeId || '—')),
-          h('td', null,
-            h('strong', null, e.name),
-            h('div', { class: 'muted', style: { fontSize: 'var(--fs-sm)' } }, e.email)
-          ),
-          h('td', null, e.department),
-          h('td', null, e.role || '—'),
-          h('td', null,
-            h('div', { class: 'quota-bar' }, h('div', { class: 'quota-fill ' + fillClass, style: { width: pct + '%' } })),
-            h('span', { style: { fontSize: 'var(--fs-sm)' } }, used + ' / ' + quota + ' d')
-          ),
-          h('td', null, UI.badge(e.status, e.status === 'Active' ? 'success' : ''))
-        ));
+          h('td', { 'data-label': 'Employee ID' }, h('code', null, e.employeeId || '—')),
+          h('td', { 'data-label': 'Name' }, h('div', null, h('strong', null, e.name), h('div', { class: 'muted small' }, e.email))),
+          h('td', { 'data-label': 'Department' }, e.department || '—'),
+          h('td', { 'data-label': 'Role' }, e.role || '—'),
+          h('td', { 'data-label': 'Leave used' }, h('div', { class: 'quota' },
+            h('div', { class: 'progress' + (pct > 85 ? ' danger' : pct > 60 ? ' warn' : ''), role: 'progressbar', 'aria-label': 'Leave used by ' + e.name, 'aria-valuemin': '0', 'aria-valuemax': String(quota), 'aria-valuenow': String(used) }, h('span', { style: { width: pct + '%' } })),
+            h('span', { class: 'small num' }, used + ' / ' + quota + ' d'))),
+          h('td', { 'data-label': 'Status' }, UI.badge(e.status || '—', e.status === 'Active' ? 'success' : 'info'))));
       });
     }
   }
 
-  function decideModal(r, decision) {
-    const note = h('input', { class: 'input', placeholder: decision === 'Rejected' ? 'Reason for rejection…' : 'Optional notes…' });
-    UI.modal({
-      title: decision + ' leave request',
-      body: h('div', { class: 'stack', style: { gap: '10px' } },
-        h('p', null, 'Are you sure you want to mark this request for ' + (r.employeeName || r.employeeEmail) + ' as ' + decision.toLowerCase() + '?'),
-        h('div', { class: 'field' }, h('label', { class: 'label' }, 'Notes'), note)
-      ),
-      actions: [
-        { label: 'Cancel' },
-        {
-          label: decision,
-          variant: decision === 'Approved' ? 'primary' : 'danger',
-          onClick: function (close) {
-            gasRun('hr.decideLeave', {
-              requestId: r.id,
-              decision: decision,
-              note: note.value
-            }).then(function () {
-              close();
-              UI.toast('Request ' + decision.toLowerCase(), { type: 'success' });
-              load();
-            }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          }
-        }
-      ]
-    });
+  function decide(r, decision) {
+    const approve = decision === 'Approved';
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      h('p', { style: { margin: 0 } }, (approve ? 'Approve ' : 'Reject ') + (r.employeeName || r.employeeEmail) + '’s ' + String(r.leaveType || 'leave').toLowerCase() + ' (' + r.days + ' days)?'),
+      field('notes', approve ? 'Note (optional)' : 'Reason', h('textarea', { class: 'textarea', rows: 2 })));
+    formDialog(approve ? 'Approve leave' : 'Reject leave', form, approve ? 'Approve' : 'Reject', function (d) {
+      return gasRun('hr.decideLeave', { requestId: r.id, decision: decision, notes: d.notes }).then(function () { UI.toast('Request ' + decision.toLowerCase(), { type: 'success' }); load(); });
+    }, approve ? 'primary' : 'danger');
   }
 
   $('#btn-request').addEventListener('click', function () {
-    const email = h('input', { class: 'input', type: 'email', placeholder: 'employee@example.com' });
-    const type = h('select', { class: 'select' },
-      ['Vacation', 'Sick', 'Personal', 'Maternity/Paternity'].map(function (t) { return h('option', { value: t }, t); })
-    );
-    const start = h('input', { class: 'input', type: 'date' });
-    const end = h('input', { class: 'input', type: 'date' });
-    const days = h('input', { class: 'input', type: 'number', min: '1', value: '1' });
-    const reason = h('textarea', { class: 'input', rows: '2', placeholder: 'Reason for leave…' });
-
-    const form = h('div', { class: 'stack', style: { gap: '8px' } },
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Employee email'), email),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Leave type'), type),
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      canManage ? field('employeeEmail', 'Employee email', h('input', { class: 'input', type: 'email', placeholder: me.email || '' }), 'Leave empty to request leave for yourself.') : null,
+      field('leaveType', 'Leave type', h('select', { class: 'select' }, LEAVE_TYPES.map(function (t) { return h('option', null, t); }))),
       h('div', { class: 'form-grid' },
-        h('div', { class: 'field' }, h('label', { class: 'label' }, 'Start date'), start),
-        h('div', { class: 'field' }, h('label', { class: 'label' }, 'End date'), end)
-      ),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Working days count'), days),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Reason'), reason)
-    );
-
-    UI.modal({
-      title: 'Submit leave request',
-      body: form,
-      actions: [
-        { label: 'Cancel' },
-        {
-          label: 'Submit request',
-          variant: 'primary',
-          onClick: function (close) {
-            gasRun('hr.requestLeave', {
-              employeeEmail: email.value,
-              leaveType: type.value,
-              startDate: start.value,
-              endDate: end.value,
-              days: Number(days.value),
-              reason: reason.value
-            }).then(function () {
-              close();
-              UI.toast('Leave request submitted', { type: 'success' });
-              load();
-            }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          }
-        }
-      ]
+        field('startDate', 'Start date', h('input', { class: 'input', type: 'date', required: true })),
+        field('endDate', 'End date', h('input', { class: 'input', type: 'date', required: true }))),
+      field('days', 'Working days', h('input', { class: 'input', type: 'number', min: '1', step: '1', value: '1', inputmode: 'numeric' })),
+      field('reason', 'Reason', h('textarea', { class: 'textarea', rows: 2 })));
+    formDialog('Request leave', form, 'Submit request', function (d) {
+      return gasRun('hr.requestLeave', { employeeEmail: d.employeeEmail || '', leaveType: d.leaveType, startDate: d.startDate, endDate: d.endDate, days: Number(d.days), reason: d.reason })
+        .then(function () { UI.toast('Leave request submitted', { type: 'success' }); tab = 'requests'; tabs.select(tab); load(); });
     });
   });
 
   $('#btn-onboard').addEventListener('click', function () {
-    const name = h('input', { class: 'input', placeholder: 'Jane Doe' });
-    const email = h('input', { class: 'input', type: 'email', placeholder: 'jane@example.com' });
-    const dept = h('select', { class: 'select' },
-      ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Operations'].map(function (d) { return h('option', { value: d }, d); })
-    );
-    const role = h('input', { class: 'input', placeholder: 'e.g. Frontend Engineer' });
-    const quota = h('input', { class: 'input', type: 'number', value: '20' });
-
-    const form = h('div', { class: 'stack', style: { gap: '8px' } },
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Full name'), name),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Work email'), email),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Department'), dept),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Role / Title'), role),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, 'Annual leave quota (days)'), quota)
-    );
-
-    UI.modal({
-      title: 'Onboard new employee',
-      body: form,
-      actions: [
-        { label: 'Cancel' },
-        {
-          label: 'Save employee',
-          variant: 'primary',
-          onClick: function (close) {
-            gasRun('hr.onboard', {
-              name: name.value,
-              email: email.value,
-              department: dept.value,
-              role: role.value,
-              annualLeaveQuota: Number(quota.value)
-            }).then(function () {
-              close();
-              UI.toast('Employee onboarded', { type: 'success' });
-              currentTab = 'directory';
-              renderTabs();
-              load();
-            }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          }
-        }
-      ]
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      field('name', 'Full name', h('input', { class: 'input', autocomplete: 'off', required: true })),
+      field('email', 'Work email', h('input', { class: 'input', type: 'email', required: true })),
+      field('department', 'Department', h('select', { class: 'select' }, DEPARTMENTS.map(function (d) { return h('option', null, d); }))),
+      field('role', 'Role / title', h('input', { class: 'input', placeholder: 'e.g. Frontend Engineer' })),
+      field('quota', 'Annual leave quota (days)', h('input', { class: 'input', type: 'number', min: '0', value: '20', inputmode: 'numeric' })));
+    formDialog('Onboard employee', form, 'Save employee', function (d) {
+      return gasRun('hr.onboard', { name: d.name, email: d.email, department: d.department, role: d.role, quota: Number(d.quota) })
+        .then(function () { UI.toast('Employee onboarded', { type: 'success' }); tab = 'directory'; tabs.select(tab); load(); });
     });
   });
 
+  const tabs = UI.tabs($('#tabs'), function (name) { tab = name; if (loaded) render(); });
+
   function load() {
-    renderTabs();
+    const my = ++seq; // google.script.run answers can arrive out of order
+    if (!loaded) UI.skeletonRows($('#table-body'), 4, 6);
     Promise.all([
       gasRun('records.list', { table: 'Employees', query: { pageSize: 500 } }),
       gasRun('records.list', { table: 'LeaveRequests', query: { pageSize: 500 } })
-    ]).then(function (results) {
-      employees = results[0].rows || [];
-      leaveRequests = results[1].rows || [];
+    ]).then(function (res) {
+      if (my !== seq) return;
+      employees = res[0].rows || [];
+      leaveRequests = res[1].rows || [];
+      loaded = true;
       render();
     }).catch(function (err) {
-      UI.mount($('#table-body'), h('tr', null, h('td', { colspan: 6 }, UI.emptyState('Error loading data', err.message))));
+      if (my !== seq) return;
+      UI.mount($('#table-body'), h('tr', null, h('td', { colspan: 6 }, UI.errorState(err, load))));
     });
   }
 
+  document.addEventListener('mock:reload', load);
   load();
 })();
 </script>
 </body>
 </html>
-

@@ -20,7 +20,7 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Records</a></li><li>Payments</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Records</li><li aria-current="page">Payments</li></ol></nav>
       <h1>Payments & installments</h1>
       <p>Installment schedule from the <code>Payments</code> sheet. Overdue = due date passed and not paid.</p>
     </div>
@@ -145,8 +145,10 @@
   let seq = 0;
   const money = function (n) { return UI.format.money(n); };
 
+  UI.mount($('#tabs'), TABS.map(function (t) { return h('button', { type: 'button', class: 'tab', role: 'tab', 'aria-selected': String(state.tab === t[0]), dataset: { tab: t[0] } }, t[1]); }));
+  const tabs = UI.tabs($('#tabs'), function (name) { state.tab = name; state.page = 1; load(); });
   function renderTabs() {
-    UI.mount($('#tabs'), TABS.map(function (t) { return h('button', { class: 'tab', role: 'tab', 'aria-selected': String(state.tab === t[0]), on: { click: function () { state.tab = t[0]; state.page = 1; renderTabs(); load(); } } }, t[1]); }));
+    tabs.select(state.tab);
   }
   function summary() {
     gasRun('payments.summary').then(function (s) {

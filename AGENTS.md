@@ -20,7 +20,7 @@ Node.js 22+. Run from the kit root.
 
 | Command | What it does |
 |---|---|
-| `node tools/build-catalog.mjs` | Validates `catalog/src`, then writes `catalog/*.json`, `reference/*.md`, `previews/catalog-data.js`, `templates/frontend/UiKit.html` |
+| `node tools/build-catalog.mjs` | Validates `catalog/src`, then writes `catalog/*.json`, `reference/*.md`, `previews/catalog-data.js`, `templates/frontend/UiKit.html`, and the production pages `templates/frontend/pages/Page*.html` + `KitPages.gs` (from the mockups) |
 | `node tools/build-catalog.mjs --check` | Exit 1 if any generated file is stale or a reference is broken |
 | `node tools/build-standalone.mjs` | Writes `dist/gas-kit-standalone.html` (catalog + mockups + docs in one file) and `dist/gas-app-maker.html` (the app maker alone) |
 | `node tools/build-standalone.mjs --check` | Exit 1 if either file is missing or stale |
@@ -41,6 +41,7 @@ Run both builds and the tests before you finish any change that touches their in
 |---|---|
 | `catalog/*.json`, `reference/*.md`, `previews/catalog-data.js` | `catalog/src/components.mjs`, `mapping.mjs`, `capabilities.mjs`, `integrations.mjs`, `docs.mjs` |
 | `templates/frontend/UiKit.html` | `mockups/shared/ui.css`, `ui.js`, `charts.js` |
+| `templates/frontend/pages/Page*.html`, `KitPages.gs` | the page's mockup (`PAGE_SPECS` in `tools/lib/pages.mjs` names it) and `tools/lib/pages.mjs` |
 | Skills list and prompt in the browser | `skills/*/SKILL.md` frontmatter, `skills/gas-ui-ux-builder/feature-prompt-template.md` |
 | `dist/gas-kit-standalone.html`, `dist/gas-app-maker.html` | `previews/` (app maker: `app-maker.html`, `project.js`, `brief.js`, `planner.js`), `mockups/`, the Markdown docs |
 | `dist/standalone/**` (per-page standalone build) | `mockups/**`, `mockups/shared/*`, `templates/frontend/*.html`, and the mock harness in `tools/build-standalone-mockups.mjs` |
@@ -79,6 +80,9 @@ Follow an existing mockup's structure exactly:
 5. A **MOCK ROUTES** block (`MockServer.routes({...})` or `MockServer.table(...)`) using the same action names and payloads as the real server.
 6. A **PAGE LOGIC** block that only talks to the server through `gasRun` — this is the part that moves to production.
 7. `KitShell.mount({ active: '<nav id>', title })` unless the page simulates its own chrome.
+8. Demo-only markup (a gallery of toasts, a fake banner) goes between `<!-- MOCKUP ONLY … -->` and `<!-- /MOCKUP ONLY -->`, and its script in the MOCK block: production pages leave both out.
+
+Mockups listed in `PAGE_SPECS` become production pages, which run in the HtmlService frame with `<base target="_top">`. The generator refuses `href="#"` placeholders, in-page links (`#id`) without `target="_self"`, and `location.reload()` (re-render or retry the call instead). Links to other pages use the mockup's file path, which the generator turns into the full `/exec?page=` URL; a `?page=…` link that arrives as data must go through `KitShell.url` (production shell only — see the Notifications page), never into `href` as it is. Copy with `UI.copy`, tabs with `UI.tabs`.
 
 Add the page to `NAV` in `mockups/shared/shell.js` and reference it from a component's `mockup` field.
 

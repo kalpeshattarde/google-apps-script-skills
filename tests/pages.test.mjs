@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch, findBrowser, fileUrl } from './lib/cdp.mjs';
 import { ROOT, loadGs, BACKEND_FILES, MODULE_FILES, INTEGRATION_FILES } from './lib/load-gs.mjs';
-import { PAGE_SPECS } from '../tools/lib/pages.mjs';
+import { PAGE_SPECS, buildPage } from '../tools/lib/pages.mjs';
 
 const HAS_BROWSER = !!findBrowser();
 const opts = { skip: HAS_BROWSER ? false : 'no Chrome/Edge found (set BROWSER=/path/to/chrome)', timeout: 240000 };
@@ -261,6 +261,8 @@ test('all 21 generated pages render and work end-to-end against real server modu
 
     const pagePath = path.join(ROOT, 'templates/frontend/pages', 'Page' + spec.name + '.html');
     let html = fs.readFileSync(pagePath, 'utf8');
+    // WebApp.gs renderPage_ adds this with addMetaTag; without it a 390 px browser lays the page out 980 px wide.
+    html = html.replace('<head>', () => '<head><meta name="viewport" content="width=device-width, initial-scale=1">');
     html = html.replace("<?!= include('UiKit'); ?>", () => UI_KIT);
     html = html.replace("<?!= include('AppShell'); ?>", () => APP_SHELL);
     html = html.replace(/<\?=\s*baseUrl\s*\?>/g, () => baseUrl);
@@ -399,4 +401,21 @@ test('password sign-in: the Users page waits for sign-in, forces a new password,
   assert.equal(await p.eval(`!!document.querySelector('.app-header [aria-haspopup=menu]')`), true, 'account menu for an app-password user');
   assert.deepEqual(p.errors, []);
   await p.close();
+});
+
+// The page generator refuses what breaks inside the HtmlService frame (<base target="_top">) and
+// drops demo-only markup.
+test('page generator: drops MOCKUP ONLY markup; refuses # placeholders, in-page links without target _self, and reloads', () => {
+  const mockup = (markup, logic) => '<!doctype html><html><head><style>.x { color: red; }</style></head><body>\n<main id="main">' + markup + '</main>\n' +
+    '<script type="application/json" id="gas-notes">{}</script>\n<script>\n/* ---------------- MOCK ROUTES ---------------- */\n/* ---------------- PAGE LOGIC ---------------- */\n' + (logic || '') + '\n</script></body></html>';
+  const spec = { mockup: 'test/page.html', name: 'Test' };
+  const page = buildPage(spec, mockup('<p>kept</p>\n  <!-- MOCKUP ONLY: demo -->\n  <section id="demo">demo</section>\n  <!-- /MOCKUP ONLY -->\n<a href="#sec" target="_self">jump</a>',
+    "h('a', { href: '#top', target: '_self' }, 'Top');"));
+  assert.ok(page.includes('<p>kept</p>') && !page.includes('demo') && !page.includes('MOCKUP ONLY'), 'demo-only markup is left out');
+  const refuses = (markup, logic, why) => assert.throws(() => buildPage(spec, mockup(markup, logic)), why);
+  refuses('<a href="#">Work</a>', '', /href="#" placeholder/);
+  refuses('<a href="#sec">jump</a>', '', /in-page link without target="_self"/);
+  refuses('', "h('a', { class: 'x', href: '#sec-' + id }, 'Go');", /in-page link without target: '_self'/);
+  refuses('', 'location.reload();', /location\.reload/);
+  refuses('<!-- MOCKUP ONLY --><p>x</p>', '', /unbalanced/);
 });

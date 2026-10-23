@@ -25,14 +25,14 @@
 <main id="main">
   <div class="page-header">
     <div>
-      <ol class="breadcrumbs"><li><a href="#">Forms & files</a></li><li>Uploads</li></ol>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Forms & files</li><li aria-current="page">Uploads</li></ol></nav>
       <h1>File uploads & CSV import</h1>
       <p>Upload documents to a Drive folder, or import customers from a CSV with column mapping and validation.</p>
     </div>
   </div>
-  <div class="tabs" role="tablist" style="margin-bottom:16px">
-    <button class="tab" role="tab" aria-selected="true" data-tab="upload">Upload to Drive</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="csv">Import CSV</button>
+  <div class="tabs" role="tablist" aria-label="Upload or import" style="margin-bottom:16px">
+    <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="tab-upload" data-tab="upload">Upload to Drive</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-csv" data-tab="csv">Import CSV</button>
   </div>
 
   <section id="tab-upload" class="split">
@@ -70,10 +70,7 @@
   let queue = [];
 
   // ---------- tabs
-  UI.$$('[role=tab]').forEach(function (t) { t.addEventListener('click', function () {
-    UI.$$('[role=tab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === t)); });
-    $('#tab-upload').hidden = t.dataset.tab !== 'upload'; $('#tab-csv').hidden = t.dataset.tab !== 'csv';
-  }); });
+  UI.tabs($('[role=tablist]'), function (name) { $('#tab-upload').hidden = name !== 'upload'; $('#tab-csv').hidden = name !== 'csv'; });
 
   // ---------- uploads
   const drop = $('#drop'), picker = $('#picker');

@@ -53,47 +53,49 @@ function transitionMemberStatus_(memberId, nextStatus, note, ctx) {
 
 ## 2. Checkpointed Background Jobs (`Jobs.gs`)
 
-Apps Script has a strict 6-minute execution limit. Multi-step batch workflows (e.g. sending 500 renewal notices) must be resumable:
+Apps Script stops an execution after 6 minutes. Multi-step batch work (e.g. sending 500 renewal notices) runs as a job: the `runJobs` trigger calls your `step` repeatedly, saves the cursor after each call and stops before its own time budget (`JOBS_CONFIG.BUDGET_MS`), so your code never watches the clock. The contract is in the header of `templates/backend/Jobs.gs`; its `auditMissingEmails` handler is the tested example.
+
+- `init(params)` (optional) → `{ cursor, total }` — only `cursor` and `total` are stored; anything else it returns is dropped.
+- `step(job, params)` → `{ cursor, processed, done, message, state? }` — do **one** bounded chunk (well under a minute). `job.state` holds what the previous step returned as `state`.
+- A crash after the work but before the checkpoint repeats that chunk, so mark each record in the same chunk you act on it.
 
 ```javascript
-// Register in APP_JOB_HANDLERS
+// An entry in an APP_JOB_HANDLERS object literal (Jobs.gs looks it up at call time).
+// Start it with jobs.start { type: 'sendRenewalNotices', params: { cycle: '2026-11' } } or from a trigger.
+// Needs a Members field  renewalNoticeFor: { type: 'string' }  and your own
+// isExpiringSoon_(date) and sendRenewalEmail_(member) helpers.
 const APP_JOB_HANDLERS = {
   sendRenewalNotices: {
-    init: function(params) {
-      const expiring = Db.all('Members').filter(m => m.status === 'Active' && isExpiringSoon_(m.renewalDate));
-      return { memberIds: expiring.map(m => m.id), cursor: 0, sentCount: 0 };
+    maxAttempts: 3,
+    init: function (params) {
+      return { cursor: 'started', total: dueForNotice_(params.cycle).length };
     },
-    
-    step: function(state, budget) {
-      const ids = state.memberIds || [];
-      let cursor = state.cursor || 0;
-      let sent = state.sentCount || 0;
-      
-      while (cursor < ids.length) {
-        // Check execution budget (stop if < 30s remaining)
-        if (budget && budget.nearDeadline()) {
-          return { cursor: cursor, sentCount: sent, done: false, message: 'Paused: processed ' + cursor + ' of ' + ids.length };
-        }
-        
-        const member = Db.get('Members', ids[cursor]);
-        if (member && member.email) {
-          sendRenewalEmail_(member);
-          sent++;
-        }
-        cursor++;
-      }
-      
-      return { cursor: cursor, sentCount: sent, done: true, message: 'Completed: sent ' + sent + ' renewal notices.' };
+    step: function (job, params) {
+      // Members marked for this cycle drop out of the list, so a re-run after a crash
+      // continues where it stopped and repeats at most the one member in flight.
+      const batch = dueForNotice_(params.cycle).slice(0, 25);
+      batch.forEach(function (m) {
+        sendRenewalEmail_(m);
+        Db.setFields('Members', m.id, { renewalNoticeFor: params.cycle });
+      });
+      const left = dueForNotice_(params.cycle).length;
+      return { cursor: 'started', processed: batch.length, done: left === 0, message: left + ' left' };
     }
   }
 };
+
+function dueForNotice_(cycle) {
+  return Db.all('Members').filter(function (m) {
+    return m.status === 'Active' && m.email && m.renewalNoticeFor !== cycle && isExpiringSoon_(m.renewalDate);
+  });
+}
 ```
 
 ---
 
 ## 3. Workflow Recovery & Dead-Letter Handling
 
-1. Track execution attempts: `Jobs` automatically tracks `attempts` and caps retries at `maxAttempts: 3`.
-2. Failed jobs are marked `failed` with the error message preserved in `_Jobs`.
-3. In the admin UI (`PageAutomations.html`), administrators can inspect failed jobs and trigger a manual retry or cancel.
+1. Track execution attempts: `Jobs` counts `attempts` and retries a step that throws up to the handler's `maxAttempts` (default 3).
+2. A job that runs out of attempts is marked `FAILED` with the error message kept in `_Jobs`.
+3. In the admin UI (page Automations, `PageAutomations.html`), administrators see failed jobs and can cancel running ones. Its **Retry** button queues a new job of the same type without the original `params`, so give jobs that need params their own retry action.
 
