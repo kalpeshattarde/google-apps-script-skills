@@ -1,4 +1,4 @@
-done |done |done |done |# Continuation — where to pick up
+# Continuation — where to pick up
 
 This file is the hand-off between Claude sessions and accounts. It is **rewritten at every checkpoint**, so the newest version always says exactly where work stopped and what to do next.
 
@@ -11,7 +11,7 @@ This file is the hand-off between Claude sessions and accounts. It is **rewritte
 Copy everything in the box into a new session (any account) opened in the kit folder. In Claude Code, `AGENTS.md` is loaded automatically and points here, so "continue the work in CONTINUATION.md" is also enough.
 
 ```text
-Continue the work on the Google Apps Script Visual Skills Kit in D:\Wellness Vibe Automation\google-apps-script-skills.
+Continue the work on the Google Apps Script Visual Skills Kit in this folder (the google-apps-script-skills repo).
 You have no memory of earlier sessions. Read, in order: CONTINUATION.md (current task and exact next step),
 AGENTS.md (rules), MEMORY.md (facts and lessons), CONTEXT.md (background). Never edit the parent folder's
 "App Script Skills.md" or anything in backup/.
@@ -28,12 +28,51 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-23 — Markdown aligned with the supplied Claude history; focused regression tests and static/build checks pass. Original implementation is pushed as 32fcd5c; this documentation follow-up is ready to commit/push. |
-| Tests | Focused app-maker browser tests: **2/2 pass**; `tests/static.test.mjs`: **12/12 pass**; full suite previously passed **301/301**. |
+| Last checkpoint | 2026-10-23 (evening) — new session on a second machine (clone at `C:\Users\Lakshmikant\Downloads\google-apps-script-skills`). HEAD 77f36d0 = `origin/main`. Studio starter (T2) + housekeeping done and verified, **not committed yet**; AM6 planned. |
+| Tests | `node tests/run-all.mjs` **311/311**; `tests/external-links.mjs` **174/174** (2026-10-23). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-23). |
-| Other sessions | No active sessions known. Branch `main`; last verified at 32fcd5c on `origin/main`. |
+| Other sessions | No active sessions known. Branch `main`. |
 
-## Current task — align Markdown with the supplied Claude session history (2026-10-23)
+## Current task — Workspace Studio starter template (T2) + housekeeping (2026-10-23)
+
+User: "read all md and continue working". The open item from the "three features" request (table further down: S1, C1–C2 pushed; **T2 and Z1 never done**) is T2: a Studio starter template, if Google documents a testable Apps Script path.
+
+Facts re-verified on Google's pages 2026-10-23 (T1 had recorded none in `research/sources.md`): build-a-starter (updated 2026-10-13), the Apps Script codelab, installable triggers, Workspace add-on triggers, event objects, manifest, ScriptApp. Decisive ones:
+- Starter = `workflowTrigger` in `addOns.studio.flows.workflowElements` with `inputs`, `outputs`, `onConfigFunction`, `onManageFunction`; `event.workflow.triggerCreation` {`triggerId`, `notifyUri` (may be omitted → `https://workspacestudio.googleapis.com/v1/triggers/{triggerId}:fire`), `inputs`} / `triggerDeletion` {`triggerId`}, deletion must be idempotent; a re-enabled flow gets a new triggerId.
+- Fire: POST notifyUri, `Authorization: Bearer`, body `{ name: 'triggers/<id>', outputs: { id: { stringValues: [...] } }, log: { textFormatElements: [{ text }] }, requestId (≤ 36 ASCII, UUID v4 recommended, idempotency) }` → `{}`. 404 = flow disabled/deleted: stop for good. 429/5xx: back off. Quotas 1,000/min per project, 100/min per user. Emit one event per record. No test runs for starters. Needs a standard Cloud project, the Workspace Studio API enabled, scope `workspace.studio.trigger`.
+- Apps Script: "add-ons that use scheduled (time-driven) triggers to poll for events" fire with `ScriptApp.getOAuthToken()` (token of the effective user). A web app executing as "Me" drops the scope. **An add-on can use a time-driven trigger once per hour at most** (installable-triggers page) → events reach Studio up to ~1 h late. Workspace add-ons can use installable triggers; one trigger of each type per user per document.
+- `urlFetchWhitelist`: if present, EVERY fetched URL must match a prefix; optional for test deployments, required for deployments → the app's other hosts must be listed too.
+
+Design (decided): `templates/integrations/StudioStarters.gs` — starter "Record added" (input `table` from `STUDIO_STARTER_TABLES`; outputs `table`, `recordId`, `recordJson`, `createdAt`). `onManageFunction` stores the subscription in the person's **User Properties** (one key per triggerId) and makes sure that person has one hourly poll trigger. The poll trigger reads rows as the effective user (= the trigger owner, whose User Properties these are) with that person's app role (`Db.all(table, ctx)`: row rules, hidden fields stripped), fires one POST per new row (deterministic requestId from triggerId + record id), HTTP outside any lock. Cursor = floor time + ids already sent, with a look-back window, because `Db.createMany` takes `createdAt` before it gets the lock (a record can commit after a later-stamped one). 404 → subscription dropped (and the poll trigger when none is left); 429/5xx/other → nothing advanced, retried next hour; at most N events per run. The poll ignores calls that don't come from its own trigger (`e.triggerUid` must be one of the person's triggers), so `google.script.run` can't start it. Separate manifest fragment (`templates/studio/starter-manifest-fragment.json`), so steps-only projects don't get the extra scopes and whitelist.
+
+| # | Work | Status |
+|---|---|---|
+| H1 | Housekeeping: CONTINUATION line 1 was corrupted (`done |done |…`, since c9a8e0a), N1–N4 left "pending", resume prompt named the old `D:\` path; README/SKILL.md counts drifted (94 components, 31 mockups, 26 pages, 35 skills, 36 recipes); README plugin example uses the `D:\` path | done — CONTINUATION, README, SKILL.md (also its integrations row), MEMORY location; recipes now 37 |
+| H2 | Baseline: find why 13 browser tests fail on this machine (environment or regression); fix or record | done — not a regression: alone, `browser.test.mjs` passes 13/13. In the parallel run Chrome took > 15 s to start (`waitForJson` limit), so the first test failed and the rest failed at once; the Chrome spawned by the failed launch was never killed, so the test process never exited (the run hung; `pages.test.mjs` results never printed). Fix in `tests/lib/cdp.mjs`: start-up limit 60 s; a failed launch kills its browser and removes its profile dir. Full run: Z1 |
+| T2a | Sources: `research/sources.md` fact rows + doc-table rows; `docs.mjs` keys (`studioBuildStarter`, `addonTriggers`) | done — 6 fact rows (5 Documented, 1 Unverified), 2 keys |
+| T2b | Fakes: per-user User Properties and `getProjectTriggers`, settable effective user (documented: both are per user); template `StudioStarters.gs`; `templates/studio/starter-manifest-fragment.json`; `tests/studio-starters.test.mjs` (in `run-all`) | done — 10 tests, each safety rule mutation-checked (6 mutations caught); 213/213 in the 14 non-browser suites that load the fakes; also CardService SelectionInput/TextParagraph (verified on the reference pages) and `INTEGRATION_FILES` |
+| T2c | Docs: recipe 37, `gas-workspace-addons` section, SKILL.md routing row, `templates/README.md`, ecosystem review item 2, README, CHANGES, MEMORY | done (VALIDATION-REPORT after Z1) |
+| Z1 | Rebuild all; full tests; `--external` for the new links; ask the user before commit/push | done — all three builds rebuilt; `run-all` **311/311** (finished on its own: the hang is fixed); `external-links` **174/174**; VALIDATION-REPORT updated. Commit/push: asking the user |
+
+Decision (user, 2026-10-23): finish the starter (T2) first, then the app maker (AM6). The other session (AM1–AM5, pushed in 32fcd5c/77f36d0) has stopped; all files are free.
+
+## Next task — app maker upgrade AM6 (user chose all four, 2026-10-23)
+
+Rule kept from AM1–AM5: every option that changes the generated project is implemented in BOTH `tools/lib/create-app.mjs` (`normalizeTables` / `normalizePageSettings` / `ownTableCode`) and `previews/planner.js` (`customTables` …) with the same messages (`tests/planner.test.mjs` compares them); prompt-only options live in `previews/brief.js`; answers stay `gas-app-maker/1` (new keys optional, old files load unchanged).
+
+Found while planning: `Validate.gs` already understands `pattern`/`patternMessage`, `readOnly`, `min`/`max`, `default`; `Db` drops `hidden` fields; `Db.describe` has no label/help/list; `RecordsPage.html` derives labels from field names and shows the first 5 shown-type fields as columns; the table editor can't reorder fields (only pages have ↑/↓); page settings have title/section/minRole but not icon (`pageDefaults` already carries one).
+
+| # | Work | Status |
+|---|---|---|
+| F1 | Field presentation: `label` (≤ 40), `help` (≤ 120), `list` (list column) per own-table field → `ownTableCode`, `Db.describe` passes them, `RecordsPage.html` uses label (fallback: humanized name), help under the input (`aria-describedby`), columns = fields marked `list` (else the first 5 as now); wizard field editor; prompt lists them | pending |
+| F2 | Field rules: `hidden` (never sent to pages), `readOnly` (set only by the server/automations), `pattern` + `patternMessage` (text-like types; must compile, length cap). Refuse required + hidden/readOnly without a default, and `list`/`label` on hidden fields where meaningless | pending |
+| F3 | Table from a spreadsheet: paste a header row + a few rows (CSV or tab-separated, as copied from Sheets) → a proposed table (camelCase names, inferred types: email, phone, url, date, datetime, integer, number, boolean, enum for few repeated values, text for long) to adjust; one shared function in `previews/planner.js` (also usable from Node through the VM loader) + wizard "From a spreadsheet…" dialog; tests on tricky input (quotes, empty cells, duplicates, invalid names) | pending |
+| F4 | Field order (↑/↓ in the table editor), page icon (`pageSettings.icon` from the UI kit's icon set; parity; KitPages.gs output; wizard select), Studio starter in the prompt's extras (`EXTRAS_FILES`/planner/brief: `StudioStarters`) | pending |
+| F5 | Docs (recipe 32, USER-GUIDE, README, templates/README, `gas-app-blueprints`), CHANGES, MEMORY; rebuild; full tests; screenshots of the app maker and a records page at 1366 light / 390 dark | pending |
+
+Next step: ask the user whether to commit (and push) the Studio starter work now; then start F1 in `tools/lib/create-app.mjs` `normalizeTables` + `previews/planner.js` `customTables` (parity test first in `tests/planner.test.mjs`).
+
+## Previous task (done, pushed 77f36d0) — align Markdown with the supplied Claude session history (2026-10-23)
 
 User supplied the full Claude session transcript and asked that the Markdown be updated to reflect it accurately.
 
@@ -44,7 +83,7 @@ The transcript records that both app-maker browser tests first failed: one evalu
 | D1 | Record the reported wizard test failure, selector initialization fix, and focused regression-test result in CHANGES and MEMORY. | done |
 | D2 | Update the validation report and handoff with the distinction between the transcript's focused tests and the later full-suite verification; rebuild embedded docs and run static/build checks. | done |
 
-Next step: verify the remote is still at 32fcd5c, then commit and push this documentation-only follow-up and its rebuilt standalone bundle.
+Done: committed and pushed as 77f36d0 (checked 2026-10-23: `main` = `origin/main`).
 
 ## Previous task (done, pushed 7ef94a4) — fix the skills and all frontend templates (2026-10-23)
 
@@ -90,10 +129,10 @@ User: "do all and continue — also give this new project ui in a separate file 
 
 | # | Work | Status |
 |---|---|---|
-| N1 | Separate files: wizard code moves from `previews/app.js` to `previews/project.js` (`KitProject.mount(panel, opts)`); own page `previews/app-maker.html`; the catalog tab mounts the same module and links to the page; self-contained `dist/gas-app-maker.html` built by `tools/build-standalone.mjs` (`--check` covers it) | pending |
-| N2 | Own tables: `tables` option `[{ name, fields: [{ name, type, required, unique, values }], access, ownRows }]` validated the same way in `planApp` (`normalizeTables`, tools/lib/create-app.mjs) and `planner.js` (`customTables`); written into the generated `Schemas.gs` (id, createdAt, updatedAt, archivedAt added); wizard step "Your own tables" (table and field editor); the prompt lists them, their fields and a page to build for each | pending |
-| N3 | Answers: the prompt ends with a JSON answers block; wizard **Save answers (.json)** and **Load answers** (.json or a prompt .md); `create-app --answers <file>` (flags override); `KitBrief.answers` / `readAnswers` shared by browser and Node | pending |
-| N4 | `create-app` writes `BRIEF.md` (the prompt, in-project variant: commands with the kit path, step 1 marked done) into new projects; never overwrites an existing one; generated `AGENTS.md` points to it; `app.json` records own tables | pending |
+| N1 | Separate files: wizard code moves from `previews/app.js` to `previews/project.js` (`KitProject.mount(panel, opts)`); own page `previews/app-maker.html`; the catalog tab mounts the same module and links to the page; self-contained `dist/gas-app-maker.html` built by `tools/build-standalone.mjs` (`--check` covers it) | done (c9a8e0a) |
+| N2 | Own tables: `tables` option `[{ name, fields: [{ name, type, required, unique, values }], access, ownRows }]` validated the same way in `planApp` (`normalizeTables`, tools/lib/create-app.mjs) and `planner.js` (`customTables`); written into the generated `Schemas.gs` (id, createdAt, updatedAt, archivedAt added); wizard step "Your own tables" (table and field editor); the prompt lists them, their fields and a page to build for each | done (c9a8e0a) |
+| N3 | Answers: the prompt ends with a JSON answers block; wizard **Save answers (.json)** and **Load answers** (.json or a prompt .md); `create-app --answers <file>` (flags override); `KitBrief.answers` / `readAnswers` shared by browser and Node | done (c9a8e0a) |
+| N4 | `create-app` writes `BRIEF.md` (the prompt, in-project variant: commands with the kit path, step 1 marked done) into new projects; never overwrites an existing one; generated `AGENTS.md` points to it; `app.json` records own tables | done (c9a8e0a) |
 | N5 | Tests (planner parity incl. own tables and errors, create-app writes tables and setupDatabase makes their sheets, answers round trip, BRIEF.md, the page and bundle in the browser test); docs; CHANGES, MEMORY; rebuild; full tests; push | done — 282/282; pushed |
 
 Done and pushed.
@@ -201,8 +240,8 @@ User choices (2026-10-21): **Portable pack** — keep the current layout (kit ro
 | C1 | Research Chat add-on interactivity: card buttons (which function a click calls, `buttonClickedPayload`, `commonEventObject.parameters/formInputs`), dialogs (open, submit, close) and the documented response shapes | done — Google's Apps Script contact-form sample: button `onClick.action.function` + `interaction: OPEN_DIALOG`, `{ action: { navigations: [{ pushCard }] } }`, formInputs `stringInputs.value[0]`, close with `endNavigation: { action: CLOSE_DIALOG }` + notification, or post with createMessageAction |
 | C2 | Chat actions in `ChatAddOn.gs`: create or update a record from a dialog through `api()` as the person; tests on fakes | done — `/add` dialog + Change status dialog, 3 tests (12 in chat.test.mjs) |
 | T1 | Research Workspace Studio starters: how an app starts a flow (manifest, event source, API), and whether it needs Workspace Events or Pub/Sub | done — documented Apps Script path: `workflowTrigger` in the manifest, `onManageFunction` gets triggerCreation (triggerId, notifyUri) / triggerDeletion; fire = POST notifyUri with `ScriptApp.getOAuthToken()` and scope `workspace.studio.trigger`; no Workspace Events/Pub/Sub |
-| T2 | Studio starter template if T1 shows a documented, testable Apps Script path; otherwise record why not | pending |
-| Z1 | Docs, CHANGES/MEMORY, rebuild, full tests, fetch, push after each of S, C and T | pending |
+| T2 | Studio starter template if T1 shows a documented, testable Apps Script path; otherwise record why not | moved to the current task (T2a–T2c), 2026-10-23 |
+| Z1 | Docs, CHANGES/MEMORY, rebuild, full tests, fetch, push after each of S, C and T | done for S and C (9365571, 7232a21); T: see the current task |
 
 Previous batch (done): the user chose "all" of the next options:
 
@@ -308,5 +347,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-23 | Skills + frontend review: findings and plan Q1–Q6 written; baseline 287/287; no code changed yet. |
 | 2026-10-23 | Q1–Q6 done: 7 skill guides corrected (guide code now tested), 27 mockups / 26 pages fixed, 4 viewer routes fixed, generator rules; 293/293; builds rebuilt; pushed to main. |
 | 2026-10-23 | App maker upgrade planned (AM1–AM5); baseline 293/293 at 7ef94a4. |
+| 2026-10-23 | Second machine: Studio starter (T2) built — `StudioStarters.gs`, recipe 37, 10 tests; browser-test hang fixed (`cdp.mjs`); docs drift fixed; 311/311, 174/174 URLs. AM6 planned (F1–F5). |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

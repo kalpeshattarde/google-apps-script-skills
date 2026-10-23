@@ -22,7 +22,11 @@ export function findBrowser() {
   return CANDIDATES.find(p => { try { return fs.statSync(p).isFile(); } catch { return false; } }) || null;
 }
 
-async function waitForJson(url, timeoutMs = 15000) {
+// Chrome start-up under a full parallel run (three test files launch browsers at once) took over
+// 15 s on a slower machine (2026-10-23); 60 s still fails long before the 180 s test timeout.
+const START_TIMEOUT_MS = 60000;
+
+async function waitForJson(url, timeoutMs = START_TIMEOUT_MS) {
   const t0 = Date.now();
   for (;;) {
     try {
@@ -43,9 +47,17 @@ export async function launch({ port = 9300 + Math.floor(Math.random() * 500) } =
     '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--disable-extensions',
     '--hide-scrollbars', '--mute-audio', 'about:blank'
   ], { stdio: 'ignore' });
-  const info = await waitForJson(`http://127.0.0.1:${port}/json/version`);
-  const ws = new WebSocket(info.webSocketDebuggerUrl);
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  let ws;
+  try {
+    const info = await waitForJson(`http://127.0.0.1:${port}/json/version`);
+    ws = new WebSocket(info.webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  } catch (err) {
+    // A browser left running keeps this test process alive, so the whole run would hang.
+    try { proc.kill(); } catch { /* already gone */ }
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* still locked by the exiting browser */ }
+    throw err;
+  }
 
   let id = 0;
   const pending = new Map();

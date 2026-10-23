@@ -409,7 +409,8 @@ function addOnsResponseService() {
 
 /**
  * CardService — only the builders and methods confirmed on its reference pages that the kit uses
- * (link previews: CardBuilder, CardHeader, CardSection, DecoratedText; checked 2026-10-22).
+ * (link previews: CardBuilder, CardHeader, CardSection, DecoratedText; checked 2026-10-22;
+ * Studio starters: SelectionInput, SelectionInputType.DROPDOWN, TextParagraph, CardSection.setHeader; 2026-10-23).
  * build() returns a plain record of what was set; a header without a title fails, as the
  * reference marks CardHeader.setTitle "Required". Anything else is undefined.
  */
@@ -433,10 +434,20 @@ function cardService() {
     newCardHeader: () => widget("CardHeader", [["setTitle", "title"], ["setSubtitle", "subtitle"]]),
     newCardSection() {
       const o = { kind: "CardSection", widgets: [] };
+      o.setHeader = (h) => { o.header = String(h); return o; };
       o.addWidget = (w) => { o.widgets.push(w); return o; };
       return o;
     },
-    newDecoratedText: () => widget("DecoratedText", [["setTopLabel", "topLabel"], ["setText", "text"]])
+    newDecoratedText: () => widget("DecoratedText", [["setTopLabel", "topLabel"], ["setText", "text"]]),
+    newTextParagraph: () => widget("TextParagraph", [["setText", "text"]]),
+    newSelectionInput() {
+      const o = widget("SelectionInput", [["setFieldName", "fieldName"], ["setTitle", "title"]]);
+      o.items = [];
+      o.setType = (t) => { o.type = t; return o; };
+      o.addItem = (text, value, selected) => { o.items.push({ text: String(text), value: String(value), selected: !!selected }); return o; };
+      return o;
+    },
+    SelectionInputType: { DROPDOWN: "DROPDOWN" }
   };
 }
 
@@ -465,6 +476,10 @@ export function createGasEnvironment(options = {}) {
   const state = {
     timeZone: options.timeZone || 'Asia/Kolkata',
     activeUser: options.activeUser === undefined ? 'owner@example.com' : options.activeUser,
+    // The account the script runs as (string or function). User Properties and getProjectTriggers()
+    // are per user in Apps Script (ScriptApp reference: "current project and current user").
+    effectiveUser: options.effectiveUser || 'owner@example.com',
+    userPropsByUser: new Map(),
     spreadsheet: new FakeSpreadsheet(),
     spreadsheetsById: {},
     createFakeSpreadsheet: () => new FakeSpreadsheet(),
@@ -506,7 +521,13 @@ export function createGasEnvironment(options = {}) {
     return store;
   };
   const props = propertyStore(state.scriptProps);
-  const userProps = propertyStore(state.userProps);
+  const effectiveEmail = () => String((typeof state.effectiveUser === 'function' ? state.effectiveUser() : state.effectiveUser) || '');
+  // One User Properties store per effective user; the default user's store is state.userProps.
+  const userProps = () => {
+    const who = effectiveEmail();
+    if (!state.userPropsByUser.has(who)) state.userPropsByUser.set(who, who === 'owner@example.com' ? state.userProps : new Map());
+    return propertyStore(state.userPropsByUser.get(who));
+  };
 
   const cache = {
     get: k => { const e = state.cache.get(k); return e ? e.v : null; },
@@ -536,14 +557,15 @@ export function createGasEnvironment(options = {}) {
     const spec = { handler, kind: null };
     const create = () => {
       const t = {
-        id: 'trig-' + state.nextTriggerId++, spec,
+        id: 'trig-' + state.nextTriggerId++, spec, owner: effectiveEmail(),
         getUniqueId() { return this.id; },
         getHandlerFunction: () => handler,
         getEventType: () => (spec.kind === 'clock' ? 'CLOCK' : String(spec.event || '').toUpperCase()),
         getTriggerSource: () => (spec.kind === 'clock' ? 'CLOCK' : 'SPREADSHEETS')
       };
       state.triggers.push(t);
-      if (state.triggers.length > 20) { state.triggers.pop(); throw new Error('This script has too many triggers. Triggers must be deleted from the script before more can be added.'); }
+      // 20 triggers per user per script (quotas page).
+      if (state.triggers.filter(x => x.owner === t.owner).length > 20) { state.triggers.pop(); throw new Error('This script has too many triggers. Triggers must be deleted from the script before more can be added.'); }
       return t;
     };
     const clock = {
@@ -759,7 +781,7 @@ export function createGasEnvironment(options = {}) {
       }
     },
     LockService: { getScriptLock: () => lock, getUserLock: () => lock, getDocumentLock: () => lock },
-    PropertiesService: { getScriptProperties: () => props, getUserProperties: () => userProps, getDocumentProperties: () => props },
+    PropertiesService: { getScriptProperties: () => props, getUserProperties: userProps, getDocumentProperties: () => props },
     CacheService: { getScriptCache: () => cache, getUserCache: () => cache, getDocumentCache: () => cache },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
@@ -792,7 +814,7 @@ export function createGasEnvironment(options = {}) {
     Session: {
       getScriptTimeZone: () => state.timeZone,
       getActiveUser: () => ({ getEmail: () => (typeof state.activeUser === 'function' ? state.activeUser() : state.activeUser) || '' }),
-      getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' })
+      getEffectiveUser: () => ({ getEmail: effectiveEmail })
     },
     Logger: { log: (...a) => state.logs.push(['Logger', ...a]) },
     console: {
@@ -831,7 +853,7 @@ export function createGasEnvironment(options = {}) {
     },
     ScriptApp: {
       newTrigger: triggerBuilder,
-      getProjectTriggers: () => state.triggers.slice(),
+      getProjectTriggers: () => state.triggers.filter(t => !t.owner || t.owner === effectiveEmail()), // emulator-restored triggers have no owner
       deleteTrigger: t => { state.triggers = state.triggers.filter(x => x.id !== t.id); },
       WeekDay: { MONDAY: 'MONDAY', TUESDAY: 'TUESDAY', WEDNESDAY: 'WEDNESDAY', THURSDAY: 'THURSDAY', FRIDAY: 'FRIDAY', SATURDAY: 'SATURDAY', SUNDAY: 'SUNDAY' },
       getOAuthToken: () => 'fake-token',

@@ -1,0 +1,43 @@
+{
+  "_comment": "Workspace Studio starter 'Record added' (StudioStarters.gs, recipe 37). Merge into src/appsscript.json: ADD the three scopes to your existing oauthScopes (keep the app's own); APPEND the element to addOns.studio.flows.workflowElements (next to the steps from manifest-fragment.json, if you use them). urlFetchWhitelist: once present, EVERY UrlFetchApp call must match one of its prefixes (optional for test deployments, required for deployments) - add the https prefix of every other service your app calls (WhatsApp, Razorpay, AI...) before you add this. Shapes from Google's 'Build a starter' guide (checked 2026-10-23). Delete this _comment key.",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/workspace.studio.trigger",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/script.scriptapp"
+  ],
+  "urlFetchWhitelist": [
+    "https://workspacestudio.googleapis.com/"
+  ],
+  "addOns": {
+    "common": {
+      "name": "My App",
+      "logoUrl": "https://www.example.com/logo.png",
+      "useLocaleFromApp": true
+    },
+    "studio": {
+      "flows": {
+        "workflowElements": [
+          {
+            "id": "recordAdded",
+            "state": "ACTIVE",
+            "name": "Record added",
+            "description": "Starts the flow for each new record in one of the app's tables (checked about once an hour).",
+            "workflowTrigger": {
+              "inputs": [
+                { "id": "table", "description": "Table to watch", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } }
+              ],
+              "outputs": [
+                { "id": "table", "description": "Table of the new record", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } },
+                { "id": "recordId", "description": "Id of the new record", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } },
+                { "id": "recordJson", "description": "The record as JSON (fields the flow owner may see)", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } },
+                { "id": "createdAt", "description": "When it was added (ISO 8601)", "cardinality": "SINGLE", "dataType": { "basicType": "STRING" } }
+              ],
+              "onConfigFunction": "studioStarterConfig",
+              "onManageFunction": "studioStarterManage"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

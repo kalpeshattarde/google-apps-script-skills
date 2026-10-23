@@ -105,6 +105,8 @@ export const DOC = {
   studioErrors: { title: 'Workspace Studio: handle errors', url: 'https://developers.google.com/workspace/add-ons/studio/handle-errors' },
   studioEvents: { title: 'Workspace Studio: event objects', url: 'https://developers.google.com/workspace/add-ons/studio/event-objects' },
   studioCodelab: { title: 'Codelab: Workspace Studio custom steps with Apps Script', url: 'https://codelabs.developers.google.com/workspace-studio-custom-extensions' },
+  studioBuildStarter: { title: 'Workspace Studio: build a starter (workflowTrigger, triggers.fire)', url: 'https://developers.google.com/workspace/add-ons/studio/build-a-starter' },
+  addonTriggers: { title: 'Triggers for Google Workspace add-ons', url: 'https://developers.google.com/workspace/add-ons/concepts/workspace-triggers' },
   // Added 2026-10-22 for templates/integrations/ChatAddOn.gs (each checked that day)
   chatAddOnQuickstart: { title: 'Quickstart: a Google Chat app as a Workspace add-on (Apps Script)', url: 'https://developers.google.com/workspace/add-ons/chat/quickstart-apps-script' },
   chatConfigure: { title: 'Configure the Google Chat API (app settings and triggers)', url: 'https://developers.google.com/workspace/chat/configure-chat-api' },

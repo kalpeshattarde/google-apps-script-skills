@@ -6,6 +6,17 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Workspace Studio starter: a record added in the app starts people's flows** (`templates/integrations/StudioStarters.gs`, `templates/studio/starter-manifest-fragment.json`, recipe 37).
+  - Starter **Record added**: input `table` (from `STUDIO_STARTER_TABLES`); outputs `table`, `recordId`, `recordJson`, `createdAt`. Each record added after the flow is turned on starts it once, oldest first.
+  - Built on Google's documented model (Build a starter, checked 2026-10-23). `onManageFunction` gets `triggerCreation`/`triggerDeletion`. The app fires `POST …/v1/triggers/{id}:fire` with `name`, `outputs`, `log` and `requestId`. 404 drops the subscription, and 429, 5xx and 403 are retried next run with the same `requestId`. A 400 skips only that record.
+  - Apps Script add-ons must poll from a time-driven trigger, and an add-on's time-driven trigger runs **at most once an hour**, so records reach Studio up to about an hour late. Recipe 37 says this first and lists alternatives.
+  - Everything runs as the flow's owner. Their subscriptions live in their User Properties and their own hourly trigger sends them, reading with their app role (row rules, hidden fields left out) and sending with their token.
+  - Set-up refuses a different active and effective account, and only ever sends to Google's endpoint for that trigger id: the lifecycle function is public, so an event can be forged. The hourly function does nothing unless its own trigger started it.
+  - `Db` stamps `createdAt` before it waits for the lock, so the cursor looks back 10 minutes and remembers the ids it has sent. It fits one 9 KB property per flow, at most 50 events per run and 20 flows per person.
+  - The manifest fragment warns that `urlFetchWhitelist` then applies to every fetch in the app.
+  - Tests: `tests/studio-starters.test.mjs` (10). Six mutations of the safety rules (endpoint check, look-back, trigger guard, row rules, identity match, stable requestId) each make a test fail.
+  - Fakes: User Properties and `getProjectTriggers()` are now per user (as documented), with a settable effective user and 20 triggers per user. CardService gained `SelectionInput`, `SelectionInputType.DROPDOWN`, `TextParagraph` and `CardSection.setHeader` (checked on the reference pages).
+  - Docs: 6 fact rows and 2 doc keys (`studioBuildStarter`, `addonTriggers`), `gas-workspace-addons`, SKILL.md routing, `templates/README.md`, ecosystem review item 2.
 - **Advanced app maker and schema-driven own-table pages** (`previews/project.js`, `tools/lib/create-app.mjs`, `templates/frontend/RecordsPage.html`, recipe 32).
   - The wizard now supports multiple saved projects, duplicate/rename/delete, example starting points, simple/advanced modes, a step navigator, page search/order, per-page title/section/minimum role, deployment settings, optional extra files, and table templates.
   - User-defined table fields can declare minimum, maximum and default values, and tables can opt into own-row writes. Mark a table as a page to generate a generic records UI driven by the read-checked `records.schema` route.
@@ -105,6 +116,7 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Fixed
 
+- **Docs drift** (2026-10-23): CONTINUATION.md's first line had been corrupted (`done |done |…`) since c9a8e0a, and the finished N1–N4 rows still said "pending". README and SKILL.md counts were behind (now 94 components, 31 mockups, 26 production pages, 35 skills, 37 recipes). The resume prompt and the README plugin example named one machine's `D:\` path. SKILL.md's integrations row now lists the add-on templates.
 - **Skills: wrong code and claims in the business-app guides** (2026-10-23). Checked every path, tool flag and identifier the skills name against the code; read the seven business skills and their guides against the templates.
   - `workflow-state-patterns.md`: the renewal-notice job used an invented contract (`step(state, budget)`, `budget.nearDeadline()`) and kept its id list where the runner drops it, so it would never send anything. Rewritten on the real `Jobs.gs` contract (one bounded chunk per `step`, mark each member in the same chunk) and tested, including a crash and a retry.
   - `reporting-cookbook.md`: `Branding.formatMoney` and `PdfEngine.htmlToPdfBlob` don't exist; the "safe send" held the script lock while emailing and deduped in CacheService with a 48 h TTL (the maximum is 6 h, and entries can be evicted). Now describes `AnalyticsModule.runDue_` and a claim-then-send pattern (recipe 14). Its renewal rate was always 0 (members due in the period can't have a renewal date after it); removed, with a note on keeping renewal history.

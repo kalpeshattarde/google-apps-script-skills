@@ -1,6 +1,10 @@
 # Validation report
 
-**Current verification:** 2026-10-23 · **Result:** `node tests/run-all.mjs` passed (**301/301 tests**, 0 failed or skipped); all three generated-output checks passed; app maker screenshots reviewed at 1366 px light and 390 px dark. This run did not recheck external URLs or use a real Google account.
+**Current verification:** 2026-10-23 (evening, second machine) · **Result:** `node tests/run-all.mjs` passed (**311/311 tests**, 0 failed or skipped; the 10 new ones are `tests/studio-starters.test.mjs`); all three generated-output checks passed; `node tests/external-links.mjs`: **174/174 URLs** answered. No real Google account was used.
+
+On this slower machine the first full run hung. Under the parallel run Chrome needed more than 15 s to start, so the first browser test failed and the other 12 failed at once. The browser that the failed launch had spawned was never killed, so the test process never exited. Run alone, `tests/browser.test.mjs` passed 13/13. `tests/lib/cdp.mjs` now allows 60 s for start-up and kills the browser when a launch fails; the full run then passed.
+
+Earlier on 2026-10-23 (first machine): 301/301, all three generated-output checks, and app maker screenshots reviewed at 1366 px light and 390 px dark.
 
 The app-maker browser tests initially exposed a null `.click()` target in the New project tab test and a `projectSel` temporal-dead-zone error during the app-maker page's deep-link save. After moving the selector initialization before its save closure, both focused tests passed with `node --test --test-name-pattern="App maker on its own page|New project tab" tests/browser.test.mjs`; the full suite then passed.
 

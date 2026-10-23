@@ -46,7 +46,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Data outgrowing a Sheet: BigQuery, Cloud SQL/JDBC, when to leave Sheets | `skills/gas-data-scale/SKILL.md` | `DOC.bigquery`, `DOC.jdbc` |
 | Sheets power features: pivots, conditional formats, data validation, developer metadata, onEdit | `skills/gas-sheets-power/SKILL.md` | `DOC.sheetsAdvanced`, `DOC.developerMetadata` |
 | Migrate Rhino→V8, adopt clasp/git, replace deprecated services, rebuild onto the kit | `skills/gas-migration/SKILL.md` | `DOC.v8Migration`, recipe 21 |
-| Workspace Studio steps (template), smart-chip link previews (template), Studio starters, Looker Studio connectors (template: `gas-dashboard-builder`) | `skills/gas-workspace-addons/SKILL.md` (add-on surfaces) | `research/google-ecosystem-review.md`, `DOC.workspaceStudio`, `DOC.linkPreviews`, `DOC.lookerConnectors` |
+| Workspace Studio steps (template, recipe 34) and starters (template, recipe 37), smart-chip link previews (template), Looker Studio connectors (template: `gas-dashboard-builder`) | `skills/gas-workspace-addons/SKILL.md` (add-on surfaces) | `research/google-ecosystem-review.md`, `DOC.workspaceStudio`, `DOC.studioBuildStarter`, `DOC.linkPreviews`, `DOC.lookerConnectors` |
 | Which kinds of app the kit builds, and the step-by-step flow for each (frontend, code, skills) | — | `APP-FLOWS.md` |
 
 Load a row's skill by reading its file. Where the agent has the skills installed, they can also be called by name — e.g. Claude Code `/gas-project-audit` (plugin: `/gas:gas-project-audit`), Codex `$gas-project-audit`; Antigravity, Gemini CLI, Cursor and Copilot pick a skill from its description ([AGENT-SETUP.md](AGENT-SETUP.md)).
@@ -72,15 +72,15 @@ Load a row's skill by reading its file. Where the agent has the skills installed
 | `templates/backend/` | Tested modules: Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, appsscript.json; optional extras: Migrations, EventBus + WebhooksOut (outbound signed webhooks), DbSharding, I18n, SheetsPower |
 | `templates/data/` | `Schemas.gs` (example tables + `setupDatabase`), `AppRoutes.gs` (approvals, booking, kanban, KPIs, registration, uploads, AI copilot) |
 | `templates/modules/` | Feature modules = the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Helpdesk, HR, Events, Accounts (app sign-in) (routes, jobs, triggers; table in `templates/README.md`) |
-| `templates/integrations/` | WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports and PdfEngine (PDF), DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient (Claude/Gemini), AiTools, AgentApi, `mcp-bridge/` |
+| `templates/integrations/` | WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports and PdfEngine (PDF), DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient (Claude/Gemini), AiTools, AgentApi, `mcp-bridge/`; add-on surfaces: StudioSteps, StudioStarters, ChatAddOn, LinkPreviews, LookerConnector |
 | `templates/edge/` | Edge relays outside Apps Script: signed-webhook verifier (`worker.js`), server-sent-events relay (`sse-relay.js`) |
-| `templates/frontend/` | `Index.html`, `Sidebar.html`, `App.html`, `AppShell.html` (navigation, branding, sign-in gate), generated `UiKit.html` (design system + gasRun + charts + UI.brand + UI.signIn), `pages/` (25 production pages + `KitPages.gs`) |
+| `templates/frontend/` | `Index.html`, `Sidebar.html`, `App.html`, `AppShell.html` (navigation, branding, sign-in gate), generated `UiKit.html` (design system + gasRun + charts + UI.brand + UI.signIn), `pages/` (26 production pages + `KitPages.gs`) |
 | `catalog/*.json` | Components, UI→Apps Script mapping, capabilities, integrations (generated from `catalog/src`) |
 | `reference/*.md` | Same catalogs as readable Markdown |
 | `previews/index.html` | Visual component browser (open in a browser) |
 | `dist/gas-kit-standalone.html` | The same browser + all mockups + docs in one offline file (`node tools/build-standalone.mjs`) |
-| `mockups/**` | 30 standalone mockups with mock server and implementation notes |
-| `recipes/` | 34 task recipes |
+| `mockups/**` | 31 standalone mockups with mock server and implementation notes |
+| `recipes/` | 37 task recipes |
 | `tools/` | `create-app.mjs` (new branded app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `install-skills.mjs` (these skills for any AI agent), `deploy-app.mjs` (clasp wizard), `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, catalog/bundle builds, screenshots |
 | `APP-FLOWS.md` | Every kind of app the kit builds, with the frontend, code and skill steps for each |
 | `AGENT-SETUP.md` | Installing and calling these skills in Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot |
