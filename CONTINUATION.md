@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-23 (late evening) — second machine (clone at `C:\Users\Lakshmikant\Downloads\google-apps-script-skills`). Studio starter (T2) + housekeeping pushed as bd77e19 (= `origin/main`). **AM6 (F1–F5) done and verified, not committed yet.** |
+| Last checkpoint | 2026-10-23 (late evening) — second machine (clone at `C:\Users\Lakshmikant\Downloads\google-apps-script-skills`). Studio starter (T2) + housekeeping pushed as bd77e19 (= `origin/main`). AM6 (F1–F5) pushed as fe4db57 (= `origin/main`; user: commit and push). Nothing in progress. |
 | Tests | `node tests/run-all.mjs` **316/316** on an untouched run (2026-10-23); `tests/external-links.mjs` 174/174 earlier the same evening (AM6 adds no URLs). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-23). |
 | Other sessions | No active sessions known. Branch `main`. |
@@ -72,7 +72,7 @@ Found while planning: `Validate.gs` already understands `pattern`/`patternMessag
 
 Also fixed on the way: `UI.showFieldErrors`/`clearFieldErrors` dropped a help line from `aria-describedby`; the wizard's `field()` helper didn't link help text; the Simple/Advanced switch left the table editor's hint stale; a ticked-but-inapplicable "Required" box is no longer disabled (so loaded answers can be fixed).
 
-Next step: ask the user whether to commit (and push) AM6. Ideas for later (not started): a records page "view" layout per table (cards on phones), relations between own tables (a field that points at another table's record), sample rows for own tables.
+Next step: none in progress — AM6 is pushed (fe4db57). Offer the user the ideas below, or a fresh release-notes check. Ideas for later (not started): a records page "view" layout per table (cards on phones), relations between own tables (a field that points at another table's record), sample rows for own tables.
 
 ## Previous task (done, pushed 77f36d0) — align Markdown with the supplied Claude session history (2026-10-23)
 
@@ -350,6 +350,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-23 | Q1–Q6 done: 7 skill guides corrected (guide code now tested), 27 mockups / 26 pages fixed, 4 viewer routes fixed, generator rules; 293/293; builds rebuilt; pushed to main. |
 | 2026-10-23 | App maker upgrade planned (AM1–AM5); baseline 293/293 at 7ef94a4. |
 | 2026-10-23 | Second machine: Studio starter (T2) built — `StudioStarters.gs`, recipe 37, 10 tests; browser-test hang fixed (`cdp.mjs`); docs drift fixed; 311/311, 174/174 URLs. AM6 planned (F1–F5). |
-| 2026-10-23 | AM6 F1–F5 done: field options (label, help, list, hidden, read-only, format + message + example), field order, page icons, table from a spreadsheet, Studio starter extra; 316/316; not committed. |
+| 2026-10-23 | AM6 F1–F5 done: field options (label, help, list, hidden, read-only, format + message + example), field order, page icons, table from a spreadsheet, Studio starter extra; 316/316; pushed as fe4db57. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.
