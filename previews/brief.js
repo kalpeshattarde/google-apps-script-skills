@@ -41,6 +41,8 @@
       files: ['templates/integrations/ChatAddOn.gs'], skill: 'gas-chat-apps', guide: 'skills/gas-chat-apps/SKILL.md', check: 'Who commands run as, and the slash-command text (recipe 35)' },
     { id: 'studio', label: 'Workspace Studio steps', what: '"Add a record" and "Find a record" steps for no-code flows in Google Workspace Studio.',
       files: ['templates/integrations/StudioSteps.gs', 'templates/studio/manifest-fragment.json'], skill: 'gas-workspace-addons', guide: 'recipes/34-workspace-studio-steps.md', check: 'The manifest path and who a step runs as (recipe 35)' },
+    { id: 'starter', label: 'Workspace Studio starter', what: 'A record added in the app starts people\'s own Studio flows, read with the flow owner\'s role; checked about once an hour (an add-on\'s time-driven trigger runs at most hourly).',
+      files: ['templates/integrations/StudioStarters.gs', 'templates/studio/starter-manifest-fragment.json'], skill: 'gas-workspace-addons', guide: 'recipes/37-workspace-studio-starters.md', check: 'Whether the lifecycle function runs as the person and may create the hourly trigger (recipe 37)' },
     { id: 'links', label: 'Link previews (smart chips)', what: 'A pasted link to a record shows a card in Docs, Sheets and Slides, read with the person\'s role.',
       files: ['templates/integrations/LinkPreviews.gs', 'templates/link-previews/manifest-fragment.json'], skill: 'gas-workspace-addons', guide: 'skills/gas-workspace-addons/SKILL.md', check: 'Whether script.google.com link patterns are accepted (recipe 35)' },
     { id: 'looker', label: 'Looker Studio connector', what: 'Read-only reports for many viewers over the app\'s tables, with the same roles and row rules.',
@@ -67,6 +69,11 @@
     if (f.min !== undefined) r.push('at least ' + f.min + chars);
     if (f.max !== undefined) r.push('at most ' + f.max + chars);
     if (f.default !== undefined) r.push('default ' + JSON.stringify(f.default));
+    if (f.pattern) r.push('format (the whole value) ' + JSON.stringify(f.pattern) + (f.patternMessage ? ', message ' + JSON.stringify(f.patternMessage) : ''));
+    if (f.example) r.push('example ' + JSON.stringify(f.example));
+    if (f.label) r.push('label ' + JSON.stringify(f.label));
+    if (f.help) r.push('help ' + JSON.stringify(f.help));
+    if (f.list) r.push('list column');
     if (f.auto) r.push('set by the server on ' + f.auto);
     if (f.readOnly) r.push('read-only for pages');
     if (f.hidden) r.push('never sent to pages');
@@ -245,6 +252,7 @@
       'List who may see, edit or approve what, required fields and formats, and business rules ("no double booking", "can\'t approve your own request").',
       ['Already enforced by the kit: a role on every server route, table access and row rules in `src/Schemas.gs`, validation from the field types' +
         (own.some(function (t) { return t.fields.some(function (x) { return x.min !== undefined || x.max !== undefined || x.default !== undefined; }); }) ? ' and your min, max and default values' : '') +
+        (own.some(function (t) { return t.fields.some(function (x) { return x.pattern; }); }) ? ' and formats' : '') +
         ', writes under a lock, text starting with = + - @ stored as text (no formula injection).']));
 
     const auto = [];
@@ -391,7 +399,8 @@
           if (d.required) y.required = true;
           if (d.unique) y.unique = true;
           if (d.type === 'enum' && d.values && d.values.length) y.values = Array.isArray(d.values) ? d.values.slice() : d.values;
-          ['min', 'max', 'default'].forEach(function (k) { if (d[k] !== undefined && d[k] !== null && d[k] !== '') y[k] = d[k]; });
+          ['min', 'max', 'default', 'label', 'help', 'pattern', 'patternMessage', 'example'].forEach(function (k) { if (d[k] !== undefined && d[k] !== null && d[k] !== '') y[k] = d[k]; });
+          ['list', 'hidden', 'readOnly'].forEach(function (k) { if (d[k]) y[k] = true; });
           return y;
         }) };
         if (t.access) x.access = { read: t.access.read, write: t.access.write, delete: t.access.delete };
@@ -442,9 +451,9 @@
       const ps = a.pageSettings;
       const ok = typeof ps === 'object' && !Array.isArray(ps) && Object.keys(ps).every(function (k) {
         const s = ps[k];
-        return s && typeof s === 'object' && !Array.isArray(s) && Object.keys(s).every(function (x) { return ['title', 'section', 'minRole'].indexOf(x) !== -1 && typeof s[x] === 'string'; });
+        return s && typeof s === 'object' && !Array.isArray(s) && Object.keys(s).every(function (x) { return ['title', 'section', 'icon', 'minRole'].indexOf(x) !== -1 && typeof s[x] === 'string'; });
       });
-      if (!ok) throw new Error('Answers: pageSettings is { Page: { title, section, minRole } } with text values.');
+      if (!ok) throw new Error('Answers: pageSettings is { Page: { title, section, icon, minRole } } with text values.');
       out.pageSettings = JSON.parse(JSON.stringify(ps));
     }
     const unknown = (out.extras || []).filter(function (id) { return !EXTRAS.some(function (x) { return x.id === id; }); });

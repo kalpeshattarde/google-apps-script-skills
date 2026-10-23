@@ -21,6 +21,14 @@ export const INTEGRATIONS = list('templates/integrations', '.gs');
 export const APP_ROUTES_FILE = 'templates/data/AppRoutes.gs';
 export const SCHEMAS_FILE = 'templates/data/Schemas.gs';
 
+/** Icon names of the UI kit (keys of ICONS in mockups/shared/ui.js): what a page's navigation icon may be. */
+export const UI_ICONS = (() => {
+  const js = read('mockups/shared/ui.js');
+  const start = js.indexOf('const ICONS = {');
+  const block = js.slice(start, js.indexOf('\n  };', start));
+  return [...block.matchAll(/^\s{4}([a-z][A-Za-z0-9]*):/gm)].map(m => m[1]);
+})();
+
 /** Server actions a page calls: gasRun('area.action') in the mockup's PAGE LOGIC block. */
 export function pageActions(spec) {
   const html = read('mockups/' + spec.mockup);

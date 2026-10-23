@@ -504,6 +504,75 @@ test('App maker on its own page: own tables, answers load and save, deep link, 3
   }
 });
 
+test('App maker: field options, field order, menu icons and a table from a spreadsheet (1366 light, bundle at 390 dark)', opts, async () => {
+  const answers = { format: 'gas-app-maker/1', blueprint: 'starter', name: 'Field Ops',
+    tables: [{ name: 'Sites', page: true, fields: [{ name: 'name', type: 'string', required: true }, { name: 'pin', type: 'string' }, { name: 'notes', type: 'text' }] }] };
+  const sheet = ['Member ID\tFull Name\tEmail ID\tPlan', 'M-1\tAsha Rao\tasha@example.com\tGold', 'M-2\tRavi K\travi@example.com\tSilver', 'M-3\tMeena S\tmeena@example.com\tGold', 'M-4\tJohn D\tjohn@example.com\tGold'].join('\n');
+  for (const [file, w, theme] of [['previews/app-maker.html', 1366, 'light'], ['dist/gas-app-maker.html', 390, 'dark']]) {
+    const p = await page(w, 900, theme);
+    await p.goto(url(file), 600);
+    await clearStorage(p);
+    await p.goto(url(file), 600);
+    assert.equal(await p.eval(`KitProjectPage.load(${JSON.stringify(answers)})`), true, file + ': load');
+    await p.eval(`[...document.querySelectorAll('#maker .segmented button')].find(b => b.textContent === 'Advanced').click()`);
+    await p.wait(100);
+    const fieldNames = `[...document.querySelectorAll('.pv-tb-field input[aria-label="Field name"]')].map(i => i.value)`;
+    const set = (sel, value) => p.eval(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input')); })()`);
+
+    // order: move "notes" up, focus stays on its button
+    await p.eval(`(function () { var b = document.querySelector('button[aria-label="Move notes up"]'); b.focus(); b.click(); })()`); // as a keyboard user would
+    assert.deepEqual(await p.eval(fieldNames), ['name', 'notes', 'pin'], file + ': field moved');
+    assert.equal(await p.eval(`document.activeElement.getAttribute('aria-label')`), 'Move notes up', file + ': focus follows the field');
+
+    // options of "pin": label, list column, a format with its message and example
+    const row = (n) => `[...document.querySelectorAll('.pv-tb-field')].find(r => r.querySelector('input[aria-label="Field name"]').value === '${n}')`;
+    const tick = (n, re) => p.eval(`[...${row(n)}.querySelectorAll('.pv-tb-more label.check')].find(l => ${re}.test(l.textContent)).querySelector('input').click()`);
+    await set('input[aria-label="Label of pin"]', 'PIN code');
+    await tick('pin', '/List column/');
+    await set('input[aria-label="Format (regular expression, whole value) of pin"]', '[0-9]{6}');
+    await set('input[aria-label="Message when the format is wrong of pin"]', 'Six digits');
+    await set('input[aria-label="Example (placeholder) of pin"]', '4110');
+    assert.match(await p.eval(`document.querySelector('#maker .alert-danger').textContent`), /field pin: the example doesn't match the format/, file + ': the same check as create-app');
+    await set('input[aria-label="Example (placeholder) of pin"]', '411001');
+    assert.equal(await p.eval(`!!document.querySelector('#maker .alert-danger')`), false, file + ': fixed');
+
+    // hidden: clears "required" and disables it
+    await tick('name', '/Hidden/');
+    assert.deepEqual(await p.eval(`(function () { var r = ${row('name')}; var req = [...r.querySelectorAll('label.check')].find(l => /^Required$/.test(l.textContent)).querySelector('input'); return [req.checked, req.disabled]; })()`), [false, true], file + ': hidden means not required');
+
+    // the menu icon of the table's page
+    await set('select[aria-label="Menu icon of Sites"]', 'box');
+    assert.equal(await p.eval(`document.querySelector('[data-key="icon-Sites"]').closest('.pv-order-row').querySelector('.pv-order-icon svg') !== null`), true);
+
+    // a table from a spreadsheet
+    await p.eval(`[...document.querySelectorAll('#maker button')].find(b => /From a spreadsheet/.test(b.textContent)).click()`);
+    await p.waitFor(`document.getElementById('pj-sheet-text')`);
+    assert.equal(await p.eval(`document.activeElement.id`), 'pj-sheet-text', file + ': focus in the paste box');
+    await set('#pj-sheet-text', sheet);
+    await set('#pj-sheet-name', 'members');
+    assert.match(await p.eval(`document.querySelector('.pv-sheet-fields').textContent`), /emailId · email · label "Email ID"/);
+    assert.match(await p.eval(`document.querySelector('.pv-sheet-fields').textContent`), /plan · enum \(Gold, Silver\)/);
+    if (w === 390) assert.equal(await overflow(p), 0, file + ': dialog at 390 px');
+    await p.eval(`[...document.querySelectorAll('.modal-footer button')].find(b => b.textContent === 'Add table').click()`);
+    await p.wait(150);
+    assert.deepEqual(await p.eval(`[...document.querySelectorAll('.pv-tb input[aria-label="Table name"]')].map(i => i.value)`), ['Sites', 'Members2'], file + ': table added; the kit has a Members table already');
+
+    // saved answers carry it all
+    const saved = await p.eval(`(function () { var got = null; var keep = UI.download; UI.download = function (n, t) { got = JSON.parse(t); };
+      [...document.querySelectorAll('#maker button')].find(function (b) { return /Save answers/.test(b.textContent); }).click(); UI.download = keep; return got; })()`);
+    assert.deepEqual(saved.tables[0].fields.map(f => f.name), ['name', 'notes', 'pin']);
+    assert.deepEqual(saved.tables[0].fields[2], { name: 'pin', type: 'string', label: 'PIN code', pattern: '[0-9]{6}', patternMessage: 'Six digits', example: '411001', list: true });
+    assert.deepEqual(saved.tables[0].fields[0], { name: 'name', type: 'string', hidden: true, readOnly: true }, 'hidden = server only, so read-only too');
+    assert.deepEqual(saved.pageSettings, { Sites: { icon: 'box' } });
+    assert.equal(saved.tables[1].fields.find(f => f.name === 'emailId').type, 'email');
+    assert.match(await p.eval(`document.querySelector('.pv-brief').textContent`), /format \(the whole value\) "\[0-9\]\{6\}", message "Six digits"/, file + ': the prompt lists the format');
+    assert.equal(await overflow(p), 0, file + ' horizontal overflow');
+    assert.deepEqual(p.errors, [], file);
+    await clearStorage(p);
+    await p.close();
+  }
+});
+
 // A photo-sized picture drawn in the page (no files): resolves a File.
 const PHOTO_JS = (w, h, type) => `(async function () {
   const c = document.createElement('canvas'); c.width = ${w}; c.height = ${h};

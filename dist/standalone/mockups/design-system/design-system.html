@@ -1082,7 +1082,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       input.setAttribute('aria-invalid', 'true');
       const id = UI.uid('err');
       const msg = UI.h('div', { class: 'error-text', id: id }, details[name]);
-      input.setAttribute('aria-describedby', id);
+      const prev = input.getAttribute('aria-describedby'); // keep a help line's id: both are read out
+      input.setAttribute('aria-describedby', prev ? prev + ' ' + id : id);
       field.appendChild(msg);
       if (!first) first = input;
     });
@@ -1090,8 +1091,14 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   };
   UI.clearFieldErrors = function (form) {
     UI.$$('.field.has-error', form).forEach(function (f) { f.classList.remove('has-error'); });
-    UI.$$('.error-text', form).forEach(function (n) { n.remove(); });
-    UI.$$('[aria-invalid]', form).forEach(function (n) { n.removeAttribute('aria-invalid'); n.removeAttribute('aria-describedby'); });
+    UI.$$('.error-text', form).forEach(function (n) {
+      UI.$$('[aria-describedby]', form).forEach(function (input) {
+        const ids = input.getAttribute('aria-describedby').split(/\s+/).filter(function (x) { return x && x !== n.id; });
+        if (ids.length) input.setAttribute('aria-describedby', ids.join(' ')); else input.removeAttribute('aria-describedby');
+      });
+      n.remove();
+    });
+    UI.$$('[aria-invalid]', form).forEach(function (n) { n.removeAttribute('aria-invalid'); });
   };
 
   /** Disables a button and shows a spinner while `promise` runs. */

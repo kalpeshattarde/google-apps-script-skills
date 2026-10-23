@@ -43,7 +43,7 @@
     const home = o.home || (pages.indexOf(bp.home) !== -1 ? bp.home : nav[0]);
     if (nav.indexOf(home) === -1) throw new Error('The home page must be one of the chosen pages.');
     const add = normalizeAdd(D, o.add);
-    const pageSettings = normalizePageSettings(o.pageSettings, nav, pageDefaults(D, tables));
+    const pageSettings = normalizePageSettings(o.pageSettings, nav, pageDefaults(D, tables), D.icons);
     return { blueprint: bp, auth: auth, executeAs: executeAs, access: access, pages: pages, nav: nav, home: home, standalone: !!o.standalone, tables: tables, add: add, pageSettings: pageSettings };
   }
 
@@ -72,19 +72,22 @@
     return out;
   }
 
-  function normalizePageSettings(ps, nav, defaults) {
+  function normalizePageSettings(ps, nav, defaults, icons) {
     if (ps === undefined || ps === null) return {};
     if (typeof ps !== 'object' || Array.isArray(ps)) fail('Page settings: an object with a key per page name.');
     const out = {};
     nav.filter(function (name) { return Object.prototype.hasOwnProperty.call(ps, name); }).forEach(function (name) {
       const s = ps[name] || {}, d = defaults[name], where = 'Page ' + name, x = {};
-      if (typeof s !== 'object') fail(where + ': settings are an object { title, section, minRole }.');
+      if (typeof s !== 'object') fail(where + ': settings are an object { title, section, icon, minRole }.');
       const title = String(s.title === undefined || s.title === null ? '' : s.title).trim();
       if (title && (title.length > 40 || TEXT_RE.test(title))) fail(where + ': a title of at most 40 characters, no < or >.');
       if (title && title !== d.title) x.title = title;
       const section = String(s.section === undefined || s.section === null ? '' : s.section).trim();
       if (section && (section.length > 30 || TEXT_RE.test(section))) fail(where + ': a navigation section of at most 30 characters, no < or >.');
       if (section && section !== d.section) x.section = section;
+      const icon = String(s.icon || '');
+      if (icon && icons.indexOf(icon) === -1) fail(where + ': the icon is one of ' + icons.join(', ') + '.');
+      if (icon && icon !== d.icon) x.icon = icon;
       const role = String(s.minRole || '');
       if (role && ROLES.indexOf(role) === -1) fail(where + ': the minimum role is one of ' + ROLES.join(', ') + '.');
       if (role && ROLES.indexOf(role) < ROLES.indexOf(d.minRole)) fail(where + ': at least ' + d.minRole + ' — its server routes need that role; a page can only be made stricter.');
@@ -145,13 +148,16 @@
           x.values = values;
         }
         fieldLimits(f, x, fw);
+        fieldExtras(f, x, fw);
         return x;
       });
+      if (out.filter(function (f) { return f.list; }).length > MAX_LIST) fail(where + ': at most ' + MAX_LIST + ' fields as list columns.');
       const a = t.access || {};
       const access = { read: a.read || 'viewer', write: a.write || 'editor', delete: a.delete || 'admin' };
       ['read', 'write', 'delete'].forEach(function (k) { if (TABLE_ROLES.indexOf(access[k]) === -1) fail(where + ': the ' + k + ' role is one of ' + TABLE_ROLES.join(', ') + '.'); });
       const ownRows = String(t.ownRows || '');
       if (ownRows && !out.some(function (f) { return f.name === ownRows && f.type === 'email'; })) fail(where + ': "customers see only their own rows" needs an email field of this table.');
+      if (ownRows && out.some(function (f) { return f.name === ownRows && f.readOnly; })) fail(where + ': the field customers are matched on (' + ownRows + ') can\'t be hidden or read-only.');
       const ownWrite = !!t.ownWrite;
       if (ownWrite && !ownRows) fail(where + ': "customers add and edit their own rows" needs "customers see only their own rows".');
       const page = !!t.page;
@@ -192,6 +198,46 @@
       if ((x.min !== undefined && v.length < x.min) || (x.max !== undefined && v.length > x.max)) fail(fw + ': the default is outside min and max.');
     }
     x.default = v;
+  }
+
+  const PATTERN_TYPES = ['string', 'text'];
+  const MAX_LIST = 6;
+  const wholeMatch = function (p) { return new RegExp('^(?:' + p + ')$'); };
+
+  /** fieldExtras() of tools/lib/create-app.mjs: label, help, list column, hidden, read-only, format and example. */
+  function fieldExtras(f, x, fw) {
+    const text = function (k, max, what) {
+      const v = blank(f[k]) ? '' : String(f[k]).trim();
+      if (!v) return;
+      if (v.length > max || TEXT_RE.test(v)) fail(fw + ': ' + what + ' is at most ' + max + ' characters, no < or >.');
+      x[k] = v;
+    };
+    text('label', 40, 'the label');
+    text('help', 120, 'the help text');
+    if (f.list) x.list = true;
+    if (f.hidden) x.hidden = true;
+    if (f.hidden || f.readOnly) x.readOnly = true;
+    if (x.readOnly && x.required) fail(fw + ': ' + (x.hidden ? 'a hidden' : 'a read-only') + ' field is set by the server only, so it can\'t be required — give it a default instead.');
+    if (x.hidden && x.list) fail(fw + ': a hidden field can\'t be a list column.');
+    const p = blank(f.pattern) ? '' : String(f.pattern);
+    if (p) {
+      if (PATTERN_TYPES.indexOf(x.type) === -1) fail(fw + ': a format is for string and text fields only.');
+      if (p.length > 200 || /[\u0000-\u001f]/.test(p)) fail(fw + ': the format is at most 200 characters on one line.');
+      try { wholeMatch(p); } catch (e) { fail(fw + ': the format is not a valid regular expression.'); }
+      x.pattern = p;
+    }
+    text('patternMessage', 120, 'the format message');
+    if (x.patternMessage && !x.pattern) fail(fw + ': a format message needs a format.');
+    if (x.pattern && typeof x.default === 'string' && !wholeMatch(x.pattern).test(x.default)) fail(fw + ': the default doesn\'t match the format.');
+    const ex = blank(f.example) ? '' : String(f.example).trim();
+    if (ex) {
+      if (PATTERN_TYPES.indexOf(x.type) === -1) fail(fw + ': an example is for string and text fields only.');
+      if (ex.length > 120 || /[\u0000-\u001f]/.test(ex)) fail(fw + ': the example is at most 120 characters on one line.');
+      if ((x.min !== undefined && ex.length < x.min) || (x.max !== undefined && ex.length > x.max)) fail(fw + ': the example is outside min and max.');
+      if (x.pattern && !wholeMatch(x.pattern).test(ex)) fail(fw + ': the example doesn\'t match the format.');
+      x.example = ex;
+    }
+    if (x.pattern && x.required && x.default === undefined && x.example === undefined) fail(fw + ': a required field with a format needs an example that matches it (or a default).');
   }
 
   /** The plan for one set of options (see planApp in tools/lib/create-app.mjs). */
@@ -304,6 +350,112 @@
   /** Same folder name rule as slug() in tools/lib/create-app.mjs. */
   function slug(name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-app'; }
 
+  // ---------------------------------------------------------- a table from a spreadsheet
+  const SAMPLE_ROWS = 50;
+  /** The label RecordsPage.html shows for a field without one: fullName → Full name. */
+  function fieldLabel(name) { const s = String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  /** Rows of cells from text copied out of a spreadsheet: tab-separated (what Sheets copies), CSV or semicolon CSV. */
+  function parseDelimited(text) {
+    const first = text.split(/\r?\n/, 1)[0];
+    const count = function (ch) { return first.split(ch).length - 1; };
+    const sep = first.indexOf('\t') !== -1 ? '\t' : (count(';') > count(',') ? ';' : ',');
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  /** "Email ID" → emailId, "customerID" → customerId; '' when nothing usable is left (e.g. a header in another script). */
+  function camel(title) {
+    const s = String(title).normalize ? String(title).normalize('NFKD').replace(/[\u0300-\u036f]/g, '') : String(title);
+    const words = s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+    if (!words.length) return '';
+    let out = words.map(function (w, k) { w = w.toLowerCase(); return k ? w.charAt(0).toUpperCase() + w.slice(1) : w; }).join('');
+    if (/^[0-9]/.test(out)) out = 'f' + out;
+    return out.slice(0, 40);
+  }
+
+  const CURRENCY = /^-?\s?(\u20b9|\$|\u20ac|\u00a3|\u00a5|rs\.?|inr|usd|eur)\s?|\s?(\u20b9|\$|\u20ac|\u00a3|\u00a5)$/i;
+  const MONEY_HINT = /amount|price|fee|cost|total|salary|balance|paid|due|rate|charge/i;
+  const PHONE_HINT = /phone|mobile|whatsapp|tel|cell/i;
+  const DAY = '(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4})';
+  const DATE_RE = new RegExp('^' + DAY + '$');
+  const DATETIME_RE = new RegExp('^' + DAY + '[ T]\\d{1,2}:\\d{2}(:\\d{2})?( ?[AaPp][Mm])?$');
+  const plainNumber = function (v) { const s = v.replace(/,(?=\d{3}(\D|$))/g, ''); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? s : null; };
+
+  /** A field type (and choices) for a column, from its header and sample values; conservative — the person checks it. */
+  function guessType(name, values) {
+    const all = function (test) { return values.every(test); };
+    if (!values.length) return { type: 'string' };
+    if (all(function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); })) return { type: 'email' };
+    if (all(function (v) { return /^https?:\/\/\S+$/i.test(v); })) return { type: 'url' };
+    if (all(function (v) { return DATETIME_RE.test(v); })) return { type: 'datetime' };
+    if (all(function (v) { return DATE_RE.test(v); })) return { type: 'date' };
+    if (all(function (v) { return /^(true|false|yes|no|y|n)$/i.test(v); })) return { type: 'boolean' };
+    const signed = values.some(function (v) { return CURRENCY.test(v); });
+    if ((signed || MONEY_HINT.test(name)) && all(function (v) { return plainNumber(v.replace(CURRENCY, '').trim()) !== null; })) return { type: 'money' };
+    const phoneLike = all(function (v) { return /^\+?[\d\s().-]{7,20}$/.test(v) && v.replace(/\D/g, '').length >= 7; });
+    if (phoneLike && (PHONE_HINT.test(name) || all(function (v) { return v.charAt(0) === '+'; }))) return { type: 'phone' };
+    const leadingZero = values.some(function (v) { return /^-?0\d/.test(v); }); // codes such as 007 or 0411: keep them text
+    if (!leadingZero && all(function (v) { return /^-?\d{1,15}$/.test(v); })) return { type: 'integer' };
+    if (!leadingZero && all(function (v) { return plainNumber(v) !== null; })) return { type: 'number' };
+    const distinct = values.filter(function (v, i) { return values.indexOf(v) === i; });
+    if (values.length >= 4 && distinct.length <= 8 && distinct.length * 2 <= values.length && distinct.every(function (v) { return v.length <= 60; })) return { type: 'enum', values: distinct };
+    if (values.some(function (v) { return v.length > 120 || /[\r\n]/.test(v); })) return { type: 'text' };
+    return { type: 'string' };
+  }
+
+  /**
+   * Proposes an own table from a header row and a few rows copied out of a spreadsheet:
+   * { table, notes, sampled }. Names are camelCase with the original header kept as the label;
+   * types are guesses from the first rows. customTables() then checks it like any other table.
+   */
+  function tableFromSheet(text, tableName) {
+    const src = String(text || '');
+    if (src.length > 200000) fail('Paste at most 200,000 characters: the header row and a few rows are enough.');
+    const rows = parseDelimited(src).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+    if (!rows.length) fail('Paste the header row first, for example: Name, Email, Phone.');
+    const header = rows[0], data = rows.slice(1, 1 + SAMPLE_ROWS);
+    if (header.length > 40) fail('At most 40 columns: a table holds at most 40 fields.');
+    const notes = [], fields = [], used = AUTO_FIELDS.slice();
+    header.forEach(function (raw, i) {
+      const title = String(raw).trim();
+      let name = camel(title);
+      if (!name) { name = 'field' + (i + 1); notes.push('Column ' + (i + 1) + (title ? ' ("' + title + '")' : '') + ' has no usable name: called it ' + name + '.'); }
+      if (AUTO_FIELDS.indexOf(name) !== -1) { notes.push('Left out "' + title + '": every table gets ' + name + ' automatically.'); return; }
+      let unique = name;
+      for (let n = 2; used.indexOf(unique) !== -1; n++) unique = name.slice(0, 40 - String(n).length) + n;
+      if (unique !== name) notes.push('"' + title + '" is there twice: the second one is ' + unique + '.');
+      used.push(unique);
+      const values = data.map(function (r) { return String(r[i] === undefined ? '' : r[i]).trim(); }).filter(Boolean);
+      const field = Object.assign({ name: unique }, guessType(title + ' ' + unique, values));
+      const label = title.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+      // Keep the sheet's own wording ("Email ID", "PIN") unless the page would show the same words anyway.
+      if (label && label !== fieldLabel(unique) && label !== label.toLowerCase()) field.label = label;
+      fields.push(field);
+    });
+    if (!fields.length) fail('No columns left to make fields from.');
+    let name = camel(tableName || '');
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    if (!/^[A-Z][A-Za-z0-9]{1,39}$/.test(name)) name = 'Imported';
+    if (rows.length - 1 > SAMPLE_ROWS) notes.push('Types are guessed from the first ' + SAMPLE_ROWS + ' rows.');
+    return { table: { name: name, page: true, fields: fields, access: { read: 'viewer', write: 'editor', delete: 'admin' }, ownRows: '' }, notes: notes, sampled: data.length };
+  }
+
   root.KitPlanner = { plan: plan, options: options, command: command, slug: slug, customTables: customTables, humanize: humanize,
+    tableFromSheet: tableFromSheet, fieldLabel: fieldLabel,
     FIELD_TYPES: FIELD_TYPES, TABLE_ROLES: TABLE_ROLES, ROLES: ROLES };
 })(typeof window !== 'undefined' ? window : globalThis);

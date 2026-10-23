@@ -63,7 +63,7 @@ export function normalize(o) {
   const home = o.home || (pages.includes(bp.home) ? bp.home : nav[0]);
   if (!nav.includes(home)) fail('--home must be one of the pages: ' + nav.join(', '));
   const add = normalizeAdd(o.add);
-  const pageSettings = normalizePageSettings(o.pageSettings, nav, pageDefaults(tables));
+  const pageSettings = normalizePageSettings(o.pageSettings, nav, pageDefaults(tables), G.UI_ICONS);
   return { blueprint: bp, name, company, color, logo, locale, currency, timeZone, supportEmail, auth, executeAs, access, pages, nav, home, standalone: !!o.standalone, tables, add, pageSettings };
 }
 
@@ -71,7 +71,7 @@ export function normalize(o) {
 // the optional backend libraries, the job and trigger engine, and the integrations — except the
 // files of the app maker's "extras" (Chat, Studio, link previews, Looker, agent access), which need a
 // manifest change and are planned in the project prompt instead. previews/planner.js keeps the same list.
-export const EXTRAS_FILES = ['AgentApi', 'ChatAddOn', 'LinkPreviews', 'LookerConnector', 'StudioSteps'];
+export const EXTRAS_FILES = ['AgentApi', 'ChatAddOn', 'LinkPreviews', 'LookerConnector', 'StudioStarters', 'StudioSteps'];
 export const ADDABLE = [...G.OPTIONAL_BACKEND, 'templates/backend/Jobs.gs', 'templates/backend/Triggers.gs', 'templates/backend/Http.gs']
   .map(f => base(f).replace(/\.gs$/, '')).sort()
   .concat(G.INTEGRATIONS.map(f => base(f).replace(/\.gs$/, '')).filter(n => !EXTRAS_FILES.includes(n)));
@@ -104,23 +104,27 @@ function pageDefaults(tables) {
 }
 
 /**
- * Per-page changes { Page: { title?, section?, minRole? } } for chosen pages; settings of pages that
- * are not chosen are dropped, and so is anything equal to the default. The minimum role can only be
- * raised: the page's routes check roles on the server, so a lower one would show a page that fails.
+ * Per-page changes { Page: { title?, section?, icon?, minRole? } } for chosen pages; settings of pages
+ * that are not chosen are dropped, and so is anything equal to the default. The icon is one of the UI
+ * kit's (`icons`). The minimum role can only be raised: the page's routes check roles on the server,
+ * so a lower one would show a page that fails.
  */
-export function normalizePageSettings(ps, nav, defaults) {
+export function normalizePageSettings(ps, nav, defaults, icons) {
   if (ps === undefined || ps === null) return {};
   if (typeof ps !== 'object' || Array.isArray(ps)) fail('Page settings: an object with a key per page name.');
   const out = {};
   nav.filter(name => Object.prototype.hasOwnProperty.call(ps, name)).forEach(name => {
     const s = ps[name] || {}, d = defaults[name], where = 'Page ' + name, x = {};
-    if (typeof s !== 'object') fail(where + ': settings are an object { title, section, minRole }.');
+    if (typeof s !== 'object') fail(where + ': settings are an object { title, section, icon, minRole }.');
     const title = String(s.title === undefined || s.title === null ? '' : s.title).trim();
     if (title && (title.length > 40 || TEXT_RE.test(title))) fail(where + ': a title of at most 40 characters, no < or >.');
     if (title && title !== d.title) x.title = title;
     const section = String(s.section === undefined || s.section === null ? '' : s.section).trim();
     if (section && (section.length > 30 || TEXT_RE.test(section))) fail(where + ': a navigation section of at most 30 characters, no < or >.');
     if (section && section !== d.section) x.section = section;
+    const icon = String(s.icon || '');
+    if (icon && !icons.includes(icon)) fail(where + ': the icon is one of ' + icons.join(', ') + '.');
+    if (icon && icon !== d.icon) x.icon = icon;
     const role = String(s.minRole || '');
     if (role && !ROLES.includes(role)) fail(where + ': the minimum role is one of ' + ROLES.join(', ') + '.');
     if (role && ROLES.indexOf(role) < ROLES.indexOf(d.minRole)) fail(where + ': at least ' + d.minRole + ' — its server routes need that role; a page can only be made stricter.');
@@ -184,13 +188,16 @@ export function normalizeTables(list, kitTables) {
         x.values = values;
       }
       fieldLimits(f, x, fw);
+      fieldExtras(f, x, fw);
       return x;
     });
+    if (out.filter(f => f.list).length > MAX_LIST) fail(where + ': at most ' + MAX_LIST + ' fields as list columns.');
     const a = t.access || {};
     const access = { read: a.read || 'viewer', write: a.write || 'editor', delete: a.delete || 'admin' };
     ['read', 'write', 'delete'].forEach(k => { if (!TABLE_ROLES.includes(access[k])) fail(where + ': the ' + k + ' role is one of ' + TABLE_ROLES.join(', ') + '.'); });
     const ownRows = String(t.ownRows || '');
     if (ownRows && !out.some(f => f.name === ownRows && f.type === 'email')) fail(where + ': "customers see only their own rows" needs an email field of this table.');
+    if (ownRows && out.some(f => f.name === ownRows && f.readOnly)) fail(where + ': the field customers are matched on (' + ownRows + ') can\'t be hidden or read-only.');
     const ownWrite = !!t.ownWrite;
     if (ownWrite && !ownRows) fail(where + ': "customers add and edit their own rows" needs "customers see only their own rows".');
     const page = !!t.page;
@@ -233,6 +240,51 @@ function fieldLimits(f, x, fw) {
   x.default = v;
 }
 
+const PATTERN_TYPES = ['string', 'text'];
+const MAX_LIST = 6;
+/** A format as Validate.gs applies it: the whole value must match (written into Schemas.gs the same way). */
+const wholeMatch = (p) => new RegExp('^(?:' + p + ')$');
+
+/**
+ * Optional presentation and access flags: label, help line, list column, hidden (server only: never
+ * sent to pages, never set by them — like the kit's calendarEventId), read-only, a format with its
+ * message, and an example (the input's placeholder; the generated test's value).
+ */
+function fieldExtras(f, x, fw) {
+  const text = (k, max, what) => {
+    const v = blank(f[k]) ? '' : String(f[k]).trim();
+    if (!v) return;
+    if (v.length > max || TEXT_RE.test(v)) fail(fw + ': ' + what + ' is at most ' + max + ' characters, no < or >.');
+    x[k] = v;
+  };
+  text('label', 40, 'the label');
+  text('help', 120, 'the help text');
+  if (f.list) x.list = true;
+  if (f.hidden) x.hidden = true;
+  if (f.hidden || f.readOnly) x.readOnly = true;
+  if (x.readOnly && x.required) fail(fw + ': ' + (x.hidden ? 'a hidden' : 'a read-only') + ' field is set by the server only, so it can\'t be required — give it a default instead.');
+  if (x.hidden && x.list) fail(fw + ': a hidden field can\'t be a list column.');
+  const p = blank(f.pattern) ? '' : String(f.pattern);
+  if (p) {
+    if (!PATTERN_TYPES.includes(x.type)) fail(fw + ': a format is for string and text fields only.');
+    if (p.length > 200 || /[\u0000-\u001f]/.test(p)) fail(fw + ': the format is at most 200 characters on one line.');
+    try { wholeMatch(p); } catch (e) { fail(fw + ': the format is not a valid regular expression.'); }
+    x.pattern = p;
+  }
+  text('patternMessage', 120, 'the format message');
+  if (x.patternMessage && !x.pattern) fail(fw + ': a format message needs a format.');
+  if (x.pattern && typeof x.default === 'string' && !wholeMatch(x.pattern).test(x.default)) fail(fw + ': the default doesn\'t match the format.');
+  const ex = blank(f.example) ? '' : String(f.example).trim();
+  if (ex) {
+    if (!PATTERN_TYPES.includes(x.type)) fail(fw + ': an example is for string and text fields only.');
+    if (ex.length > 120 || /[\u0000-\u001f]/.test(ex)) fail(fw + ': the example is at most 120 characters on one line.');
+    if ((x.min !== undefined && ex.length < x.min) || (x.max !== undefined && ex.length > x.max)) fail(fw + ': the example is outside min and max.');
+    if (x.pattern && !wholeMatch(x.pattern).test(ex)) fail(fw + ': the example doesn\'t match the format.');
+    x.example = ex;
+  }
+  if (x.pattern && x.required && x.default === undefined && x.example === undefined) fail(fw + ': a required field with a format needs an example that matches it (or a default).');
+}
+
 /** The SCHEMAS entry for one own table (same shape as the kit's tables in Schemas.gs). */
 function ownTableCode(t) {
   const field = (f) => {
@@ -243,6 +295,15 @@ function ownTableCode(t) {
     if (f.min !== undefined) parts.push('min: ' + f.min);
     if (f.max !== undefined) parts.push('max: ' + f.max);
     if (f.default !== undefined) parts.push('default: ' + (typeof f.default === 'string' ? jsString(f.default) : String(f.default)));
+    if (f.hidden) parts.push('hidden: true');
+    if (f.readOnly) parts.push('readOnly: true');
+    // Built from an escaped string, never a regex literal: the format is the app maker's text.
+    if (f.pattern) parts.push('pattern: new RegExp(' + jsString('^(?:' + f.pattern + ')$') + ')');
+    if (f.patternMessage) parts.push('patternMessage: ' + jsString(f.patternMessage));
+    if (f.label) parts.push('label: ' + jsString(f.label));
+    if (f.help) parts.push('help: ' + jsString(f.help));
+    if (f.example) parts.push('example: ' + jsString(f.example));
+    if (f.list) parts.push('list: true');
     return '      ' + f.name + ': { ' + parts.join(', ') + ' },';
   };
   const searchable = t.fields.filter(f => ['string', 'text', 'email', 'phone', 'enum'].includes(f.type)).map(f => "'" + f.name + "'");
@@ -485,13 +546,17 @@ function ownTablesTest(plan) {
   if (!own.length) return '';
   const sample = (f) => { // within the field's own rules
     if (f.default !== undefined) return f.default;
+    if (f.example !== undefined) return f.example;
     if (f.type === 'enum') return f.values[0];
     let v = SAMPLE[f.type];
     if (typeof v === 'number') { if (f.min !== undefined && v < f.min) v = f.min; if (f.max !== undefined && v > f.max) v = f.max; }
     if (typeof v === 'string' && ['string', 'text'].includes(f.type)) { if (f.min && v.length < f.min) v = v.padEnd(f.min, 'x'); if (f.max !== undefined && v.length > f.max) v = v.slice(0, f.max); }
     return v;
   };
-  const rows = own.map(t => [t.name, Object.fromEntries(t.fields.map(f => [f.name, sample(f)]))]);
+  // A page can't set hidden or read-only fields; a format with no example or default has no known valid value
+  // (such a field is never required — normalizeTables refuses that).
+  const settable = (f) => !f.readOnly && !(f.pattern && f.default === undefined && f.example === undefined);
+  const rows = own.map(t => [t.name, Object.fromEntries(t.fields.filter(settable).map(f => [f.name, sample(f)]))]);
   return `const OWN_TABLES = ${JSON.stringify(rows)};
 
 test('your own tables: setupDatabase makes their sheets; an admin adds and lists a row', () => {

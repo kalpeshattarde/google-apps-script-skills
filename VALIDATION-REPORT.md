@@ -1,6 +1,8 @@
 # Validation report
 
-**Current verification:** 2026-10-23 (evening, second machine) · **Result:** `node tests/run-all.mjs` passed (**311/311 tests**, 0 failed or skipped; the 10 new ones are `tests/studio-starters.test.mjs`); all three generated-output checks passed; `node tests/external-links.mjs`: **174/174 URLs** answered. No real Google account was used.
+**Current verification:** 2026-10-23 (late evening, second machine), after the app maker's field options, page icons and table-from-a-spreadsheet (AM6) · **Result:** `node tests/run-all.mjs` passed (**316/316 tests**, 0 failed or skipped); all three generated-output checks passed. The app maker's table editor, page order and spreadsheet dialog were screenshot-reviewed at 1366 px light and 390 px dark. No real Google account was used.
+
+Earlier that evening, after the Studio starter (bd77e19): 311/311 tests (the 10 new ones are `tests/studio-starters.test.mjs`), and `node tests/external-links.mjs` **174/174 URLs** answered. AM6 added no documentation URLs.
 
 On this slower machine the first full run hung. Under the parallel run Chrome needed more than 15 s to start, so the first browser test failed and the other 12 failed at once. The browser that the failed launch had spawned was never killed, so the test process never exited. Run alone, `tests/browser.test.mjs` passed 13/13. `tests/lib/cdp.mjs` now allows 60 s for start-up and kills the browser when a launch fails; the full run then passed.
 

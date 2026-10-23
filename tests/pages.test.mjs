@@ -490,5 +490,29 @@ test('RecordsPage: list, add with field errors, edit, archive and search from th
   assert.deepEqual(await p.eval(`[...document.querySelectorAll('.menu button')].map(b => b.textContent)`), ['View']);
   assert.equal(await overflow(p), 0, 'no horizontal scroll at 390 px');
   assert.deepEqual(p.errors, []);
+
+  // The app maker's field options: labels, list columns, a help line and a placeholder, all from the schema
+  renv.run(`Object.assign(SCHEMAS.Products.fields.name, { label: 'Product name', list: true });
+    Object.assign(SCHEMAS.Products.fields.price, { list: true });
+    Object.assign(SCHEMAS.Products.fields.sku, { help: 'Letters, digits and dashes', example: 'MAT-1' });`);
+  await p.goto(render('owner@example.com', 'RecordsPage-options.html'), 300);
+  await p.waitFor(`document.querySelectorAll('#rp-body tr').length === 2`, 5000);
+  assert.deepEqual(await p.eval(`[...document.querySelectorAll('#rp-head th')].map(t => t.textContent)`), ['Product name', 'Price', 'Actions'], 'list columns, in field order');
+  await p.eval(`document.getElementById('rp-new').click()`);
+  await p.waitFor(`document.querySelector('.drawer form')`);
+  assert.deepEqual(await p.eval(`(() => { const i = document.getElementById('rp-f-sku'); return [i.placeholder, i.getAttribute('aria-describedby'), document.getElementById('rp-f-sku-help').textContent, document.querySelector('label[for=rp-f-name]').textContent]; })()`),
+    ['MAT-1', 'rp-f-sku-help', 'Letters, digits and dashes', 'Product name*']);
+  const submitBad = `(() => { const f = document.querySelector('.drawer form'); f.elements.sku.value = 'bad sku'; f.elements.name.value = 'X'; f.elements.price.value = '1'; document.querySelector('.drawer-footer .btn-primary').click(); })()`;
+  await p.eval(submitBad);
+  await p.waitFor(`document.querySelector('.drawer .error-text')`, 4000);
+  const first = await p.eval(`document.getElementById('rp-f-sku').getAttribute('aria-describedby')`);
+  assert.match(first, /^rp-f-sku-help \S+$/, 'the error is announced with the help line, not instead of it');
+  await p.waitFor(`!document.querySelector('.drawer-footer .btn-primary').disabled`, 4000);
+  await p.eval(submitBad);
+  await p.waitFor(`document.getElementById('rp-f-sku').getAttribute('aria-describedby') !== ${JSON.stringify(first)}`, 4000);
+  assert.match(await p.eval(`document.getElementById('rp-f-sku').getAttribute('aria-describedby')`), /^rp-f-sku-help \S+$/, 'clearing errors keeps the help line');
+  assert.equal(await p.eval(`document.querySelectorAll('.drawer .error-text').length`), 1);
+  assert.equal(await overflow(p), 0, 'no horizontal scroll at 390 px');
+  assert.deepEqual(p.errors, []);
   await p.close();
 });

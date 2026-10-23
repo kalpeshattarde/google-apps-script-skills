@@ -419,6 +419,9 @@ const Db = {
       if (typeof d.min === 'number') x.min = d.min;
       if (typeof d.max === 'number') x.max = d.max;
       if (d.default !== undefined && typeof d.default !== 'function') x.default = d.default;
+      // Presentation only (the app maker writes them; Validate.gs ignores them): label, help line, placeholder, list column.
+      ['label', 'help', 'example'].forEach(k => { if (typeof d[k] === 'string' && d[k]) x[k] = d[k]; });
+      if (d.list) x.list = true;
       return x;
     });
     return { table: name, key: t.key, fields: fields, searchable: (t.schema.searchable || []).slice(), scope: scope,

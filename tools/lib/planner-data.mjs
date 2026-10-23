@@ -87,6 +87,7 @@ export function plannerData() {
     integrations: G.INTEGRATIONS,
     appRoutesFile: G.APP_ROUTES_FILE,
     schemaTables: G.schemasSubset([]).all,
+    icons: G.UI_ICONS,
     scopeOrder: G.SCOPES.map(([, s]) => s),
     sidebarActions: SIDEBAR_ACTIONS,
     mockOnly: MOCK_ONLY,

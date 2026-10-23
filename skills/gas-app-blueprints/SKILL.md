@@ -54,6 +54,7 @@ For a customized build, use `--pages` to choose and order pages, `--home` to cho
 - **Add a field:** add it to `SCHEMAS.<Table>.fields`, re-run `setupDatabase` (adds the column, never deletes), add it to the page's columns/form.
 - **Add a page:** pick a mockup in the catalog (`gas-visual-component-selector`), copy `templates/frontend/pages/Page<Name>.html` and its `KIT_PAGES` entry, plus the module that owns its routes (check with `--dry-run --pages …`).
 - **Own-table page:** mark a user-defined table as a page in the app maker. The generated generic records page reads the table schema and caller permissions from `records.schema`; field rules and role restrictions remain enforced by the server.
+- **Field options and a table from a spreadsheet:** labels, help lines, list columns, hidden (server-only) and read-only fields, a whole-value format with its message and an example, field order, page menu icons; or paste a sheet's header and a few rows to get a proposed table. Rules, limits and what each does at run time: recipe 32 §5. Formats are written as `new RegExp(<escaped string>)`, never a regex literal from the person's text.
 - **Branding later:** in the app, Settings → Branding (`gas-app-branding`).
 - **Upgrade the kit files later:** regenerate with the same options (`app.json`) into a new folder and diff; keep your `Schemas.gs`, `AppRoutes.gs` and `Config.gs` changes.
 

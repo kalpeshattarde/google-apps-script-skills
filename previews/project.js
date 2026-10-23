@@ -116,6 +116,7 @@
   }
   const field = function (id, label, input, help, span) {
     input.id = id;
+    if (help) input.setAttribute('aria-describedby', id + '-help');
     return h('div', { class: 'field' + (span ? ' span-2' : '') }, h('label', { class: 'label', for: id }, label), input, help ? h('span', { class: 'help', id: id + '-help' }, help) : null);
   };
   const base = function (p) { return p.slice(p.lastIndexOf('/') + 1); };
@@ -180,8 +181,8 @@
     const kitChosen = function () { return pagesOf().filter(function (n) { return pageNames.indexOf(n) !== -1; }); };
     const defaultsOf = function (n) {
       const s = specOf(n), t = ownTable(n);
-      if (s) return { title: s.title, section: s.section, minRole: s.minRole };
-      return { title: KP.humanize(n), section: 'Records', minRole: (t && t.access && t.access.read) || 'viewer' };
+      if (s) return { title: s.title, section: s.section, icon: s.icon, minRole: s.minRole };
+      return { title: KP.humanize(n), section: 'Records', icon: 'list', minRole: (t && t.access && t.access.read) || 'viewer' };
     };
 
     // <prefix><Page> (e.g. from a component's "Start a project with this page"): make sure that page is in the plan.
@@ -243,6 +244,7 @@
       UI.storage.set(PREFS, prefs);
       panel.querySelector('.pv-maker').classList.toggle('pv-advanced', on);
       UI.$$('button', modeBox).forEach(function (b, i) { b.setAttribute('aria-pressed', String((i === 1) === on)); });
+      renderTables(); // its help line names what Advanced adds
     }
 
     // ---------------------------------------------------------- step 1: blueprint
@@ -315,6 +317,10 @@
       UI.mount(orderBox, list.length ? list.map(function (name, i) {
         const d = defaultsOf(name), s = f.pageSettings[name] || {}, own = !specOf(name);
         const title = h('strong', { class: 'truncate' }, s.title || d.title);
+        const iconView = h('span', { class: 'pv-order-icon', 'aria-hidden': 'true' }, UI.icon(s.icon || d.icon || 'list'));
+        const iSel = h('select', { class: 'select', 'aria-label': 'Menu icon of ' + name, 'data-key': 'icon-' + name }, (D.icons || []).map(function (ic) { return h('option', { value: ic }, ic === d.icon ? ic + ' (default)' : ic); }));
+        iSel.value = s.icon || d.icon || 'list';
+        iSel.addEventListener('change', function () { setPageSetting(name, 'icon', iSel.value); UI.mount(iconView, UI.icon(iSel.value)); });
         const tInput = h('input', { class: 'input', type: 'text', maxlength: '40', placeholder: d.title, 'aria-label': 'Title of ' + name, 'data-key': 'title-' + name });
         tInput.value = s.title || '';
         tInput.addEventListener('input', function () { setPageSetting(name, 'title', tInput.value.trim()); UI.mount(title, tInput.value.trim() || d.title); });
@@ -329,10 +335,11 @@
           h('div', { class: 'pv-order-move' },
             h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move ' + (s.title || d.title) + ' up', disabled: i === 0, 'data-key': 'up-' + name, on: { click: function () { movePage(name, -1); } } }, '↑'),
             h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move ' + (s.title || d.title) + ' down', disabled: i === list.length - 1, 'data-key': 'down-' + name, on: { click: function () { movePage(name, 1); } } }, '↓')),
-          h('div', { class: 'pv-order-name' }, title, h('span', { class: 'muted small' }, '?page=' + name + (own ? ' · your table' : '') + (name === home ? ' · home' : ''))),
+          h('div', { class: 'pv-order-name' }, h('span', { class: 'pv-order-title' }, iconView, title), h('span', { class: 'muted small' }, '?page=' + name + (own ? ' · your table' : '') + (name === home ? ' · home' : ''))),
           h('div', { class: 'pv-ps pv-adv' },
             h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Title in the menu'), tInput),
             h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Menu section'), sInput),
+            h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Menu icon'), iSel),
             h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Who may open it'), rSel)));
       }) : h('p', { class: 'muted small', style: { margin: 0 } }, 'No pages chosen yet.'));
     }
@@ -401,6 +408,17 @@
       if (f.home === name) f.home = '';
     }
     const LIMIT_TYPES = ['string', 'text', 'number', 'integer', 'money'], DEFAULT_TYPES = ['string', 'text', 'enum', 'boolean', 'number', 'integer', 'money'];
+    // Stable keys for field controls, so focus follows a field that moves (nothing is added to the saved answers).
+    const fieldKeys = new WeakMap();
+    let fieldSeq = 0;
+    const keyOf = function (x) { if (!fieldKeys.has(x)) fieldKeys.set(x, ++fieldSeq); return fieldKeys.get(x); };
+    function moveField(t, fi, by) {
+      const j = fi + by;
+      if (j < 0 || j >= t.fields.length) return;
+      const x = t.fields.splice(fi, 1)[0];
+      t.fields.splice(j, 0, x);
+      save(); keepFocus(tablesBox, renderTables); update();
+    }
     function renderTables() {
       const roleSel = function (t, k, label) {
         const sel = h('select', { class: 'select', 'aria-label': t.name ? label + ' role for ' + t.name : label + ' role' }, KP.TABLE_ROLES.map(function (r) { return h('option', { value: r }, r); }));
@@ -435,11 +453,14 @@
           type.addEventListener('change', function () {
             x.type = type.value;
             if (LIMIT_TYPES.indexOf(x.type) === -1) { delete x.min; delete x.max; }
+            if (x.type !== 'string' && x.type !== 'text') { delete x.pattern; delete x.patternMessage; delete x.example; } // formats are for text only
             delete x.default; // a default of another type would not fit
             save(); renderTables(); update();
           });
-          const flag = function (k, label) {
-            return h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!x[k], on: { change: function (e) { x[k] = e.target.checked; save(); update(); } } }), h('span', { class: 'small' }, label));
+          // `disabled` while it can't apply — but a box that is ticked stays usable, so loaded answers can be fixed here.
+          const flag = function (key, label, disabled) {
+            return h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!x[key], disabled: !!disabled && !x[key], 'data-key': key + '-' + keyOf(x),
+              on: { change: function (e) { x[key] = e.target.checked; save(); if (disabled) keepFocus(tablesBox, renderTables); update(); } } }), h('span', { class: 'small' }, label));
           };
           let values = null;
           if (x.type === 'enum') {
@@ -456,6 +477,23 @@
             return h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, label), el);
           };
           const isText = x.type === 'string' || x.type === 'text';
+          const k = keyOf(x);
+          const txt = function (key, label, max, wide) {
+            const el = h('input', { class: 'input', type: 'text', autocomplete: 'off', maxlength: String(max), 'aria-label': label + ' of ' + (x.name || 'field') });
+            el.value = x[key] === undefined || x[key] === null ? '' : String(x[key]);
+            el.addEventListener('input', function () { if (el.value.trim() === '') delete x[key]; else x[key] = el.value; save(); update(); });
+            return h('label', { class: 'pv-tb-role' + (wide ? ' pv-tb-wide' : '') }, h('span', { class: 'small muted' }, label), el);
+          };
+          // On/off options; switching one on clears the options it can't be combined with (the engine refuses them).
+          const opt = function (key, label, clears) {
+            return h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!x[key], 'data-key': key + '-' + k, on: { change: function (e) {
+              if (e.target.checked) { x[key] = true; (clears || []).forEach(function (c) { delete x[c]; }); } else delete x[key];
+              save(); if (clears && e.target.checked) keepFocus(tablesBox, renderTables); update();
+            } } }), h('span', { class: 'small' }, label));
+          };
+          more.push(txt('label', 'Label', 40), txt('help', 'Help line under the input', 120, true),
+            opt('list', 'List column'), opt('hidden', 'Hidden (server only)', ['required', 'list', 'readOnly']), x.hidden ? null : opt('readOnly', 'Read-only for pages', ['required']));
+          if (isText) more.push(txt('pattern', 'Format (regular expression, whole value)', 200, true), txt('patternMessage', 'Message when the format is wrong', 120, true), txt('example', 'Example (placeholder)', 120));
           if (LIMIT_TYPES.indexOf(x.type) !== -1) more.push(num('min', isText ? 'Min length' : 'Min'), num('max', isText ? 'Max length' : 'Max'));
           if (DEFAULT_TYPES.indexOf(x.type) !== -1) {
             let def;
@@ -471,9 +509,13 @@
             }
             more.push(h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Default'), def));
           }
-          return h('div', { class: 'pv-tb-field' }, fname, type, flag('required', 'Required'), flag('unique', 'Unique'), values || h('span', { class: 'pv-tb-gap', 'aria-hidden': 'true' }), // keeps the grid columns
-            h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': 'Remove field ' + (x.name || fi + 1), on: { click: function () { t.fields.splice(fi, 1); save(); renderTables(); update(); } } }, UI.icon('x')),
-            more.length ? h('div', { class: 'pv-tb-more pv-adv' }, more) : null);
+          const fieldTitle = x.name || 'field ' + (fi + 1);
+          return h('div', { class: 'pv-tb-field' }, fname, type, flag('required', 'Required', x.hidden || x.readOnly), flag('unique', 'Unique'), values || h('span', { class: 'pv-tb-gap', 'aria-hidden': 'true' }), // keeps the grid columns
+            h('div', { class: 'pv-tb-btns' },
+              h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move ' + fieldTitle + ' up', disabled: fi === 0, 'data-key': 'fup-' + k, on: { click: function () { moveField(t, fi, -1); } } }, '↑'),
+              h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move ' + fieldTitle + ' down', disabled: fi === t.fields.length - 1, 'data-key': 'fdown-' + k, on: { click: function () { moveField(t, fi, 1); } } }, '↓'),
+              h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': 'Remove field ' + (x.name || fi + 1), on: { click: function () { t.fields.splice(fi, 1); save(); renderTables(); update(); } } }, UI.icon('x'))),
+            h('div', { class: 'pv-tb-more pv-adv' }, more));
         });
         return h('section', { class: 'card card-body stack-sm pv-tb', 'aria-label': 'Own table ' + (t.name || ti + 1) },
           h('div', { class: 'row-between' }, h('div', { class: 'field pv-tb-name' }, h('span', { class: 'label' }, 'Table name'), name),
@@ -482,7 +524,7 @@
           h('div', { class: 'pv-tb-access' }, roleSel(t, 'read', 'Read'), roleSel(t, 'write', 'Write'), roleSel(t, 'delete', 'Delete'),
             h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Customers see only their own rows'), own)),
           ownWrite,
-          h('div', { class: 'stack-sm' }, h('span', { class: 'label' }, 'Fields'), h('span', { class: 'help', style: { margin: 0 } }, 'id, createdAt, updatedAt and archivedAt are added for you.' + (prefs.advanced ? '' : ' Advanced shows min, max and default values.')), rows,
+          h('div', { class: 'stack-sm' }, h('span', { class: 'label' }, 'Fields'), h('span', { class: 'help', style: { margin: 0 } }, 'id, createdAt, updatedAt and archivedAt are added for you. ↑ and ↓ set the order of the form.' + (prefs.advanced ? '' : ' Advanced shows labels, help lines, list columns, hidden and read-only fields, formats, min, max and defaults.')), rows,
             h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { t.fields.push({ name: '', type: 'string' }); save(); renderTables(); update(); } } }, '+ Add field'))));
       }) : h('p', { class: 'muted small', style: { margin: 0 } }, 'None yet. The blueprint\'s tables cover most apps; add a table for a record type the kit has none for (work orders, vehicles, students…).'),
       h('div', { class: 'row' },
@@ -499,7 +541,53 @@
               UI.toast('Added ' + tp.table.name + ' — rename it or change its fields as you like', { type: 'success' });
             } };
           }));
-        } } }, '+ From a template…')));
+        } } }, '+ From a template…'),
+        h('button', { type: 'button', class: 'btn btn-sm', 'aria-haspopup': 'dialog', on: { click: fromSheet } }, '+ From a spreadsheet…')));
+    }
+
+    /** "+ From a spreadsheet…": paste a header row and a few rows; KitPlanner.tableFromSheet proposes the table. */
+    function fromSheet() {
+      const area = h('textarea', { class: 'textarea', id: 'pj-sheet-text', rows: 7, spellcheck: 'false', autofocus: true, placeholder: 'Name\tEmail\tPhone\tPlan\nAsha Rao\tasha@example.com\t+91 00000 10001\tGold' });
+      const tname = h('input', { class: 'input', type: 'text', id: 'pj-sheet-name', maxlength: '40', autocomplete: 'off', placeholder: 'Members' });
+      const preview = h('div', { class: 'stack-sm', 'aria-live': 'polite' });
+      let proposal = null;
+      const taken = function () { return D.schemaTables.concat(f.tables.map(function (t) { return t.name; })); };
+      const propose = function () {
+        proposal = null;
+        if (!area.value.trim()) { UI.clear(preview); return; }
+        try {
+          proposal = KP.tableFromSheet(area.value, tname.value);
+          const base = proposal.table.name;
+          for (let i = 2; taken().indexOf(proposal.table.name) !== -1; i++) proposal.table.name = base.slice(0, 40 - String(i).length) + i;
+          const fl = proposal.table.fields;
+          UI.mount(preview,
+            h('p', { class: 'small', style: { margin: 0 } }, h('strong', null, proposal.table.name), ' · ' + fl.length + (fl.length === 1 ? ' field' : ' fields') + ', types guessed from ' + proposal.sampled + (proposal.sampled === 1 ? ' row' : ' rows') + '. You can change everything after adding it.'),
+            h('ul', { class: 'pv-sheet-fields small' }, fl.map(function (x) {
+              return h('li', null, h('code', null, x.name), ' · ' + x.type + (x.values ? ' (' + x.values.join(', ') + ')' : '') + (x.label ? ' · label "' + x.label + '"' : ''));
+            })),
+            proposal.notes.length ? h('ul', { class: 'small muted' }, proposal.notes.map(function (n) { return h('li', null, n); })) : null);
+        } catch (e) {
+          UI.mount(preview, h('p', { class: 'error-text', role: 'alert' }, e.message));
+        }
+      };
+      area.addEventListener('input', propose);
+      tname.addEventListener('input', propose);
+      UI.modal({
+        title: 'A table from a spreadsheet', size: 'lg',
+        body: h('div', { class: 'stack-sm' },
+          h('p', { class: 'muted small', style: { margin: 0 } }, 'In Google Sheets or Excel, select the header row and a few rows, copy, and paste them here (CSV works too). Nothing leaves this browser.'),
+          field('pj-sheet-text', 'Header row and a few rows', area, 'The first row becomes the field names; the rows below only help guess the types.'),
+          field('pj-sheet-name', 'Table name', tname, 'Optional, for example Members or WorkOrders.'),
+          preview),
+        actions: [{ label: 'Cancel' }, { label: 'Add table', variant: 'primary', onClick: function (close) {
+          if (!proposal) propose();
+          if (!proposal) { UI.toast('Paste a header row and a few rows first.', { type: 'warning' }); area.focus(); return; }
+          if (f.tables.length >= 10) { UI.toast('You have 10 tables already, the most an app maker project can hold.', { type: 'warning' }); return; }
+          f.tables.push(proposal.table);
+          save(); renderTables(); renderPages(); update(); close();
+          UI.toast('Added ' + proposal.table.name + ' with ' + proposal.table.fields.length + ' fields — check the types', { type: 'success' });
+        } }]
+      }); // the paste box has autofocus: UI.modal focuses it when the dialog opens
     }
 
     // ---------------------------------------------------------- step 5: add kit features

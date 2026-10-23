@@ -70,7 +70,7 @@ What decides what:
 
 ## 5. Or: a project prompt for your AI agent
 
-The catalog's **New project** tab (`previews/index.html#project`, also in the standalone bundle) writes the whole job down as one Markdown file. Step 6, **Describe it**, takes your goal, users, data, rules, automations, integrations and "done when", plus optional extras (Chat app, Studio steps, link previews, Looker connector, sheet formulas, agent access). Step 8, **Project prompt**, shows the result, with **Copy prompt** and **Download .md**. The same file from the command line:
+The catalog's **New project** tab (`previews/index.html#project`, also in the standalone bundle) writes the whole job down as one Markdown file. Step 6, **Describe it**, takes your goal, users, data, rules, automations, integrations and "done when", plus optional extras (Chat app, Studio steps, Studio starter, link previews, Looker connector, sheet formulas, agent access). Step 8, **Project prompt**, shows the result, with **Copy prompt** and **Download .md**. The same file from the command line:
 
 ```bash
 node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd" --brief acme-brief.md \
@@ -86,9 +86,22 @@ node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd"
 | The plan: files, routes, tables, scopes, Script Properties, triggers, web app | `planApp()`: the same plan as `--dry-run` |
 | Build steps with commands; skills in order; how to work; done when; checks on a real account | APP-FLOWS.md stages 3–11, the kit's rules, recipe 35 |
 
-The app maker is also available on its own page (`previews/app-maker.html`, offline `dist/gas-app-maker.html`). It keeps multiple browser-saved projects, supports duplicate/rename/delete, example starting points, simple and advanced modes, and a step navigator with completion status. Advanced page settings control navigation order, title, section and a minimum role (the selected role can only be stricter than the page's default). Deployment settings include access and execute-as; the added-files checklist can include optional backend libraries or integrations. Browser-saved work stays in that browser; use the answers export to move it elsewhere.
+The app maker is also available on its own page (`previews/app-maker.html`, offline `dist/gas-app-maker.html`). It keeps multiple browser-saved projects, supports duplicate/rename/delete, example starting points, simple and advanced modes, and a step navigator with completion status. Advanced page settings control navigation order, title, section, the menu icon (one of the UI kit's icons) and a minimum role (the selected role can only be stricter than the page's default). Deployment settings include access and execute-as; the added-files checklist can include optional backend libraries or integrations. Browser-saved work stays in that browser; use the answers export to move it elsewhere.
 
 - **Your own tables**: start from a table template or add tables and fields. Field rules include type, required, unique, enum choices, minimum, maximum and default. Set read, write and delete roles; `ownRows` limits customers to their own rows, while `ownWrite` controls whether they can create/update their own records. Mark a table as a page to include a generic schema-driven list and form in the generated app. The generator adds system fields (`id`, `createdAt`, `updatedAt`, `archivedAt`) and the generated tests exercise the table routes.
+- **Field options** (Advanced; ↑ and ↓ set the order of the form in any mode). The app maker and `create-app` apply the same rules with the same messages.
+
+  | Option | What it does in the generated app | Rules |
+  |---|---|---|
+  | Label, help line | The form and list show the label instead of `dueDate`; the help line sits under the input and is read out with it | Label ≤ 40, help ≤ 120 characters, no `<` `>` |
+  | List column | The records page lists the marked fields (otherwise the first five) | At most 6 per table; not for hidden fields |
+  | Hidden (server only) | Never sent to pages and never set by them, like the kit's `calendarEventId`; only server code, automations and defaults fill it | Can't be required (give it a default) or a list column |
+  | Read-only for pages | Pages show it but can't change it | Can't be required; the field customers are matched on (`ownRows`) can't be hidden or read-only |
+  | Format, its message | `Validate.gs` refuses a value unless the **whole** value matches, with your message (for example `[0-9]{6}` for a PIN code) | String and text fields; a valid regular expression ≤ 200 characters; a default must match |
+  | Example | The input's placeholder; the generated test uses it as the value | String and text fields; must match the format and min/max. A required field with a format needs an example or a default |
+
+  `Schemas.gs` gets `pattern: new RegExp('^(?:…)$')` built from an escaped string (never a regex literal from your text), and `label`, `help`, `example` and `list`, which `Validate.gs` ignores and `records.schema` passes to the page.
+- **+ From a spreadsheet…**: paste a header row and a few rows copied from Google Sheets or Excel (tab-separated, CSV or semicolon CSV). The app maker proposes a table: camelCase field names, the sheet's own wording kept as labels, and types guessed from up to 50 rows (email, url, date, date-time, yes/no, money for currency signs or headers like Amount or Fee, phone for headers like Mobile or numbers starting with +, whole numbers, numbers, choices for a few repeated values, text for long values). Codes with leading zeros stay text, and an `ID` column is left out because every table gets `id`. A name the kit already uses gets a number (`Members` → `Members2`). Everything runs in the browser, and you adjust the result in the editor.
 - **Answers file**: **Save answers (.json)** and **Load answers…** (`.json` or a downloaded project prompt). The prompt ends with the same JSON. `node tools/create-app.mjs --answers field-ops-answers.json --out ../field-ops` builds from it; explicit flags override answers, while own tables and page settings are supplied by the answers.
 - **`BRIEF.md`**: every project `create-app` writes gets the prompt in its in-project form (step 1 marked done, kit tools called by path). An existing `BRIEF.md` is never overwritten, even with `--force`.
 

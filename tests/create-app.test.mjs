@@ -214,6 +214,51 @@ test('advanced options: own tables get pages, pages get settings and order, kit 
   assert.match(r.stdout, /pass 5/);
 });
 
+test('field options reach the generated app: labels, help, list columns, server-only fields, formats (escaped, whole value) and page icons', () => {
+  const dir = path.join(tmp, 'field-options');
+  const tables = [{ name: 'Sites', page: true, fields: [
+    { name: 'name', type: 'string', required: true, label: 'Site "name"', help: 'Where it is: O\'Brien\'s \\ office', list: true },
+    { name: 'pin', type: 'string', required: true, pattern: '[0-9]{6}', patternMessage: 'Six digits', example: '411001', label: 'PIN', list: true },
+    { name: 'code', type: 'string', pattern: '[A-Z]{2}\\d{2}\'?' }, // a backslash and a quote: must stay a string in Schemas.gs
+    { name: 'secret', type: 'string', hidden: true, default: 'internal' },
+    { name: 'score', type: 'integer', readOnly: true },
+    { name: 'notes', type: 'text', example: 'Gate code at the back' }] }];
+  const plan = planApp({ blueprint: 'starter', name: 'Field Ops', tables, pages: ['Sites', 'Users'], pageSettings: { Sites: { icon: 'box' }, Users: { icon: 'settings' } } });
+  writeApp(plan, dir);
+  const schemas = fs.readFileSync(path.join(dir, 'src/Schemas.gs'), 'utf8');
+  assert.match(schemas, /      pin: \{ type: 'string', required: true, pattern: new RegExp\('\^\(\?:\[0-9\]\{6\}\)\$'\), patternMessage: 'Six digits', label: 'PIN', example: '411001', list: true \},/);
+  assert.match(schemas, /      secret: \{ type: 'string', default: 'internal', hidden: true, readOnly: true \},/);
+  assert.match(schemas, /      score: \{ type: 'integer', readOnly: true \},/);
+  const reg = fs.readFileSync(path.join(dir, 'src/KitPages.gs'), 'utf8');
+  assert.match(reg, /  Sites: \{ file: 'RecordsPage', title: 'Sites', section: 'Records', icon: 'box',/);
+  assert.match(reg, /  Users: \{ file: 'PageUsers', title: '[^']+', section: '[^']+', icon: 'settings',/);
+
+  const files = ['src/Config.gs'].concat(plan.backend.filter(f => !f.endsWith('Config.gs')).concat(plan.modules, plan.integrations).map(f => 'src/' + path.basename(f)), ['src/Schemas.gs', 'src/AppRoutes.gs', 'src/KitPages.gs']);
+  const { run } = loadGs(files.map(f => path.join(dir, f)), { activeUser: () => 'owner@example.com' });
+  run('setupDatabase()');
+  const api = (action, payload) => JSON.parse(run('JSON.stringify(api(' + JSON.stringify(action) + ', ' + JSON.stringify(payload) + '))'));
+  const wrong = api('records.create', { table: 'Sites', record: { name: 'A', pin: '4110011' } });
+  assert.equal(wrong.ok, false);
+  assert.equal(wrong.error.details.pin, 'Six digits', 'the whole value must match, with the field\'s message');
+  assert.equal(api('records.create', { table: 'Sites', record: { name: 'A', pin: '411001', code: 'ab12' } }).error.details.code, 'Invalid format.');
+  const made = api('records.create', { table: 'Sites', record: { name: 'A', pin: '411001', code: "AB12'", secret: 'from a page', score: 99 } });
+  assert.equal(made.ok, true, JSON.stringify(made.error));
+  assert.ok(!('secret' in made.data) && made.data.score === null, 'a page can neither read nor set server-only fields');
+  assert.equal(run(`Db.get('Sites', ${JSON.stringify(made.data.id)}).secret`), undefined, 'hidden from every read');
+  assert.equal(run(`Db.rows_('Sites').records[0].secret`), 'internal', 'the default is stored');
+  const schema = api('records.schema', { table: 'Sites' }).data;
+  const by = Object.fromEntries(schema.fields.map(f => [f.name, f]));
+  assert.ok(!by.secret, 'hidden fields are not described to pages');
+  assert.deepEqual([by.name.label, by.name.help, by.name.list, by.pin.label, by.pin.example, by.pin.list, by.score.readOnly, by.notes.example],
+    ['Site "name"', 'Where it is: O\'Brien\'s \\ office', true, 'PIN', '411001', true, true, 'Gate code at the back']);
+
+  const env = Object.assign({}, process.env);
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/app.test.mjs'], { cwd: dir, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /pass 5/);
+});
+
 test('create-app --answers and BRIEF.md: answers from JSON or a prompt, flags win, BRIEF.md is never overwritten', () => {
   const answers = path.join(tmp, 'field-ops-answers.json');
   fs.writeFileSync(answers, JSON.stringify({ format: 'gas-app-maker/1', blueprint: 'crm', name: 'Field Ops', company: 'Field Co', goal: 'Track every work order.', extras: ['chat'], tables: OWN_TABLES.slice(0, 1) }));

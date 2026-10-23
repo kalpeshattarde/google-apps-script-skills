@@ -77,8 +77,12 @@
 
   const editable = function () { return schema.fields.filter(function (f) { return !f.readOnly && f.type !== 'json'; }); };
   const fieldByName = function (n) { return schema.fields.filter(function (f) { return f.name === n; })[0]; };
-  /** fullName → Full name (labels come from field names). */
-  function label(n) { const s = String(n).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  /** The field's label from the schema, else from its name: fullName → Full name. */
+  function label(f) {
+    if (f.label) return f.label;
+    const s = String(f.name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
 
   /** A value as text or a small element, by field type. */
   function show(f, v) {
@@ -95,10 +99,15 @@
     }
   }
 
-  const columns = function () { return schema.fields.filter(function (f) { return SHOWN.indexOf(f.type) !== -1 && f.name !== schema.key && !/^(createdAt|updatedAt|archivedAt)$/.test(f.name); }).slice(0, 5); };
+  /** The fields marked as list columns in the schema; without any, the first five that read well in a table. */
+  const columns = function () {
+    const chosen = schema.fields.filter(function (f) { return f.list; });
+    if (chosen.length) return chosen;
+    return schema.fields.filter(function (f) { return SHOWN.indexOf(f.type) !== -1 && f.name !== schema.key && !/^(createdAt|updatedAt|archivedAt)$/.test(f.name); }).slice(0, 5);
+  };
 
   function renderHead() {
-    UI.mount($('#rp-head'), h('tr', null, columns().map(function (f) { return h('th', { scope: 'col' }, label(f.name)); }),
+    UI.mount($('#rp-head'), h('tr', null, columns().map(function (f) { return h('th', { scope: 'col' }, label(f)); }),
       h('th', { scope: 'col', class: 'col-actions' }, h('span', { class: 'sr-only' }, 'Actions'))));
     UI.mount($('#rp-caption'), TITLE);
   }
@@ -121,7 +130,7 @@
         if (!items.length) items.push({ label: 'View', icon: 'eye', onClick: function () { openForm(row, true); } });
         UI.menu(menu, items);
       });
-      tbody.appendChild(h('tr', null, cols.map(function (f) { return h('td', { 'data-label': label(f.name) }, show(f, row[f.name])); }),
+      tbody.appendChild(h('tr', null, cols.map(function (f) { return h('td', { 'data-label': label(f) }, show(f, row[f.name])); }),
         h('td', { class: 'col-actions', 'data-label': '' }, menu)));
     });
     const start = state.total ? (state.page - 1) * state.pageSize + 1 : 0;
@@ -151,28 +160,30 @@
 
   function control(f, v, readOnly) {
     const id = 'rp-f-' + f.name;
-    const common = { id: id, name: f.name, disabled: readOnly || null, required: f.required || null };
+    const help = f.help ? h('div', { class: 'help', id: id + '-help' }, f.help) : null;
+    const common = { id: id, name: f.name, disabled: readOnly || null, required: f.required || null, 'aria-describedby': help ? id + '-help' : null };
     let el;
     if (f.type === 'boolean') {
       el = h('input', Object.assign({ type: 'checkbox', checked: v === true || v === 'true' }, common));
-      return h('div', { class: 'field' }, h('label', { class: 'check' }, el, h('span', null, label(f.name))));
+      return h('div', { class: 'field' }, h('label', { class: 'check' }, el, h('span', null, label(f))), help);
     }
     if (f.type === 'enum') {
       el = h('select', Object.assign({ class: 'select' }, common), f.required ? null : h('option', { value: '' }, '—'),
         f.values.map(function (x) { return h('option', { value: x, selected: String(v) === x }, x); }));
     } else if (f.type === 'text') {
-      el = h('textarea', Object.assign({ class: 'textarea', rows: 3, maxlength: f.max || null }, common));
+      el = h('textarea', Object.assign({ class: 'textarea', rows: 3, maxlength: f.max || null, placeholder: f.example || null }, common));
       el.value = v === null || v === undefined ? '' : String(v);
     } else {
       const type = { email: 'email', phone: 'tel', url: 'url', number: 'number', integer: 'number', money: 'number', date: 'date', datetime: 'datetime-local' }[f.type] || 'text';
       const isNum = type === 'number';
       el = h('input', Object.assign({ class: 'input', type: type, step: isNum ? (f.type === 'integer' ? '1' : f.type === 'money' ? '0.01' : 'any') : null,
         min: isNum && f.min !== undefined ? String(f.min) : null, max: isNum && f.max !== undefined ? String(f.max) : null,
-        maxlength: !isNum && f.max ? String(f.max) : null, inputmode: f.type === 'integer' ? 'numeric' : f.type === 'money' || f.type === 'number' ? 'decimal' : null, autocomplete: 'off' }, common));
+        maxlength: !isNum && f.max ? String(f.max) : null, inputmode: f.type === 'integer' ? 'numeric' : f.type === 'money' || f.type === 'number' ? 'decimal' : null, autocomplete: 'off',
+        placeholder: f.example || null }, common));
       el.value = inputValue(f, v);
     }
     return h('div', { class: 'field' + (f.type === 'text' ? ' span-2' : '') },
-      h('label', { class: 'label', for: id }, label(f.name), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), el);
+      h('label', { class: 'label', for: id }, label(f), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), el, help);
   }
 
   function openForm(row, viewOnly) {
@@ -258,7 +269,7 @@
       $('#rp-export').hidden = (RANK[me.role] || 0) < RANK.viewer; // records.export needs viewer
       const ef = filterField();
       if (ef) {
-        const sel = h('select', { class: 'select', id: 'rp-filter', 'aria-label': 'Filter by ' + label(ef.name) }, h('option', { value: '' }, 'All ' + label(ef.name).toLowerCase()),
+        const sel = h('select', { class: 'select', id: 'rp-filter', 'aria-label': 'Filter by ' + label(ef) }, h('option', { value: '' }, 'All ' + label(ef).toLowerCase()),
           ef.values.map(function (v) { return h('option', { value: v }, v); }));
         sel.addEventListener('change', function () { state.filter = sel.value; state.page = 1; load(); });
         UI.mount($('#rp-filter-slot'), sel);

@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-23 (evening) — new session on a second machine (clone at `C:\Users\Lakshmikant\Downloads\google-apps-script-skills`). HEAD 77f36d0 = `origin/main`. Studio starter (T2) + housekeeping done and verified, **not committed yet**; AM6 planned. |
-| Tests | `node tests/run-all.mjs` **311/311**; `tests/external-links.mjs` **174/174** (2026-10-23). |
+| Last checkpoint | 2026-10-23 (late evening) — second machine (clone at `C:\Users\Lakshmikant\Downloads\google-apps-script-skills`). Studio starter (T2) + housekeeping pushed as bd77e19 (= `origin/main`). **AM6 (F1–F5) done and verified, not committed yet.** |
+| Tests | `node tests/run-all.mjs` **316/316** on an untouched run (2026-10-23); `tests/external-links.mjs` 174/174 earlier the same evening (AM6 adds no URLs). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-23). |
 | Other sessions | No active sessions known. Branch `main`. |
 
@@ -52,7 +52,7 @@ Design (decided): `templates/integrations/StudioStarters.gs` — starter "Record
 | T2a | Sources: `research/sources.md` fact rows + doc-table rows; `docs.mjs` keys (`studioBuildStarter`, `addonTriggers`) | done — 6 fact rows (5 Documented, 1 Unverified), 2 keys |
 | T2b | Fakes: per-user User Properties and `getProjectTriggers`, settable effective user (documented: both are per user); template `StudioStarters.gs`; `templates/studio/starter-manifest-fragment.json`; `tests/studio-starters.test.mjs` (in `run-all`) | done — 10 tests, each safety rule mutation-checked (6 mutations caught); 213/213 in the 14 non-browser suites that load the fakes; also CardService SelectionInput/TextParagraph (verified on the reference pages) and `INTEGRATION_FILES` |
 | T2c | Docs: recipe 37, `gas-workspace-addons` section, SKILL.md routing row, `templates/README.md`, ecosystem review item 2, README, CHANGES, MEMORY | done (VALIDATION-REPORT after Z1) |
-| Z1 | Rebuild all; full tests; `--external` for the new links; ask the user before commit/push | done — all three builds rebuilt; `run-all` **311/311** (finished on its own: the hang is fixed); `external-links` **174/174**; VALIDATION-REPORT updated. Commit/push: asking the user |
+| Z1 | Rebuild all; full tests; `--external` for the new links; ask the user before commit/push | done — all three builds rebuilt; `run-all` **311/311** (finished on its own: the hang is fixed); `external-links` **174/174**; VALIDATION-REPORT updated. Committed and pushed as bd77e19 (user: commit and push) |
 
 Decision (user, 2026-10-23): finish the starter (T2) first, then the app maker (AM6). The other session (AM1–AM5, pushed in 32fcd5c/77f36d0) has stopped; all files are free.
 
@@ -64,13 +64,15 @@ Found while planning: `Validate.gs` already understands `pattern`/`patternMessag
 
 | # | Work | Status |
 |---|---|---|
-| F1 | Field presentation: `label` (≤ 40), `help` (≤ 120), `list` (list column) per own-table field → `ownTableCode`, `Db.describe` passes them, `RecordsPage.html` uses label (fallback: humanized name), help under the input (`aria-describedby`), columns = fields marked `list` (else the first 5 as now); wizard field editor; prompt lists them | pending |
-| F2 | Field rules: `hidden` (never sent to pages), `readOnly` (set only by the server/automations), `pattern` + `patternMessage` (text-like types; must compile, length cap). Refuse required + hidden/readOnly without a default, and `list`/`label` on hidden fields where meaningless | pending |
-| F3 | Table from a spreadsheet: paste a header row + a few rows (CSV or tab-separated, as copied from Sheets) → a proposed table (camelCase names, inferred types: email, phone, url, date, datetime, integer, number, boolean, enum for few repeated values, text for long) to adjust; one shared function in `previews/planner.js` (also usable from Node through the VM loader) + wizard "From a spreadsheet…" dialog; tests on tricky input (quotes, empty cells, duplicates, invalid names) | pending |
-| F4 | Field order (↑/↓ in the table editor), page icon (`pageSettings.icon` from the UI kit's icon set; parity; KitPages.gs output; wizard select), Studio starter in the prompt's extras (`EXTRAS_FILES`/planner/brief: `StudioStarters`) | pending |
-| F5 | Docs (recipe 32, USER-GUIDE, README, templates/README, `gas-app-blueprints`), CHANGES, MEMORY; rebuild; full tests; screenshots of the app maker and a records page at 1366 light / 390 dark | pending |
+| F1 | Field presentation: `label` (≤ 40), `help` (≤ 120), `list` (list column) per own-table field → `ownTableCode`, `Db.describe` passes them, `RecordsPage.html` uses label (fallback: humanized name), help under the input (`aria-describedby`), columns = fields marked `list` (else the first 5 as now); wizard field editor; prompt lists them | done — both engines (same messages), Db.describe, RecordsPage (labels, help + aria-describedby, placeholder, chosen columns), prompt + answers; UI kit: showFieldErrors/clearFieldErrors keep a help line in aria-describedby (mutation-checked) |
+| F2 | Field rules: `hidden` (never sent to pages), `readOnly` (set only by the server/automations), `pattern` + `patternMessage` (text-like types; must compile, length cap). Refuse required + hidden/readOnly without a default, and `list`/`label` on hidden fields where meaningless | done — hidden = hidden + readOnly (server only); refuses required with hidden/read-only, hidden list columns, a hidden/read-only ownRows field; formats written as new RegExp(escaped string) matching the whole value; example must match; the generated app test skips server-only fields and uses the example |
+| F3 | Table from a spreadsheet: paste a header row + a few rows (CSV or tab-separated, as copied from Sheets) → a proposed table (camelCase names, inferred types: email, phone, url, date, datetime, integer, number, boolean, enum for few repeated values, text for long) to adjust; one shared function in `previews/planner.js` (also usable from Node through the VM loader) + wizard "From a spreadsheet…" dialog; tests on tricky input (quotes, empty cells, duplicates, invalid names) | done — KitPlanner.tableFromSheet (tabs/CSV/semicolons, quotes, multi-line cells; camelCase names, sheet wording kept as label, types incl. money/phone hints, enum, leading-zero codes stay text; notes), wizard dialog "+ From a spreadsheet…" (avoids taken names, e.g. the kit's Members → Members2) |
+| F4 | Field order (↑/↓ in the table editor), page icon (`pageSettings.icon` from the UI kit's icon set; parity; KitPages.gs output; wizard select), Studio starter in the prompt's extras (`EXTRAS_FILES`/planner/brief: `StudioStarters`) | done — ↑/↓ per field (focus follows the field), pageSettings.icon from the UI kit icon set (G.UI_ICONS / D.icons; answers reader accepts it), Studio starter in the prompt extras (StudioStarters moved from --add to extras) |
+| F5 | Docs (recipe 32, USER-GUIDE, README, templates/README, `gas-app-blueprints`), CHANGES, MEMORY; rebuild; full tests; screenshots of the app maker and a records page at 1366 light / 390 dark | done — recipe 32 §5 (field-options table, spreadsheet import), USER-GUIDE, README, templates/README, skill, CHANGES (Added + Fixed), MEMORY (parity rule, CDP focus lessons, shell escaping); screenshots of the table editor, page order and spreadsheet dialog at 1366 light / 390 dark (led to a CSS fix: dashed separator per field in Advanced, capped wide inputs); records page covered by `pages.test.mjs` at 390 dark; 316/316 |
 
-Next step: ask the user whether to commit (and push) the Studio starter work now; then start F1 in `tools/lib/create-app.mjs` `normalizeTables` + `previews/planner.js` `customTables` (parity test first in `tests/planner.test.mjs`).
+Also fixed on the way: `UI.showFieldErrors`/`clearFieldErrors` dropped a help line from `aria-describedby`; the wizard's `field()` helper didn't link help text; the Simple/Advanced switch left the table editor's hint stale; a ticked-but-inapplicable "Required" box is no longer disabled (so loaded answers can be fixed).
+
+Next step: ask the user whether to commit (and push) AM6. Ideas for later (not started): a records page "view" layout per table (cards on phones), relations between own tables (a field that points at another table's record), sample rows for own tables.
 
 ## Previous task (done, pushed 77f36d0) — align Markdown with the supplied Claude session history (2026-10-23)
 
@@ -348,5 +350,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-23 | Q1–Q6 done: 7 skill guides corrected (guide code now tested), 27 mockups / 26 pages fixed, 4 viewer routes fixed, generator rules; 293/293; builds rebuilt; pushed to main. |
 | 2026-10-23 | App maker upgrade planned (AM1–AM5); baseline 293/293 at 7ef94a4. |
 | 2026-10-23 | Second machine: Studio starter (T2) built — `StudioStarters.gs`, recipe 37, 10 tests; browser-test hang fixed (`cdp.mjs`); docs drift fixed; 311/311, 174/174 URLs. AM6 planned (F1–F5). |
+| 2026-10-23 | AM6 F1–F5 done: field options (label, help, list, hidden, read-only, format + message + example), field order, page icons, table from a spreadsheet, Studio starter extra; 316/316; not committed. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

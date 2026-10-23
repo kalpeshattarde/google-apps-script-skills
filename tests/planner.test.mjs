@@ -164,3 +164,77 @@ test('advanced options: the planner and create-app refuse the same mistakes with
 test('the commands carry --add, and the answers file for page settings', () => {
   assert.match(P.command(D, { blueprint: 'starter', name: 'Field Ops', add: ['I18n', 'Stripe'], answersFile: 'field-ops-answers.json' }), /--add I18n,Stripe --answers field-ops-answers\.json --out \.\.\/field-ops$/);
 });
+
+// Field options (labels, help, list columns, server-only fields, formats, examples) and page icons: same plan, same errors.
+test('planner matches planApp with field options and page icons', () => {
+  const tables = [{ name: 'Sites', page: true, fields: [
+    { name: 'name', type: 'string', required: true, label: 'Site name', help: 'Where it is', list: true },
+    { name: 'pin', type: 'string', required: true, pattern: '[0-9]{6}', patternMessage: 'Six digits', example: '411001', list: true },
+    { name: 'secret', type: 'string', hidden: true, default: 'x' }, { name: 'score', type: 'integer', readOnly: true },
+    { name: 'note', type: 'text', example: 'Gate code', label: '  ' }] }];
+  const opts = { blueprint: 'starter', tables, pageSettings: { Sites: { icon: 'box' }, Users: { icon: 'users' }, Customers: { icon: 'card' } } };
+  same(opts, 'field options + icons');
+  const got = plain(P.plan(D, opts));
+  assert.deepEqual(got.options.tables[0].fields.map(f => [f.name, f.label, f.list, f.hidden, f.readOnly, f.pattern, f.example]),
+    [['name', 'Site name', true, undefined, undefined, undefined, undefined], ['pin', undefined, true, undefined, undefined, '[0-9]{6}', '411001'],
+      ['secret', undefined, undefined, true, true, undefined, undefined], ['score', undefined, undefined, undefined, true, undefined, undefined], ['note', undefined, undefined, undefined, undefined, undefined, 'Gate code']],
+    'hidden means read-only too; blank texts dropped');
+  assert.deepEqual(got.options.pageSettings, { Sites: { icon: 'box' }, Customers: { icon: 'card' } }, 'the default icon (Users) is dropped');
+  assert.equal(got.nav.find(p => p.name === 'Sites').icon, 'box');
+  assert.deepEqual(D.icons.slice(0, 3), ['search', 'plus', 'x'], 'icons come from the UI kit');
+});
+
+test('field options and icons: the planner and create-app refuse the same mistakes with the same message', () => {
+  const tbl = (fieldOver, over) => [Object.assign({ name: 'Sites', fields: [Object.assign({ name: 'title', type: 'string' }, fieldOver || {})] }, over || {})];
+  const many = Array.from({ length: 7 }, (_, i) => ({ name: 'f' + i, type: 'string', list: true }));
+  const bad = [
+    { tables: tbl({ label: 'x'.repeat(41) }) }, { tables: tbl({ help: 'a <b>' }) }, { tables: tbl({ hidden: true, required: true }) }, { tables: tbl({ readOnly: true, required: true }) },
+    { tables: tbl({ hidden: true, list: true }) }, { tables: tbl({ pattern: '[' }) }, { tables: tbl({ type: 'email', pattern: 'x' }) }, { tables: tbl({ pattern: 'x'.repeat(201) }) },
+    { tables: tbl({ patternMessage: 'Six digits' }) }, { tables: tbl({ pattern: '[0-9]+', default: 'abc' }) }, { tables: tbl({ pattern: '[0-9]+', example: 'abc' }) },
+    { tables: tbl({ type: 'integer', example: '5' }) }, { tables: tbl({ max: 3, example: 'four' }) }, { tables: tbl({ pattern: '[0-9]+', required: true }) },
+    { tables: [{ name: 'Sites', fields: many }] },
+    { tables: [{ name: 'Sites', ownRows: 'email', fields: [{ name: 'email', type: 'email', readOnly: true }] }] },
+    { pageSettings: { Customers: { icon: 'rocket' } } }, { pageSettings: { Customers: { icon: 5 } } }
+  ];
+  for (const o of bad) {
+    let want = null, got = null;
+    try { planApp(Object.assign({ blueprint: 'starter', name: 'x' }, o)); } catch (e) { want = e.message; }
+    try { P.plan(D, Object.assign({ blueprint: 'starter' }, o)); } catch (e) { got = e.message; }
+    assert.ok(want, 'create-app refuses ' + JSON.stringify(o).slice(0, 90));
+    assert.equal(got, want);
+  }
+  assert.throws(() => P.plan(D, { blueprint: 'starter', tables: tbl({ pattern: '[0-9]{6}', example: '4110011' }) }), /the example doesn't match the format/, 'the whole value must match');
+});
+
+// "+ From a spreadsheet…": a header row and a few rows → a proposed table that customTables() accepts.
+test('a table from a spreadsheet: names, labels and types from pasted rows (tabs, CSV, quotes)', () => {
+  const tsv = [['Member ID', 'Full Name', 'Email ID', 'Mobile', 'Plan', 'Fee (Rs)', 'Joined', 'Active', 'PIN', 'Visits', 'Score', 'ID', 'Website', 'Last visit'],
+    ['M-001', 'Asha Rao', 'asha@example.com', '+91 00000 10001', 'Gold', '1,200', '2026-01-15', 'Yes', '411001', '3', '4.5', '1', 'https://example.com/a', '2026-01-15 10:30'],
+    ['M-002', 'Ravi Kumar', 'ravi@example.com', '+91 00000 10002', 'Silver', '800', '15/02/2026', 'No', '044001', '12', '3', '2', 'https://example.com/b', '2026-02-15 09:05'],
+    ['M-003', 'Meena Shah', 'meena@example.com', '+91 00000 10003', 'Gold', '1,200', '2026-02-11', 'yes', '411003', '0', '5', '3', 'https://example.com/c', '2026-02-11 18:00'],
+    ['M-004', 'John Doe', 'john@example.com', '+91 00000 10004', 'Gold', '1,200.50', '2026-03-05', 'no', '411004', '7', '2.25', '4', 'https://example.com/d', '2026-03-05 07:45']
+  ].map(r => r.join('\t')).join('\r\n');
+  const r = plain(P.tableFromSheet(tsv, 'gym members'));
+  assert.equal(r.table.name, 'GymMembers');
+  assert.deepEqual(r.table.fields.map(f => [f.name, f.type]), [['memberId', 'string'], ['fullName', 'string'], ['emailId', 'email'], ['mobile', 'phone'], ['plan', 'enum'], ['feeRs', 'money'],
+    ['joined', 'date'], ['active', 'boolean'], ['pin', 'string'], ['visits', 'integer'], ['score', 'number'], ['website', 'url'], ['lastVisit', 'datetime']]);
+  assert.deepEqual(r.table.fields.find(f => f.name === 'plan').values, ['Gold', 'Silver']);
+  assert.deepEqual(r.table.fields.filter(f => f.label).map(f => f.label), ['Member ID', 'Full Name', 'Email ID', 'Fee (Rs)', 'PIN'], 'the sheet\'s own wording, when it differs from the page\'s default');
+  assert.deepEqual(r.notes, ['Left out "ID": every table gets id automatically.']);
+  assert.equal(r.sampled, 4);
+  assert.equal(P.customTables(D, [r.table]).length, 1, 'the proposal is a valid own table');
+  same({ blueprint: 'starter', tables: [r.table] }, 'a table from a spreadsheet');
+
+  const csv = 'name;"notes; long";amount;;name\n"Asha ""A"" Rao";"line 1\nline 2";₹100;x;y\nRavi;short;₹250;;z';
+  const c = plain(P.tableFromSheet(csv, ''));
+  assert.equal(c.table.name, 'Imported');
+  assert.deepEqual(c.table.fields.map(f => [f.name, f.type]), [['name', 'string'], ['notesLong', 'text'], ['amount', 'money'], ['field4', 'string'], ['name2', 'string']]);
+  assert.deepEqual(c.notes, ['Column 4 has no usable name: called it field4.', '"name" is there twice: the second one is name2.']);
+  const other = plain(P.tableFromSheet('नाम,Email\nx,a@example.com', 'Leads'));
+  assert.deepEqual(other.table.fields.map(f => f.name), ['field1', 'email'], 'a header in another script gets a placeholder name');
+
+  assert.throws(() => P.tableFromSheet('  \n ', 'X'), /Paste the header row first/);
+  assert.throws(() => P.tableFromSheet(Array.from({ length: 41 }, (_, i) => 'c' + i).join(','), 'X'), /At most 40 columns/);
+  assert.throws(() => P.tableFromSheet('x'.repeat(200001), 'X'), /at most 200,000 characters/);
+  assert.throws(() => P.tableFromSheet('ID,createdAt', 'X'), /No columns left/);
+});
