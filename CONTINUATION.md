@@ -28,12 +28,28 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-23 — Skills and frontend templates fixed (Q1–Q6 done); all builds rebuilt; 293/293; committed and pushed to main. |
-| Tests | **293/293 pass** and **176/176 external URLs** (`node tests/run-all.mjs --external`, 2026-10-23). |
-| Builds | `--check` clean for all three builds (`build-catalog`, `build-standalone`, `build-standalone-mockups`). Security scan clean. |
-| Other sessions | None active on 2026-10-23 (origin/main = 26402f7, clean). Fetch before pushing — sessions push to `main` directly. |
+| Last checkpoint | 2026-10-23 — App-maker upgrade AM1–AM5 implemented and documented; 301 tests, static checks, builds and visual review passed. Verify requested commit/push against origin/main. |
+| Tests | **301/301 pass** (`node tests/run-all.mjs`) and **12/12 static checks** pass (2026-10-23). External URLs not rechecked after documentation edits; prior result was 176/176 on 2026-10-23. |
+| Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-23). |
+| Other sessions | No active sessions known. Branch `main`; fetch before pushing because sessions push to `main` directly. |
 
-## Current task (done, pushed) — fix the skills and all frontend templates (2026-10-23)
+## Current task — upgrade the app maker: more features, options and customization (2026-10-23)
+
+User: "App maker … upgrade this, add more features and more options, make this more advance, allow more customization". User has now asked to commit and push, and requested all related Markdown documentation be updated.
+
+Rule kept: every option that changes the generated project is implemented in BOTH tools/lib/create-app.mjs (normalize/planApp/projectFiles) and previews/planner.js, with the same messages; tests/planner.test.mjs compares them. Prompt-only options live in previews/brief.js (shared by the wizard and create-app --brief / BRIEF.md). Answers format stays gas-app-maker/1 (new keys optional; old files load unchanged and produce the same output).
+
+| # | Work | Status |
+|---|---|---|
+| AM1 | Engine (create-app + planner parity): `add` (optional backend libraries DbSharding/EventBus/I18n/Migrations/SheetsPower/WebhooksOut, Jobs/Triggers/Http, integrations except the extras' files; CLI `--add`), `pageSettings` { Page: { title, section, minRole (stricter only) } }, own-table pages (table `page: true` → KIT_PAGES entry { file: 'RecordsPage', table }), `pages` may name own pages (navigation order; home may be one), field `min`/`max`/`default`, table `ownWrite`; buildRegistry file/table keys; answers keys; tests | done — tests: planner parity (+22 shared errors), create-app advanced project runs its own tests |
+| AM2 | Runtime: core route `records.schema` (read-checked, no hidden fields, canWrite/canDelete), doGet passes the page's `table` in boot, generic `templates/frontend/RecordsPage.html` (list/search/paginate/create/edit/delete from the schema, all states, 390 px); tests (backend route, browser CRUD on a kit table, generated app opens own pages) | done — Db.describe + records.schema (backend test), doGet boot table, RecordsPage.html (browser test: add/field errors/edit/archive/search, viewer, 390 dark) |
+| AM3 | Prompt: working mode guided/autonomous, `nonGoals` and `design` parts, page titles/roles/order, own pages (no longer "still to build"), added files, deployment; brief tests | done — 2 new brief tests (all options; CLI --mode/--add/--non-goals/--design/--access equals the wizard) |
+| AM4 | Wizard: several saved projects (new/duplicate/rename/delete), start from an example, simple/advanced mode, step navigator with status, page search + navigation order + per-page settings, deployment fields, add-features checklist, table templates, field rules, ownWrite and page per table | implemented; full tests and screenshots pass |
+| AM5 | Related docs (recipe 32, USER-GUIDE, templates/README, gas-app-blueprints, APP-FLOWS, PROMPT-GUIDE, README, CHANGES, MEMORY, VALIDATION-REPORT); rebuild; full tests; screenshots 1366 light / 390 dark | complete; checks pass |
+
+Next step: check `git status --short --branch` and `git --no-pager log -1 --oneline`, then confirm the app-maker commit is on `origin/main`. If it is not, commit and push the validated changes; if it is, this task is complete.
+
+## Previous task (done, pushed 7ef94a4) — fix the skills and all frontend templates (2026-10-23)
 
 User: "find and fix the skills, also fix the all frontend templates". Found by a reference checker over every skill file (paths, tool flags, identifiers vs the code), reading the 7 business skills and their guides against the templates, and a scratch audit that loads each of the 26 pages against the real modules, clicks every control and checks 1366/390, light/dark. Committed and pushed to main at the user's request.
 
@@ -294,5 +310,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-23 | Pictures P1–P5: logo upload takes any photo (browser resize); `Images.gs` (private app-image refs, optional public link), `UI.image`, page Images, skill `gas-image-urls`, recipe 36; 287/287, 171/171 URLs; pushed. |
 | 2026-10-23 | Skills + frontend review: findings and plan Q1–Q6 written; baseline 287/287; no code changed yet. |
 | 2026-10-23 | Q1–Q6 done: 7 skill guides corrected (guide code now tested), 27 mockups / 26 pages fixed, 4 viewer routes fixed, generator rules; 293/293; builds rebuilt; pushed to main. |
+| 2026-10-23 | App maker upgrade planned (AM1–AM5); baseline 293/293 at 7ef94a4. |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

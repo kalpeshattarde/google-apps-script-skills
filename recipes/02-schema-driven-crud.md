@@ -70,7 +70,9 @@ function renewQuarterlyFees_() {
 ```
 
 ## Routes available (Api.gs)
-`records.list · records.get · records.create · records.update · records.delete · records.bulkUpdate · records.bulkDelete · records.import · records.export`
+`records.list · records.get · records.create · records.update · records.delete · records.bulkUpdate · records.bulkDelete · records.import · records.export · records.schema`
+
+`records.schema` (`Db.describe`) returns a table's fields — hidden ones left out, server-set ones read-only — with their rules, and what the caller may do (`canWrite`, `canDelete`, `scope` all/own). A page can build its list and form from it: `templates/frontend/RecordsPage.html` does, and `create-app` uses it as the page of an own table.
 
 ## Scopes
 Spreadsheets (+ `userinfo.email` for roles). See `templates/backend/appsscript.json`.

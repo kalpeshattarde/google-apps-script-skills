@@ -419,3 +419,76 @@ test('page generator: drops MOCKUP ONLY markup; refuses # placeholders, in-page 
   refuses('', 'location.reload();', /location\.reload/);
   refuses('<!-- MOCKUP ONLY --><p>x</p>', '', /unbalanced/);
 });
+
+// RecordsPage.html: the page create-app makes for an own table, built from records.schema. Tried on a
+// kit table (Products) against the real modules: add (with a field error first), edit, archive, search,
+// a viewer's read-only view, and 390 px dark.
+test('RecordsPage: list, add with field errors, edit, archive and search from the schema; viewers read only; 390 px dark', opts, async () => {
+  let who = 'owner@example.com';
+  const renv = loadGs(ALL, { activeUser: () => who });
+  renv.run(`setupDatabase(); Db.create('Users', { email: 'view@example.com', role: 'viewer' }); Auth.invalidate();
+    Db.create('Products', { sku: 'MAT-1', name: 'Cork mat', category: 'Mats', price: 1200, stock: 4 });
+    Db.create('Products', { sku: 'BLK-2', name: 'Foam block', category: 'Props', price: 300, stock: 9 });`);
+  const baseUrl = 'https://script.google.com/macros/s/TEST/exec';
+  const render = (user, name) => {
+    who = user;
+    const role = renv.run(`Auth.roleFor(${JSON.stringify(user)})`);
+    const boot = JSON.parse(JSON.stringify(renv.run(`pageBoot_({ page: 'Products', minRole: 'viewer', table: 'Products' }, ${JSON.stringify({ email: user, role })})`)));
+    boot.baseUrl = baseUrl;
+    let html = fs.readFileSync(path.join(ROOT, 'templates/frontend/RecordsPage.html'), 'utf8');
+    html = html.replace('<head>', () => '<head><meta name="viewport" content="width=device-width, initial-scale=1">')
+      .replace("<?!= include('UiKit'); ?>", () => UI_KIT).replace("<?!= include('AppShell'); ?>", () => APP_SHELL)
+      .replace(/<\?=\s*bootJson\s*\?>/g, () => escapeAttr(JSON.stringify(boot)));
+    assert.ok(!/<\?/.test(html), 'no scriptlet left');
+    const file = path.join(tmpDir, name);
+    fs.writeFileSync(file, html);
+    return fileUrl(file);
+  };
+  const p = await browser.newPage({ width: 1366, height: 900 });
+  await p.expose('__gasCall', async ({ args }) => JSON.parse(JSON.stringify(renv.run(`api(${JSON.stringify(args[0])}, ${JSON.stringify(args[1] || {})})`))));
+  await p.addScript(RUNNER_STUB);
+  await p.goto(render('owner@example.com', 'RecordsPage-owner.html'), 300);
+  await p.waitFor(`document.querySelectorAll('#rp-body tr').length === 2 && /Cork mat/.test(document.getElementById('rp-body').textContent)`, 5000);
+  assert.deepEqual(await p.eval(`[...document.querySelectorAll('#rp-head th')].map(t => t.textContent)`), ['Sku', 'Name', 'Category', 'Price', 'Stock', 'Actions']);
+  assert.equal(await p.eval(`document.getElementById('rp-filter').options.length`), 3, 'the choice field (status) becomes a filter');
+
+  // Add: the server's field errors show next to the fields, then a valid row is added
+  await p.eval(`document.getElementById('rp-new').click()`);
+  await p.waitFor(`document.querySelector('.drawer form')`);
+  assert.equal(await p.eval(`document.getElementById('rp-f-stock').value`), '0', 'defaults prefill a new row');
+  await p.eval(`(() => { const f = document.querySelector('.drawer form'); f.elements.sku.value = 'bad sku'; f.elements.name.value = 'Bolster'; f.elements.price.value = '450'; document.querySelector('.drawer-footer .btn-primary').click(); })()`);
+  await p.waitFor(`document.querySelector('.drawer .error-text')`, 4000);
+  assert.match(await p.eval(`document.querySelector('.drawer .field.has-error').textContent`), /A–Z, 0–9 and dashes/);
+  await p.eval(`(() => { const f = document.querySelector('.drawer form'); f.elements.sku.value = 'BOL-3'; document.querySelector('.drawer-footer .btn-primary').click(); })()`);
+  await p.waitFor(`!document.querySelector('.drawer') && document.querySelectorAll('#rp-body tr').length === 3`, 4000);
+  assert.equal(renv.run(`Db.all('Products').filter(r => r.sku === 'BOL-3').length`), 1);
+
+  // Edit the newest row (first: newest first), then archive it
+  await p.eval(`document.querySelector('#rp-body tr .col-actions button').click()`);
+  await p.eval(`[...document.querySelectorAll('.menu button')].find(b => /Edit/.test(b.textContent)).click()`);
+  await p.waitFor(`document.querySelector('.drawer form')`);
+  await p.eval(`(() => { const f = document.querySelector('.drawer form'); f.elements.name.value = 'Round bolster'; document.querySelector('.drawer-footer .btn-primary').click(); })()`);
+  await p.waitFor(`/Round bolster/.test(document.getElementById('rp-body').textContent)`, 4000);
+  await p.eval(`document.querySelector('#rp-body tr .col-actions button').click()`);
+  await p.eval(`[...document.querySelectorAll('.menu button')].find(b => /Archive/.test(b.textContent)).click()`);
+  await p.waitFor(`document.querySelector('.modal')`);
+  await p.eval(`document.querySelector('.modal-footer .btn-danger').click()`);
+  await p.waitFor(`document.querySelectorAll('#rp-body tr').length === 2`, 4000);
+
+  // Search
+  await p.eval(`(() => { const s = document.getElementById('rp-search'); s.value = 'foam'; s.dispatchEvent(new Event('input')); })()`);
+  await p.waitFor(`document.querySelectorAll('#rp-body tr').length === 1 && /Foam block/.test(document.getElementById('rp-body').textContent)`, 4000);
+  assert.deepEqual(p.errors, []);
+
+  // A viewer: no New, view-only rows; 390 px dark without overflow
+  await p.setTheme('dark');
+  await p.viewport(390, 844, true);
+  await p.goto(render('view@example.com', 'RecordsPage-viewer.html'), 300);
+  await p.waitFor(`document.querySelectorAll('#rp-body tr').length === 2`, 5000);
+  assert.equal(await p.eval(`document.getElementById('rp-new').hidden`), true);
+  await p.eval(`document.querySelector('#rp-body tr .col-actions button').click()`);
+  assert.deepEqual(await p.eval(`[...document.querySelectorAll('.menu button')].map(b => b.textContent)`), ['View']);
+  assert.equal(await overflow(p), 0, 'no horizontal scroll at 390 px');
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});

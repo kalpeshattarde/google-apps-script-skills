@@ -36,6 +36,8 @@ node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd"
 
 `--dry-run` prints the plan (pages, modules, integrations, tables, AppRoutes routes, scopes, Script Properties, deployment) and writes nothing. Drop it to write. The tool refuses a non-empty folder (unless `--force`, which only overwrites the files it generates and never deletes) and refuses to write inside the kit.
 
+Customize the plan with `--pages Customers,Tasks,Users,Settings --home Tasks` (page order is navigation order), `--add I18n,Stripe` (optional kit files), `--logo`, `--support-email`, `--access`, `--execute-as`, or `--standalone`. Run `node tools/create-app.mjs --help` for the accepted values. The browser app maker offers the same generator options plus page-specific presentation/access settings and the field-level options described below.
+
 ## 3. What you get
 
 ```
@@ -68,7 +70,7 @@ What decides what:
 
 ## 5. Or: a project prompt for your AI agent
 
-The catalog's **New project** tab (`previews/index.html#project`, also in the standalone bundle) writes the whole job down as one Markdown file. Step 4, **Describe it**, takes your goal, users, data, rules, automations, integrations and "done when", plus optional extras (Chat app, Studio steps, link previews, Looker connector, sheet formulas, agent access). Step 6, **Project prompt**, shows the result, with **Copy prompt** and **Download .md**. The same file from the command line:
+The catalog's **New project** tab (`previews/index.html#project`, also in the standalone bundle) writes the whole job down as one Markdown file. Step 6, **Describe it**, takes your goal, users, data, rules, automations, integrations and "done when", plus optional extras (Chat app, Studio steps, link previews, Looker connector, sheet formulas, agent access). Step 8, **Project prompt**, shows the result, with **Copy prompt** and **Download .md**. The same file from the command line:
 
 ```bash
 node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd" --brief acme-brief.md \
@@ -84,10 +86,10 @@ node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd"
 | The plan: files, routes, tables, scopes, Script Properties, triggers, web app | `planApp()`: the same plan as `--dry-run` |
 | Build steps with commands; skills in order; how to work; done when; checks on a real account | APP-FLOWS.md stages 3–11, the kit's rules, recipe 35 |
 
-Also in the app maker (own page: `previews/app-maker.html`, offline `dist/gas-app-maker.html`):
+The app maker is also available on its own page (`previews/app-maker.html`, offline `dist/gas-app-maker.html`). It keeps multiple browser-saved projects, supports duplicate/rename/delete, example starting points, simple and advanced modes, and a step navigator with completion status. Advanced page settings control navigation order, title, section and a minimum role (the selected role can only be stricter than the page's default). Deployment settings include access and execute-as; the added-files checklist can include optional backend libraries or integrations. Browser-saved work stays in that browser; use the answers export to move it elsewhere.
 
-- **Your own tables** (step 4): tables the kit doesn't have. Name (`WorkOrders`), fields of the types `Validate.gs` knows (string, text, email, phone, url, number, integer, money, boolean, date, datetime, enum with choices), required and unique flags, read/write/delete roles, and optionally "customers see only their own rows" by an email field (`ownRows`). `create-app` adds `id`, `createdAt`, `updatedAt` and `archivedAt` and writes them into `src/Schemas.gs`. The `records.*` routes serve them, and the generated tests add and list a row in each. Pages for them are listed under "still to build".
-- **Answers file**: **Save answers (.json)**, **Load answers…** (a `.json` or a downloaded prompt). The prompt ends with the same JSON. `node tools/create-app.mjs --answers field-ops-answers.json --out ../field-ops` builds from it; flags win over it; own tables come only from it.
+- **Your own tables**: start from a table template or add tables and fields. Field rules include type, required, unique, enum choices, minimum, maximum and default. Set read, write and delete roles; `ownRows` limits customers to their own rows, while `ownWrite` controls whether they can create/update their own records. Mark a table as a page to include a generic schema-driven list and form in the generated app. The generator adds system fields (`id`, `createdAt`, `updatedAt`, `archivedAt`) and the generated tests exercise the table routes.
+- **Answers file**: **Save answers (.json)** and **Load answers…** (`.json` or a downloaded project prompt). The prompt ends with the same JSON. `node tools/create-app.mjs --answers field-ops-answers.json --out ../field-ops` builds from it; explicit flags override answers, while own tables and page settings are supplied by the answers.
 - **`BRIEF.md`**: every project `create-app` writes gets the prompt in its in-project form (step 1 marked done, kit tools called by path). An existing `BRIEF.md` is never overwritten, even with `--force`.
 
 `--detail short` leaves out the field tables and per-page notes. The wizard and `--brief` run the same code (`previews/brief.js`, loaded in Node by `tools/lib/brief.mjs`); `tests/brief.test.mjs` checks that every path and skill the prompt names exists.

@@ -36,6 +36,8 @@ Admin pages in every blueprint: Notifications, Users, Settings, Logs. `node tool
 Own tables or an answers file from the app maker? Run `node tools/create-app.mjs --answers <file.json|prompt.md> --out ../<folder>` (flags win). The new project gets `BRIEF.md`; read it first.
 Given a project prompt from the catalog's New project wizard (or `create-app --brief`)? Follow its "Build it, step by step" section. Its plan is worked out from the kit's files, so prefer it to guesses. Before building, ask the user about every part marked _Not given_, and save the prompt in the new project as `BRIEF.md`.
 
+For a customized build, use `--pages` to choose and order pages, `--home` to choose the landing page, `--add` to include optional libraries/integrations, and `--access` / `--execute-as` for deployment settings. The browser app maker additionally supports per-page title/section/minimum role, reusable schema-driven pages for own tables, field validation rules (minimum, maximum and default), and `ownWrite`. Review the generated plan before writing; added files may introduce permissions or Script Properties.
+
 ## 3. What the generator decides (so you don't hand-pick)
 | Copied | Rule |
 |---|---|
@@ -51,6 +53,7 @@ Given a project prompt from the catalog's New project wizard (or `create-app --b
 - **Rename what people see, keep the key.** `Customers` → "Members": set `sheet: 'Members'` in `src/Schemas.gs` and the page title in `src/KitPages.gs`; leave the key `Customers` so routes and pages keep working. Change field labels in the page's column list.
 - **Add a field:** add it to `SCHEMAS.<Table>.fields`, re-run `setupDatabase` (adds the column, never deletes), add it to the page's columns/form.
 - **Add a page:** pick a mockup in the catalog (`gas-visual-component-selector`), copy `templates/frontend/pages/Page<Name>.html` and its `KIT_PAGES` entry, plus the module that owns its routes (check with `--dry-run --pages …`).
+- **Own-table page:** mark a user-defined table as a page in the app maker. The generated generic records page reads the table schema and caller permissions from `records.schema`; field rules and role restrictions remain enforced by the server.
 - **Branding later:** in the app, Settings → Branding (`gas-app-branding`).
 - **Upgrade the kit files later:** regenerate with the same options (`app.json`) into a new folder and diff; keep your `Schemas.gs`, `AppRoutes.gs` and `Config.gs` changes.
 

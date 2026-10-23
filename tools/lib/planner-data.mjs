@@ -11,7 +11,7 @@
 import vm from 'node:vm';
 import * as G from './kit-graph.mjs';
 import { BLUEPRINTS } from './blueprints.mjs';
-import { CORE, MOCK_ONLY, SIDEBAR_ACTIONS } from './create-app.mjs';
+import { CORE, MOCK_ONLY, SIDEBAR_ACTIONS, ADDABLE } from './create-app.mjs';
 
 const uniq = (a) => [...new Set(a)].sort();
 const secrets = (src) => uniq([...src.matchAll(/getSecret_\('([A-Z][A-Z0-9_]*)'\)/g)].map(m => m[1]));
@@ -75,12 +75,14 @@ export function plannerData() {
   const owners = G.routeOwners();
   const appKeys = Object.keys(owners).filter(k => owners[k] === G.APP_ROUTES_FILE).sort();
   const files = {};
-  [...G.BACKEND, ...G.MODULES, ...G.INTEGRATIONS].forEach(f => { files[f] = fileFacts(f); });
+  [...G.BACKEND, ...G.OPTIONAL_BACKEND, ...G.MODULES, ...G.INTEGRATIONS].forEach(f => { files[f] = fileFacts(f); });
   const appRoutes = {};
   appKeys.forEach(k => { appRoutes[k] = routeFacts([k]); });
   return {
     core: CORE,
     backend: G.BACKEND,
+    optionalBackend: G.OPTIONAL_BACKEND,
+    addable: ADDABLE,
     modules: G.MODULES,
     integrations: G.INTEGRATIONS,
     appRoutesFile: G.APP_ROUTES_FILE,
@@ -92,7 +94,7 @@ export function plannerData() {
     files,
     appRoutesBase: routeFacts([]),
     appRoutes,
-    pages: G.PAGE_SPECS.map(s => Object.assign({ name: s.name, title: s.title, section: s.section, mockup: 'mockups/' + s.mockup, minRole: s.minRole, actions: G.pageActions(s), tables: G.pageTables(s) }, pageNotes(s.mockup))),
+    pages: G.PAGE_SPECS.map(s => Object.assign({ name: s.name, title: s.title, section: s.section, icon: s.icon, mockup: 'mockups/' + s.mockup, minRole: s.minRole, actions: G.pageActions(s), tables: G.pageTables(s) }, pageNotes(s.mockup))),
     schemas: tableFacts(),
     blueprints: BLUEPRINTS.map(b => ({ id: b.id, name: b.name, summary: b.summary, home: b.home, pages: b.pages, auth: b.auth, integrations: b.integrations || [], tables: b.tables || [], toBuild: b.toBuild || [], rename: b.rename || {}, prompts: b.prompts || [] }))
   };

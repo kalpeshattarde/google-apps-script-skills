@@ -8,14 +8,17 @@
    tools/create-app.mjs. The results are the project prompt (previews/brief.js,
    the same Markdown as create-app --brief and the new project's BRIEF.md), an
    answers file (.json) for create-app --answers, and the create-app commands.
-   Nothing leaves the browser. DOM through UI.h, text through textContent.
+   Several projects are kept in this browser (localStorage); nothing leaves it.
+   DOM through UI.h, text through textContent.
    ========================================================================== */
 (function (root) {
   'use strict';
   const h = UI.h;
-  const STORE = 'pv-project';
-  const DEF = { blueprint: 'starter', pages: null, home: '', name: '', company: '', color: '#0f766e', logo: '', locale: 'en-IN', currency: 'INR', timeZone: 'Asia/Kolkata', supportEmail: '', auth: '', standalone: false,
-    agent: 'claude-plugin', detail: 'full', extras: [], tables: [], goal: '', users: '', data: '', rules: '', automations: '', integrations: '', done: '' };
+  const STORE = 'pv-projects', LEGACY = 'pv-project', PREFS = 'pv-maker-ui';
+  // mode '' = guided (the default); access/executeAs '' = what the sign-in mode implies.
+  const DEF = { blueprint: 'starter', pages: null, home: '', name: '', company: '', color: '#0f766e', logo: '', locale: 'en-IN', currency: 'INR', timeZone: 'Asia/Kolkata', supportEmail: '',
+    auth: '', access: '', executeAs: '', standalone: false, agent: 'claude-plugin', detail: 'full', mode: '', extras: [], add: [], tables: [], pageSettings: {},
+    goal: '', users: '', data: '', rules: '', automations: '', integrations: '', done: '', nonGoals: '', design: '' };
   // The brief's free-text parts (PROMPT-GUIDE.md section 2). All optional: the prompt asks the agent to propose empty ones.
   const BRIEF = [
     ['goal', 'Goal', 'What the app is for and what version 1 must do.', ''],
@@ -24,27 +27,83 @@
     ['rules', 'Rules', 'Who may see, edit or approve what; business rules.', 'e.g. only managers change prices; no double booking'],
     ['automations', 'Automations', 'Schedules, reactions, messages, documents.', 'e.g. every day at 9 am, remind clients with a payment due in 3 days'],
     ['integrations', 'Integrations', 'Outside services and the accounts you already have.', 'e.g. Razorpay (test keys ready), WhatsApp Cloud API not set up yet'],
-    ['done', 'Done when', 'One acceptance check per line.', 'e.g. I can add a booking from my phone']
+    ['done', 'Done when', 'One acceptance check per line.', 'e.g. I can add a booking from my phone'],
+    ['nonGoals', 'Out of scope', 'What version 1 will not do, so the agent does not build it.', 'e.g. no invoicing; no mobile app; no reports yet'],
+    ['design', 'Look and feel', 'Layout, density, wording, accessibility needs.', 'e.g. big buttons for the warehouse; plain words; works with one hand']
   ];
+  // Kit files the plan can add (GAS_CATALOG.planner.addable): plain-language names for the checklist.
+  const ADD_INFO = {
+    Jobs: ['Server', 'Background jobs', 'Long work in checkpointed chunks that outlast the 6-minute limit.'],
+    Triggers: ['Server', 'Trigger installer', 'Declare time and event triggers once; installTriggers() sets them up.'],
+    Http: ['Server', 'HTTP client', 'UrlFetchApp with timeouts, retries and back-off for outside APIs.'],
+    I18n: ['Server', 'Translations', 'Text in several languages, locale detection, number and currency formats.'],
+    Migrations: ['Server', 'Schema migrations', 'Versioned changes and backfills for your sheets.'],
+    EventBus: ['Server', 'Event bus', 'In-app events that other parts of the app listen to.'],
+    WebhooksOut: ['Server', 'Outbound webhooks', 'Send signed (HMAC) events to other systems, with retries.'],
+    DbSharding: ['Server', 'Sharding', 'Spread a large table over several spreadsheets.'],
+    SheetsPower: ['Server', 'Sheets power tools', 'Pivot tables, charts and conditional formats from code.'],
+    AiClient: ['Integrations', 'AI model client', 'Call Claude or Gemini (Vertex AI) for text tasks.'],
+    AiTools: ['Integrations', 'AI tools', 'Let an AI model read and act on allowlisted tables.'],
+    CalendarSync: ['Integrations', 'Google Calendar', 'Create events and check for clashes.'],
+    DriveFiles: ['Integrations', 'Drive uploads', 'Safe uploads into one Drive folder.'],
+    ExcelBridge: ['Integrations', 'Excel files', 'Convert between .xlsx files and Sheets.'],
+    FormsBridge: ['Integrations', 'Google Forms', 'Create forms and take in their responses.'],
+    GmailSync: ['Integrations', 'Gmail', 'Read and file Gmail threads (for example into tickets).'],
+    Messaging: ['Integrations', 'Email + WhatsApp messages', 'Templated messages with daily quota guards.'],
+    OAuth2Client: ['Integrations', 'OAuth 2.0 client', 'Sign in to outside APIs, with token refresh.'],
+    PdfEngine: ['Integrations', 'PDF from HTML', 'Invoices, receipts and tickets as PDF files.'],
+    Razorpay: ['Integrations', 'Razorpay', 'Payment links and payment checks (India).'],
+    Reports: ['Integrations', 'Docs template → PDF', 'Fill a Google Docs template and export it.'],
+    Shopify: ['Integrations', 'Shopify', 'Orders, stock changes and store webhooks.'],
+    Slack: ['Integrations', 'Slack', 'Messages and approval cards in Slack.'],
+    Stripe: ['Integrations', 'Stripe', 'Checkout, payments and refunds.'],
+    Twilio: ['Integrations', 'Twilio SMS', 'Text messages and delivery status.'],
+    WhatsApp: ['Integrations', 'WhatsApp Cloud API', 'Send template messages and receive webhooks.']
+  };
+  const f_ = function (name, type, more) { return Object.assign({ name: name, type: type }, more || {}); };
+  // Starting points for "Your own tables" (each one passes the planner's rules; tests/browser.test.mjs plans them).
+  const TABLE_TEMPLATES = [
+    { label: 'Work orders', table: { name: 'WorkOrders', page: true, ownRows: 'customerEmail', fields: [f_('title', 'string', { required: true, max: 120 }), f_('customerEmail', 'email'), f_('address', 'string'),
+      f_('priority', 'enum', { values: ['Low', 'Normal', 'Urgent'], default: 'Normal' }), f_('status', 'enum', { values: ['New', 'Scheduled', 'In progress', 'Done', 'Cancelled'], default: 'New' }),
+      f_('scheduledFor', 'datetime'), f_('technician', 'email'), f_('hours', 'number', { min: 0, max: 24 }), f_('cost', 'money', { min: 0 }), f_('notes', 'text')] } },
+    { label: 'Assets', table: { name: 'Assets', page: true, fields: [f_('tag', 'string', { required: true, unique: true, max: 40 }), f_('name', 'string', { required: true }),
+      f_('category', 'enum', { values: ['Laptop', 'Phone', 'Monitor', 'Furniture', 'Other'], default: 'Other' }), f_('assignedTo', 'email'), f_('purchased', 'date'), f_('cost', 'money', { min: 0 }),
+      f_('condition', 'enum', { values: ['New', 'Good', 'Fair', 'Broken'], default: 'Good' }), f_('notes', 'text')] } },
+    { label: 'Vehicles', table: { name: 'Vehicles', page: true, fields: [f_('plate', 'string', { required: true, unique: true, max: 20 }), f_('model', 'string'), f_('seats', 'integer', { min: 1, max: 60 }),
+      f_('driver', 'email'), f_('serviceDue', 'date'), f_('status', 'enum', { values: ['Available', 'In use', 'In service'], default: 'Available' })] } },
+    { label: 'Students', table: { name: 'Students', page: true, ownRows: 'guardianEmail', fields: [f_('fullName', 'string', { required: true }), f_('className', 'string'), f_('guardianEmail', 'email'),
+      f_('guardianPhone', 'phone'), f_('enrolled', 'date'), f_('status', 'enum', { values: ['Active', 'Left'], default: 'Active' })] } },
+    { label: 'Projects', table: { name: 'Projects', page: true, fields: [f_('name', 'string', { required: true }), f_('clientEmail', 'email'), f_('owner', 'email'),
+      f_('status', 'enum', { values: ['Planned', 'Active', 'On hold', 'Done'], default: 'Planned' }), f_('start', 'date'), f_('due', 'date'), f_('budget', 'money', { min: 0 }), f_('description', 'text')] } },
+    { label: 'Suppliers', table: { name: 'Suppliers', page: true, fields: [f_('name', 'string', { required: true, unique: true }), f_('contact', 'string'), f_('email', 'email'), f_('phone', 'phone'),
+      f_('website', 'url'), f_('category', 'string'), f_('rating', 'integer', { min: 1, max: 5 }), f_('notes', 'text')] } }
+  ];
+  const tpl = function (label) { return JSON.parse(JSON.stringify(TABLE_TEMPLATES.filter(function (t) { return t.label === label; })[0].table)); };
+  // Whole example projects ("Start from an example"); each becomes a new project in this browser.
+  const EXAMPLES = [
+    { label: 'Field service: work orders', answers: { blueprint: 'starter', name: 'FixIt Field Service', company: 'FixIt Services Ltd', color: '#c2410c', tables: [tpl('Work orders')],
+      pages: ['WorkOrders', 'Customers', 'Notifications', 'Users', 'Settings', 'Logs'], home: 'WorkOrders', pageSettings: { WorkOrders: { section: 'Work' } }, add: ['Messaging'],
+      goal: 'Book, assign and close repair jobs. Customers see the status of their own jobs.', users: '2 dispatchers on laptops, 8 technicians on phones, customers on phones.',
+      rules: 'Technicians change only the jobs assigned to them; only dispatchers cancel a job.', automations: 'Every morning at 8, email each technician the day\'s jobs.',
+      done: 'A dispatcher creates and assigns a job from a laptop\nA technician closes a job from a phone', nonGoals: 'No invoicing or payments in version 1.' } },
+    { label: 'Yoga studio: members and instalments', answers: { blueprint: 'services', name: 'Lotus Yoga Studio', company: 'Lotus Wellness LLP', color: '#7c3aed', pageSettings: { Customers: { title: 'Members' } },
+      goal: 'Members book classes and pay in instalments; the studio sees what is due.', users: 'The owner and 2 front-desk staff; about 300 members, mostly on phones.',
+      automations: 'Remind members 3 days before an instalment is due.', done: 'A member books a class from a phone\nThe owner sees overdue instalments on the dashboard' } },
+    { label: 'School: fees for parents', answers: { blueprint: 'portal', name: 'Green Valley School Fees', company: 'Green Valley School', color: '#15803d', auth: 'both', tables: [tpl('Students')],
+      pageSettings: { Customers: { title: 'Parents' }, Portal: { title: 'Parent portal' } }, goal: 'Parents see and pay fees for their children; the office tracks what is due.',
+      users: 'Office staff with Google accounts; parents without them (app accounts), on phones.', rules: 'Parents see only their own children and payments.' } },
+    { label: 'IT asset register', answers: { blueprint: 'inventory', name: 'Asset Register', company: 'Acme Ltd', tables: [tpl('Assets')], pages: ['Assets', 'Inventory', 'Search', 'Users', 'Settings', 'Logs'],
+      home: 'Assets', pageSettings: { Inventory: { title: 'Spare parts' } }, goal: 'Know who has which laptop and phone, and keep spare parts counted.',
+      done: 'I can find a laptop by its tag from my phone' } }
+  ];
+  const DEPLOY = {
+    access: [['MYSELF', 'Only me'], ['DOMAIN', 'Anyone in my Workspace domain'], ['ANYONE', 'Anyone with a Google account'], ['ANYONE_ANONYMOUS', 'Anyone, even without signing in']],
+    executeAs: [['USER_DEPLOYING', 'Me (the owner)'], ['USER_ACCESSING', 'The person using the app']]
+  };
 
   // ------------------------------------------------------------ small helpers
-  function copyText(text, what) {
-    const done = function () { UI.toast((what || 'Text') + ' copied to the clipboard', { type: 'success' }); };
-    const fallback = function () {
-      const ta = h('textarea', { style: { position: 'fixed', top: '-1000px', opacity: '0' } });
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      let ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      ta.remove();
-      if (ok) done(); else UI.toast('Copy blocked by the browser — select the text and press Ctrl+C.', { type: 'warning' });
-    };
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
-    else fallback();
-  }
   function copyBtn(getText, label, what, cls) {
-    return h('button', { type: 'button', class: 'btn btn-sm ' + (cls || ''), on: { click: function () { copyText(getText(), what); } } }, UI.icon('copy'), label);
+    return h('button', { type: 'button', class: 'btn btn-sm ' + (cls || ''), on: { click: function () { UI.copy(getText(), { success: (what || 'Text') + ' copied', label: 'Copy the ' + (what || 'text').toLowerCase() }); } } }, UI.icon('copy'), label);
   }
   function themeButton() {
     const btn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-label': 'Change theme' });
@@ -61,6 +120,31 @@
   };
   const base = function (p) { return p.slice(p.lastIndexOf('/') + 1); };
   const clone = function (x) { return JSON.parse(JSON.stringify(x)); };
+  const newId = function () { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+  const reduceMotion = function () { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  /** Re-renders `box` and puts the focus back on the control that had it (matched by its data-key). */
+  function keepFocus(box, render) {
+    const a = document.activeElement;
+    const key = a && box.contains(a) ? a.getAttribute('data-key') : null;
+    render();
+    if (key) { const again = box.querySelector('[data-key="' + key.replace(/"/g, '\\"') + '"]'); if (again && !again.disabled) again.focus(); }
+  }
+
+  // ------------------------------------------------------------ projects kept in this browser
+  let memory = null; // when localStorage is blocked, projects live for this page only
+  function readProjects() {
+    let s = UI.storage.get(STORE, null) || memory;
+    if (!s || !Array.isArray(s.items) || !s.items.length) {
+      const legacy = UI.storage.get(LEGACY, null); // the single project of earlier versions
+      s = { current: '', items: [{ id: newId(), data: legacy && typeof legacy === 'object' ? legacy : {} }] };
+      s.current = s.items[0].id;
+      writeProjects(s);
+    }
+    if (!s.items.some(function (p) { return p.id === s.current; })) s.current = s.items[0].id;
+    return s;
+  }
+  function writeProjects(s) { memory = s; UI.storage.set(STORE, s); }
+  const projectLabel = function (p) { const d = p.data || {}; return (d.name || 'Untitled app') + (d.blueprint ? ' · ' + d.blueprint : ''); };
 
   /**
    * Renders the wizard into `panel`.
@@ -73,13 +157,32 @@
     const KP = root.KitPlanner, KB = root.KitBrief, D = root.GAS_CATALOG && root.GAS_CATALOG.planner;
     if (!KP || !KB || !D) { UI.mount(panel, UI.emptyState('Planner data missing', 'Run node tools/build-catalog.mjs in the kit folder, then reload.')); return; }
     const prefix = opts.hashPrefix || '#project/';
-    const f = Object.assign({}, DEF, UI.storage.get(STORE, {}));
-    ['extras', 'tables'].forEach(function (k) { if (!Array.isArray(f[k])) f[k] = []; });
+    const P = readProjects();
+    const cur = P.items.filter(function (p) { return p.id === P.current; })[0];
+    const f = Object.assign(clone(DEF), cur.data || {});
+    ['extras', 'tables', 'add'].forEach(function (k) { if (!Array.isArray(f[k])) f[k] = []; });
+    if (!f.pageSettings || typeof f.pageSettings !== 'object' || Array.isArray(f.pageSettings)) f.pageSettings = {};
+    const prefs = Object.assign({ advanced: false }, UI.storage.get(PREFS, {}));
     const bpOf = function (id) { return D.blueprints.filter(function (b) { return b.id === id; })[0] || D.blueprints[0]; };
     if (!D.blueprints.some(function (b) { return b.id === f.blueprint; })) f.blueprint = DEF.blueprint;
-    const save = function () { UI.storage.set(STORE, f); };
+    const projectSel = h('select', { class: 'select pv-project-sel', 'aria-label': 'Project' }); // before save(): the deep link may save first
+    const save = function () { cur.data = f; cur.updated = new Date().toISOString(); writeProjects(P); renderProjectSel(); };
     const pageNames = D.pages.map(function (p) { return p.name; });
-    const pagesOf = function () { return (f.pages || bpOf(f.blueprint).pages).filter(function (n) { return pageNames.indexOf(n) !== -1; }); };
+    const specOf = function (n) { return D.pages.filter(function (p) { return p.name === n; })[0] || null; };
+    const ownTable = function (n) { return f.tables.filter(function (t) { return t.page && t.name === n; })[0] || null; };
+    const ownPages = function () { return f.tables.filter(function (t) { return t.page && /^[A-Z][A-Za-z0-9]{1,39}$/.test(t.name || '') && pageNames.indexOf(t.name) === -1; }).map(function (t) { return t.name; }); };
+    /** The chosen pages in navigation order: kit pages and own tables' pages. */
+    const pagesOf = function () {
+      const own = ownPages();
+      const list = (f.pages || bpOf(f.blueprint).pages).filter(function (n) { return pageNames.indexOf(n) !== -1 || own.indexOf(n) !== -1; });
+      return list.concat(own.filter(function (n) { return list.indexOf(n) === -1; }));
+    };
+    const kitChosen = function () { return pagesOf().filter(function (n) { return pageNames.indexOf(n) !== -1; }); };
+    const defaultsOf = function (n) {
+      const s = specOf(n), t = ownTable(n);
+      if (s) return { title: s.title, section: s.section, minRole: s.minRole };
+      return { title: KP.humanize(n), section: 'Records', minRole: (t && t.access && t.access.read) || 'viewer' };
+    };
 
     // <prefix><Page> (e.g. from a component's "Start a project with this page"): make sure that page is in the plan.
     function applyHash() {
@@ -96,12 +199,58 @@
       return el;
     };
 
-    // Step 1: blueprint
+    // ---------------------------------------------------------- top bar: projects, examples, files, mode
+    function renderProjectSel() {
+      UI.mount(projectSel, P.items.map(function (p) { return h('option', { value: p.id, selected: p.id === P.current }, projectLabel(p)); }));
+    }
+    projectSel.addEventListener('change', function () { P.current = projectSel.value; writeProjects(P); mount(panel, opts); });
+    const openProject = function (data, message) {
+      const id = newId();
+      P.items.push({ id: id, data: data });
+      P.current = id;
+      writeProjects(P);
+      mount(panel, opts);
+      if (message) UI.toast(message, { type: 'success' });
+    };
+    const projectMenu = h('button', { type: 'button', class: 'btn btn-sm', 'aria-haspopup': 'menu', on: { click: function (e) {
+      UI.menu(e.currentTarget, [
+        { label: 'New project', icon: 'plus', onClick: function () { openProject({}, 'New project'); } },
+        { label: 'Duplicate this one', icon: 'copy', onClick: function () { const d = clone(f); d.name = d.name ? d.name + ' (copy)' : ''; openProject(d, 'Duplicated'); } },
+        { separator: true },
+        { label: 'Delete this project', icon: 'trash', danger: true, onClick: function () {
+          UI.confirm({ title: 'Delete "' + (f.name || 'Untitled app') + '"?', message: 'It is removed from this browser. Save the answers first if you want to keep them.', confirmText: 'Delete', danger: true })
+            .then(function (yes) {
+              if (!yes) return;
+              P.items = P.items.filter(function (p) { return p.id !== P.current; });
+              if (!P.items.length) P.items.push({ id: newId(), data: {} });
+              P.current = P.items[0].id;
+              writeProjects(P);
+              mount(panel, opts);
+            });
+        } }
+      ]);
+    } } }, UI.icon('list'), 'Projects');
+    const examplesBtn = h('button', { type: 'button', class: 'btn btn-sm', 'aria-haspopup': 'menu', on: { click: function (e) {
+      UI.menu(e.currentTarget, EXAMPLES.map(function (ex) {
+        return { label: ex.label, onClick: function () { openProject(Object.assign(clone(DEF), clone(ex.answers)), 'Started a new project from "' + ex.label + '"'); } };
+      }));
+    } } }, UI.icon('bolt'), 'Start from an example');
+    const modeBox = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Options shown' }, [['simple', 'Simple'], ['advanced', 'Advanced']].map(function (m) {
+      return h('button', { type: 'button', 'aria-pressed': String((m[0] === 'advanced') === !!prefs.advanced), on: { click: function () { setAdvanced(m[0] === 'advanced'); } } }, m[1]);
+    }));
+    function setAdvanced(on) {
+      prefs.advanced = on;
+      UI.storage.set(PREFS, prefs);
+      panel.querySelector('.pv-maker').classList.toggle('pv-advanced', on);
+      UI.$$('button', modeBox).forEach(function (b, i) { b.setAttribute('aria-pressed', String((i === 1) === on)); });
+    }
+
+    // ---------------------------------------------------------- step 1: blueprint
     const bpList = h('div', { class: 'pv-bp-list', role: 'radiogroup', 'aria-label': 'Blueprint' });
     function renderBlueprints() {
       UI.mount(bpList, D.blueprints.map(function (b) {
         const input = h('input', { type: 'radio', name: 'pv-bp', value: b.id, checked: b.id === f.blueprint, on: { change: function () {
-          f.blueprint = b.id; f.pages = null; f.home = ''; f.auth = ''; save();
+          f.blueprint = b.id; f.pages = null; f.home = ''; f.auth = ''; f.access = ''; f.executeAs = ''; save();
           applyHash(); // keep the page a component link asked for
           renderBlueprints(); renderPages(); syncAuth(); syncPlaceholders(); update();
         } } });
@@ -110,9 +259,20 @@
       }));
     }
 
-    // Step 2: pages and home page
+    // ---------------------------------------------------------- step 2: pages, navigation order, home
     const pagesBox = h('div', { class: 'stack-sm' });
+    const pageFilter = h('input', { class: 'input', type: 'search', placeholder: 'Filter pages…', autocomplete: 'off', 'aria-label': 'Filter pages' });
+    pageFilter.addEventListener('input', filterPages);
+    function filterPages() {
+      const q = pageFilter.value.trim().toLowerCase();
+      UI.$$('.pv-fieldset', pagesBox).forEach(function (fs) {
+        let any = false;
+        UI.$$('.check', fs).forEach(function (l) { const show = !q || l.textContent.toLowerCase().indexOf(q) !== -1; l.hidden = !show; any = any || show; });
+        fs.hidden = !any;
+      });
+    }
     const homeSel = h('select', { class: 'select' });
+    const orderBox = h('div', { class: 'pv-order', 'aria-live': 'polite' });
     function renderPages() {
       const chosen = pagesOf();
       const sections = [];
@@ -123,25 +283,89 @@
             return h('label', { class: 'check' }, h('input', { type: 'checkbox', value: p.name, checked: chosen.indexOf(p.name) !== -1, on: { change: function (e) {
               const now = pagesOf().filter(function (n) { return n !== p.name; });
               if (e.target.checked) now.push(p.name);
-              f.pages = now; // navigation order: the blueprint's, new pages at the end
-              save(); renderHome(); update();
+              f.pages = now; // navigation order: the current one, new pages at the end
+              save(); renderOrder(); renderHome(); update();
             } } }), h('span', null, p.title), p.minRole === 'none' ? h('span', { class: 'badge' }, 'public') : null);
           })));
-      }), h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { f.pages = null; f.home = ''; save(); renderPages(); update(); } } }, 'Reset to the blueprint\'s pages')));
+      }), h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () {
+        f.pages = null; f.home = ''; save(); renderPages(); update();
+      } } }, 'Reset to the blueprint\'s pages')));
+      filterPages();
+      renderOrder();
       renderHome();
     }
-    function renderHome() {
-      const chosen = pagesOf(), bp = bpOf(f.blueprint);
-      if (f.home && chosen.indexOf(f.home) === -1) f.home = '';
-      const def = chosen.indexOf(bp.home) !== -1 ? bp.home : chosen[0];
-      UI.mount(homeSel, chosen.map(function (n) { return h('option', { value: n, selected: n === (f.home || def) }, n + (n === def ? ' (default)' : '')); }));
+    function setPageSetting(name, key, value) {
+      const d = defaultsOf(name);
+      const s = Object.assign({}, f.pageSettings[name] || {});
+      if (!value || value === d[key]) delete s[key]; else s[key] = value;
+      if (Object.keys(s).length) f.pageSettings[name] = s; else delete f.pageSettings[name];
+      save(); update();
     }
-    homeSel.addEventListener('change', function () { f.home = homeSel.value; save(); update(); });
+    function movePage(name, by) {
+      const list = pagesOf(), i = list.indexOf(name), j = i + by;
+      if (i === -1 || j < 0 || j >= list.length) return;
+      list.splice(i, 1); list.splice(j, 0, name);
+      f.pages = list;
+      save();
+      keepFocus(orderBox, renderOrder); // focus stays on the button that moved the page
+      renderHome(); update();
+    }
+    function renderOrder() {
+      const list = pagesOf(), home = f.home || defaultHome();
+      UI.mount(orderBox, list.length ? list.map(function (name, i) {
+        const d = defaultsOf(name), s = f.pageSettings[name] || {}, own = !specOf(name);
+        const title = h('strong', { class: 'truncate' }, s.title || d.title);
+        const tInput = h('input', { class: 'input', type: 'text', maxlength: '40', placeholder: d.title, 'aria-label': 'Title of ' + name, 'data-key': 'title-' + name });
+        tInput.value = s.title || '';
+        tInput.addEventListener('input', function () { setPageSetting(name, 'title', tInput.value.trim()); UI.mount(title, tInput.value.trim() || d.title); });
+        const sInput = h('input', { class: 'input', type: 'text', maxlength: '30', placeholder: d.section, 'aria-label': 'Navigation section of ' + name, 'data-key': 'section-' + name });
+        sInput.value = s.section || '';
+        sInput.addEventListener('input', function () { setPageSetting(name, 'section', sInput.value.trim()); });
+        const roles = KP.ROLES.filter(function (r) { return KP.ROLES.indexOf(r) >= KP.ROLES.indexOf(d.minRole); });
+        const rSel = h('select', { class: 'select', 'aria-label': 'Who may open ' + name, 'data-key': 'role-' + name }, roles.map(function (r) { return h('option', { value: r }, r === d.minRole ? r + ' (default)' : r); }));
+        rSel.value = s.minRole || d.minRole;
+        rSel.addEventListener('change', function () { setPageSetting(name, 'minRole', rSel.value); });
+        return h('div', { class: 'card pv-order-row' },
+          h('div', { class: 'pv-order-move' },
+            h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move ' + (s.title || d.title) + ' up', disabled: i === 0, 'data-key': 'up-' + name, on: { click: function () { movePage(name, -1); } } }, '↑'),
+            h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move ' + (s.title || d.title) + ' down', disabled: i === list.length - 1, 'data-key': 'down-' + name, on: { click: function () { movePage(name, 1); } } }, '↓')),
+          h('div', { class: 'pv-order-name' }, title, h('span', { class: 'muted small' }, '?page=' + name + (own ? ' · your table' : '') + (name === home ? ' · home' : ''))),
+          h('div', { class: 'pv-ps pv-adv' },
+            h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Title in the menu'), tInput),
+            h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Menu section'), sInput),
+            h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Who may open it'), rSel)));
+      }) : h('p', { class: 'muted small', style: { margin: 0 } }, 'No pages chosen yet.'));
+    }
+    function defaultHome() {
+      const chosen = pagesOf(), bp = bpOf(f.blueprint);
+      return kitChosen().indexOf(bp.home) !== -1 ? bp.home : chosen[0];
+    }
+    function renderHome() {
+      const chosen = pagesOf();
+      if (f.home && chosen.indexOf(f.home) === -1) f.home = '';
+      const def = defaultHome();
+      UI.mount(homeSel, chosen.map(function (n) { const t = (f.pageSettings[n] || {}).title || defaultsOf(n).title; return h('option', { value: n, selected: n === (f.home || def) }, t + (n === def ? ' (default)' : '')); }));
+    }
+    homeSel.addEventListener('change', function () { f.home = homeSel.value === defaultHome() ? '' : homeSel.value; save(); renderOrder(); update(); });
 
-    // Step 3: details
+    // ---------------------------------------------------------- step 3: your app (+ deployment, advanced)
     const authSel = h('select', { class: 'select' }, [['google', 'Google accounts'], ['password', 'App accounts (ID + password)'], ['both', 'Both']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
-    function syncAuth() { authSel.value = f.auth || bpOf(f.blueprint).auth; }
-    authSel.addEventListener('change', function () { f.auth = authSel.value === bpOf(f.blueprint).auth ? '' : authSel.value; save(); update(); });
+    const accessSel = h('select', { class: 'select' });
+    const execSel = h('select', { class: 'select' });
+    function syncAuth() {
+      const auth = f.auth || bpOf(f.blueprint).auth;
+      authSel.value = auth;
+      const defAccess = auth === 'google' ? 'DOMAIN' : 'ANYONE_ANONYMOUS';
+      UI.mount(accessSel, DEPLOY.access.map(function (o) { return h('option', { value: o[0] === defAccess ? '' : o[0] }, o[1] + (o[0] === defAccess ? ' (default)' : '')); }));
+      accessSel.value = f.access && f.access !== defAccess ? f.access : '';
+      UI.mount(execSel, DEPLOY.executeAs.map(function (o) { return h('option', { value: o[0] === 'USER_DEPLOYING' ? '' : o[0] }, o[1] + (o[0] === 'USER_DEPLOYING' ? ' (default)' : '')); }));
+      if (auth !== 'google') f.executeAs = ''; // app accounts: the script must run as the owner (kit rule)
+      execSel.value = f.executeAs && f.executeAs !== 'USER_DEPLOYING' ? f.executeAs : '';
+      execSel.disabled = auth !== 'google';
+    }
+    authSel.addEventListener('change', function () { f.auth = authSel.value === bpOf(f.blueprint).auth ? '' : authSel.value; f.access = ''; syncAuth(); save(); update(); });
+    accessSel.addEventListener('change', function () { f.access = accessSel.value; save(); update(); });
+    execSel.addEventListener('change', function () { f.executeAs = execSel.value; save(); update(); });
     const color = h('input', { class: 'input pv-color', type: 'color' });
     color.value = /^#[0-9a-fA-F]{6}$/.test(f.color) ? f.color : DEF.color;
     color.addEventListener('input', function () { f.color = color.value; save(); update(); });
@@ -156,28 +380,51 @@
       field('pj-tz', 'Time zone', text('timeZone', { placeholder: 'Asia/Kolkata' }), 'IANA name for appsscript.json.'),
       field('pj-support', 'Support email', text('supportEmail', { placeholder: 'help@example.com', type: 'email' }), 'Optional; shown to users.'),
       field('pj-auth', 'How people sign in', authSel, 'App accounts let people without Google accounts sign in (the web app then runs as you, for anyone).'),
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Spreadsheet'), h('label', { class: 'check' }, standalone, h('span', null, 'Standalone script (not bound to a spreadsheet)')), h('span', { class: 'help' }, 'Then set the Script Property SPREADSHEET_ID.')));
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Spreadsheet'), h('label', { class: 'check' }, standalone, h('span', null, 'Standalone script (not bound to a spreadsheet)')), h('span', { class: 'help' }, 'Then set the Script Property SPREADSHEET_ID.')),
+      h('div', { class: 'field pv-adv' }, h('label', { class: 'label', for: 'pj-access' }, 'Who can open the web app'), accessSel, h('span', { class: 'help' }, 'Deployment access in appsscript.json. Password sign-in needs "Anyone, even without signing in".')),
+      h('div', { class: 'field pv-adv' }, h('label', { class: 'label', for: 'pj-exec' }, 'The app runs as'), execSel, h('span', { class: 'help' }, '"The person using the app" makes each visitor approve the permissions; with app accounts it always runs as you.')));
+    accessSel.id = 'pj-access'; execSel.id = 'pj-exec';
 
-    // Step 4: own tables — new SCHEMAS entries create-app writes (rules: customTables in planner.js)
+    // ---------------------------------------------------------- step 4: own tables
     const tablesBox = h('div', { class: 'stack' });
     const tablesNote = h('div', { 'aria-live': 'polite' });
+    /** An own table was renamed: carry its place in the navigation, its page settings and the home page. */
+    function renameOwn(from, to) {
+      if (!from || from === to) return;
+      if (f.pages) f.pages = f.pages.map(function (n) { return n === from ? to : n; });
+      if (f.pageSettings[from]) { f.pageSettings[to] = f.pageSettings[from]; delete f.pageSettings[from]; }
+      if (f.home === from) f.home = to;
+    }
+    function dropOwnPage(name) {
+      if (f.pages) f.pages = f.pages.filter(function (n) { return n !== name; });
+      delete f.pageSettings[name];
+      if (f.home === name) f.home = '';
+    }
+    const LIMIT_TYPES = ['string', 'text', 'number', 'integer', 'money'], DEFAULT_TYPES = ['string', 'text', 'enum', 'boolean', 'number', 'integer', 'money'];
     function renderTables() {
       const roleSel = function (t, k, label) {
         const sel = h('select', { class: 'select', 'aria-label': t.name ? label + ' role for ' + t.name : label + ' role' }, KP.TABLE_ROLES.map(function (r) { return h('option', { value: r }, r); }));
         sel.value = (t.access && t.access[k]) || { read: 'viewer', write: 'editor', delete: 'admin' }[k];
-        sel.addEventListener('change', function () { t.access = Object.assign({ read: 'viewer', write: 'editor', delete: 'admin' }, t.access || {}); t.access[k] = sel.value; save(); update(); });
+        sel.addEventListener('change', function () { t.access = Object.assign({ read: 'viewer', write: 'editor', delete: 'admin' }, t.access || {}); t.access[k] = sel.value; save(); renderOrder(); update(); });
         return h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, label), sel);
       };
       UI.mount(tablesBox, f.tables.length ? f.tables.map(function (t, ti) {
         t.fields = Array.isArray(t.fields) ? t.fields : [];
         const name = h('input', { class: 'input', type: 'text', autocomplete: 'off', placeholder: 'WorkOrders', maxlength: '40', 'aria-label': 'Table name' });
         name.value = t.name || '';
-        name.addEventListener('input', function () { t.name = name.value.trim(); save(); update(); });
-        name.addEventListener('change', renderTables);
+        name.addEventListener('input', function () { const old = t.name; t.name = name.value.trim(); renameOwn(old, t.name); save(); update(); });
+        name.addEventListener('change', function () { renderTables(); renderPages(); });
         const emails = t.fields.filter(function (x) { return x.type === 'email' && x.name; });
         const own = h('select', { class: 'select', 'aria-label': 'Customers see only their own rows' }, h('option', { value: '' }, 'No — by role only'), emails.map(function (x) { return h('option', { value: x.name }, 'Yes, by ' + x.name); }));
         own.value = emails.some(function (x) { return x.name === t.ownRows; }) ? t.ownRows : '';
-        own.addEventListener('change', function () { t.ownRows = own.value; save(); update(); });
+        own.addEventListener('change', function () { t.ownRows = own.value; if (!t.ownRows) t.ownWrite = false; save(); renderTables(); update(); });
+        const ownWrite = h('label', { class: 'check pv-adv' }, h('input', { type: 'checkbox', checked: !!t.ownWrite, disabled: !t.ownRows, on: { change: function (e) { t.ownWrite = e.target.checked; save(); update(); } } }),
+          h('span', { class: 'small' }, 'Customers may also add and edit their own rows'));
+        const pageBox = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!t.page, on: { change: function (e) {
+          t.page = e.target.checked;
+          if (!t.page) dropOwnPage(t.name);
+          save(); renderPages(); update();
+        } } }), h('span', null, h('strong', null, 'Give it a page'), ' ', h('span', { class: 'muted small' }, 'list, search, add, edit and archive rows (the generic records page)')));
         const rows = t.fields.map(function (x, fi) {
           const fname = h('input', { class: 'input', type: 'text', autocomplete: 'off', placeholder: 'fullName', maxlength: '40', 'aria-label': 'Field name' });
           fname.value = x.name || '';
@@ -185,7 +432,12 @@
           fname.addEventListener('change', renderTables);
           const type = h('select', { class: 'select', 'aria-label': 'Type of ' + (x.name || 'field') }, KP.FIELD_TYPES.map(function (ty) { return h('option', { value: ty }, ty); }));
           type.value = x.type || 'string';
-          type.addEventListener('change', function () { x.type = type.value; save(); renderTables(); update(); });
+          type.addEventListener('change', function () {
+            x.type = type.value;
+            if (LIMIT_TYPES.indexOf(x.type) === -1) { delete x.min; delete x.max; }
+            delete x.default; // a default of another type would not fit
+            save(); renderTables(); update();
+          });
           const flag = function (k, label) {
             return h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!x[k], on: { change: function (e) { x[k] = e.target.checked; save(); update(); } } }), h('span', { class: 'small' }, label));
           };
@@ -194,25 +446,86 @@
             values = h('input', { class: 'input pv-tb-values', type: 'text', autocomplete: 'off', placeholder: 'Low, Medium, High', 'aria-label': 'Choices for ' + (x.name || 'field') });
             values.value = Array.isArray(x.values) ? x.values.join(', ') : (x.values || '');
             values.addEventListener('input', function () { x.values = values.value; save(); update(); });
+            values.addEventListener('change', renderTables); // the default list follows the choices
+          }
+          const more = [];
+          const num = function (k, label) {
+            const el = h('input', { class: 'input', type: 'number', step: 'any', 'aria-label': label + ' of ' + (x.name || 'field') });
+            el.value = x[k] === undefined || x[k] === null ? '' : String(x[k]);
+            el.addEventListener('input', function () { if (el.value === '') delete x[k]; else x[k] = el.value; save(); update(); });
+            return h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, label), el);
+          };
+          const isText = x.type === 'string' || x.type === 'text';
+          if (LIMIT_TYPES.indexOf(x.type) !== -1) more.push(num('min', isText ? 'Min length' : 'Min'), num('max', isText ? 'Max length' : 'Max'));
+          if (DEFAULT_TYPES.indexOf(x.type) !== -1) {
+            let def;
+            if (x.type === 'enum' || x.type === 'boolean') {
+              const choices = x.type === 'boolean' ? ['true', 'false'] : (Array.isArray(x.values) ? x.values : String(x.values || '').split(',')).map(function (v) { return String(v).trim(); }).filter(Boolean);
+              def = h('select', { class: 'select', 'aria-label': 'Default of ' + (x.name || 'field') }, h('option', { value: '' }, '—'), choices.map(function (c) { return h('option', { value: c }, c); }));
+              def.value = x.default === undefined || x.default === null ? '' : String(x.default);
+              def.addEventListener('change', function () { if (def.value === '') delete x.default; else x.default = def.value; save(); update(); });
+            } else {
+              def = h('input', { class: 'input', type: isText ? 'text' : 'number', step: 'any', maxlength: isText ? '200' : null, 'aria-label': 'Default of ' + (x.name || 'field') });
+              def.value = x.default === undefined || x.default === null ? '' : String(x.default);
+              def.addEventListener('input', function () { if (def.value === '') delete x.default; else x.default = def.value; save(); update(); });
+            }
+            more.push(h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Default'), def));
           }
           return h('div', { class: 'pv-tb-field' }, fname, type, flag('required', 'Required'), flag('unique', 'Unique'), values || h('span', { class: 'pv-tb-gap', 'aria-hidden': 'true' }), // keeps the grid columns
-            h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': 'Remove field ' + (x.name || fi + 1), on: { click: function () { t.fields.splice(fi, 1); save(); renderTables(); update(); } } }, UI.icon('x')));
+            h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': 'Remove field ' + (x.name || fi + 1), on: { click: function () { t.fields.splice(fi, 1); save(); renderTables(); update(); } } }, UI.icon('x')),
+            more.length ? h('div', { class: 'pv-tb-more pv-adv' }, more) : null);
         });
         return h('section', { class: 'card card-body stack-sm pv-tb', 'aria-label': 'Own table ' + (t.name || ti + 1) },
           h('div', { class: 'row-between' }, h('div', { class: 'field pv-tb-name' }, h('span', { class: 'label' }, 'Table name'), name),
-            h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { f.tables.splice(ti, 1); save(); renderTables(); update(); } } }, UI.icon('trash'), 'Remove table')),
+            h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { dropOwnPage(t.name); f.tables.splice(ti, 1); save(); renderTables(); renderPages(); update(); } } }, UI.icon('trash'), 'Remove table')),
+          pageBox,
           h('div', { class: 'pv-tb-access' }, roleSel(t, 'read', 'Read'), roleSel(t, 'write', 'Write'), roleSel(t, 'delete', 'Delete'),
             h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Customers see only their own rows'), own)),
-          h('div', { class: 'stack-sm' }, h('span', { class: 'label' }, 'Fields'), h('span', { class: 'help', style: { margin: 0 } }, 'id, createdAt, updatedAt and archivedAt are added for you.'), rows,
+          ownWrite,
+          h('div', { class: 'stack-sm' }, h('span', { class: 'label' }, 'Fields'), h('span', { class: 'help', style: { margin: 0 } }, 'id, createdAt, updatedAt and archivedAt are added for you.' + (prefs.advanced ? '' : ' Advanced shows min, max and default values.')), rows,
             h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { t.fields.push({ name: '', type: 'string' }); save(); renderTables(); update(); } } }, '+ Add field'))));
       }) : h('p', { class: 'muted small', style: { margin: 0 } }, 'None yet. The blueprint\'s tables cover most apps; add a table for a record type the kit has none for (work orders, vehicles, students…).'),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () {
-        f.tables.push({ name: '', fields: [{ name: 'name', type: 'string', required: true }], access: { read: 'viewer', write: 'editor', delete: 'admin' }, ownRows: '' });
-        save(); renderTables(); update();
-      } } }, '+ Add a table')));
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () {
+          f.tables.push({ name: '', page: true, fields: [{ name: 'name', type: 'string', required: true }], access: { read: 'viewer', write: 'editor', delete: 'admin' }, ownRows: '' });
+          save(); renderTables(); update();
+        } } }, '+ Add a table'),
+        h('button', { type: 'button', class: 'btn btn-sm', 'aria-haspopup': 'menu', on: { click: function (e) {
+          UI.menu(e.currentTarget, TABLE_TEMPLATES.map(function (tp) {
+            return { label: tp.label, onClick: function () {
+              if (f.tables.some(function (t) { return t.name === tp.table.name; })) return UI.toast('You already have a table called ' + tp.table.name + '.', { type: 'warning' });
+              f.tables.push(clone(tp.table));
+              save(); renderTables(); renderPages(); update();
+              UI.toast('Added ' + tp.table.name + ' — rename it or change its fields as you like', { type: 'success' });
+            } };
+          }));
+        } } }, '+ From a template…')));
     }
 
-    // Step 5: describe it
+    // ---------------------------------------------------------- step 5: add kit features
+    const addBox = h('div', { class: 'stack-sm' });
+    function renderAdd() {
+      const inPlan = {};
+      if (lastPlan) lastPlan.backend.concat(lastPlan.integrations).forEach(function (p) { inPlan[base(p).replace(/\.gs$/, '')] = true; });
+      const groups = [['Server', 'Server features'], ['Integrations', 'Integrations']];
+      keepFocus(addBox, function () {
+        UI.mount(addBox, groups.map(function (g) {
+          const names = D.addable.filter(function (n) { return (ADD_INFO[n] || ['Integrations'])[0] === g[0]; });
+          return h('fieldset', { class: 'pv-fieldset' }, h('legend', { class: 'label' }, g[1]),
+            h('div', { class: 'pv-add-grid' }, names.map(function (n) {
+              const info = ADD_INFO[n] || [g[0], n, ''];
+              const chosen = f.add.indexOf(n) !== -1, needed = inPlan[n] && !chosen;
+              return h('label', { class: 'check pv-add' }, h('input', { type: 'checkbox', value: 'add:' + n, 'data-key': 'add-' + n, checked: chosen || !!needed, disabled: !!needed, on: { change: function (e) {
+                f.add = f.add.filter(function (x) { return x !== n; });
+                if (e.target.checked) f.add.push(n);
+                save(); update();
+              } } }), h('span', null, h('strong', null, info[1]), ' ', h('code', { class: 'small' }, n + '.gs'), h('span', { class: 'muted small pv-add-what' }, info[2] + (needed ? ' Included already: your pages need it.' : ''))));
+            })));
+        }));
+      });
+    }
+
+    // ---------------------------------------------------------- step 6: describe it
     const areas = {};
     const describe = h('div', { class: 'form-grid' }, BRIEF.map(function (b) {
       const el = h('textarea', { class: 'textarea', rows: 2, maxlength: '2000', placeholder: b[3] });
@@ -231,7 +544,7 @@
         } } }), h('span', null, h('strong', null, x.label), ' ', h('span', { class: 'muted small' }, x.what)));
       })));
 
-    // Step 7: the project prompt
+    // ---------------------------------------------------------- step 8: the project prompt
     const agentSel = h('select', { class: 'select' }, KB.agents.map(function (a) { return h('option', { value: a.id }, a.label); }));
     agentSel.value = f.agent;
     if (agentSel.value !== f.agent) { f.agent = DEF.agent; agentSel.value = DEF.agent; }
@@ -239,6 +552,9 @@
     const detailSel = h('select', { class: 'select' }, h('option', { value: 'full' }, 'Full (table fields, page rules)'), h('option', { value: 'short' }, 'Short (names only)'));
     detailSel.value = f.detail === 'short' ? 'short' : 'full';
     detailSel.addEventListener('change', function () { f.detail = detailSel.value; save(); update(); });
+    const modeSel = h('select', { class: 'select' }, h('option', { value: '' }, 'Guided — stops after each step for my go-ahead'), h('option', { value: 'autonomous' }, 'Autonomous — builds every step, stops only before changes on Google'));
+    modeSel.value = f.mode === 'autonomous' ? 'autonomous' : '';
+    modeSel.addEventListener('change', function () { f.mode = modeSel.value; save(); update(); });
     const briefBox = h('pre', { class: 'code-block pv-brief', tabindex: '0', 'aria-label': 'Project prompt (Markdown)' });
     const briefInfo = h('span', { class: 'muted small', 'aria-live': 'polite' });
     let briefText = '', lastPlan = null;
@@ -250,8 +566,9 @@
 
     // Answers: save the choices as JSON (create-app --answers), load them (or a prompt .md) back
     function answersNow() {
+      const o = lastPlan && lastPlan.options;
       return KB.answers(Object.assign({}, f, { pages: pagesOf(), home: f.home || undefined, auth: f.auth || bpOf(f.blueprint).auth,
-        tables: lastPlan ? lastPlan.options.tables : f.tables }));
+        tables: o ? o.tables : f.tables, add: o ? o.add : f.add, pageSettings: o ? o.pageSettings : f.pageSettings }));
     }
     const saveAnswers = h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () {
       UI.download(KB.answersName(f.name), JSON.stringify(answersNow(), null, 2) + '\n', 'application/json;charset=utf-8');
@@ -272,23 +589,25 @@
         a = KB.readAnswers(textOrObject);
         if (a.blueprint && !D.blueprints.some(function (b) { return b.id === a.blueprint; })) throw new Error('Answers: unknown blueprint "' + a.blueprint + '".');
       } catch (e) { UI.toast(e.message, { type: 'danger' }); return false; }
-      const next = Object.assign({}, DEF, clone(a));
+      const next = Object.assign(clone(DEF), clone(a));
       const bp = bpOf(next.blueprint);
       if (next.pages && next.pages.join(',') === bp.pages.join(',')) next.pages = null;
       if (next.auth === bp.auth) next.auth = '';
       if (next.home === bp.home) next.home = '';
-      UI.storage.set(STORE, next);
+      if (next.mode === 'guided') next.mode = '';
+      cur.data = next;
+      writeProjects(P);
       mount(panel, opts);
       UI.toast('Loaded the answers' + (next.name ? ' for ' + next.name : ''), { type: 'success' });
       return true;
     }
     const loadBtn = h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { fileIn.click(); } } }, UI.icon('upload'), 'Load answers…');
     const resetBtn = h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () {
-      UI.confirm({ title: 'Start over?', message: 'This clears every answer in the app maker (save them first if you want to keep them).', confirmText: 'Start over', danger: true })
-        .then(function (yes) { if (yes) { UI.storage.set(STORE, clone(DEF)); mount(panel, opts); } });
+      UI.confirm({ title: 'Start over?', message: 'This clears every answer of this project (save them first if you want to keep them). Your other projects stay.', confirmText: 'Start over', danger: true })
+        .then(function (yes) { if (yes) { cur.data = {}; writeProjects(P); mount(panel, opts); } });
     } } }, 'Start over');
 
-    // Step 6: review; step 8: commands
+    // ---------------------------------------------------------- step 7: review; step 9: commands; the step navigator
     const review = h('div', { class: 'stack' });
     const cmdBox = h('pre', { class: 'code-block pv-cmd', 'aria-live': 'polite' });
     const cmdNote = h('p', { class: 'muted small', style: { margin: 0 } });
@@ -306,42 +625,78 @@
     };
     const chips = function (list, mono) { return list.length ? h('div', { class: 'pv-chips' }, list.map(function (x) { return h(mono ? 'code' : 'span', { class: 'pv-chip' }, x); })) : h('span', { class: 'muted small' }, 'None'); };
     const block = function (title, help, body) { return h('section', { class: 'pv-review-block' }, h('h3', null, title), help ? h('p', { class: 'muted small' }, help) : null, body); };
+    const navList = h('ol', { class: 'pv-nav-list' });
+    const STEPS = [['Blueprint'], ['Pages'], ['Your app'], ['Your own tables'], ['Add kit features'], ['Describe it'], ['What you get'], ['Project prompt'], ['Or create it yourself']];
+    function renderNav(status) {
+      UI.mount(navList, STEPS.map(function (s, i) {
+        const st = status[i] || ['', ''];
+        return h('li', null, h('button', { type: 'button', 'data-state': st[0], on: { click: function () { goStep(i + 1); } } },
+          h('span', { class: 'n', 'aria-hidden': 'true' }, st[0] === 'done' ? '✓' : st[0] === 'warn' ? '!' : String(i + 1)),
+          h('span', { class: 't' }, (i + 1) + '. ' + s[0]),
+          h('span', { class: 's' }, st[1] || '')));
+      }));
+    }
+    function goStep(n) {
+      const head = document.getElementById('pj-h' + n);
+      if (!head) return;
+      head.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+      head.focus({ preventScroll: true });
+    }
     function update() {
       const bad = problems();
       let plan = null, err = '';
       const chosen = pagesOf();
+      const auth = f.auth || undefined;
       if (chosen.length) {
-        try { plan = KP.plan(D, { blueprint: f.blueprint, pages: chosen, home: f.home || undefined, auth: f.auth || undefined, standalone: f.standalone, tables: f.tables }); }
-        catch (e) { err = e.message; }
+        try {
+          plan = KP.plan(D, { blueprint: f.blueprint, pages: chosen, home: f.home || undefined, auth: auth, access: f.access || undefined, executeAs: f.executeAs || undefined,
+            standalone: f.standalone, tables: f.tables, add: f.add, pageSettings: f.pageSettings });
+        } catch (e) { err = e.message; }
       }
       lastPlan = plan;
-      const own = plan ? plan.options.tables : [];
+      const o = plan ? plan.options : null;
+      const own = o ? o.tables : [];
       const form = { blueprint: f.blueprint, name: f.name || 'My app', company: f.company, color: f.color, logo: f.logo, locale: f.locale, currency: f.currency, timeZone: f.timeZone,
-        supportEmail: f.supportEmail, auth: f.auth || undefined, pages: chosen, home: f.home || undefined, standalone: f.standalone, tables: f.tables };
-      const answersFile = own.length ? KB.answersName(f.name) : '';
-      const cmd = KP.command(D, Object.assign({}, form, { answersFile: answersFile }));
+        supportEmail: f.supportEmail, auth: auth, access: f.access || undefined, executeAs: f.executeAs || undefined, pages: chosen, home: f.home || undefined, standalone: f.standalone,
+        tables: f.tables, add: f.add, pageSettings: f.pageSettings };
+      const answersFile = o && (own.length || Object.keys(o.pageSettings).length) ? KB.answersName(f.name) : '';
+      const cmd = KP.command(D, Object.assign({}, form, { answersFile: answersFile, add: o ? o.add : f.add }));
       UI.mount(cmdBox, '# 1. See the plan without writing anything\n' + cmd + ' --dry-run\n\n# 2. Write the project folder (with BRIEF.md, the project prompt)\n' + cmd);
       cmdNote.textContent = answersFile
-        ? 'Your own tables travel in the answers file: press "Save answers (.json)" and put ' + answersFile + ' in the kit folder first. Then follow the README in the new folder.'
+        ? 'Your own tables and page settings travel in the answers file: press "Save answers (.json)" and put ' + answersFile + ' in the kit folder first. Then follow the README in the new folder.'
         : 'Then follow BRIEF.md and the README in the new folder: run its tests, clasp push, setupDatabase(), deploy. To try it first on your computer: node tools/gas-local.mjs serve --project <the new folder>.';
-      briefText = plan ? KB.markdown(D, plan, Object.assign({}, form, { agent: f.agent, detail: f.detail, extras: f.extras,
-        goal: f.goal, users: f.users, data: f.data, rules: f.rules, automations: f.automations, integrations: f.integrations, done: f.done })) : '';
-      UI.mount(briefBox, briefText || 'Nothing to show yet: fix the problem shown in step 6 (What you get).');
+      briefText = plan ? KB.markdown(D, plan, Object.assign({}, form, { agent: f.agent, detail: f.detail, extras: f.extras, mode: f.mode || undefined,
+        goal: f.goal, users: f.users, data: f.data, rules: f.rules, automations: f.automations, integrations: f.integrations, done: f.done, nonGoals: f.nonGoals, design: f.design })) : '';
+      UI.mount(briefBox, briefText || 'Nothing to show yet: fix the problem shown in step 7 (What you get).');
       briefInfo.textContent = briefText ? briefText.split('\n').length + ' lines · ' + KB.fileName(f.name) : '';
       downloadBtn.disabled = !briefText;
-      UI.mount(tablesNote, err && /^(Table |Own tables)/.test(err) ? h('div', { class: 'alert alert-danger', role: 'alert' }, h('span', { class: 'alert-icon' }, '!'), h('span', null, err)) : null);
+      const tableErr = err && /^(Table |Own tables)/.test(err);
+      UI.mount(tablesNote, tableErr ? h('div', { class: 'alert alert-danger', role: 'alert' }, h('span', { class: 'alert-icon' }, '!'), h('span', null, err)) : null);
+      renderAdd();
+      const filled = BRIEF.filter(function (b) { return String(f[b[0]] || '').trim(); }).length;
+      renderNav([
+        ['done', bpOf(f.blueprint).name],
+        [chosen.length ? (err && /^(Page |Unknown page|The home)/.test(err) ? 'warn' : 'done') : 'warn', chosen.length + ' pages'],
+        [bad.some(function (b) { return !/page/.test(b); }) ? 'warn' : f.name ? 'done' : '', f.name || 'needs a name'],
+        [tableErr ? 'warn' : f.tables.length ? 'done' : '', f.tables.length ? f.tables.length + ' table' + (f.tables.length > 1 ? 's' : '') : 'optional'],
+        [err && /^Add:/.test(err) ? 'warn' : f.add.length ? 'done' : '', f.add.length ? f.add.length + ' added' : 'optional'],
+        [filled ? 'done' : '', filled + ' of ' + BRIEF.length + ' parts'],
+        [plan ? (bad.length ? 'warn' : 'done') : 'warn', plan ? (bad.length ? bad.length + ' to fix' : 'ready') : 'see the problem'],
+        [briefText ? 'done' : 'warn', briefText ? briefText.split('\n').length + ' lines' : 'waiting'],
+        [plan ? 'done' : '', '']
+      ]);
       const notes = [];
       if (bad.length) notes.push(h('div', { class: 'alert alert-warning', role: 'status' }, h('span', { class: 'alert-icon' }, '!'), h('div', null, h('strong', null, 'Before you run it'), h('ul', { class: 'pv-tight' }, bad.map(function (b) { return h('li', null, b); })))));
       if (err) notes.push(h('div', { class: 'alert alert-danger', role: 'alert' }, h('span', { class: 'alert-icon' }, '!'), h('span', null, err)));
       if (!plan) { UI.mount(review, notes); return; }
-      const o = plan.options;
-      const toBuild = own.map(function (t) { return 'A page for ' + t.name + ' (copy the Customers page; the records.* routes already serve the table)'; }).concat(bpOf(f.blueprint).toBuild || []);
+      const toBuild = own.filter(function (t) { return !t.page; }).map(function (t) { return 'A page for ' + t.name + ' (tick "Give it a page" in step 4, or copy the Customers page)'; }).concat(bpOf(f.blueprint).toBuild || []);
       UI.mount(review, notes,
-        h('div', { class: 'pv-stats' }, [['Pages', o.pages.length], ['Server modules', plan.modules.length], ['Tables', plan.tables.length], ['Google permissions', plan.scopes.length], ['Script Properties', plan.properties.required.length + plan.properties.optional.length], ['Triggers', plan.triggers.length]].map(function (s) {
+        h('div', { class: 'pv-stats' }, [['Pages', plan.nav.length], ['Server modules', plan.modules.length], ['Tables', plan.tables.length], ['Google permissions', plan.scopes.length], ['Script Properties', plan.properties.required.length + plan.properties.optional.length], ['Triggers', plan.triggers.length]].map(function (s) {
           return h('div', { class: 'card pv-stat' }, h('strong', null, String(s[1])), h('span', { class: 'muted small' }, s[0]));
         })),
-        block('Deployment', 'Web app settings written to appsscript.json.', h('p', { class: 'small', style: { margin: 0 } }, 'Sign-in: ', h('strong', null, o.auth), ' · execute as ', h('code', null, o.executeAs), ' · access ', h('code', null, o.access), ' · home page ', h('strong', null, o.home), o.standalone ? ' · standalone' : ' · bound to a spreadsheet')),
-        block('Server files', 'Copied unchanged from the kit (Config.gs, Schemas.gs and AppRoutes.gs are written for this app).', chips(plan.backend.concat(plan.modules, plan.integrations).map(base), true)),
+        block('Deployment', 'Web app settings written to appsscript.json.', h('p', { class: 'small', style: { margin: 0 } }, 'Sign-in: ', h('strong', null, o.auth), ' · execute as ', h('code', null, o.executeAs), ' · access ', h('code', null, o.access), ' · home page ', h('strong', null, (plan.nav.filter(function (p) { return p.name === o.home; })[0] || {}).title || o.home), o.standalone ? ' · standalone' : ' · bound to a spreadsheet')),
+        block('Navigation', 'The menu in this order (KitPages.gs). Your tables\' pages use the generic records page.', chips(plan.nav.map(function (p) { return p.title + (p.table ? ' ★' : '') + (p.minRole !== (specOf(p.name) || { minRole: p.minRole }).minRole ? ' (' + p.minRole + '+)' : ''); }))),
+        block('Server files', 'Copied unchanged from the kit (Config.gs, Schemas.gs and AppRoutes.gs are written for this app).' + (o.add.length ? ' Added on request: ' + o.add.join(', ') + '.' : ''), chips(plan.backend.concat(plan.modules, plan.integrations).map(base), true)),
         block('Spreadsheet tables', 'Created by setupDatabase().' + (own.length ? ' Your own: ' + own.map(function (t) { return t.name; }).join(', ') + '.' : ''), chips(plan.tables)),
         block('Google permissions (OAuth scopes)', 'People are asked to allow exactly these the first time.', chips(plan.scopes.map(function (s) { return s.replace('https://www.googleapis.com/auth/', ''); }), true)),
         block('Script Properties to set', 'Project Settings → Script properties (secrets can also be set in the app\'s Settings → Integrations).',
@@ -351,34 +706,45 @@
     }
 
     const step = function (n, title, body, tools) {
-      return h('section', { class: 'card card-body stack-sm', 'aria-labelledby': 'pj-h' + n },
-        tools ? h('div', { class: 'row-between' }, h('h2', { id: 'pj-h' + n, class: 'pv-step-h' }, n + '. ' + title), tools) : h('h2', { id: 'pj-h' + n, class: 'pv-step-h' }, n + '. ' + title), body);
+      const head = h('h2', { id: 'pj-h' + n, class: 'pv-step-h', tabindex: '-1' }, n + '. ' + title);
+      return h('section', { class: 'card card-body stack-sm pv-step', 'aria-labelledby': 'pj-h' + n }, tools ? h('div', { class: 'row-between' }, head, tools) : head, body);
     };
-    UI.mount(panel, h('div', { class: 'stack pv-maker' },
+    UI.mount(panel, h('div', { class: 'stack pv-maker' + (prefs.advanced ? ' pv-advanced' : '') },
       h('div', { class: 'row-between pv-maker-top' },
         h('p', { class: 'pv-section-intro', style: { margin: 0 } }, 'Make a new branded Apps Script app from the kit: choose a blueprint and pages, add your company details and your own tables, and describe what the app must do. The plan is worked out from the kit\'s own files — the same way tools/create-app.mjs does it — so you see the Google permissions and settings before anything is created. You get a project prompt (Markdown) for your AI coding agent, an answers file, and the commands to create the project. Nothing leaves this browser.'),
         h('div', { class: 'row pv-maker-tools' }, opts.fullPage ? h('a', { class: 'btn btn-sm', href: opts.fullPage }, 'Open on its own page') : null,
           opts.catalog ? h('a', { class: 'btn btn-sm btn-ghost', href: opts.catalog }, 'Component catalog') : null, loadBtn, saveAnswers, resetBtn, fileIn)),
-      step(1, 'Blueprint', bpList),
-      step(2, 'Pages', h('div', { class: 'stack-sm' }, pagesBox, field('pj-home', 'Home page', homeSel, 'The page the web app opens.'))),
-      step(3, 'Your app', details),
-      step(4, 'Your own tables', h('div', { class: 'stack-sm' }, h('p', { class: 'muted small', style: { margin: 0 } }, 'Optional. New tables create-app writes into src/Schemas.gs (setupDatabase makes their sheets; the records.* routes serve them with the roles you set). They travel in the answers file.'), tablesNote, tablesBox)),
-      step(5, 'Describe it', h('div', { class: 'stack-sm' }, h('p', { class: 'muted small', style: { margin: 0 } }, 'All optional. Whatever you leave empty, the prompt asks your agent to propose and check with you.'), describe, extrasBox)),
-      step(6, 'What you get', review),
-      step(7, 'Project prompt', h('div', { class: 'stack-sm' },
-        h('p', { class: 'muted small', style: { margin: 0 } }, 'A build brief for an AI coding agent: your answers, every page with its server actions and rules, the tables and their fields, permissions, settings, the build steps with exact commands, the skills in order and the checks for "done". Paste it into your agent opened in the kit folder. create-app also writes it into the new project as BRIEF.md.'),
-        h('div', { class: 'form-grid' }, field('pj-agent', 'Your AI agent', agentSel, 'Sets the first line: how this agent starts a kit skill.'), field('pj-detail', 'Detail', detailSel)),
-        briefInfo, briefBox), h('div', { class: 'row' }, copyBtn(function () { return briefText; }, 'Copy prompt', 'Project prompt', 'btn-primary'), downloadBtn)),
-      step(8, 'Or create it yourself', h('div', { class: 'stack-sm' }, cmdBox, cmdNote), copyBtn(function () { return cmdBox.textContent; }, 'Copy commands', 'Commands'))));
-    renderBlueprints(); renderPages(); syncAuth(); renderTables(); syncPlaceholders(); update();
+      h('div', { class: 'card card-body pv-projbar' },
+        h('label', { class: 'pv-projbar-sel' }, h('span', { class: 'small muted' }, 'Project'), projectSel), projectMenu, examplesBtn,
+        h('span', { class: 'spacer' }), h('span', { class: 'small muted pv-mode-label' }, 'Options'), modeBox),
+      h('div', { class: 'pv-maker-layout' },
+        h('nav', { class: 'card pv-nav', 'aria-label': 'Steps' }, navList),
+        h('div', { class: 'stack pv-steps-col' },
+          step(1, 'Blueprint', bpList),
+          step(2, 'Pages', h('div', { class: 'stack-sm' }, pageFilter, pagesBox,
+            h('div', { class: 'stack-sm' }, h('span', { class: 'label' }, 'Menu order'),
+              h('span', { class: 'help', style: { margin: 0 } }, 'Move pages up or down. ' + 'Advanced: rename a page, put it in another menu section, or let only higher roles open it (its server routes check roles anyway).'), orderBox),
+            field('pj-home', 'Home page', homeSel, 'The page the web app opens.'))),
+          step(3, 'Your app', details),
+          step(4, 'Your own tables', h('div', { class: 'stack-sm' }, h('p', { class: 'muted small', style: { margin: 0 } }, 'Optional. New tables create-app writes into src/Schemas.gs (setupDatabase makes their sheets; the records.* routes serve them with the roles you set). "Give it a page" adds a working page for the table. They travel in the answers file.'), tablesNote, tablesBox)),
+          step(5, 'Add kit features', h('div', { class: 'stack-sm' }, h('p', { class: 'muted small', style: { margin: 0 } }, 'Optional. Kit files your pages don\'t need but your app will use: create-app copies them, and their Google permissions and Script Properties join the plan.'), addBox)),
+          step(6, 'Describe it', h('div', { class: 'stack-sm' }, h('p', { class: 'muted small', style: { margin: 0 } }, 'All optional. Whatever you leave empty, the prompt asks your agent to propose and check with you.'), describe, extrasBox)),
+          step(7, 'What you get', review),
+          step(8, 'Project prompt', h('div', { class: 'stack-sm' },
+            h('p', { class: 'muted small', style: { margin: 0 } }, 'A build brief for an AI coding agent: your answers, every page with its server actions and rules, the tables and their fields, permissions, settings, the build steps with exact commands, the skills in order and the checks for "done". Paste it into your agent opened in the kit folder. create-app also writes it into the new project as BRIEF.md.'),
+            h('div', { class: 'form-grid' }, field('pj-agent', 'Your AI agent', agentSel, 'Sets the first line: how this agent starts a kit skill.'), field('pj-detail', 'Detail', detailSel),
+              field('pj-mode', 'How the agent works', modeSel, 'Guided waits for you after each step; autonomous keeps going and stops only before deploying, sending or deleting.', true)),
+            briefInfo, briefBox), h('div', { class: 'row' }, copyBtn(function () { return briefText; }, 'Copy prompt', 'Project prompt', 'btn-primary'), downloadBtn)),
+          step(9, 'Or create it yourself', h('div', { class: 'stack-sm' }, cmdBox, cmdNote), copyBtn(function () { return cmdBox.textContent; }, 'Copy commands', 'Commands'))))));
+    renderProjectSel(); renderBlueprints(); renderPages(); syncAuth(); renderTables(); syncPlaceholders(); update();
 
-    if (panel._kpHash) window.removeEventListener('hashchange', panel._kpHash); // mount() runs again after Load / Start over
+    if (panel._kpHash) window.removeEventListener('hashchange', panel._kpHash); // mount() runs again after Load / Start over / switching projects
     panel._kpHash = function () { if (location.hash.indexOf(prefix) === 0) { applyHash(); renderPages(); update(); } };
     window.addEventListener('hashchange', panel._kpHash);
-    return { load: load, answers: answersNow, prompt: function () { return briefText; } };
+    return { load: load, answers: answersNow, prompt: function () { return briefText; }, plan: function () { return lastPlan; } };
   }
 
-  root.KitProject = { mount: mount, themeButton: themeButton };
+  root.KitProject = { mount: mount, themeButton: themeButton, examples: EXAMPLES, tableTemplates: TABLE_TEMPLATES };
 
   // The app maker's own page (previews/app-maker.html, dist/gas-app-maker.html)
   if (document.body && document.body.getAttribute('data-page') === 'app-maker') {

@@ -13,7 +13,7 @@ Copy-ready Apps Script files — or let `node tools/create-app.mjs` copy exactly
 | [`sheets/`](sheets) | `CustomFunctions.gs`, `Macros.gs`, `manifest-fragment.json` | For a bound spreadsheet: custom functions (`DAYS_OVERDUE`, `AGEING_BUCKET`, `TAX_SPLIT`, `INVOICE_NUMBER`, `PHONE_E164`, `EMAIL_OK`, `CLEAN_TEXT`, `IS_DUPLICATE`, `APP_LINK`: pure, range in → range out, no authorization needed) and four macros (`sheets.macros`); `gas-sheets-power` |
 | [`diagnostics/`](diagnostics) | `ContextProbe.gs` | `contextProbe_(where)`: one temporary line that logs who an execution runs as, which spreadsheet and time zone it sees, and the app role. Emails are masked and it never throws. For checking the templates' "Unverified" items on a real account (recipe 35) |
 | [`edge/`](edge) | `worker.js`, `sse-relay.js` ([README](edge/README.md)) | Not Apps Script: small edge-worker relays for what Apps Script cannot do itself — verifying header-signed webhooks, pushing server-sent events |
-| [`frontend/`](frontend) | `Index.html`, `App.html`, `Sidebar.html`, `UiKit.html`, `AppShell.html`, [`pages/`](frontend/pages) | Web app / dialog shell with dashboard, customers and jobs views; the Sheets sidebar; the generated design system (`UI.*`, `gasRun`, charts, `UI.brand`, `UI.signIn`); the production app shell (navigation by role, company branding, sign-in gate, account menu); and 25 pre-generated production pages (`Page<Name>.html` + `KitPages.gs`) ready to serve at `?page=Name` |
+| [`frontend/`](frontend) | `Index.html`, `App.html`, `Sidebar.html`, `UiKit.html`, `AppShell.html`, [`RecordsPage.html`](frontend/RecordsPage.html), [`pages/`](frontend/pages) | Web app / dialog shell with dashboard, customers and jobs views; the Sheets sidebar; the generated design system (`UI.*`, `gasRun`, charts, `UI.brand`, `UI.signIn`); the production app shell (navigation by role, company branding, sign-in gate, account menu); 25 pre-generated production pages (`Page<Name>.html` + `KitPages.gs`); and a schema-driven records page used by generated own-table pages |
 
 ## Feature modules
 
@@ -52,6 +52,8 @@ To add your own module: create `modules/MyThing.gs` with `const MyThingModule = 
 ## Set up a project
 
 The generator does steps 1–4 for you: `node tools/create-app.mjs --blueprint <id> --name "<App>" --out <folder>` ([recipe 32](../recipes/32-new-app-from-blueprint.md)).
+
+The generator can also select and order pages, choose a home page, add optional kit files, and set web-app access/execute-as behavior. The app maker's advanced mode adds per-page title, section and minimum-role settings, field validation rules, and an optional generic page for each user-defined table. Those pages use `records.schema` to build the form and enforce the same schema and caller permissions as the server.
 
 1. Copy `backend/*`, `data/*`, the integrations you need and `frontend/*` into your project (with clasp: into the folder that `.clasp.json` points to).
 2. Edit `appsscript.json`: `timeZone`, `webapp.executeAs` / `access`, and `oauthScopes` (table below).

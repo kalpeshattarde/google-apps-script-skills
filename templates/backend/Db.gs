@@ -401,6 +401,31 @@ const Db = {
   },
 
   /**
+   * What a generic page needs to show and edit a table (templates/frontend/RecordsPage.html): its
+   * fields with the rules Validate.gs applies — hidden fields left out, server-set ones read-only —
+   * and what this person may do. Throws FORBIDDEN without read access.
+   * @return {{table:string, key:string, fields:Object[], searchable:string[], scope:'all'|'own', canWrite:boolean, canDelete:boolean, archives:boolean}}
+   */
+  describe: function (name, ctx) {
+    const t = this.table_(name);
+    const scope = this.access_(t, 'read', ctx);
+    const can = (op) => { try { this.access_(t, op, ctx); return true; } catch (e) { if (e && e.code === 'FORBIDDEN') return false; throw e; } };
+    const fields = Object.keys(t.schema.fields).filter(f => !t.schema.fields[f].hidden).map(f => {
+      const d = t.schema.fields[f], x = { name: f, type: d.type };
+      if (d.required) x.required = true;
+      if (d.unique) x.unique = true;
+      if (d.readOnly || d.auto || d.computed || d.formula || d.type === 'id') x.readOnly = true;
+      if (d.values) x.values = d.values.slice();
+      if (typeof d.min === 'number') x.min = d.min;
+      if (typeof d.max === 'number') x.max = d.max;
+      if (d.default !== undefined && typeof d.default !== 'function') x.default = d.default;
+      return x;
+    });
+    return { table: name, key: t.key, fields: fields, searchable: (t.schema.searchable || []).slice(), scope: scope,
+      canWrite: can('write'), canDelete: can('delete'), archives: !!t.schema.fields.archivedAt };
+  },
+
+  /**
    * Runs fn while holding the script lock; flushes before releasing.
    * Throws BUSY instead of waiting forever.
    */

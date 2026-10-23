@@ -10,17 +10,18 @@
 // Options: --blueprint <id> --name <app name> --out <folder> [--company <name>] [--color #rrggbb]
 //          [--logo https://…] [--locale en-IN] [--currency INR] [--timezone Asia/Kolkata] [--support-email x@y]
 //          [--auth google|password|both] [--access DOMAIN|ANYONE|ANYONE_ANONYMOUS|MYSELF]
-//          [--execute-as USER_DEPLOYING|USER_ACCESSING] [--pages A,B,C] [--home Page] [--standalone]
+//          [--execute-as USER_DEPLOYING|USER_ACCESSING] [--pages A,B,C] [--home Page] [--standalone] [--add I18n,Stripe,…]
 //          [--answers <file.json|prompt.md>] [--dry-run] [--force]
 //          [--brief <file.md|->  [--agent <id>] [--extras chat,studio,…] [--detail full|short]
-//           [--goal "…"] [--users "…"] [--data "…"] [--rules "…"] [--automations "…"] [--integrations "…"] [--done "…"]]
-// Flags win over the answers file. Own tables come only from the answers file.
+//           [--mode guided|autonomous] [--goal "…"] [--users "…"] [--data "…"] [--rules "…"] [--automations "…"]
+//           [--integrations "…"] [--done "…"] [--non-goals "…"] [--design "…"]]
+// Flags win over the answers file. Own tables and page settings come only from the answers file.
 // Nothing is sent anywhere: the tool only reads the kit and writes the new folder, with the project
 // prompt as BRIEF.md (or, with --brief, only the prompt — the same Markdown as the catalog's app maker,
 // previews/brief.js).
 import fs from 'node:fs';
 import path from 'node:path';
-import { BLUEPRINTS, planApp, writeApp, slug } from './lib/create-app.mjs';
+import { BLUEPRINTS, ADDABLE, planApp, writeApp, slug } from './lib/create-app.mjs';
 import { projectBrief, briefKit } from './lib/brief.mjs';
 import { ROOT } from './lib/kit-graph.mjs';
 
@@ -44,10 +45,12 @@ Options
   --support-email help@…      shown to users
   --auth google|password|both how people sign in (default: the blueprint's)
   --access / --execute-as     web app deployment settings (defaults follow --auth)
-  --pages A,B,C  --home A     choose pages yourself (names from --list)
+  --pages A,B,C  --home A     choose pages yourself, in navigation order (names from --list;
+                              own tables' pages by table name)
+  --add I18n,Stripe           also copy kit files the pages don't need: ${ADDABLE.join(', ')}
   --standalone                not bound to a spreadsheet (set SPREADSHEET_ID later)
   --answers <file>            the app maker's answers (.json, or a project prompt .md); flags win;
-                              own tables come only from here
+                              own tables and page settings come only from here
   --dry-run                   show what would be created; write nothing
   --force                     write into a non-empty folder (overwrites generated files only; keeps BRIEF.md)
 
@@ -57,7 +60,10 @@ Only the prompt, no project:
   --agent <id>                first line for: ${briefKit().KB.agents.map(a => a.id).join(', ')}
   --extras a,b                also plan: ${briefKit().KB.extras.map(x => x.id).join(', ')}
   --detail short              leave out table fields and per-page notes
-  --goal, --users, --data, --rules, --automations, --integrations, --done "<text>"
+  --mode autonomous           the agent builds every step, stopping only before changes on Google
+                              (default guided: it stops after each step)
+  --goal, --users, --data, --rules, --automations, --integrations, --done,
+  --non-goals, --design "<text>"
                               the brief's parts; left out = the agent proposes them`);
   process.exit(0);
 }
@@ -84,8 +90,9 @@ try {
   const form = {
     blueprint: pick('blueprint', 'blueprint'), name: pick('name', 'name'), company: pick('company', 'company'), color: pick('color', 'color'),
     logo: pick('logo', 'logo'), locale: pick('locale', 'locale'), currency: pick('currency', 'currency'), timeZone: pick('timezone', 'timeZone'),
-    supportEmail: pick('support-email', 'supportEmail'), auth: pick('auth', 'auth'), access: value('access'), executeAs: value('execute-as'),
+    supportEmail: pick('support-email', 'supportEmail'), auth: pick('auth', 'auth'), access: pick('access', 'access'), executeAs: pick('execute-as', 'executeAs'),
     pages: list('pages', 'pages'), home: pick('home', 'home'), standalone: flag('standalone') || !!A.standalone, tables: A.tables,
+    add: list('add', 'add'), pageSettings: A.pageSettings, mode: pick('mode', 'mode'), nonGoals: pick('non-goals', 'nonGoals'), design: pick('design', 'design'),
     out: value('out'), agent: pick('agent', 'agent') || 'claude-plugin', extras: list('extras', 'extras') || [], detail: pick('detail', 'detail') === 'short' ? 'short' : 'full',
     goal: pick('goal', 'goal'), users: pick('users', 'users'), data: pick('data', 'data'), rules: pick('rules', 'rules'),
     automations: pick('automations', 'automations'), integrations: pick('integrations', 'integrations'), done: pick('done', 'done')
@@ -94,6 +101,7 @@ try {
   if (!agents.includes(form.agent)) throw new Error('--agent: ' + agents.join(', ') + '.');
   const bad = form.extras.filter(x => !known.includes(x));
   if (bad.length) throw new Error('--extras: unknown ' + bad.join(', ') + ' (known: ' + known.join(', ') + ').');
+  if (form.mode && !['guided', 'autonomous'].includes(form.mode)) throw new Error('--mode: guided or autonomous.');
 
   const plan = planApp(form);
   const o = plan.options;
@@ -108,10 +116,10 @@ try {
   }
   const short = (f) => path.basename(f);
   console.log(`${o.name} — blueprint ${o.blueprint.id}, sign-in ${o.auth}, home ${o.home}
-  pages        ${o.pages.join(', ')}
+  pages        ${plan.nav.map(p => p.name + (p.table ? ' (your table)' : '') + (p.title !== p.name ? ' "' + p.title + '"' : '')).join(', ')}
   modules      ${plan.modules.map(short).join(', ') || '—'}
   integrations ${plan.integrations.map(short).join(', ') || '—'}
-  backend      ${plan.backend.map(short).join(', ')}
+  backend      ${plan.backend.map(short).join(', ')}${o.add.length ? '  (added: ' + o.add.join(', ') + ')' : ''}
   tables       ${plan.tables.join(', ')}${o.tables.length ? '  (your own: ' + o.tables.map(t => t.name).join(', ') + ')' : ''}
   routes       AppRoutes: ${plan.appRouteKeys.join(', ') || '—'}
   scopes       ${plan.scopes.map(s => s.replace('https://www.googleapis.com/auth/', '')).join(', ')}

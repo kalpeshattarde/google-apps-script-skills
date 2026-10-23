@@ -34,10 +34,10 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 |---|---|
 | Create a new branded app (CRM, bookings, inventory, approvals, portal…) | [recipes/32-new-app-from-blueprint.md](recipes/32-new-app-from-blueprint.md) — or run `node tools/create-app.mjs --list` |
 | Browse components visually | [previews/index.html](previews/index.html) — double-click it; no server or install needed |
-| Plan a new app and see its permissions first | The catalog's **New project** tab: blueprint, pages and company details → server files, tables, Google permissions, Script Properties, triggers and the `create-app` command to copy |
-| Get a full build prompt for an AI agent | The same tab, step 6: a **project prompt** in Markdown (copy or download): your goal and rules, every page with its server actions, every table with its fields, the build steps with exact commands, the skills in order and the checks for "done". From the command line: `node tools/create-app.mjs --blueprint <id> --name "<App>" --brief app-brief.md` |
+| Plan a new app and see its permissions first | The catalog's **New project** tab: blueprint, ordered pages, per-page titles and access, company and deployment settings → server files, tables, Google permissions, Script Properties, triggers and the `create-app` command to copy |
+| Get a full build prompt for an AI agent | The same tab, step 8: a **project prompt** in Markdown (copy or download): your goal, rules and non-goals, every page with its server actions, every table with its fields, the build steps with exact commands, the skills in order and the checks for "done". From the command line: `node tools/create-app.mjs --blueprint <id> --name "<App>" --brief app-brief.md` |
 | Everything in one offline file (catalog, mockups, docs) | [dist/gas-kit-standalone.html](dist/gas-kit-standalone.html) |
-| The app maker on its own page (blueprint, pages, your own tables, project prompt, answers file) | [previews/app-maker.html](previews/app-maker.html), or offline in one file: [dist/gas-app-maker.html](dist/gas-app-maker.html) |
+| The app maker on its own page (saved projects, examples, simple/advanced setup, table templates, field rules, project prompt, answers file) | [previews/app-maker.html](previews/app-maker.html), or offline in one file: [dist/gas-app-maker.html](dist/gas-app-maker.html) |
 | Change the app's name, logo, colours or currency | [recipes/30-company-branding.md](recipes/30-company-branding.md) |
 | Add users, or let people sign in with an ID and password | [recipes/31-password-sign-in.md](recipes/31-password-sign-in.md) |
 | Learn the workflow step by step | [USER-GUIDE.md](USER-GUIDE.md) |
@@ -59,7 +59,7 @@ node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd"
 node tools/create-app.mjs --blueprint crm --name "Acme CRM" --company "Acme Ltd" --color "#1d4ed8" --locale en-US --currency USD --timezone America/New_York --out ..\acme-crm
 ```
 
-The generator works out the modules, tables, integrations and OAuth scopes from the pages you choose, writes a clasp-ready project (`src/`, `README.md` with setup steps, `AGENTS.md` for any AI agent plus a one-line `CLAUDE.md`, local tests) and never writes inside the kit or over existing work. Then `cd ..\acme-crm`, `node --test "tests/*.test.mjs"`, and follow its README (`clasp push`, `setupDatabase`, deploy, **Settings → Branding**).
+The generator works out the modules, tables, integrations and OAuth scopes from the pages you choose, writes a clasp-ready project (`src/`, `README.md` with setup steps, `AGENTS.md` for any AI agent plus a one-line `CLAUDE.md`, local tests) and never writes inside the kit or over existing work. Use `--pages` to choose and order pages, `--add` for optional modules or integrations, `--access` / `--execute-as` for deployment settings, and `--standalone` when the app is not bound to a spreadsheet. The browser app maker also supports page-specific titles, sections and stricter minimum roles, reusable own-table pages, editable field rules, saved/duplicated projects and example starting points. Then `cd ..\acme-crm`, `node --test "tests/*.test.mjs"`, and follow its README (`clasp push`, `setupDatabase`, deploy, **Settings → Branding**).
 
 ## What's inside
 

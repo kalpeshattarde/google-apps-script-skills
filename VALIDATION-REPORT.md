@@ -1,16 +1,19 @@
 # Validation report
 
-**Date:** 2026-10-21 (earlier runs 2026-10-17 and 2026-10-19) · **Kit:** google-apps-script-skills 1.6.0 · **Result:** all automated checks passed (**204 of 204 tests**, none skipped, and **120 of 120 documentation URLs reachable**, both on 2026-10-21 — after portable Agent Skills, the skill installer, the local deployment emulator and live check, the AI Copilot route fix and the Phase 2–4 templates).
+**Current verification:** 2026-10-23 · **Result:** `node tests/run-all.mjs` passed (**301/301 tests**, 0 failed or skipped); all three generated-output checks passed; app maker screenshots reviewed at 1366 px light and 390 px dark. This run did not recheck external URLs or use a real Google account.
 
-Everything below was run on a local machine. **Nothing was run against a real Google account**, so anything that depends on live Google services is listed under [Not verified](#not-verified-needs-a-google-account) instead of being claimed as tested.
+The detailed per-suite results below are the historical 2026-10-21 run (**204/204 tests, 120/120 documentation URLs**), retained as a breakdown; they are not the current counts. The latest external URL run recorded before this checkpoint was **176/176 reachable** on 2026-10-23. Everything was run locally. **Nothing was run against a real Google account**, so anything that depends on live Google services is listed under [Not verified](#not-verified-needs-a-google-account) instead of being claimed as tested.
 
 ## How to reproduce
 
 ```powershell
-node tests/run-all.mjs --external
+node tests/run-all.mjs
+node tools/build-catalog.mjs --check
+node tools/build-standalone.mjs --check
+node tools/build-standalone-mockups.mjs --check
 ```
 
-Environment of this run: Windows 11, Node.js 24.20.0, Google Chrome (headless, driven over the DevTools protocol by `tests/lib/cdp.mjs`, no npm dependencies).
+Environment of the current run: Windows, Node.js 24.20.0, Google Chrome (headless, driven over the DevTools protocol by `tests/lib/cdp.mjs`, no npm dependencies). Add `--external` to `node tests/run-all.mjs` to check documentation URLs over the network.
 
 ## Results
 

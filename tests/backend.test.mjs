@@ -73,6 +73,38 @@ test('doGet: project PAGES then KIT_PAGES, role checks, boot data for the shell,
   assert.match(page({ page: 'Users' }).out.getContent(), /do not have access/);
 });
 
+test('records.schema: the fields a page may show and edit, and what this person may do; doGet passes a page\'s table', () => {
+  let user = 'owner@example.com';
+  const { run, state } = loadGs(BACKEND_FILES, { activeUser: () => user });
+  run('setupDatabase()');
+  run(`Db.create('Users', { email: 'view@example.com', role: 'viewer' }); Db.create('Users', { email: 'cust@example.com', role: 'customer' }); Auth.invalidate();`);
+  const api = (a, p) => run(`api(${JSON.stringify(a)}, ${JSON.stringify(p || {})})`);
+  const s = ok(api('records.schema', { table: 'Customers' }));
+  assert.equal(s.key, 'id');
+  assert.deepEqual([s.scope, s.canWrite, s.canDelete, s.archives], ['all', true, true, true]);
+  const by = Object.fromEntries(s.fields.map(f => [f.name, f]));
+  assert.equal(by.name.required, true);
+  assert.equal(by.id.readOnly, true, 'the key is set by the server');
+  assert.equal(by.createdAt.readOnly, true, 'auto fields are read-only');
+  assert.ok(by.status.values.length > 1, 'choices travel with the field');
+  assert.ok(!ok(api('records.schema', { table: 'Appointments' })).fields.some(f => f.name === 'calendarEventId'), 'hidden fields are left out');
+  assert.equal(api('records.schema', { table: 'Credentials' }).error.code, 'NOT_FOUND', 'internal tables are refused');
+  user = 'view@example.com';
+  assert.deepEqual((({ canWrite, canDelete }) => [canWrite, canDelete])(ok(api('records.schema', { table: 'Customers' }))), [false, false]);
+  user = 'cust@example.com';
+  assert.equal(ok(api('records.schema', { table: 'Payments' })).scope, 'own', 'customers see only their own payments');
+  assert.equal(api('records.schema', { table: 'Customers' }).error.code, 'FORBIDDEN');
+  user = 'stranger@example.com';
+  assert.equal(api('records.schema', { table: 'Customers' }).error.code, 'FORBIDDEN');
+
+  user = 'owner@example.com';
+  run(`var KIT_PAGES = { WorkOrders: { file: 'RecordsPage', title: 'Work orders', section: 'Records', icon: 'list', minRole: 'viewer', table: 'Customers' } }`);
+  state.htmlFiles = new Set(['Index', 'RecordsPage']);
+  run(`doGet({ parameter: { page: 'WorkOrders' } })`);
+  assert.equal(state.lastTemplate.name, 'RecordsPage');
+  assert.equal(JSON.parse(state.lastTemplate.bootJson).table, 'Customers', 'the page learns its table from its registry entry');
+});
+
 // ------------------------------------------------------------ branding
 test('branding: APP.BRAND defaults, Script Properties win after invalidate, bad values never reach CSS/Intl/img', () => {
   const { run, state } = loadGs(BACKEND_FILES, { activeUser: () => 'owner@example.com' });

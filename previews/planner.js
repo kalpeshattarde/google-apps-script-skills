@@ -30,12 +30,78 @@
     const access = o.access || (auth === 'google' ? 'DOMAIN' : 'ANYONE_ANONYMOUS');
     if (ACCESS.indexOf(access) === -1) throw new Error('Access: ' + ACCESS.join(', ') + '.');
     if (auth === 'password' && access !== 'ANYONE_ANONYMOUS') throw new Error('Password sign-in: people without a Google account can only open an ANYONE_ANONYMOUS web app.');
-    const pages = (o.pages && o.pages.length ? o.pages : bp.pages).slice();
-    const unknown = pages.filter(function (n) { return !D.pages.some(function (p) { return p.name === n; }); });
+    const tables = customTables(D, o.tables);
+    // `pages` is the navigation order. It may name own tables' pages; those not named go last.
+    const ownPages = tables.filter(function (t) { return t.page; }).map(function (t) { return t.name; });
+    const isKit = function (n) { return D.pages.some(function (p) { return p.name === n; }); };
+    const asked = [];
+    (o.pages && o.pages.length ? o.pages : bp.pages).forEach(function (n) { n = String(n); if (asked.indexOf(n) === -1) asked.push(n); });
+    const unknown = asked.filter(function (n) { return !isKit(n) && ownPages.indexOf(n) === -1; });
     if (unknown.length) throw new Error('Unknown page(s): ' + unknown.join(', '));
-    const home = o.home || (pages.indexOf(bp.home) !== -1 ? bp.home : pages[0]);
-    if (pages.indexOf(home) === -1) throw new Error('The home page must be one of the chosen pages.');
-    return { blueprint: bp, auth: auth, executeAs: executeAs, access: access, pages: pages, home: home, standalone: !!o.standalone, tables: customTables(D, o.tables) };
+    const pages = asked.filter(isKit); // kit pages: they decide files, routes and scopes
+    const nav = asked.concat(ownPages.filter(function (n) { return asked.indexOf(n) === -1; }));
+    const home = o.home || (pages.indexOf(bp.home) !== -1 ? bp.home : nav[0]);
+    if (nav.indexOf(home) === -1) throw new Error('The home page must be one of the chosen pages.');
+    const add = normalizeAdd(D, o.add);
+    const pageSettings = normalizePageSettings(o.pageSettings, nav, pageDefaults(D, tables));
+    return { blueprint: bp, auth: auth, executeAs: executeAs, access: access, pages: pages, nav: nav, home: home, standalone: !!o.standalone, tables: tables, add: add, pageSettings: pageSettings };
+  }
+
+  // --add and page settings: the same rules and messages as normalizeAdd() / normalizePageSettings() in tools/lib/create-app.mjs.
+  function normalizeAdd(D, list) {
+    if (list === undefined || list === null) return [];
+    if (!Array.isArray(list)) fail('Add: a list of kit file names, e.g. I18n, Stripe.');
+    const names = list.map(function (n) { return String(n).trim().replace(/\.gs$/, ''); }).filter(Boolean);
+    const unknown = names.filter(function (n) { return D.addable.indexOf(n) === -1; });
+    if (unknown.length) fail('Add: unknown ' + unknown.join(', ') + '. Kit files you can add: ' + D.addable.join(', ') + '.');
+    return D.addable.filter(function (n) { return names.indexOf(n) !== -1; });
+  }
+
+  const ROLES = ['none', 'customer', 'viewer', 'editor', 'admin']; // APP.ROLES in Config.gs, lowest first
+  const TEXT_RE = /[\u0000-\u001f<>]/;
+
+  /** A table name as a page title: WorkOrders → Work orders. */
+  function humanize(name) {
+    return String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ').map(function (w, i) { return i ? w.toLowerCase() : w; }).join(' ');
+  }
+
+  function pageDefaults(D, tables) {
+    const out = {};
+    D.pages.forEach(function (s) { out[s.name] = { title: s.title, section: s.section, icon: s.icon, minRole: s.minRole }; });
+    tables.filter(function (t) { return t.page; }).forEach(function (t) { out[t.name] = { title: humanize(t.name), section: 'Records', icon: 'list', minRole: t.access.read, table: t.name }; });
+    return out;
+  }
+
+  function normalizePageSettings(ps, nav, defaults) {
+    if (ps === undefined || ps === null) return {};
+    if (typeof ps !== 'object' || Array.isArray(ps)) fail('Page settings: an object with a key per page name.');
+    const out = {};
+    nav.filter(function (name) { return Object.prototype.hasOwnProperty.call(ps, name); }).forEach(function (name) {
+      const s = ps[name] || {}, d = defaults[name], where = 'Page ' + name, x = {};
+      if (typeof s !== 'object') fail(where + ': settings are an object { title, section, minRole }.');
+      const title = String(s.title === undefined || s.title === null ? '' : s.title).trim();
+      if (title && (title.length > 40 || TEXT_RE.test(title))) fail(where + ': a title of at most 40 characters, no < or >.');
+      if (title && title !== d.title) x.title = title;
+      const section = String(s.section === undefined || s.section === null ? '' : s.section).trim();
+      if (section && (section.length > 30 || TEXT_RE.test(section))) fail(where + ': a navigation section of at most 30 characters, no < or >.');
+      if (section && section !== d.section) x.section = section;
+      const role = String(s.minRole || '');
+      if (role && ROLES.indexOf(role) === -1) fail(where + ': the minimum role is one of ' + ROLES.join(', ') + '.');
+      if (role && ROLES.indexOf(role) < ROLES.indexOf(d.minRole)) fail(where + ': at least ' + d.minRole + ' — its server routes need that role; a page can only be made stricter.');
+      if (role && role !== d.minRole) x.minRole = role;
+      if (Object.keys(x).length) out[name] = x;
+    });
+    return out;
+  }
+
+  /** Every page in navigation order with its settings applied (navPages() in tools/lib/create-app.mjs). */
+  function navPages(D, o) {
+    const d = pageDefaults(D, o.tables);
+    return o.nav.map(function (name) {
+      const x = Object.assign({ name: name }, d[name], o.pageSettings[name] || {});
+      if (x.table) x.file = 'RecordsPage';
+      return x;
+    });
   }
 
   // Own tables: the same rules and messages as normalizeTables() in tools/lib/create-app.mjs.
@@ -78,6 +144,7 @@
           if (values.some(function (v, k) { return values.indexOf(v) !== k; })) fail(fw + ': a choice is listed twice.');
           x.values = values;
         }
+        fieldLimits(f, x, fw);
         return x;
       });
       const a = t.access || {};
@@ -85,8 +152,46 @@
       ['read', 'write', 'delete'].forEach(function (k) { if (TABLE_ROLES.indexOf(access[k]) === -1) fail(where + ': the ' + k + ' role is one of ' + TABLE_ROLES.join(', ') + '.'); });
       const ownRows = String(t.ownRows || '');
       if (ownRows && !out.some(function (f) { return f.name === ownRows && f.type === 'email'; })) fail(where + ': "customers see only their own rows" needs an email field of this table.');
-      return { name: name, fields: out, access: access, ownRows: ownRows };
+      const ownWrite = !!t.ownWrite;
+      if (ownWrite && !ownRows) fail(where + ': "customers add and edit their own rows" needs "customers see only their own rows".');
+      const page = !!t.page;
+      if (page && D.pages.some(function (p) { return p.name === name; })) fail(where + ': the kit has a page with this name; choose another table name or leave out its page.');
+      return { name: name, fields: out, access: access, ownRows: ownRows, ownWrite: ownWrite, page: page };
     });
+  }
+
+  const LENGTH_TYPES = ['string', 'text'], NUMBER_TYPES = ['number', 'integer', 'money'];
+  const DEFAULT_TYPES = ['string', 'text', 'enum', 'boolean', 'number', 'integer', 'money'];
+  const blank = function (v) { return v === undefined || v === null || v === ''; };
+
+  /** fieldLimits() of tools/lib/create-app.mjs: min/max (length of text, size of numbers) and a default value. */
+  function fieldLimits(f, x, fw) {
+    ['min', 'max'].forEach(function (k) {
+      if (blank(f[k])) return;
+      if (LENGTH_TYPES.indexOf(x.type) === -1 && NUMBER_TYPES.indexOf(x.type) === -1) fail(fw + ': min and max apply to text and number fields only.');
+      const n = Number(f[k]);
+      if (!isFinite(n)) fail(fw + ': ' + k + ' must be a number.');
+      if (LENGTH_TYPES.indexOf(x.type) !== -1 && (!Number.isInteger(n) || n < 0 || n > 50000)) fail(fw + ': ' + k + ' is a length from 0 to 50000 characters.');
+      x[k] = n;
+    });
+    if (x.min !== undefined && x.max !== undefined && x.min > x.max) fail(fw + ': min is larger than max.');
+    if (blank(f.default)) return;
+    if (DEFAULT_TYPES.indexOf(x.type) === -1) fail(fw + ': a default value is for text, number, choice and yes/no fields only.');
+    let v = f.default;
+    if (x.type === 'boolean') {
+      if (v !== true && v !== false && v !== 'true' && v !== 'false') fail(fw + ': the default is true or false.');
+      v = v === true || v === 'true';
+    } else if (NUMBER_TYPES.indexOf(x.type) !== -1) {
+      v = Number(v);
+      if (!isFinite(v) || (x.type === 'integer' && !Number.isInteger(v))) fail(fw + ': the default must be ' + (x.type === 'integer' ? 'a whole number.' : 'a number.'));
+      if ((x.min !== undefined && v < x.min) || (x.max !== undefined && v > x.max)) fail(fw + ': the default is outside min and max.');
+    } else {
+      v = String(v);
+      if (v.length > 200 || /[\u0000-\u001f]/.test(v)) fail(fw + ': the default is at most 200 characters on one line.');
+      if (x.type === 'enum' && x.values.indexOf(v) === -1) fail(fw + ': the default must be one of the choices.');
+      if ((x.min !== undefined && v.length < x.min) || (x.max !== undefined && v.length > x.max)) fail(fw + ': the default is outside min and max.');
+    }
+    x.default = v;
   }
 
   /** The plan for one set of options (see planApp in tools/lib/create-app.mjs). */
@@ -114,6 +219,7 @@
     const needed = new Set();
     modules.forEach(function (m) { D.files[m].needs.forEach(function (n) { needed.add(n); }); });
     o.blueprint.integrations.forEach(function (n) { needed.add(n + '.gs'); });
+    o.add.forEach(function (n) { needed.add(n + '.gs'); }); // --add: integrations, Jobs, Http (Triggers and the libraries below)
     const integrations = D.integrations.filter(function (f) { return needed.has(base(f)) || arIntegrations.has(f); });
     for (let j = 0; j < integrations.length; j++) { // integrations another one's header "Needs:" (AiTools.gs → AiClient.gs)
       D.files[integrations[j]].needs.forEach(function (n) { const f = D.integrations.find(function (x) { return base(x) === n; }); if (f && integrations.indexOf(f) === -1) integrations.push(f); });
@@ -121,14 +227,15 @@
     integrations.sort(function (a, b) { return D.integrations.indexOf(a) - D.integrations.indexOf(b); });
     const useJobs = needed.has('Jobs.gs') || modules.some(function (m) { return D.files[m].jobs; }) || o.pages.indexOf('Automations') !== -1 ||
       sorted(actions).some(function (a) { return a.indexOf('jobs.') === 0; });
-    const useTriggers = useJobs || modules.some(function (m) { return D.files[m].triggers; });
+    const useTriggers = useJobs || needed.has('Triggers.gs') || modules.some(function (m) { return D.files[m].triggers; });
     const optional = {
       'templates/backend/Http.gs': needed.has('Http.gs') || integrations.some(function (f) { return D.files[f].http; }),
       'templates/backend/Jobs.gs': useJobs,
       'templates/backend/Triggers.gs': useTriggers,
       'templates/backend/Webhook.gs': integrations.some(function (f) { return /WhatsApp|Razorpay/.test(f); })
     };
-    const backend = D.backend.filter(function (f) { return D.core.indexOf(f) !== -1 || optional[f]; });
+    const backend = D.backend.filter(function (f) { return D.core.indexOf(f) !== -1 || optional[f]; })
+      .concat(D.optionalBackend.filter(function (f) { return needed.has(base(f)); })); // libraries asked for with --add
 
     const want = new Set(['Users']);
     modules.forEach(function (m) { D.files[m].tables.forEach(function (t) { want.add(t); }); });
@@ -162,7 +269,7 @@
     modules.forEach(function (m) { D.files[m].handlers.forEach(function (t) { triggers.add(t); }); });
 
     return {
-      options: o, actions: sorted(actions), modules: modules, integrations: integrations, backend: backend, appRouteKeys: appRouteKeys,
+      options: o, nav: navPages(D, o), actions: sorted(actions), modules: modules, integrations: integrations, backend: backend, appRouteKeys: appRouteKeys,
       tables: tables, scopes: scopes, properties: { required: required, optional: optionalProps }, triggers: sorted(triggers)
     };
   }
@@ -188,7 +295,8 @@
     if (f.pages && f.pages.join(',') !== bp.pages.join(',')) add('pages', f.pages.join(','));
     if (f.home && f.home !== (f.pages && f.pages.indexOf(bp.home) === -1 ? (f.pages || bp.pages)[0] : bp.home)) add('home', f.home);
     if (f.standalone) args.push('--standalone');
-    add('answers', f.answersFile); // own tables travel in the answers file (no flag for them)
+    if (f.add && f.add.length) add('add', f.add.join(','));
+    add('answers', f.answersFile); // own tables and page settings travel in the answers file (no flags for them)
     add('out', f.out || '../' + slug(f.name || 'my-app'));
     return args.join(' ');
   }
@@ -196,5 +304,6 @@
   /** Same folder name rule as slug() in tools/lib/create-app.mjs. */
   function slug(name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-app'; }
 
-  root.KitPlanner = { plan: plan, options: options, command: command, slug: slug, customTables: customTables, FIELD_TYPES: FIELD_TYPES, TABLE_ROLES: TABLE_ROLES };
+  root.KitPlanner = { plan: plan, options: options, command: command, slug: slug, customTables: customTables, humanize: humanize,
+    FIELD_TYPES: FIELD_TYPES, TABLE_ROLES: TABLE_ROLES, ROLES: ROLES };
 })(typeof window !== 'undefined' ? window : globalThis);

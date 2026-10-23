@@ -13,6 +13,9 @@ const list = (dir, ext) => fs.readdirSync(rel(dir)).filter(f => f.endsWith(ext))
 
 export const BACKEND = ['Config', 'Utils', 'Branding', 'Validate', 'Auth', 'Log', 'Db', 'Http', 'Api', 'Jobs', 'Triggers', 'Webhook', 'WebApp']
   .map(n => 'templates/backend/' + n + '.gs');
+/** Backend libraries with no routes or triggers of their own: create-app copies them only when asked (--add). */
+export const OPTIONAL_BACKEND = ['DbSharding', 'EventBus', 'I18n', 'Migrations', 'SheetsPower', 'WebhooksOut']
+  .map(n => 'templates/backend/' + n + '.gs');
 export const MODULES = list('templates/modules', '.gs');
 export const INTEGRATIONS = list('templates/integrations', '.gs');
 export const APP_ROUTES_FILE = 'templates/data/AppRoutes.gs';

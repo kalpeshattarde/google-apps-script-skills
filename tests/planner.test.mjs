@@ -21,10 +21,10 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 function same(opts, label) {
   const want = planApp({ name: 'Test app', ...opts });
   const got = plain(P.plan(D, opts));
-  for (const k of ['actions', 'modules', 'integrations', 'backend', 'appRouteKeys', 'tables', 'scopes', 'properties', 'triggers']) {
+  for (const k of ['nav', 'actions', 'modules', 'integrations', 'backend', 'appRouteKeys', 'tables', 'scopes', 'properties', 'triggers']) {
     assert.deepEqual(got[k], want[k], label + ': ' + k);
   }
-  for (const k of ['auth', 'executeAs', 'access', 'pages', 'home', 'standalone']) assert.deepEqual(got.options[k], want.options[k], label + ': options.' + k);
+  for (const k of ['auth', 'executeAs', 'access', 'pages', 'nav', 'home', 'standalone', 'tables', 'add', 'pageSettings']) assert.deepEqual(got.options[k], want.options[k], label + ': options.' + k);
 }
 
 test('planner matches planApp for every blueprint, sign-in mode and standalone flag', () => {
@@ -108,4 +108,59 @@ test('own tables: the planner and create-app refuse the same mistakes with the s
 
 test('the commands carry the answers file when there are own tables', () => {
   assert.match(P.command(D, { blueprint: 'starter', name: 'Field Ops', answersFile: 'field-ops-answers.json' }), /--answers field-ops-answers\.json --out \.\.\/field-ops$/);
+});
+
+// The app maker's advanced options: kit files to add, page settings and navigation order, own tables
+// with their own pages, field rules and "customers add and edit their own rows".
+test('planner matches planApp with added files, page settings, own pages and field rules', () => {
+  const D2 = D;
+  for (const add of [['I18n'], ['Jobs'], ['Triggers'], ['Http'], ['Stripe', 'Slack'], D2.addable.slice()]) same({ blueprint: 'starter', add }, 'add ' + add.join(','));
+  let seed = 20261023;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let i = 0; i < 25; i++) {
+    const b = BLUEPRINTS[Math.floor(rnd() * BLUEPRINTS.length)];
+    same({ blueprint: b.id, add: D2.addable.filter(() => rnd() < 0.2), standalone: rnd() < 0.3 }, 'random add ' + i);
+  }
+  const own = [{ name: 'WorkOrders', page: true, ownRows: 'customerEmail', ownWrite: true, fields: [
+    { name: 'title', type: 'string', required: true, min: '3', max: '80' }, { name: 'hours', type: 'number', min: 0, max: 24, default: '1.5' },
+    { name: 'count', type: 'integer', default: 2 }, { name: 'paid', type: 'boolean', default: 'true' }, { name: 'customerEmail', type: 'email' },
+    { name: 'status', type: 'enum', values: 'Open, Done', default: 'Open' }, { name: 'notes', type: 'text', max: 2000, default: 'None yet' }] },
+  { name: 'Vehicles', page: true, fields: [{ name: 'plate', type: 'string' }], access: { read: 'editor', write: 'admin', delete: 'admin' } },
+  { name: 'Parts', fields: [{ name: 'code', type: 'string' }] }];
+  const opts = { blueprint: 'crm', tables: own, pages: ['WorkOrders', 'Pipeline', 'Customers', 'Users'], home: 'WorkOrders',
+    pageSettings: { Customers: { title: 'Clients', section: 'People', minRole: 'editor' }, WorkOrders: { title: 'Jobs' }, Users: { title: 'Users & roles' }, Payments: { title: 'not chosen' } } };
+  same(opts, 'own pages + settings');
+  const got = plain(P.plan(D2, opts));
+  assert.deepEqual(got.options.nav, ['WorkOrders', 'Pipeline', 'Customers', 'Users', 'Vehicles'], 'own pages not named go last');
+  assert.deepEqual(got.options.pageSettings, { WorkOrders: { title: 'Jobs' }, Customers: { title: 'Clients', section: 'People', minRole: 'editor' } }, 'defaults and pages not chosen dropped');
+  assert.deepEqual(got.nav[0], { name: 'WorkOrders', title: 'Jobs', section: 'Records', icon: 'list', minRole: 'viewer', table: 'WorkOrders', file: 'RecordsPage' });
+  assert.deepEqual(got.nav[4], { name: 'Vehicles', title: 'Vehicles', section: 'Records', icon: 'list', minRole: 'editor', table: 'Vehicles', file: 'RecordsPage' }, 'own page role = table read role');
+  assert.deepEqual(got.options.tables[0].fields.map(x => [x.name, x.min, x.max, x.default]),
+    [['title', 3, 80, undefined], ['hours', 0, 24, 1.5], ['count', undefined, undefined, 2], ['paid', undefined, undefined, true], ['customerEmail', undefined, undefined, undefined], ['status', undefined, undefined, 'Open'], ['notes', undefined, 2000, 'None yet']]);
+  assert.equal(P.humanize('WorkOrders'), 'Work orders');
+});
+
+test('advanced options: the planner and create-app refuse the same mistakes with the same message', () => {
+  const tbl = (over, fieldOver) => [Object.assign({ name: 'WorkOrders', fields: [Object.assign({ name: 'title', type: 'string' }, fieldOver || {})] }, over || {})];
+  const bad = [
+    { add: 'I18n' }, { add: ['Nope'] }, { add: ['ChatAddOn'] },
+    { pageSettings: [] }, { pageSettings: { Customers: 'x' } }, { pageSettings: { Customers: { title: 'x'.repeat(41) } } }, { pageSettings: { Customers: { section: '<b>' } } },
+    { pageSettings: { Customers: { minRole: 'owner' } } }, { pageSettings: { Users: { minRole: 'viewer' } } },
+    { tables: tbl({}, { min: 5, type: 'boolean' }) }, { tables: tbl({}, { max: 'ten' }) }, { tables: tbl({}, { max: 1.5 }) }, { tables: tbl({}, { min: 9, max: 3 }) },
+    { tables: tbl({}, { type: 'date', default: '2026-01-01' }) }, { tables: tbl({}, { type: 'boolean', default: 'yes' }) }, { tables: tbl({}, { type: 'integer', default: '1.5' }) },
+    { tables: tbl({}, { type: 'number', min: 1, default: 0 }) }, { tables: tbl({}, { type: 'enum', values: 'A, B', default: 'C' }) }, { tables: tbl({}, { default: 'x'.repeat(201) }) },
+    { tables: tbl({}, { max: 3, default: 'four' }) }, { tables: tbl({ ownWrite: true }) }, { tables: [{ name: 'Reports', page: true, fields: [{ name: 'a' }] }] }
+  ];
+  for (const o of bad) {
+    let want = null, got = null;
+    try { planApp(Object.assign({ blueprint: 'starter', name: 'x' }, o)); } catch (e) { want = e.message; }
+    try { P.plan(D, Object.assign({ blueprint: 'starter' }, o)); } catch (e) { got = e.message; }
+    assert.ok(want, 'create-app refuses ' + JSON.stringify(o).slice(0, 90));
+    assert.equal(got, want);
+  }
+  assert.throws(() => P.plan(D, { blueprint: 'starter', pageSettings: { Users: { minRole: 'viewer' } } }), /at least admin/);
+});
+
+test('the commands carry --add, and the answers file for page settings', () => {
+  assert.match(P.command(D, { blueprint: 'starter', name: 'Field Ops', add: ['I18n', 'Stripe'], answersFile: 'field-ops-answers.json' }), /--add I18n,Stripe --answers field-ops-answers\.json --out \.\.\/field-ops$/);
 });

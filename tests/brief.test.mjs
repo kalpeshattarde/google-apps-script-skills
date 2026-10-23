@@ -168,3 +168,61 @@ test('in-project variant (BRIEF.md): step 1 done, commands in the project with k
   assert.doesNotMatch(inp, /--dry-run|cd "\.\.\//);
   assert.match(md, /node tools\/gas-local\.mjs serve --project "\.\.\/test-app"/);
 });
+
+// The app maker's advanced options in the prompt: own pages, page settings and order, kit files
+// added on request, field rules, the working mode and the two extra parts.
+test('advanced options: own pages, page settings, added files, field rules, working mode and the extra parts reach the prompt', () => {
+  const form = { blueprint: 'starter', name: 'Field Ops', mode: 'autonomous', add: ['I18n', 'Stripe'], nonGoals: 'No invoicing in version 1.', design: 'Big buttons for gloves.',
+    tables: [{ name: 'WorkOrders', page: true, ownRows: 'customerEmail', ownWrite: true, fields: [{ name: 'title', type: 'string', required: true, max: 80 },
+      { name: 'customerEmail', type: 'email' }, { name: 'hours', type: 'number', min: 0, max: 24, default: 1 }] }, { name: 'Parts', fields: [{ name: 'code', type: 'string' }] }],
+    pages: ['WorkOrders', 'Customers', 'Users', 'Settings'], home: 'WorkOrders', pageSettings: { Customers: { title: 'Clients', section: 'People', minRole: 'editor' } } };
+  const md = brief(form);
+  const part = (n) => md.split('\n## ' + n)[1].split('\n## ')[0];
+  assert.match(md, /> Working mode: \*\*autonomous\*\*/);
+  assert.match(md, /Go through the steps without waiting for me/);
+  assert.match(part('1. Goal'), /Home page: Work orders \(`\?page=WorkOrders`\)/);
+  assert.match(part('3. Data'), /customers see only rows where `customerEmail` is their email \(read and write: they add and edit their own\)\. Key: `id`\. Page: Work orders \(`\?page=WorkOrders`, `src\/RecordsPage\.html`\)/);
+  assert.match(part('3. Data'), /\| `hours` \| number \| at least 0; at most 24; default 1 \|/);
+  assert.match(part('3. Data'), /\| `title` \| string \| required; at most 80 characters \|/);
+  assert.match(part('4. Screens'), /^\n\n\| Page \| Opens with \| Who \| What it does \|\n\|---\|---\|---\|---\|\n\| Work orders \(home\) \| `\?page=WorkOrders` \| viewers and up \| List, search, add, edit and archive WorkOrders rows/);
+  assert.match(part('4. Screens'), /\| Clients \(kit page Customers\) \| `\?page=Customers` \| editors and up \|/);
+  assert.match(part('4. Screens'), /Page settings \(written to `src\/KitPages\.gs`\): Clients — navigation section People, only editors and up\./);
+  assert.match(part('4. Screens'), /### Work orders \(your table WorkOrders\)/);
+  assert.match(part('4. Screens'), /- A page for Parts \(or give it the generic records page/, 'own tables without a page are still to build');
+  assert.doesNotMatch(part('4. Screens'), /- A page for WorkOrders/);
+  assert.match(part('7. Integrations'), /Added on request \(beyond what the pages need\): `I18n\.gs`, `Stripe\.gs`/);
+  assert.match(part('9. Out of scope'), /No invoicing in version 1\./);
+  assert.match(part('10. Look and feel'), /Big buttons for gloves\./);
+  assert.match(md, /\| Pages \(navigation order\) \| WorkOrders \(your table\), Customers, Users, Settings \|/);
+  assert.match(md, /\| Added kit files \| I18n, Stripe \|/);
+  assert.match(md, /--add I18n,Stripe --answers field-ops-answers\.json --out \.\.\/field-ops --dry-run/);
+  // the answers carry it all, and give back the same prompt
+  const a = plainObj(KB.readAnswers(md));
+  assert.deepEqual([a.mode, a.add, a.pageSettings, a.pages, a.home, a.nonGoals], ['autonomous', ['I18n', 'Stripe'], { Customers: { title: 'Clients', section: 'People', minRole: 'editor' } }, ['WorkOrders', 'Customers', 'Users', 'Settings'], 'WorkOrders', 'No invoicing in version 1.']);
+  assert.deepEqual(a.tables[0].fields[2], { name: 'hours', type: 'number', min: 0, max: 24, default: 1 });
+  assert.deepEqual([a.tables[0].page, a.tables[0].ownWrite, a.tables[1].page], [true, true, undefined]);
+  assert.equal(brief(a), md, 'answers → the same prompt');
+  // guided (default) and empty parts
+  const g = brief({ blueprint: 'starter' });
+  assert.match(g, /> Working mode: \*\*guided\*\*/);
+  assert.match(g, /After each step, report and wait for my go-ahead/);
+  assert.match(g.split('\n## 9. Out of scope')[1], /^\n\n_Not given\._ Anything not asked for above is out of scope/);
+  assert.match(g, /\| Added kit files \| — \|/);
+  // wrong answers are refused
+  for (const [input, re] of [['{"mode":"fast"}', /guided or autonomous/], ['{"add":"I18n"}', /add must be a list/], ['{"pageSettings":{"Customers":{"title":5}}}', /pageSettings is/], ['{"pageSettings":[]}', /pageSettings is/]]) {
+    assert.throws(() => KB.readAnswers(input), re, input);
+  }
+});
+
+test('create-app --brief with the advanced flags writes the same prompt as the wizard', () => {
+  const r = spawnSync(process.execPath, ['tools/create-app.mjs', '--blueprint', 'crm', '--name', 'Acme CRM', '--add', 'Slack,I18n', '--mode', 'autonomous',
+    '--non-goals', 'No mobile app.', '--design', 'Calm colours.', '--access', 'ANYONE', '--brief', '-'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const want = projectBrief({ blueprint: 'crm', name: 'Acme CRM', agent: 'claude-plugin', add: ['Slack', 'I18n'], mode: 'autonomous', nonGoals: 'No mobile app.', design: 'Calm colours.', access: 'ANYONE', detail: 'full', standalone: false, extras: [] });
+  const today = (s) => s.replace(/Made on \d{4}-\d{2}-\d{2} /, 'Made on DATE ');
+  assert.equal(today(r.stdout), today(want));
+  assert.match(r.stdout, /--access ANYONE --add I18n,Slack/);
+  const bad = spawnSync(process.execPath, ['tools/create-app.mjs', '--blueprint', 'crm', '--name', 'X', '--brief', '-', '--mode', 'fast'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /--mode: guided or autonomous/);
+});

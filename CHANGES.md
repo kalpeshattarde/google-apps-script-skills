@@ -6,6 +6,11 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Advanced app maker and schema-driven own-table pages** (`previews/project.js`, `tools/lib/create-app.mjs`, `templates/frontend/RecordsPage.html`, recipe 32).
+  - The wizard now supports multiple saved projects, duplicate/rename/delete, example starting points, simple/advanced modes, a step navigator, page search/order, per-page title/section/minimum role, deployment settings, optional extra files, and table templates.
+  - User-defined table fields can declare minimum, maximum and default values, and tables can opt into own-row writes. Mark a table as a page to generate a generic records UI driven by the read-checked `records.schema` route.
+  - `create-app` and the browser planner share the generated-project options and validation; answer files remain `gas-app-maker/1` compatible and retain old defaults.
+  - Documentation refreshed across recipe 32, the app-maker skill, USER-GUIDE, APP-FLOWS, PROMPT-GUIDE, README, templates guide, MEMORY and VALIDATION-REPORT. Checks: `node tests/run-all.mjs` (301/301), all three generated-output checks; app maker reviewed at 1366 px light and 390 px dark.
 - **Pictures: upload a photo, get a link, show it on any page** (`templates/modules/Images.gs`, recipe 36, skill `gas-image-urls`).
   - Routes `images.upload` (editor), `images.list` and `images.get` (viewer), `images.update` (editor), `images.delete` (admin), with an `Images` table and Script Property `IMAGES_FOLDER_ID`.
   - Checks: PNG, JPEG, WebP or GIF by magic bytes (SVG refused), at most 2 MB. Drive calls run outside the lock, and a failed row write trashes the file. The Drive file id is hidden; delete trashes only inside the folder.

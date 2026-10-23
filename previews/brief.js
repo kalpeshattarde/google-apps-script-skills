@@ -63,6 +63,10 @@
     if (f.required) r.push('required');
     if (f.unique) r.push('unique');
     if (f.values) r.push('one of: ' + f.values.join(', '));
+    const chars = f.type === 'string' || f.type === 'text' ? ' characters' : '';
+    if (f.min !== undefined) r.push('at least ' + f.min + chars);
+    if (f.max !== undefined) r.push('at most ' + f.max + chars);
+    if (f.default !== undefined) r.push('default ' + JSON.stringify(f.default));
     if (f.auto) r.push('set by the server on ' + f.auto);
     if (f.readOnly) r.push('read-only for pages');
     if (f.hidden) r.push('never sent to pages');
@@ -112,10 +116,14 @@
     const name = f.name || 'My app';
     const out = f.out || '../' + KP.slug(name);
     const own = o.tables;
-    const answersFile = own.length ? KP.slug(name) + '-answers.json' : '';
-    const cmd = KP.command(D, Object.assign({}, f, { name: name, out: out, answersFile: answersFile }));
+    const answersFile = own.length || Object.keys(o.pageSettings || {}).length ? KP.slug(name) + '-answers.json' : '';
+    const cmd = KP.command(D, Object.assign({}, f, { name: name, out: out, answersFile: answersFile, add: o.add }));
     const extras = EXTRAS.filter(function (x) { return (f.extras || []).indexOf(x.id) !== -1; });
     const specs = o.pages.map(function (n) { return D.pages.filter(function (p) { return p.name === n; })[0]; });
+    const specOf = function (n) { return D.pages.filter(function (p) { return p.name === n; })[0] || null; };
+    const nav = plan.nav; // every page in navigation order, with page settings applied and own tables' pages
+    const titleOf = function (n) { const x = nav.filter(function (p) { return p.name === n; })[0]; return x ? x.title : n; };
+    const autonomous = f.mode === 'autonomous';
     const files = plan.backend.concat(plan.modules, plan.integrations);
     const uses = function (re) { return has(files, re); };
     const skills = skillOrder(plan, extras);
@@ -138,14 +146,17 @@
         '> Give this whole file to your AI coding agent, opened in the kit folder. Sections 1–8 are the brief; "The plan" is worked out from the kit\'s own files — trust it over guesses.',
         '> Where a part says _Not given_, propose it and ask me before building. Save this file in the new project as `BRIEF.md` and keep it current.', '');
     }
+    push(autonomous
+      ? '> Working mode: **autonomous** — build the steps one after another without waiting for me, and stop only before anything that changes Google (deploy, triggers, sharing), sends messages, deletes data or adds permissions. Report each finished step in a short paragraph.'
+      : '> Working mode: **guided** — after each step, show me what changed and wait for my go-ahead before the next one.', '');
 
     // ------------------------------------------------------------- the brief
     push.apply(null, section('1. Goal', f.goal,
       'Start from the blueprint: ' + bp.summary + ' Write version 1\'s goal in two sentences and confirm it with me.',
-      [name + (f.company ? ' for ' + f.company : '') + ' — blueprint ' + bp.name + '.', 'Home page: ' + o.home + '.']));
+      [name + (f.company ? ' for ' + f.company : '') + ' — blueprint ' + bp.name + '.', 'Home page: ' + titleOf(o.home) + ' (`?page=' + o.home + '`).']));
 
-    const pub = specs.filter(function (s) { return s.minRole === 'none'; }).map(function (s) { return s.name; });
-    const cust = specs.filter(function (s) { return s.minRole === 'customer'; }).map(function (s) { return s.name; });
+    const pub = nav.filter(function (s) { return s.minRole === 'none'; }).map(function (s) { return s.name; });
+    const cust = nav.filter(function (s) { return s.minRole === 'customer'; }).map(function (s) { return s.name; });
     push.apply(null, section('2. Users and where it runs', f.users,
       'Say who uses it (staff, clients, public), roughly how many, and whether on phones or desktops.',
       ['Sign-in: ' + AUTH_TEXT[o.auth],
@@ -173,7 +184,8 @@
       push('Your own tables — `create-app` writes them into `src/Schemas.gs` with `id`, `createdAt`, `updatedAt` and `archivedAt` (soft delete), and `setupDatabase()` creates their sheets: ' + codes(own.map(function (t) { return t.name; })) + '.', '');
       own.forEach(function (t) {
         push('### ' + t.name + ' (your own table)', '', 'Access: read ' + t.access.read + ' · write ' + t.access.write + ' · delete ' + t.access.delete +
-          (t.ownRows ? ' · customers see only rows where `' + t.ownRows + '` is their email (read)' : '') + '. Key: `id`.', '');
+          (t.ownRows ? ' · customers see only rows where `' + t.ownRows + '` is their email (' + (t.ownWrite ? 'read and write: they add and edit their own' : 'read') + ')' : '') + '. Key: `id`.' +
+          (t.page ? ' Page: ' + titleOf(t.name) + ' (`?page=' + t.name + '`, `src/RecordsPage.html`).' : ''), '');
         if (full) {
           push('| Field | Type | Rules |', '|---|---|---|');
           t.fields.forEach(function (x) { push('| `' + x.name + '` | ' + x.type + ' | ' + cell(fieldRules(x) || '—') + ' |'); });
@@ -186,9 +198,26 @@
 
     push('## 4. Screens', '');
     push('| Page | Opens with | Who | What it does |', '|---|---|---|---|');
-    specs.forEach(function (s) { push('| ' + s.title + (s.name === o.home ? ' (home)' : '') + ' | `?page=' + s.name + '` | ' + ROLE_TEXT[s.minRole] + ' | ' + cell(s.summary || '—') + ' |'); });
+    nav.forEach(function (p) {
+      const s = specOf(p.name);
+      const what = p.table ? 'List, search, add, edit and archive ' + p.table + ' rows: the generic records page, built from the table\'s schema.' : (s.summary || '—');
+      push('| ' + p.title + (p.name === o.home ? ' (home)' : '') + (s && p.title !== s.title ? ' (kit page ' + s.title + ')' : '') + ' | `?page=' + p.name + '` | ' + ROLE_TEXT[p.minRole] + ' | ' + cell(what) + ' |');
+    });
     push('');
+    const changed = nav.filter(function (p) { const s = specOf(p.name); return s && (p.section !== s.section || p.minRole !== s.minRole); });
+    if (changed.length) {
+      push('Page settings (written to `src/KitPages.gs`): ' + changed.map(function (p) {
+        const s = specOf(p.name);
+        return p.title + ' — ' + [p.section !== s.section ? 'navigation section ' + p.section : null, p.minRole !== s.minRole ? 'only ' + ROLE_TEXT[p.minRole] : null].filter(Boolean).join(', ');
+      }).join('; ') + '. A page\'s minimum role only hides it; every route checks roles again.', '');
+    }
     if (full) {
+      nav.filter(function (p) { return p.table; }).forEach(function (p) {
+        push('### ' + p.title + ' (your table ' + p.table + ')', '');
+        push('- Page: `src/RecordsPage.html` (kit `templates/frontend/RecordsPage.html`) with `table: \'' + p.table + '\'` in its `KIT_PAGES` entry. It reads the fields with `records.schema`, so it follows changes to `src/Schemas.gs`.');
+        push('- Server actions: ' + codes(['records.schema', 'records.list', 'records.create', 'records.update', 'records.delete', 'records.export']));
+        push('- To customize it (columns, filters, a detail view), copy it to its own file and point the `KIT_PAGES` entry at that file.', '');
+      });
       specs.forEach(function (s) {
         push('### ' + s.title, '');
         push('- Mockup (try it in the catalog): `' + s.mockup + '`' + (s.catalogId ? ' · component `' + s.catalogId + '`' : '') + ' · production page `templates/frontend/pages/Page' + s.name + '.html`');
@@ -198,8 +227,8 @@
         push('');
       });
     }
-    const toBuild = own.map(function (t) {
-      return 'A page for ' + t.name + ': copy the Customers page (`templates/frontend/pages/PageCustomers.html`, mockup `mockups/tables/crud-data-table.html`) and its `KIT_PAGES` entry; the `records.*` routes already serve the table, so only the columns, form fields and filters change.';
+    const toBuild = own.filter(function (t) { return !t.page; }).map(function (t) {
+      return 'A page for ' + t.name + ' (or give it the generic records page: "page" in the app maker): copy the Customers page (`templates/frontend/pages/PageCustomers.html`, mockup `mockups/tables/crud-data-table.html`) and its `KIT_PAGES` entry; the `records.*` routes already serve the table, so only the columns, form fields and filters change.';
     }).concat(bp.toBuild || []);
     if (toBuild.length) {
       push('Still to build (the kit has no page for these yet):', '');
@@ -214,7 +243,9 @@
 
     push.apply(null, section('5. Rules', f.rules,
       'List who may see, edit or approve what, required fields and formats, and business rules ("no double booking", "can\'t approve your own request").',
-      ['Already enforced by the kit: a role on every server route, table access and row rules in `src/Schemas.gs`, validation from the field types, writes under a lock, text starting with = + - @ stored as text (no formula injection).']));
+      ['Already enforced by the kit: a role on every server route, table access and row rules in `src/Schemas.gs`, validation from the field types' +
+        (own.some(function (t) { return t.fields.some(function (x) { return x.min !== undefined || x.max !== undefined || x.default !== undefined; }); }) ? ' and your min, max and default values' : '') +
+        ', writes under a lock, text starting with = + - @ stored as text (no formula injection).']));
 
     const auto = [];
     if (plan.triggers.length) auto.push('Triggers installed by `installTriggers()`: ' + codes(plan.triggers) + ' — run it once from the account that should own them (they run as that account).');
@@ -226,6 +257,7 @@
     const integ = plan.integrations.map(base).filter(function (x) { return x !== 'Messaging.gs'; });
     const ifacts = [];
     if (integ.length) ifacts.push('Included: ' + codes(integ) + '.');
+    if ((o.add || []).length) ifacts.push('Added on request (beyond what the pages need): ' + codes(o.add.map(function (n) { return n + '.gs'; })) + '. How each one is used is in its file header.');
     if (uses(/\/Webhook\.gs$/)) ifacts.push('Inbound webhooks (`Webhook.gs`): a secret key in the URL, buffered in `_Inbox`, de-duplicated; money events are re-checked with the provider\'s API. Apps Script cannot read request headers, so header signatures cannot be verified.');
     if (plan.properties.required.length) ifacts.push('Secrets and settings these features read (Script Properties): ' + codes(plan.properties.required) + '.');
     push.apply(null, section('7. Integrations', f.integrations,
@@ -235,14 +267,17 @@
       'Say what must be true to accept version 1 (for example "I can add a booking from my phone and the client gets an email").',
       ['Branding: ' + [f.company ? 'company ' + f.company : null, 'colour ' + (f.color || '#0f766e'), 'locale ' + (f.locale || 'en-IN'), 'currency ' + (f.currency || 'INR'), 'time zone ' + (f.timeZone || 'Asia/Kolkata'), f.supportEmail ? 'support ' + f.supportEmail : null].filter(Boolean).join(', ') + '. Never write these into pages or emails: they come from Settings → Branding.',
         'No new paid services, no secrets in code, nothing sent to real people while testing.']));
+    push.apply(null, section('9. Out of scope', f.nonGoals, 'Anything not asked for above is out of scope for version 1: ask before adding features, pages or services.'));
+    push.apply(null, section('10. Look and feel', f.design, 'Use the kit\'s design system (`UiKit.html`: cards, tables, forms, charts), the brand colour from Settings → Branding, light and dark themes, phone and desktop layouts.'));
 
     // ------------------------------------------------------------- the plan
     push('## The plan (worked out from the kit)', '');
     push('| | |', '|---|---|',
-      '| Pages | ' + o.pages.join(', ') + ' |',
+      '| Pages (navigation order) | ' + nav.map(function (p) { return p.name + (p.table ? ' (your table)' : ''); }).join(', ') + ' |',
       '| Server modules | ' + cell(plan.modules.map(base).join(', ') || '—') + ' |',
       '| Integrations | ' + cell(plan.integrations.map(base).join(', ') || '—') + ' |',
       '| Core backend | ' + cell(plan.backend.map(base).join(', ')) + ' |',
+      '| Added kit files | ' + ((o.add || []).length ? o.add.join(', ') : '—') + ' |',
       '| AppRoutes routes | ' + cell(plan.appRouteKeys.map(code).join(', ') || '—') + ' |',
       '| Tables | ' + plan.tables.join(', ') + ' |',
       '| OAuth scopes | ' + plan.scopes.map(function (s) { return code(s.replace(SCOPE, '')); }).join(', ') + ' |',
@@ -253,7 +288,8 @@
 
     // ------------------------------------------------------------- build steps
     push('## Build it, step by step', '', (inProject ? 'Commands run in this project folder; kit tools are called by their path in the kit.' : 'Commands run from the kit folder unless they say `cd`.') +
-      ' Stop after each step that changes Google (deploy, triggers, sharing) and tell me what you are about to do.', '');
+      (autonomous ? ' Go through the steps without waiting for me; stop and ask only before a step that changes Google (deploy, triggers, sharing), sends messages or deletes data.'
+        : ' After each step, report and wait for my go-ahead; always stop before a step that changes Google (deploy, triggers, sharing) and tell me what you are about to do.'), '');
     const steps = [
       inProject
         ? ['Done: `create-app` generated this project on ' + date + ' (`app.json` records the choices). Review `src/appsscript.json`: every scope must be explainable to the users.']
@@ -292,7 +328,9 @@
 
     push('## How to work', '',
       '1. Inspect before editing: `src/appsscript.json`, every `.gs` and `.html` file, `app.json`. Reuse what exists; keep working behaviour; smallest change that works.',
-      '2. Before writing code, give me a short plan for the step: screens and states, server routes and roles, sheet columns, triggers, scopes, Script Properties, and anything Apps Script can\'t do well here (with the alternative).',
+      autonomous
+        ? '2. Before writing code for a step, write down a short plan for it (screens and states, routes and roles, sheet columns, triggers, scopes, Script Properties, Apps Script limits with the alternative), then build it; ask me only when my answer would change the plan.'
+        : '2. Before writing code, give me a short plan for the step: screens and states, server routes and roles, sheet columns, triggers, scopes, Script Properties, and anything Apps Script can\'t do well here (with the alternative).',
       '3. Server actions are routes `{ role, handler }` in `APP_ROUTES` (`src/AppRoutes.gs`) or a module — never new public functions; no top-level code that reads another file\'s globals.',
       '4. Validate on the server; writes inside `Db.withLock_`; throw `AppError` with the kit\'s codes; return ISO date strings, never `Date` objects.',
       '5. Pages: build the DOM with `UI.h`, text with `textContent` (no `innerHTML` with data); every call through `gasRun` with loading, empty, error and success states; buttons disabled while busy.',
@@ -327,15 +365,15 @@
 
     push('## Answers', '', 'The choices behind this file. Load it (this .md or the JSON) in the app maker to change them, or save the JSON as an answers file for `create-app --answers`' +
       (answersFile ? ' (step 1: `' + answersFile + '`)' : '') + '.', '');
-    push('```json', JSON.stringify(answers(Object.assign({}, f, { name: name, pages: o.pages, home: o.home, auth: o.auth, tables: own })), null, 2), '```', '');
+    push('```json', JSON.stringify(answers(Object.assign({}, f, { name: name, pages: o.nav, home: o.home, auth: o.auth, tables: own, add: o.add, pageSettings: o.pageSettings })), null, 2), '```', '');
     return L.join('\n');
   }
 
   // ------------------------------------------------------------- answers files
   // One format for the wizard's Save/Load and create-app --answers: the choices, nothing derived.
   const FORMAT = 'gas-app-maker/1';
-  const TEXT_KEYS = ['blueprint', 'name', 'company', 'color', 'logo', 'locale', 'currency', 'timeZone', 'supportEmail', 'auth', 'home', 'agent', 'detail',
-    'goal', 'users', 'data', 'rules', 'automations', 'integrations', 'done'];
+  const TEXT_KEYS = ['blueprint', 'name', 'company', 'color', 'logo', 'locale', 'currency', 'timeZone', 'supportEmail', 'auth', 'access', 'executeAs', 'home', 'agent', 'detail', 'mode',
+    'goal', 'users', 'data', 'rules', 'automations', 'integrations', 'done', 'nonGoals', 'design'];
 
   /** The answers object for a form (empty values left out). */
   function answers(f) {
@@ -344,6 +382,8 @@
     if (f.pages && f.pages.length) a.pages = f.pages.slice();
     if (f.standalone) a.standalone = true;
     if (f.extras && f.extras.length) a.extras = f.extras.slice();
+    if (f.add && f.add.length) a.add = f.add.slice();
+    if (f.pageSettings && Object.keys(f.pageSettings).length) a.pageSettings = JSON.parse(JSON.stringify(f.pageSettings));
     if (f.tables && f.tables.length) {
       a.tables = f.tables.map(function (t) { // only what was chosen: no false flags, no empty values
         const x = { name: t.name, fields: (t.fields || []).map(function (d) {
@@ -351,10 +391,13 @@
           if (d.required) y.required = true;
           if (d.unique) y.unique = true;
           if (d.type === 'enum' && d.values && d.values.length) y.values = Array.isArray(d.values) ? d.values.slice() : d.values;
+          ['min', 'max', 'default'].forEach(function (k) { if (d[k] !== undefined && d[k] !== null && d[k] !== '') y[k] = d[k]; });
           return y;
         }) };
         if (t.access) x.access = { read: t.access.read, write: t.access.write, delete: t.access.delete };
         if (t.ownRows) x.ownRows = t.ownRows;
+        if (t.ownWrite) x.ownWrite = true;
+        if (t.page) x.page = true;
         return x;
       });
     }
@@ -383,7 +426,7 @@
       if (a[k].length > 4000) throw new Error('Answers: ' + k + ' is longer than 4000 characters.');
       out[k] = a[k];
     });
-    ['pages', 'extras'].forEach(function (k) {
+    ['pages', 'extras', 'add'].forEach(function (k) {
       if (a[k] === undefined || a[k] === null) return;
       if (!Array.isArray(a[k]) || a[k].some(function (x) { return typeof x !== 'string'; })) throw new Error('Answers: ' + k + ' must be a list of names.');
       out[k] = a[k].slice();
@@ -394,6 +437,16 @@
     }
     if (out.agent && !AGENTS.some(function (x) { return x[0] === out.agent; })) throw new Error('Answers: unknown agent "' + out.agent + '".');
     if (out.detail && out.detail !== 'full' && out.detail !== 'short') throw new Error('Answers: detail is full or short.');
+    if (out.mode && out.mode !== 'guided' && out.mode !== 'autonomous') throw new Error('Answers: mode is guided or autonomous.');
+    if (a.pageSettings !== undefined && a.pageSettings !== null) {
+      const ps = a.pageSettings;
+      const ok = typeof ps === 'object' && !Array.isArray(ps) && Object.keys(ps).every(function (k) {
+        const s = ps[k];
+        return s && typeof s === 'object' && !Array.isArray(s) && Object.keys(s).every(function (x) { return ['title', 'section', 'minRole'].indexOf(x) !== -1 && typeof s[x] === 'string'; });
+      });
+      if (!ok) throw new Error('Answers: pageSettings is { Page: { title, section, minRole } } with text values.');
+      out.pageSettings = JSON.parse(JSON.stringify(ps));
+    }
     const unknown = (out.extras || []).filter(function (id) { return !EXTRAS.some(function (x) { return x.id === id; }); });
     if (unknown.length) throw new Error('Answers: unknown extras ' + unknown.join(', ') + '.');
     if (a.tables !== undefined && a.tables !== null) {

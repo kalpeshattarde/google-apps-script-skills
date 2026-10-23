@@ -57,6 +57,12 @@ const API_ROUTES = {
     role: 'none',
     handler: (p, ctx) => Db.importRows(requireTableName_(p.table), p.rows, ctx, p.offset)
   },
+  // A table's fields and what this person may do with it, for a page built from the schema
+  // (templates/frontend/RecordsPage.html, the page create-app makes for an own table).
+  'records.schema': {
+    role: 'none',
+    handler: (p, ctx) => Db.describe(requireTableName_(p.table), ctx)
+  },
   'records.export': {
     role: 'viewer',
     handler: (p, ctx) => {

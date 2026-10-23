@@ -52,13 +52,92 @@ export function normalize(o) {
   const access = o.access || (auth === 'google' ? 'DOMAIN' : 'ANYONE_ANONYMOUS');
   if (!ACCESS.includes(access)) fail('--access: ' + ACCESS.join(', ') + '.');
   if (auth === 'password' && access !== 'ANYONE_ANONYMOUS') fail('--auth password: people without a Google account can only open an ANYONE_ANONYMOUS web app.');
-  const pages = (o.pages && o.pages.length ? o.pages : bp.pages).map(String);
-  const unknown = pages.filter(n => !PAGE_SPECS.some(s => s.name === n));
-  if (unknown.length) fail('Unknown page(s): ' + unknown.join(', ') + '. Pages: ' + PAGE_SPECS.map(s => s.name).join(', '));
-  const home = o.home || (pages.includes(bp.home) ? bp.home : pages[0]);
-  if (!pages.includes(home)) fail('--home must be one of the pages: ' + pages.join(', '));
   const tables = normalizeTables(o.tables, G.schemasSubset([]).all);
-  return { blueprint: bp, name, company, color, logo, locale, currency, timeZone, supportEmail, auth, executeAs, access, pages, home, standalone: !!o.standalone, tables };
+  // `pages` is the navigation order. It may name own tables' pages; those not named go last.
+  const ownPages = tables.filter(t => t.page).map(t => t.name);
+  const asked = [...new Set((o.pages && o.pages.length ? o.pages : bp.pages).map(String))];
+  const unknown = asked.filter(n => !PAGE_SPECS.some(s => s.name === n) && !ownPages.includes(n));
+  if (unknown.length) fail('Unknown page(s): ' + unknown.join(', ') + '. Pages: ' + PAGE_SPECS.map(s => s.name).join(', '));
+  const pages = asked.filter(n => PAGE_SPECS.some(s => s.name === n)); // kit pages: they decide files, routes and scopes
+  const nav = asked.concat(ownPages.filter(n => !asked.includes(n)));
+  const home = o.home || (pages.includes(bp.home) ? bp.home : nav[0]);
+  if (!nav.includes(home)) fail('--home must be one of the pages: ' + nav.join(', '));
+  const add = normalizeAdd(o.add);
+  const pageSettings = normalizePageSettings(o.pageSettings, nav, pageDefaults(tables));
+  return { blueprint: bp, name, company, color, logo, locale, currency, timeZone, supportEmail, auth, executeAs, access, pages, nav, home, standalone: !!o.standalone, tables, add, pageSettings };
+}
+
+// Kit files a project can add on top of what its pages need (--add, or `add` in an answers file):
+// the optional backend libraries, the job and trigger engine, and the integrations — except the
+// files of the app maker's "extras" (Chat, Studio, link previews, Looker, agent access), which need a
+// manifest change and are planned in the project prompt instead. previews/planner.js keeps the same list.
+export const EXTRAS_FILES = ['AgentApi', 'ChatAddOn', 'LinkPreviews', 'LookerConnector', 'StudioSteps'];
+export const ADDABLE = [...G.OPTIONAL_BACKEND, 'templates/backend/Jobs.gs', 'templates/backend/Triggers.gs', 'templates/backend/Http.gs']
+  .map(f => base(f).replace(/\.gs$/, '')).sort()
+  .concat(G.INTEGRATIONS.map(f => base(f).replace(/\.gs$/, '')).filter(n => !EXTRAS_FILES.includes(n)));
+
+/** Checks the names of kit files to add; returns them in the kit's order, without duplicates. */
+export function normalizeAdd(list) {
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list)) fail('Add: a list of kit file names, e.g. I18n, Stripe.');
+  const names = list.map(n => String(n).trim().replace(/\.gs$/, '')).filter(Boolean);
+  const unknown = names.filter(n => !ADDABLE.includes(n));
+  if (unknown.length) fail('Add: unknown ' + unknown.join(', ') + '. Kit files you can add: ' + ADDABLE.join(', ') + '.');
+  return ADDABLE.filter(n => names.includes(n));
+}
+
+export const ROLES = ['none', 'customer', 'viewer', 'editor', 'admin']; // APP.ROLES in Config.gs, lowest first
+const TEXT_RE = /[\u0000-\u001f<>]/;
+
+/** A table name as a page title: WorkOrders → Work orders. */
+export function humanize(name) {
+  const words = String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ');
+  return words.map((w, i) => (i ? w.toLowerCase() : w)).join(' ');
+}
+
+/** Title, section, icon and minimum role of every page before page settings: the kit page's, or an own table's. */
+function pageDefaults(tables) {
+  const out = {};
+  PAGE_SPECS.forEach(s => { out[s.name] = { title: s.title, section: s.section, icon: s.icon, minRole: s.minRole }; });
+  tables.filter(t => t.page).forEach(t => { out[t.name] = { title: humanize(t.name), section: 'Records', icon: 'list', minRole: t.access.read, table: t.name }; });
+  return out;
+}
+
+/**
+ * Per-page changes { Page: { title?, section?, minRole? } } for chosen pages; settings of pages that
+ * are not chosen are dropped, and so is anything equal to the default. The minimum role can only be
+ * raised: the page's routes check roles on the server, so a lower one would show a page that fails.
+ */
+export function normalizePageSettings(ps, nav, defaults) {
+  if (ps === undefined || ps === null) return {};
+  if (typeof ps !== 'object' || Array.isArray(ps)) fail('Page settings: an object with a key per page name.');
+  const out = {};
+  nav.filter(name => Object.prototype.hasOwnProperty.call(ps, name)).forEach(name => {
+    const s = ps[name] || {}, d = defaults[name], where = 'Page ' + name, x = {};
+    if (typeof s !== 'object') fail(where + ': settings are an object { title, section, minRole }.');
+    const title = String(s.title === undefined || s.title === null ? '' : s.title).trim();
+    if (title && (title.length > 40 || TEXT_RE.test(title))) fail(where + ': a title of at most 40 characters, no < or >.');
+    if (title && title !== d.title) x.title = title;
+    const section = String(s.section === undefined || s.section === null ? '' : s.section).trim();
+    if (section && (section.length > 30 || TEXT_RE.test(section))) fail(where + ': a navigation section of at most 30 characters, no < or >.');
+    if (section && section !== d.section) x.section = section;
+    const role = String(s.minRole || '');
+    if (role && !ROLES.includes(role)) fail(where + ': the minimum role is one of ' + ROLES.join(', ') + '.');
+    if (role && ROLES.indexOf(role) < ROLES.indexOf(d.minRole)) fail(where + ': at least ' + d.minRole + ' — its server routes need that role; a page can only be made stricter.');
+    if (role && role !== d.minRole) x.minRole = role;
+    if (Object.keys(x).length) out[name] = x;
+  });
+  return out;
+}
+
+/** Every page in navigation order with its settings applied: what KitPages.gs, the README and the prompt show. */
+export function navPages(o) {
+  const d = pageDefaults(o.tables);
+  return o.nav.map(name => {
+    const x = Object.assign({ name }, d[name], o.pageSettings[name] || {});
+    if (x.table) x.file = 'RecordsPage';
+    return x;
+  });
 }
 
 // Own tables (the app maker's "Your own tables", or `tables` in an answers file): new SCHEMAS entries
@@ -104,6 +183,7 @@ export function normalizeTables(list, kitTables) {
         if (new Set(values).size !== values.length) fail(fw + ': a choice is listed twice.');
         x.values = values;
       }
+      fieldLimits(f, x, fw);
       return x;
     });
     const a = t.access || {};
@@ -111,8 +191,46 @@ export function normalizeTables(list, kitTables) {
     ['read', 'write', 'delete'].forEach(k => { if (!TABLE_ROLES.includes(access[k])) fail(where + ': the ' + k + ' role is one of ' + TABLE_ROLES.join(', ') + '.'); });
     const ownRows = String(t.ownRows || '');
     if (ownRows && !out.some(f => f.name === ownRows && f.type === 'email')) fail(where + ': "customers see only their own rows" needs an email field of this table.');
-    return { name, fields: out, access, ownRows };
+    const ownWrite = !!t.ownWrite;
+    if (ownWrite && !ownRows) fail(where + ': "customers add and edit their own rows" needs "customers see only their own rows".');
+    const page = !!t.page;
+    if (page && PAGE_SPECS.some(s => s.name === name)) fail(where + ': the kit has a page with this name; choose another table name or leave out its page.');
+    return { name, fields: out, access, ownRows, ownWrite, page };
   });
+}
+
+const LENGTH_TYPES = ['string', 'text'], NUMBER_TYPES = ['number', 'integer', 'money'];
+const DEFAULT_TYPES = ['string', 'text', 'enum', 'boolean', 'number', 'integer', 'money'];
+const blank = (v) => v === undefined || v === null || v === '';
+
+/** Optional field rules Validate.gs understands: min/max (length of text, size of numbers) and a default value. */
+function fieldLimits(f, x, fw) {
+  ['min', 'max'].forEach(k => {
+    if (blank(f[k])) return;
+    if (!LENGTH_TYPES.includes(x.type) && !NUMBER_TYPES.includes(x.type)) fail(fw + ': min and max apply to text and number fields only.');
+    const n = Number(f[k]);
+    if (!isFinite(n)) fail(fw + ': ' + k + ' must be a number.');
+    if (LENGTH_TYPES.includes(x.type) && (!Number.isInteger(n) || n < 0 || n > 50000)) fail(fw + ': ' + k + ' is a length from 0 to 50000 characters.');
+    x[k] = n;
+  });
+  if (x.min !== undefined && x.max !== undefined && x.min > x.max) fail(fw + ': min is larger than max.');
+  if (blank(f.default)) return;
+  if (!DEFAULT_TYPES.includes(x.type)) fail(fw + ': a default value is for text, number, choice and yes/no fields only.');
+  let v = f.default;
+  if (x.type === 'boolean') {
+    if (v !== true && v !== false && v !== 'true' && v !== 'false') fail(fw + ': the default is true or false.');
+    v = v === true || v === 'true';
+  } else if (NUMBER_TYPES.includes(x.type)) {
+    v = Number(v);
+    if (!isFinite(v) || (x.type === 'integer' && !Number.isInteger(v))) fail(fw + ': the default must be ' + (x.type === 'integer' ? 'a whole number.' : 'a number.'));
+    if ((x.min !== undefined && v < x.min) || (x.max !== undefined && v > x.max)) fail(fw + ': the default is outside min and max.');
+  } else {
+    v = String(v);
+    if (v.length > 200 || /[\u0000-\u001f]/.test(v)) fail(fw + ': the default is at most 200 characters on one line.');
+    if (x.type === 'enum' && !x.values.includes(v)) fail(fw + ': the default must be one of the choices.');
+    if ((x.min !== undefined && v.length < x.min) || (x.max !== undefined && v.length > x.max)) fail(fw + ': the default is outside min and max.');
+  }
+  x.default = v;
 }
 
 /** The SCHEMAS entry for one own table (same shape as the kit's tables in Schemas.gs). */
@@ -122,6 +240,9 @@ function ownTableCode(t) {
     if (f.required) parts.push('required: true');
     if (f.unique) parts.push('unique: true');
     if (f.values) parts.push('values: [' + f.values.map(jsString).join(', ') + ']');
+    if (f.min !== undefined) parts.push('min: ' + f.min);
+    if (f.max !== undefined) parts.push('max: ' + f.max);
+    if (f.default !== undefined) parts.push('default: ' + (typeof f.default === 'string' ? jsString(f.default) : String(f.default)));
     return '      ' + f.name + ': { ' + parts.join(', ') + ' },';
   };
   const searchable = t.fields.filter(f => ['string', 'text', 'email', 'phone', 'enum'].includes(f.type)).map(f => "'" + f.name + "'");
@@ -130,7 +251,7 @@ function ownTableCode(t) {
     '  ' + t.name + ': {',
     "    key: 'id',",
     "    access: { read: '" + t.access.read + "', write: '" + t.access.write + "', delete: '" + t.access.delete + "'" +
-      (t.ownRows ? ", ownRows: { field: '" + t.ownRows + "', role: 'customer', ops: ['read'] }" : '') + ' },',
+      (t.ownRows ? ", ownRows: { field: '" + t.ownRows + "', role: 'customer', ops: [" + (t.ownWrite ? "'read', 'write'" : "'read'") + '] }' : '') + ' },',
     ...(searchable.length ? ['    searchable: [' + searchable.join(', ') + '],'] : []),
     '    fields: {',
     "      id: { type: 'id' },",
@@ -169,6 +290,7 @@ export function planApp(options) {
   const needed = new Set();
   modules.forEach(m => G.needs(m).forEach(n => needed.add(n)));
   (o.blueprint.integrations || []).forEach(n => needed.add(n + '.gs'));
+  o.add.forEach(n => needed.add(n + '.gs')); // --add: integrations, Jobs, Http (Triggers and the libraries below)
   const integrations = G.INTEGRATIONS.filter(f => needed.has(base(f)) || ar.integrations.includes(f));
   for (let i = 0; i < integrations.length; i++) { // integrations another one's header "Needs:" (AiTools.gs → AiClient.gs)
     G.needs(integrations[i]).forEach(n => { const f = G.INTEGRATIONS.find(x => base(x) === n); if (f && !integrations.includes(f)) integrations.push(f); });
@@ -177,14 +299,15 @@ export function planApp(options) {
   const integrationSrc = integrations.map(G.read).join('\n');
   const moduleSrc = modules.map(G.read).join('\n');
   const useJobs = needed.has('Jobs.gs') || /^\s+jobs:\s*\{/m.test(moduleSrc) || o.pages.includes('Automations') || [...actions].some(a => a.startsWith('jobs.'));
-  const useTriggers = useJobs || /^\s+triggers:\s*\[/m.test(moduleSrc);
+  const useTriggers = useJobs || needed.has('Triggers.gs') || /^\s+triggers:\s*\[/m.test(moduleSrc);
   const optional = {
     'templates/backend/Http.gs': needed.has('Http.gs') || /\bHttp\.\w+\(/.test(integrationSrc),
     'templates/backend/Jobs.gs': useJobs,
     'templates/backend/Triggers.gs': useTriggers,
     'templates/backend/Webhook.gs': integrations.some(f => /WhatsApp|Razorpay/.test(f))
   };
-  const backend = G.BACKEND.filter(f => CORE.includes(f) || optional[f]);
+  const backend = G.BACKEND.filter(f => CORE.includes(f) || optional[f])
+    .concat(G.OPTIONAL_BACKEND.filter(f => needed.has(base(f)))); // libraries asked for with --add
 
   const schemaNames = G.schemasSubset([]).all;
   const want = new Set(['Users']);
@@ -208,7 +331,7 @@ export function planApp(options) {
   if (o.standalone && !required.includes('SPREADSHEET_ID')) optionalProps.unshift('SPREADSHEET_ID');
   const triggers = [...new Set([...modules.map(G.read).join('\n').matchAll(/handler:\s*'(\w+)'/g)].map(m => m[1]))].sort();
 
-  return { options: o, specs, actions: [...actions].sort(), modules, integrations, backend, appRouteKeys, appRoutesCode: ar.code, tables, scopes, properties: { required, optional: optionalProps }, triggers };
+  return { options: o, specs, nav: navPages(o), actions: [...actions].sort(), modules, integrations, backend, appRouteKeys, appRoutesCode: ar.code, tables, scopes, properties: { required, optional: optionalProps }, triggers };
 }
 
 /** Config.gs with this app's APP values (the lines are the kit defaults; a test keeps them in sync). */
@@ -269,7 +392,7 @@ function setupSteps(plan) {
 function readme(plan, kitDir, date) {
   const o = plan.options;
   const bp = o.blueprint;
-  const pageList = plan.specs.map(s => s.name + (s.name === o.home ? ' (home)' : '') + (s.minRole === 'none' ? ' (public)' : '')).join(', ');
+  const pageList = plan.nav.map(s => s.name + (s.name === o.home ? ' (home)' : '') + (s.minRole === 'none' ? ' (public)' : '') + (s.table ? ' (your table)' : '')).join(', ');
   const signIn = {
     google: 'People sign in with their **Google account**. Add each person on the **Users** page with a role.',
     password: 'People sign in with an **app account** (email or username + password). Add each person on **Users**, choose "App password" and give them the temporary password; they choose their own at first sign-in.',
@@ -360,7 +483,15 @@ const SAMPLE = { string: 'Sample', text: 'Sample text', email: 'sample@example.c
 function ownTablesTest(plan) {
   const own = plan.options.tables;
   if (!own.length) return '';
-  const rows = own.map(t => [t.name, Object.fromEntries(t.fields.map(f => [f.name, f.type === 'enum' ? f.values[0] : SAMPLE[f.type]]))]);
+  const sample = (f) => { // within the field's own rules
+    if (f.default !== undefined) return f.default;
+    if (f.type === 'enum') return f.values[0];
+    let v = SAMPLE[f.type];
+    if (typeof v === 'number') { if (f.min !== undefined && v < f.min) v = f.min; if (f.max !== undefined && v > f.max) v = f.max; }
+    if (typeof v === 'string' && ['string', 'text'].includes(f.type)) { if (f.min && v.length < f.min) v = v.padEnd(f.min, 'x'); if (f.max !== undefined && v.length > f.max) v = v.slice(0, f.max); }
+    return v;
+  };
+  const rows = own.map(t => [t.name, Object.fromEntries(t.fields.map(f => [f.name, sample(f)]))]);
   return `const OWN_TABLES = ${JSON.stringify(rows)};
 
 test('your own tables: setupDatabase makes their sheets; an admin adds and lists a row', () => {
@@ -373,6 +504,9 @@ test('your own tables: setupDatabase makes their sheets; an admin adds and lists
     const list = run('api(' + JSON.stringify('records.list') + ', ' + JSON.stringify({ table }) + ')');
     assert.equal(list.ok, true, table);
     assert.equal(list.data.rows.length, 1, table);
+    const schema = run('api(' + JSON.stringify('records.schema') + ', ' + JSON.stringify({ table }) + ')');
+    assert.equal(schema.ok, true, table + ' schema');
+    assert.deepEqual(schema.data.fields.map(f => f.name).filter(n => n in row), Object.keys(row), table + ': the page sees every field');
   }
 });
 
@@ -381,7 +515,8 @@ test('your own tables: setupDatabase makes their sheets; an admin adds and lists
 
 function appTest(plan) {
   const files = ['src/' + 'Config.gs'].concat(plan.backend.filter(f => !f.endsWith('Config.gs')).concat(plan.modules, plan.integrations).map(f => 'src/' + base(f)), ['src/Schemas.gs', 'src/AppRoutes.gs', 'src/KitPages.gs']);
-  const pages = plan.specs.map(s => s.name);
+  const pages = plan.nav.map(p => [p.name, p.file || 'Page' + p.name]);
+  const homeFile = (plan.nav.find(p => p.name === plan.options.home) || {}).file || 'Page' + plan.options.home;
   return `// Smoke tests for this app on in-memory fakes of the Google services (tests/lib, copied from the kit).
 // Run: node --test "tests/*.test.mjs"   (Node.js 22+, no Google account needed)
 import test from 'node:test';
@@ -405,16 +540,17 @@ test('setupDatabase creates the sheets and makes the first user admin', () => {
 test('every page opens for an admin, with this app\\'s branding', () => {
   const { run, state } = loadGs(FILES, { activeUser: () => 'owner@example.com' });
   run('setupDatabase()');
-  state.htmlFiles = new Set(PAGES.map(p => 'Page' + p));
-  for (const page of PAGES) {
+  state.htmlFiles = new Set(PAGES.map(p => p[1]));
+  for (const [page, file] of PAGES) {
     const out = run('doGet({ parameter: { page: ' + JSON.stringify(page) + ' } })');
-    assert.equal(state.lastTemplate.name, 'Page' + page, page);
+    assert.equal(state.lastTemplate.name, file, page);
     const boot = JSON.parse(state.lastTemplate.bootJson);
     assert.equal(boot.brand.appName, ${JSON.stringify(plan.options.name)});
     assert.ok(String(out.title).endsWith(${JSON.stringify(plan.options.name)}), page + ' title');
+    if (file === 'RecordsPage') assert.equal(boot.table, page, page + ': the records page gets its table');
   }
   run('doGet({ parameter: {} })');
-  assert.equal(state.lastTemplate.name, ${JSON.stringify('Page' + plan.options.home)}, 'home page');
+  assert.equal(state.lastTemplate.name, ${JSON.stringify(homeFile)}, 'home page');
 });
 
 ${ownTablesTest(plan)}test('people not in _Users get no data', () => {
@@ -445,9 +581,10 @@ export function projectFiles(plan, { kitDir = G.ROOT, date = new Date().toISOStr
   const arNote = '// Generated subset of the kit\'s AppRoutes.gs for this app (tools/create-app.mjs): routes ' +
     (plan.appRouteKeys.join(', ') || '(none yet)') + '. Add your own routes to APP_ROUTES.\n';
   write('src/AppRoutes.gs', arNote + plan.appRoutesCode);
-  write('src/KitPages.gs', buildRegistry(plan.specs, 'tools/create-app.mjs for ' + o.name.replace(/\*\//g, '')));
+  write('src/KitPages.gs', buildRegistry(plan.nav, 'tools/create-app.mjs for ' + o.name.replace(/\*\//g, '')));
   ['UiKit.html', 'AppShell.html', 'Sidebar.html'].forEach(f => copy('templates/frontend/' + f, 'src/' + f));
   plan.specs.forEach(s => copy('templates/frontend/pages/Page' + s.name + '.html', 'src/Page' + s.name + '.html'));
+  if (plan.nav.some(p => p.table)) copy('templates/frontend/RecordsPage.html', 'src/RecordsPage.html'); // own tables' pages
 
   write('README.md', readme(plan, kitDir, date));
   write('AGENTS.md', agentsMd(plan, kitDir));
@@ -459,8 +596,9 @@ export function projectFiles(plan, { kitDir = G.ROOT, date = new Date().toISOStr
   write('app.json', JSON.stringify({
     generatedBy: 'google-apps-script-skills tools/create-app.mjs', date,
     blueprint: o.blueprint.id, name: o.name, company: o.company, color: o.color, logo: o.logo, locale: o.locale, currency: o.currency,
-    timeZone: o.timeZone, auth: o.auth, executeAs: o.executeAs, access: o.access, home: o.home, pages: o.pages, standalone: o.standalone,
-    modules: plan.modules.map(base), integrations: plan.integrations.map(base), tables: plan.tables, scopes: plan.scopes, ownTables: o.tables
+    timeZone: o.timeZone, auth: o.auth, executeAs: o.executeAs, access: o.access, home: o.home, pages: o.nav, standalone: o.standalone,
+    modules: plan.modules.map(base), integrations: plan.integrations.map(base), tables: plan.tables, scopes: plan.scopes, ownTables: o.tables,
+    added: o.add, pageSettings: o.pageSettings
   }, null, 2) + '\n');
   copy('tests/lib/gas-mocks.mjs', 'tests/lib/gas-mocks.mjs');
   copy('tests/lib/load-gs.mjs', 'tests/lib/load-gs.mjs');

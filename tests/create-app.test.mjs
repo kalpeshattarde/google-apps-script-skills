@@ -187,6 +187,33 @@ test('own tables: written into Schemas.gs with the kit\'s field flags; the gener
   assert.match(r.stdout, /pass 5/);
 });
 
+test('advanced options: own tables get pages, pages get settings and order, kit files are added; the generated app tests it all', () => {
+  const dir = path.join(tmp, 'advanced');
+  const plan = planApp({ blueprint: 'starter', name: 'Field Ops', add: ['I18n', 'EventBus', 'Stripe'],
+    tables: [{ name: 'WorkOrders', page: true, ownRows: 'customerEmail', ownWrite: true, fields: [{ name: 'title', type: 'string', required: true, max: 80 },
+      { name: 'customerEmail', type: 'email' }, { name: 'hours', type: 'number', min: 0, max: 24, default: 1 }, { name: 'status', type: 'enum', values: ['Open', 'Done'], default: 'Open' }] }],
+    pages: ['WorkOrders', 'Customers', 'Users', 'Settings', 'Logs', 'Notifications'], home: 'WorkOrders',
+    pageSettings: { Customers: { title: 'Clients', minRole: 'editor' }, WorkOrders: { title: 'Jobs', section: 'Work' } } });
+  writeApp(plan, dir);
+  const has = (f) => fs.existsSync(path.join(dir, f));
+  assert.ok(has('src/RecordsPage.html') && has('src/I18n.gs') && has('src/EventBus.gs') && has('src/Stripe.gs') && has('src/Http.gs'), 'generic page and added files copied');
+  const reg = fs.readFileSync(path.join(dir, 'src/KitPages.gs'), 'utf8');
+  assert.match(reg, /const KIT_PAGES = \{\n  WorkOrders: \{ file: 'RecordsPage', title: 'Jobs', section: 'Work', icon: 'list', minRole: 'viewer', table: 'WorkOrders' \},\n  Customers: \{ file: 'PageCustomers', title: 'Clients', section: 'Records', icon: 'users', minRole: 'editor' \},/);
+  const schemas = fs.readFileSync(path.join(dir, 'src/Schemas.gs'), 'utf8');
+  assert.match(schemas, /ownRows: \{ field: 'customerEmail', role: 'customer', ops: \['read', 'write'\] \}/);
+  assert.match(schemas, /      title: \{ type: 'string', required: true, max: 80 \},/);
+  assert.match(schemas, /      hours: \{ type: 'number', min: 0, max: 24, default: 1 \},/);
+  assert.match(schemas, /      status: \{ type: 'enum', values: \['Open', 'Done'\], default: 'Open' \},/);
+  assert.match(fs.readFileSync(path.join(dir, 'src/Config.gs'), 'utf8'), /^  HOME_PAGE: 'WorkOrders'/m);
+  const app = JSON.parse(fs.readFileSync(path.join(dir, 'app.json'), 'utf8'));
+  assert.deepEqual([app.pages[0], app.added, app.pageSettings.Customers], ['WorkOrders', ['EventBus', 'I18n', 'Stripe'], { title: 'Clients', minRole: 'editor' }]);
+  const env = Object.assign({}, process.env);
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/app.test.mjs'], { cwd: dir, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /pass 5/);
+});
+
 test('create-app --answers and BRIEF.md: answers from JSON or a prompt, flags win, BRIEF.md is never overwritten', () => {
   const answers = path.join(tmp, 'field-ops-answers.json');
   fs.writeFileSync(answers, JSON.stringify({ format: 'gas-app-maker/1', blueprint: 'crm', name: 'Field Ops', company: 'Field Co', goal: 'Track every work order.', extras: ['chat'], tables: OWN_TABLES.slice(0, 1) }));
