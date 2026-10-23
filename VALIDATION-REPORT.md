@@ -2,6 +2,8 @@
 
 **Current verification:** 2026-10-23 · **Result:** `node tests/run-all.mjs` passed (**301/301 tests**, 0 failed or skipped); all three generated-output checks passed; app maker screenshots reviewed at 1366 px light and 390 px dark. This run did not recheck external URLs or use a real Google account.
 
+The app-maker browser tests initially exposed a null `.click()` target in the New project tab test and a `projectSel` temporal-dead-zone error during the app-maker page's deep-link save. After moving the selector initialization before its save closure, both focused tests passed with `node --test --test-name-pattern="App maker on its own page|New project tab" tests/browser.test.mjs`; the full suite then passed.
+
 The detailed per-suite results below are the historical 2026-10-21 run (**204/204 tests, 120/120 documentation URLs**), retained as a breakdown; they are not the current counts. The latest external URL run recorded before this checkpoint was **176/176 reachable** on 2026-10-23. Everything was run locally. **Nothing was run against a real Google account**, so anything that depends on live Google services is listed under [Not verified](#not-verified-needs-a-google-account) instead of being claimed as tested.
 
 ## How to reproduce

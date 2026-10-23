@@ -28,26 +28,23 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-23 — App-maker upgrade AM1–AM5 implemented and documented; 301 tests, static checks, builds and visual review passed. Verify requested commit/push against origin/main. |
-| Tests | **301/301 pass** (`node tests/run-all.mjs`) and **12/12 static checks** pass (2026-10-23). External URLs not rechecked after documentation edits; prior result was 176/176 on 2026-10-23. |
+| Last checkpoint | 2026-10-23 — Markdown aligned with the supplied Claude history; focused regression tests and static/build checks pass. Original implementation is pushed as 32fcd5c; this documentation follow-up is ready to commit/push. |
+| Tests | Focused app-maker browser tests: **2/2 pass**; `tests/static.test.mjs`: **12/12 pass**; full suite previously passed **301/301**. |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-23). |
-| Other sessions | No active sessions known. Branch `main`; fetch before pushing because sessions push to `main` directly. |
+| Other sessions | No active sessions known. Branch `main`; last verified at 32fcd5c on `origin/main`. |
 
-## Current task — upgrade the app maker: more features, options and customization (2026-10-23)
+## Current task — align Markdown with the supplied Claude session history (2026-10-23)
 
-User: "App maker … upgrade this, add more features and more options, make this more advance, allow more customization". User has now asked to commit and push, and requested all related Markdown documentation be updated.
+User supplied the full Claude session transcript and asked that the Markdown be updated to reflect it accurately.
 
-Rule kept: every option that changes the generated project is implemented in BOTH tools/lib/create-app.mjs (normalize/planApp/projectFiles) and previews/planner.js, with the same messages; tests/planner.test.mjs compares them. Prompt-only options live in previews/brief.js (shared by the wizard and create-app --brief / BRIEF.md). Answers format stays gas-app-maker/1 (new keys optional; old files load unchanged and produce the same output).
+The transcript records that both app-maker browser tests first failed: one evaluation attempted `.click()` on a null element, and another reported `projectSel` in its temporal dead zone during deep-link initialization. The selector was moved before the save closure; both focused browser tests then passed. Do not assume the null-click symptom had the same cause. This follow-up records the failure/fix/regression check in the durable docs. The feature implementation and commit are already on `main` at 32fcd5c.
 
 | # | Work | Status |
 |---|---|---|
-| AM1 | Engine (create-app + planner parity): `add` (optional backend libraries DbSharding/EventBus/I18n/Migrations/SheetsPower/WebhooksOut, Jobs/Triggers/Http, integrations except the extras' files; CLI `--add`), `pageSettings` { Page: { title, section, minRole (stricter only) } }, own-table pages (table `page: true` → KIT_PAGES entry { file: 'RecordsPage', table }), `pages` may name own pages (navigation order; home may be one), field `min`/`max`/`default`, table `ownWrite`; buildRegistry file/table keys; answers keys; tests | done — tests: planner parity (+22 shared errors), create-app advanced project runs its own tests |
-| AM2 | Runtime: core route `records.schema` (read-checked, no hidden fields, canWrite/canDelete), doGet passes the page's `table` in boot, generic `templates/frontend/RecordsPage.html` (list/search/paginate/create/edit/delete from the schema, all states, 390 px); tests (backend route, browser CRUD on a kit table, generated app opens own pages) | done — Db.describe + records.schema (backend test), doGet boot table, RecordsPage.html (browser test: add/field errors/edit/archive/search, viewer, 390 dark) |
-| AM3 | Prompt: working mode guided/autonomous, `nonGoals` and `design` parts, page titles/roles/order, own pages (no longer "still to build"), added files, deployment; brief tests | done — 2 new brief tests (all options; CLI --mode/--add/--non-goals/--design/--access equals the wizard) |
-| AM4 | Wizard: several saved projects (new/duplicate/rename/delete), start from an example, simple/advanced mode, step navigator with status, page search + navigation order + per-page settings, deployment fields, add-features checklist, table templates, field rules, ownWrite and page per table | implemented; full tests and screenshots pass |
-| AM5 | Related docs (recipe 32, USER-GUIDE, templates/README, gas-app-blueprints, APP-FLOWS, PROMPT-GUIDE, README, CHANGES, MEMORY, VALIDATION-REPORT); rebuild; full tests; screenshots 1366 light / 390 dark | complete; checks pass |
+| D1 | Record the reported wizard test failure, selector initialization fix, and focused regression-test result in CHANGES and MEMORY. | done |
+| D2 | Update the validation report and handoff with the distinction between the transcript's focused tests and the later full-suite verification; rebuild embedded docs and run static/build checks. | done |
 
-Next step: check `git status --short --branch` and `git --no-pager log -1 --oneline`, then confirm the app-maker commit is on `origin/main`. If it is not, commit and push the validated changes; if it is, this task is complete.
+Next step: verify the remote is still at 32fcd5c, then commit and push this documentation-only follow-up and its rebuilt standalone bundle.
 
 ## Previous task (done, pushed 7ef94a4) — fix the skills and all frontend templates (2026-10-23)
 
