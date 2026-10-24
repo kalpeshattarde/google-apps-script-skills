@@ -161,8 +161,8 @@ test('deploy-app: validates project manifest, generates .claspignore, and execut
 });
 
 const OWN_TABLES = [
-  { name: 'WorkOrders', fields: [{ name: 'title', type: 'string', required: true }, { name: 'customerEmail', type: 'email' }, { name: 'priority', type: 'enum', values: ['Low', 'High'] },
-    { name: 'due', type: 'date' }, { name: 'cost', type: 'money' }, { name: 'done', type: 'boolean' }], ownRows: 'customerEmail' },
+  { name: 'WorkOrders', fields: [{ name: 'num', type: 'autonumber', prefix: 'WO-', digits: 4 }, { name: 'title', type: 'string', required: true }, { name: 'customerEmail', type: 'email' }, { name: 'priority', type: 'enum', values: ['Low', 'High'] },
+    { name: 'due', type: 'date' }, { name: 'cost', type: 'money' }, { name: 'done', type: 'boolean' }, { name: 'photo', type: 'image' }], ownRows: 'customerEmail' },
   { name: 'Vehicles', fields: [{ name: 'plate', type: 'string', unique: true }, { name: 'phone', type: 'phone' }, { name: 'site', type: 'url' }], access: { read: 'editor', write: 'admin', delete: 'admin' } }
 ];
 
@@ -173,6 +173,8 @@ test('own tables: written into Schemas.gs with the kit\'s field flags; the gener
   writeApp(plan, dir);
   const schemas = fs.readFileSync(path.join(dir, 'src/Schemas.gs'), 'utf8');
   assert.match(schemas, /  WorkOrders: \{\n    key: 'id',\n    access: \{ read: 'viewer', write: 'editor', delete: 'admin', ownRows: \{ field: 'customerEmail', role: 'customer', ops: \['read'\] \} \},/);
+  assert.match(schemas, /      num: \{ type: 'autonumber', prefix: 'WO-' \},/);
+  assert.match(schemas, /      photo: \{ type: 'image' \},/);
   assert.match(schemas, /      priority: \{ type: 'enum', values: \['Low', 'High'\] \},/);
   assert.match(schemas, /      plate: \{ type: 'string', unique: true \},/);
   assert.match(schemas, /      archivedAt: \{ type: 'datetime', readOnly: true \}/);

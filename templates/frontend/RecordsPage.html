@@ -83,7 +83,7 @@
   const VIEW = boot.view === 'cards' ? 'cards' : 'list'; // the KIT_PAGES entry's layout: { …, view: 'cards' }
   KitShell.mount({ active: boot.page, title: TITLE });
   const RANK = { none: 0, customer: 1, viewer: 2, editor: 3, admin: 4 };
-  const SHOWN = ['string', 'email', 'phone', 'url', 'enum', 'ref', 'number', 'integer', 'money', 'boolean', 'date', 'datetime'];
+  const SHOWN = ['autonumber', 'image', 'string', 'email', 'phone', 'url', 'enum', 'ref', 'number', 'integer', 'money', 'boolean', 'date', 'datetime'];
   const state = { search: '', filter: '', page: 1, pageSize: 25, total: 0, pages: 1, rows: [] };
   const names = {}; // table → { id: name } for link (ref) fields, from records.options; null = no name, the id shows
   let schema = null, seq = 0, loaded = false;
@@ -113,6 +113,7 @@
       case 'date': return UI.format.date(v);
       case 'datetime': return UI.format.dateTime(v);
       case 'enum': return UI.badge(String(v), 'info');
+      case 'image': return UI.image(String(v), { width: 36, height: 36, alt: label(f), label: label(f) });
       case 'ref': { const n = nameOf(f.ref, String(v)); return h('span', { class: 'rp-cell', title: n }, n); }
       case 'url': return /^https:\/\//i.test(String(v)) ? h('a', { href: String(v), target: '_blank', rel: 'noopener noreferrer' }, String(v)) : String(v);
       default: return h('span', { class: 'rp-cell', title: String(v) }, String(v));
@@ -199,8 +200,10 @@
   function card(row) {
     const cols = columns();
     const tf = fieldByName(schema.title) || cols[0];
+    const imgField = schema.fields.filter(function (f) { return f.type === 'image' && !f.hidden; })[0];
+    const thumb = imgField && row[imgField.name] ? UI.image(row[imgField.name], { width: 44, height: 44, alt: rowName(row), label: rowName(row) }) : null;
     const badges = cols.filter(function (f) { return f !== tf && (f.type === 'enum' || f.type === 'boolean'); }).slice(0, 3);
-    const meta = cols.filter(function (f) { return f !== tf && badges.indexOf(f) === -1; }).slice(0, 4);
+    const meta = cols.filter(function (f) { return f !== tf && badges.indexOf(f) === -1 && f.type !== 'image'; }).slice(0, 4);
     const badge = function (f) {
       const v = row[f.name];
       if (f.type === 'boolean') return v === true || v === 'true' ? UI.badge(label(f), 'success') : null; // "Yes" alone says nothing on a card
@@ -208,7 +211,7 @@
     };
     const shown = badges.map(badge).filter(Boolean);
     return h('li', { class: 'rp-item' },
-      h('div', { class: 'rp-item-head' }, h('h3', { class: 'rp-item-title' }, rowName(row)), rowMenu(row)),
+      h('div', { class: 'rp-item-head' }, thumb, h('h3', { class: 'rp-item-title' }, rowName(row)), rowMenu(row)),
       shown.length ? h('div', { class: 'rp-item-badges' }, shown) : null,
       meta.length ? h('dl', { class: 'rp-item-meta' }, meta.map(function (f) { return [h('dt', null, label(f)), h('dd', null, show(f, row[f.name]))]; })) : null);
   }
@@ -261,6 +264,7 @@
     const common = { id: id, name: f.name, disabled: readOnly || null, required: f.required || null, 'aria-describedby': help ? id + '-help' : null };
     let el;
     if (f.type === 'ref') return refControl(f, v, common, help, readOnly);
+    if (f.type === 'image') return imageControl(f, v, common, help, readOnly);
     if (f.type === 'boolean') {
       el = h('input', Object.assign({ type: 'checkbox', checked: v === true || v === 'true' }, common));
       return h('div', { class: 'field' }, h('label', { class: 'check' }, el, h('span', null, label(f))), help);
@@ -282,6 +286,51 @@
     }
     return h('div', { class: 'field' + (f.type === 'text' ? ' span-2' : '') },
       h('label', { class: 'label', for: id }, label(f), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), el, help);
+  }
+
+  /**
+   * An image field: shows the photo with UI.image, and lets editors choose and upload one with
+   * UI.pickImage/UI.prepareImage → images.upload to store in Drive as an app-image reference.
+   */
+  function imageControl(f, v, common, help, readOnly) {
+    const id = common.id;
+    let val = v === null || v === undefined ? '' : String(v);
+    const input = h('input', { type: 'hidden', id: id, name: f.name, value: val });
+    const preview = h('div', { class: 'rp-img-preview' }, UI.image(val, { width: 56, height: 56, alt: label(f), label: label(f) }));
+    const status = h('div', { class: 'help', id: id + '-status', hidden: true });
+    const say = function () { UI.mount.apply(null, [status].concat([].slice.call(arguments))); status.hidden = !status.textContent; };
+    const buttons = [];
+    if (!readOnly) {
+      const uploadBtn = h('button', { type: 'button', class: 'btn btn-sm' }, UI.icon('upload'), ' Choose photo');
+      uploadBtn.addEventListener('click', function () {
+        UI.pickImage({ maxSide: 1600, maxBytes: 900 * 1024 }).then(function (pic) {
+          if (!pic) return;
+          const call = gasRun('images.upload', { name: pic.name, mimeType: pic.mimeType, base64: pic.base64, width: pic.width, height: pic.height });
+          UI.busy(uploadBtn, call, 'Uploading…').then(function (res) {
+            val = res.ref || ('app-image:' + res.id);
+            input.value = val;
+            UI.mount(preview, UI.image(val, { width: 56, height: 56, alt: label(f), label: label(f) }));
+            say('Photo uploaded (' + UI.format.bytes(pic.bytes) + ')');
+          }).catch(function (err) {
+            say('Upload failed: ' + err.message);
+          });
+        }).catch(function (err) {
+          say('Invalid picture: ' + err.message);
+        });
+      });
+      buttons.push(uploadBtn);
+      const clearBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', title: 'Clear photo' }, 'Clear');
+      clearBtn.addEventListener('click', function () {
+        val = '';
+        input.value = '';
+        UI.mount(preview, UI.image('', { width: 56, height: 56, alt: label(f), label: label(f) }));
+        say('');
+      });
+      buttons.push(clearBtn);
+    }
+    const tools = h('div', { class: 'row row-sm', style: { alignItems: 'center', marginTop: '4px' } }, preview, h('div', { class: 'stack-sm' }, h('div', { class: 'row row-sm' }, buttons), status));
+    return h('div', { class: 'field span-2' },
+      h('label', { class: 'label', for: id }, label(f), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), input, tools, help);
   }
 
   /**

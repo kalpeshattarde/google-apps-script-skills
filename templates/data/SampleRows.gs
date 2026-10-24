@@ -82,7 +82,7 @@ function sampleRowsFor_(name, count, ctx) {
   const schema = SCHEMAS[name];
   const fields = Object.keys(schema.fields).filter(f => {
     const d = schema.fields[f];
-    return f !== schema.key && d.type !== 'id' && d.type !== 'json' && !d.auto && !d.computed && !d.readOnly && !d.hidden;
+    return f !== schema.key && d.type !== 'id' && d.type !== 'autonumber' && d.type !== 'json' && !d.auto && !d.computed && !d.readOnly && !d.hidden;
   });
   const keys = {}; // linked table → keys of its records (this table's own are none yet)
   fields.forEach(f => {
@@ -94,11 +94,13 @@ function sampleRowsFor_(name, count, ctx) {
   if (missing) return { rows: [], error: 'add a ' + schema.fields[missing].ref + ' record first (' + missing + ' links to one)' };
   const used = {};
   const rows = [];
+  const titleField = Db.titleField_({ schema: schema, key: schema.key }); // the field that names a record
+  const noun = sampleNoun_(name);
   for (let i = 1; i <= Number(count); i++) {
     const row = {};
     for (let j = 0; j < fields.length; j++) {
       const f = fields[j], d = schema.fields[f];
-      const v = sampleValue_(f, d, i, keys[d.ref] || []);
+      const v = f === titleField && d.type === 'string' && !d.pattern ? sampleText_(d, noun + ' ' + i, i) : sampleValue_(f, d, i, keys[d.ref] || []);
       if (v === undefined) continue;
       if (d.unique) {
         const seen = used[f] || (used[f] = {});
@@ -115,19 +117,31 @@ function sampleRowsFor_(name, count, ctx) {
   return { rows: rows };
 }
 
+/** Text within the field's min and max length, keeping the row number at the end (so unique stays unique). */
+function sampleText_(d, s, i) {
+  const tail = String(i);
+  let v = s;
+  if (d.max !== undefined && v.length > d.max) {
+    v = d.max > tail.length + 1 ? (v.slice(0, d.max - tail.length - 1).trim() + ' ' + tail).trim() : tail.slice(-d.max);
+  }
+  if (d.min !== undefined && v.length < d.min) v = v.padEnd(d.min, 'x');
+  return v;
+}
+
+/** What one record of a table is called, for sample names: WorkOrders → "Work order", Categories → "Category". */
+function sampleNoun_(table) {
+  const words = String(table).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  // Plain rules, not a dictionary: -ies → -y, -sses/-xes/-ches/-shes → drop "es", else drop a final "s"
+  // unless it follows a, i, u or s (status, analysis, campus, address keep theirs).
+  const one = /ies$/.test(words) ? words.slice(0, -3) + 'y' : /(ss|x|ch|sh)es$/.test(words) ? words.slice(0, -2) : /[^aius]s$/.test(words) ? words.slice(0, -1) : words;
+  return one.charAt(0).toUpperCase() + one.slice(1);
+}
+
 /** A value within the field's rules for row i (1-based); undefined to leave the field out. */
 function sampleValue_(name, d, i, refKeys) {
   const label = String(d.label || name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase());
   const nice = label.charAt(0).toUpperCase() + label.slice(1);
-  const fit = (s) => { // text within min and max length, keeping the row number at the end (so unique stays unique)
-    const tail = String(i);
-    let v = s;
-    if (d.max !== undefined && v.length > d.max) {
-      v = d.max > tail.length + 1 ? (v.slice(0, d.max - tail.length - 1).trim() + ' ' + tail).trim() : tail.slice(-d.max);
-    }
-    if (d.min !== undefined && v.length < d.min) v = v.padEnd(d.min, 'x');
-    return v;
-  };
+  const fit = (s) => sampleText_(d, s, i);
   const num = (step) => {
     const v = (d.min !== undefined ? Number(d.min) : 0) + i * step;
     return d.max !== undefined && v > d.max ? Number(d.max) : Math.round(v * 100) / 100;
@@ -148,6 +162,7 @@ function sampleValue_(name, d, i, refKeys) {
     case 'datetime': return day(i) + 'T10:30';
     case 'enum': return d.values && d.values.length ? d.values[(i - 1) % d.values.length] : undefined;
     case 'ref': return refKeys.length ? refKeys[(i - 1) % refKeys.length] : undefined;
+    case 'image': return 'app-image:sample-' + i;
     default: return undefined;
   }
 }

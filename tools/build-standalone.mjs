@@ -6,7 +6,7 @@
 //   node tools/build-standalone.mjs          write dist/gas-kit-standalone.html and dist/gas-app-maker.html
 //   node tools/build-standalone.mjs --check  exit 1 if either is missing or stale
 //
-// Inputs:  previews/{index.html,app-maker.html,styles.css,app.js,planner.js,brief.js,project.js,catalog-data.js,assets/icon.svg},
+// Inputs:  previews/{index.html,app-maker.html,styles.css,app.js,planner.js,brief.js,preview.js,page-preview.js,project.js,catalog-data.js,assets/icon.svg},
 //          mockups/**/*.html, mockups/shared/*, *.md docs (see DOCS below).
 // Run node tools/build-catalog.mjs first when catalog sources changed.
 //
@@ -99,6 +99,7 @@ html = replaceOnce(html, '<script src="catalog-data.js"></script>',
   '<script>\nwindow.GAS_CATALOG = ' + safeJson(catalog) + ';\n</script>', 'catalog-data.js script');
 html = replaceOnce(html, '<script src="planner.js"></script>', '<script>\n' + inlineSafe('previews/planner.js', read('previews/planner.js'), 'script') + '</script>', 'planner.js script');
 html = replaceOnce(html, '<script src="brief.js"></script>', '<script>\n' + inlineSafe('previews/brief.js', read('previews/brief.js'), 'script') + '</script>', 'brief.js script');
+for (const f of ['page-preview.js', 'preview.js']) html = replaceOnce(html, '<script src="' + f + '"></script>', '<script>\n' + inlineSafe('previews/' + f, read('previews/' + f), 'script') + '</script>', f + ' script');
 html = replaceOnce(html, '<script src="project.js"></script>', '<script>\n' + inlineSafe('previews/project.js', read('previews/project.js'), 'script') + '</script>', 'project.js script');
 html = replaceOnce(html, '<script src="app.js"></script>', '<script>\n' + inlineSafe('previews/app.js', read('previews/app.js'), 'script') + '</script>', 'app.js script');
 
@@ -126,7 +127,7 @@ swap('<link rel="stylesheet" href="../mockups/shared/ui.css">', '<style>\n' + sh
 swap('<link rel="stylesheet" href="styles.css">', '<style>\n' + inlineSafe('previews/styles.css', read('previews/styles.css'), 'style') + '</style>', 'styles.css link');
 swap('<script src="../mockups/shared/ui.js"></script>', '<script>\n' + shared['ui.js'] + '</script>', 'ui.js script');
 swap('<script src="catalog-data.js"></script>', '<script>\nwindow.GAS_CATALOG = ' + safeJson({ verified: catalog.verified, planner: catalog.planner }) + ';\n</script>', 'catalog-data.js script');
-for (const f of ['planner.js', 'brief.js', 'project.js']) swap('<script src="' + f + '"></script>', '<script>\n' + inlineSafe('previews/' + f, read('previews/' + f), 'script') + '</script>', f + ' script');
+for (const f of ['planner.js', 'brief.js', 'page-preview.js', 'preview.js', 'project.js']) swap('<script src="' + f + '"></script>', '<script>\n' + inlineSafe('previews/' + f, read('previews/' + f), 'script') + '</script>', f + ' script');
 noLeftovers(maker, /^href="gas-kit-standalone\.html#components"$/);
 
 // ------------------------------------------------------------ write / check

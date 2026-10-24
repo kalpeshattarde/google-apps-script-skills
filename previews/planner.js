@@ -110,7 +110,7 @@
   }
 
   // Own tables: the same rules and messages as normalizeTables() in tools/lib/create-app.mjs.
-  const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum', 'ref'];
+  const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum', 'ref', 'autonumber', 'image'];
   const AUTO_FIELDS = ['id', 'createdAt', 'updatedAt', 'archivedAt'];
   const TABLE_ROLES = ['customer', 'viewer', 'editor', 'admin'];
   const fail = function (msg) { throw new Error(msg); };
@@ -159,6 +159,18 @@
           if (!linkable(target)) fail(fw + ': it can link to one of your tables or a kit table such as Customers, not "' + target + '".');
           if (target === name && x.required) fail(fw + ': a link to the same table can\'t be required — the first record has nothing to link to.');
           x.ref = target;
+        }
+        if (type === 'autonumber') {
+          delete x.required;
+          delete x.unique;
+          const prefix = blank(f.prefix) ? '' : String(f.prefix).trim();
+          if (prefix.length > 10 || TEXT_RE.test(prefix)) fail(fw + ': prefix is at most 10 characters, no < or >.');
+          if (prefix) x.prefix = prefix;
+          if (!blank(f.digits)) {
+            const digits = Number(f.digits);
+            if (!Number.isInteger(digits) || digits < 1 || digits > 10) fail(fw + ': digits is a whole number from 1 to 10.');
+            if (digits !== 4) x.digits = digits;
+          }
         }
         fieldLimits(f, x, fw);
         fieldExtras(f, x, fw);
@@ -269,6 +281,10 @@
 
     const actions = new Set(D.sidebarActions);
     specs.forEach(function (s) { s.actions.forEach(function (a) { actions.add(a); }); });
+    if (o.tables.some(function (t) { return (t.fields || []).some(function (f) { return f.type === 'image'; }); })) {
+      actions.add('images.upload');
+      actions.add('images.get');
+    }
     const unowned = sorted(actions).filter(function (a) { return !owners[a] && D.mockOnly.indexOf(a) === -1; });
     if (unowned.length) throw new Error('No server route for: ' + unowned.join(', '));
 
@@ -477,7 +493,54 @@
     return { table: { name: name, page: true, fields: fields, access: { read: 'viewer', write: 'editor', delete: 'admin' }, ownRows: '' }, notes: notes, sampled: data.length };
   }
 
+  /**
+   * The SCHEMAS entry create-app writes into Schemas.gs for one own table (a normalized table from
+   * customTables), as text — the same text as ownTableCode in tools/lib/create-app.mjs
+   * (tests/planner.test.mjs compares them). The page preview evaluates it.
+   */
+  function ownTableCode(t) {
+    const jsString = function (s) { return "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n') + "'"; };
+    const field = function (f) {
+      const parts = ["type: '" + f.type + "'"];
+      if (f.prefix) parts.push('prefix: ' + jsString(f.prefix));
+      if (f.digits !== undefined) parts.push('digits: ' + f.digits);
+      if (f.required) parts.push('required: true');
+      if (f.unique) parts.push('unique: true');
+      if (f.values) parts.push('values: [' + f.values.map(jsString).join(', ') + ']');
+      if (f.ref) parts.push('ref: ' + jsString(f.ref));
+      if (f.min !== undefined) parts.push('min: ' + f.min);
+      if (f.max !== undefined) parts.push('max: ' + f.max);
+      if (f.default !== undefined) parts.push('default: ' + (typeof f.default === 'string' ? jsString(f.default) : String(f.default)));
+      if (f.hidden) parts.push('hidden: true');
+      if (f.readOnly) parts.push('readOnly: true');
+      if (f.pattern) parts.push('pattern: new RegExp(' + jsString('^(?:' + f.pattern + ')$') + ')');
+      if (f.patternMessage) parts.push('patternMessage: ' + jsString(f.patternMessage));
+      if (f.label) parts.push('label: ' + jsString(f.label));
+      if (f.help) parts.push('help: ' + jsString(f.help));
+      if (f.example) parts.push('example: ' + jsString(f.example));
+      if (f.list) parts.push('list: true');
+      return '      ' + f.name + ': { ' + parts.join(', ') + ' },';
+    };
+    const searchable = t.fields.filter(function (f) { return ['string', 'text', 'email', 'phone', 'enum', 'autonumber'].indexOf(f.type) !== -1; }).map(function (f) { return "'" + f.name + "'"; });
+    return [
+      '  // Your own table, added with the app maker (tools/create-app.mjs). Field flags: see Validate.gs.',
+      '  ' + t.name + ': {',
+      "    key: 'id',",
+      "    access: { read: '" + t.access.read + "', write: '" + t.access.write + "', delete: '" + t.access.delete + "'" +
+        (t.ownRows ? ", ownRows: { field: '" + t.ownRows + "', role: 'customer', ops: [" + (t.ownWrite ? "'read', 'write'" : "'read'") + '] }' : '') + ' },'
+    ].concat(searchable.length ? ['    searchable: [' + searchable.join(', ') + '],'] : [], [
+      '    fields: {',
+      "      id: { type: 'id' },"
+    ], t.fields.map(field), [
+      "      createdAt: { type: 'datetime', auto: 'create' },",
+      "      updatedAt: { type: 'datetime', auto: 'update' },",
+      "      archivedAt: { type: 'datetime', readOnly: true }",
+      '    }',
+      '  },'
+    ]).join('\n');
+  }
+
   root.KitPlanner = { plan: plan, options: options, command: command, slug: slug, customTables: customTables, humanize: humanize,
-    tableFromSheet: tableFromSheet, fieldLabel: fieldLabel,
+    tableFromSheet: tableFromSheet, fieldLabel: fieldLabel, ownTableCode: ownTableCode,
     FIELD_TYPES: FIELD_TYPES, TABLE_ROLES: TABLE_ROLES, ROLES: ROLES };
 })(typeof window !== 'undefined' ? window : globalThis);

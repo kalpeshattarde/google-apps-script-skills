@@ -403,7 +403,15 @@
       if (f.home === from) f.home = to;
       if (to) f.tables.forEach(function (t) { (t.fields || []).forEach(function (x) { if (x.ref === from) x.ref = to; }); });
     }
-    const TYPE_NAMES = { ref: 'link to a record' };
+    const TYPE_NAMES = { ref: 'link to a record', autonumber: 'auto number', image: 'photo' };
+    /** Opens the page preview of an own table, from the plan as it stands now. */
+    function previewOwn(name) {
+      update();
+      if (!lastPlan) { UI.toast('Fix the problem shown under the tables (or choose some pages) first, then preview.', { type: 'warning' }); return; }
+      if (!lastPlan.nav.some(function (p) { return p.table === name; })) { UI.toast('The ' + name + ' page is not among the app\'s pages: add it under Pages first.', { type: 'warning' }); return; }
+      if (!root.KitPreview) { UI.toast('The page preview is not part of this build.', { type: 'danger' }); return; }
+      root.KitPreview.open({ plan: lastPlan, table: name, brand: { name: f.name, color: f.color, currency: f.currency, locale: f.locale, logo: f.logo } });
+    }
     function dropOwnPage(name) {
       if (f.pages) f.pages = f.pages.filter(function (n) { return n !== name; });
       delete f.pageSettings[name];
@@ -446,10 +454,13 @@
         layout.value = t.view === 'cards' ? 'cards' : 'list';
         layout.addEventListener('change', function () { if (layout.value === 'cards') t.view = 'cards'; else delete t.view; save(); update(); });
         const layoutBox = h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Page layout'), layout);
+        // The page as the generated app shows it: previews/preview.js runs the kit's server code with sample rows.
+        const previewBtn = h('button', { type: 'button', class: 'btn btn-sm', disabled: !t.page, 'aria-haspopup': 'dialog', on: { click: function () { previewOwn(t.name); } } }, UI.icon('eye'), 'Preview page');
         const pageBox = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!t.page, on: { change: function (e) {
           t.page = e.target.checked;
           if (!t.page) { dropOwnPage(t.name); delete t.view; layout.value = 'list'; }
           layout.disabled = !t.page;
+          previewBtn.disabled = !t.page;
           save(); renderPages(); update();
         } } }), h('span', null, h('strong', null, 'Give it a page'), ' ', h('span', { class: 'muted small' }, 'list, search, add, edit and archive rows (the generic records page)')));
         // Sample rows: addSampleRows() (src/SampleRows.gs) fills the empty table with this many, from the field rules.
@@ -468,6 +479,7 @@
           type.addEventListener('change', function () {
             x.type = type.value;
             if (x.type !== 'ref') delete x.ref;
+            if (x.type !== 'autonumber') { delete x.prefix; delete x.digits; }
             if (LIMIT_TYPES.indexOf(x.type) === -1) { delete x.min; delete x.max; }
             if (x.type !== 'string' && x.type !== 'text') { delete x.pattern; delete x.patternMessage; delete x.example; } // formats are for text only
             delete x.default; // a default of another type would not fit
@@ -495,6 +507,14 @@
               h('optgroup', { label: 'Kit tables' }, kit.map(function (n) { return h('option', { value: n }, n); })));
             values.value = x.ref || '';
             values.addEventListener('change', function () { if (values.value) x.ref = values.value; else delete x.ref; save(); update(); });
+          } else if (x.type === 'autonumber') {
+            const pre = h('input', { class: 'input pv-tb-values', type: 'text', autocomplete: 'off', placeholder: 'WO- (prefix)', maxlength: '10', 'aria-label': 'Prefix for ' + (x.name || 'field') });
+            pre.value = x.prefix || '';
+            pre.addEventListener('input', function () { if (pre.value.trim()) x.prefix = pre.value.trim(); else delete x.prefix; save(); update(); });
+            const dig = h('input', { class: 'input', style: { width: '4.5rem' }, type: 'number', min: '1', max: '10', step: '1', placeholder: '4', 'aria-label': 'Digits for ' + (x.name || 'field') });
+            dig.value = x.digits ? String(x.digits) : '';
+            dig.addEventListener('input', function () { if (dig.value === '' || dig.value === '4') delete x.digits; else x.digits = dig.value; save(); update(); });
+            values = h('div', { class: 'row row-sm pv-tb-values', style: { gap: '4px' } }, pre, dig);
           }
           const more = [];
           const num = function (k, label) {
@@ -537,7 +557,7 @@
             more.push(h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Default'), def));
           }
           const fieldTitle = x.name || 'field ' + (fi + 1);
-          return h('div', { class: 'pv-tb-field' }, fname, type, flag('required', 'Required', x.hidden || x.readOnly), flag('unique', 'Unique'), values || h('span', { class: 'pv-tb-gap', 'aria-hidden': 'true' }), // keeps the grid columns
+          return h('div', { class: 'pv-tb-field' }, fname, type, flag('required', 'Required', x.hidden || x.readOnly || x.type === 'autonumber'), flag('unique', 'Unique', x.type === 'autonumber'), values || h('span', { class: 'pv-tb-gap', 'aria-hidden': 'true' }), // keeps the grid columns
             h('div', { class: 'pv-tb-btns' },
               h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move ' + fieldTitle + ' up', disabled: fi === 0, 'data-key': 'fup-' + k, on: { click: function () { moveField(t, fi, -1); } } }, '↑'),
               h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Move ' + fieldTitle + ' down', disabled: fi === t.fields.length - 1, 'data-key': 'fdown-' + k, on: { click: function () { moveField(t, fi, 1); } } }, '↓'),
@@ -547,7 +567,7 @@
         return h('section', { class: 'card card-body stack-sm pv-tb', 'aria-label': 'Own table ' + (t.name || ti + 1) },
           h('div', { class: 'row-between' }, h('div', { class: 'field pv-tb-name' }, h('span', { class: 'label' }, 'Table name'), name),
             h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { dropOwnPage(t.name); f.tables.splice(ti, 1); save(); renderTables(); renderPages(); update(); } } }, UI.icon('trash'), 'Remove table')),
-          pageBox,
+          h('div', { class: 'row-between pv-tb-pagerow' }, pageBox, previewBtn),
           h('div', { class: 'pv-tb-access' }, roleSel(t, 'read', 'Read'), roleSel(t, 'write', 'Write'), roleSel(t, 'delete', 'Delete'),
             h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Customers see only their own rows'), own), samplesBox, layoutBox),
           ownWrite,

@@ -178,7 +178,9 @@ test('every relative link in Markdown and HTML resolves to a file', () => {
 // ------------------------------------------------------------ security scan
 test('no innerHTML/outerHTML/insertAdjacentHTML/document.write with data in kit code', () => {
   const hits = [];
-  const files = walk('', p => /\.(html|js)$/.test(p) && /^(previews|mockups|templates)\//.test(p) && !p.endsWith('catalog-data.js'));
+  // Generated data files are skipped: catalog-data.js, and page-preview.js, which holds UiKit.html and the .gs
+  // sources as strings — their own files are scanned here (or are server code, which builds no HTML).
+  const files = walk('', p => /\.(html|js)$/.test(p) && /^(previews|mockups|templates)\//.test(p) && !p.endsWith('catalog-data.js') && !p.endsWith('page-preview.js'));
   for (const f of files) {
     read(f).split('\n').forEach((line, i) => {
       if (/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write/.test(line)) hits.push({ file: f, line: i + 1, code: line.trim() });

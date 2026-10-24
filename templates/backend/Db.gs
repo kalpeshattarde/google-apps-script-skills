@@ -17,6 +17,8 @@
  *
  * Depends on: Config.gs (getSpreadsheet_), Utils.gs, Validate.gs, Auth.gs (rank),
  *             templates/data/Schemas.gs (SCHEMAS).
+ * Script Properties it writes: AUTONUMBER_<Table>_<field> — the last number given to an
+ *             `autonumber` field (assignNumbers_), so a deleted row's number is not given again.
  */
 const DB_LOCK_TIMEOUT_MS = 20000;
 
@@ -122,6 +124,7 @@ const Db = {
       this.invalidate_(name);
       this.assertUnique_(t, records, null);
       this.checkRefs_(t, records);
+      this.assignNumbers_(t, records); // last: a refused batch takes no numbers
       const start = t.sheet.getLastRow() + 1;
       const rows = records.map((r, i) => t.headers.map(h => {
         const field = t.schema.fields[h];
@@ -418,7 +421,7 @@ const Db = {
       const d = t.schema.fields[f], x = { name: f, type: d.type };
       if (d.required) x.required = true;
       if (d.unique) x.unique = true;
-      if (d.readOnly || d.auto || d.computed || d.formula || d.type === 'id') x.readOnly = true;
+      if (d.readOnly || d.auto || d.computed || d.formula || d.type === 'id' || d.type === 'autonumber') x.readOnly = true;
       if (d.values) x.values = d.values.slice();
       if (typeof d.min === 'number') x.min = d.min;
       if (typeof d.max === 'number') x.max = d.max;
@@ -495,6 +498,30 @@ const Db = {
     const t = this.table_(name), keys = {};
     this.visible_(t, this.rows_(name).records, null, 'all', false).forEach(r => { keys[String(r[t.key])] = true; });
     return keys;
+  },
+
+  /**
+   * Numbers for `autonumber` fields: prefix + the number padded to `digits` (default 4), e.g. WO-0042,
+   * given under the lock. Each is one more than the highest of the numbers in the sheet (any row,
+   * archived too) and the Script Property AUTONUMBER_<Table>_<field>, the last one given, so a deleted
+   * row's number is not given again. A number longer than `digits` just grows (WO-10000).
+   */
+  assignNumbers_: function (t, records) {
+    Object.keys(t.schema.fields).filter(f => t.schema.fields[f].type === 'autonumber').forEach(f => {
+      const d = t.schema.fields[f];
+      const prefix = String(d.prefix || '');
+      const digits = Math.max(1, Math.min(10, Math.floor(Number(d.digits)) || 4));
+      const key = 'AUTONUMBER_' + t.name + '_' + f;
+      const props = PropertiesService.getScriptProperties();
+      let last = Math.max(0, Math.floor(Number(props.getProperty(key))) || 0);
+      this.rows_(t.name).records.forEach(r => {
+        const s = String(r[f] === null || r[f] === undefined ? '' : r[f]);
+        const n = s && s.indexOf(prefix) === 0 && /^\d+$/.test(s.slice(prefix.length)) ? Number(s.slice(prefix.length)) : 0;
+        if (n > last) last = n;
+      });
+      records.forEach(r => { last += 1; r[f] = prefix + String(last).padStart(digits, '0'); });
+      props.setProperty(key, String(last));
+    });
   },
 
   /** Throws VALIDATION (with field details) when a record links to a missing or archived record. */

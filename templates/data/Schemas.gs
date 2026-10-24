@@ -681,7 +681,7 @@ function setupDatabase() {
       const field = schema.fields[f];
       const col = allHeaders.indexOf(f) + 1;
       const range = sheet.getRange(2, col, maxRows, 1);
-      if (field.type === 'id' || field.type === 'phone' || (field.type === 'string' && /sku|invoice|reference|Id$/i.test(f))) {
+      if (field.type === 'id' || field.type === 'phone' || field.type === 'autonumber' || field.type === 'image' || (field.type === 'string' && /sku|invoice|reference|Id$/i.test(f))) {
         range.setNumberFormat('@'); // keep as text: no scientific notation, no lost leading zeros
       } else if (field.type === 'date') {
         range.setNumberFormat('yyyy-mm-dd');

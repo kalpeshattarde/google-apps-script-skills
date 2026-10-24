@@ -82,6 +82,23 @@ A field `{ type: 'ref', ref: 'Customers' }` holds the key of a Customers record 
 - `records.options` `{ table, search?, limit?, ids? }` → `{ title, items: [{ id, label }], more }`: records by name for a picker (sorted, `search` on the label, `limit` 50 by default, at most 200), or just the `ids` asked for (at most 200), to show links by name. Read access and row rules apply as for `records.list`; archived records are left out.
 - `records.schema` passes `ref` on the field. `RecordsPage.html` shows the linked record's name in the list and picks it from a list by name, with a search box once there are more than 100.
 
+## Auto-number fields (`autonumber`)
+
+A field `{ type: 'autonumber', prefix: 'INV-', digits: 4 }` assigns sequential formatted identifiers (e.g. `INV-0001`, `INV-0002`):
+
+- Assigned atomically under `Db.withLock_` by `Db.createMany`, `Db.importRows` and `SampleRows.gs`.
+- Gaps from deleted rows are never reused; the high-water mark counter is tracked in Script Properties (`AUTONUMBER_<Table>_<field>`).
+- Client-side read-only: ignored on create and update, but validated and searchable on `records.list`.
+- Stored as plain text (`@` format in Google Sheets) so leading zeros are preserved.
+
+## Photo and image fields (`image`)
+
+A field `{ type: 'image' }` holds an image reference:
+
+- Stores private `app-image:<id>` (from `Images.gs`) or an external `https://` URL.
+- `RecordsPage.html` renders thumbnails in list and card views via `UI.image`, and provides a file picker powered by `UI.prepareImage` client-side downscaling and `images.upload`.
+- Adding an `image` field to an own table automatically pulls the `Images.gs` module, `Images` table, Drive permissions, and `IMAGES_FOLDER_ID` into the app plan.
+
 ## Scopes
 Spreadsheets (+ `userinfo.email` for roles). See `templates/backend/appsscript.json`.
 

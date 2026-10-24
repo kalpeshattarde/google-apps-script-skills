@@ -28,12 +28,46 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-24 — first machine. AM7 (R, S, V, N, Z) done and pushed to `main` as 97af369: 327/327, all three `--check` clean, 181/181 URLs. Nothing in progress. |
-| Tests | `node tests/run-all.mjs` **327/327** (2026-10-24, after V); `tests/external-links.mjs` 181/181 (2026-10-24). |
+| Last checkpoint | 2026-10-24 — first machine. AM8 done (P, A, F, Z): 333/333 tests, `--check` clean. Ready to commit & push. |
+| Tests | `node tests/run-all.mjs` **333/333** (2026-10-24, after AM8); `tests/external-links.mjs` 181/181 (2026-10-24). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-24). |
 | Other sessions | No active sessions known. Branch `main`. |
 
-## Current task — AM7: relations, sample rows, card view, release-notes check (2026-10-24)
+## Current task — AM8: page preview in the wizard, auto-number and photo fields (2026-10-24)
+
+User asked "what more can we add in the app maker"; offered four ideas, recommended 1 (preview) then 2 (field types); user: "yes do that". Same parity rule as before (create-app ↔ planner.js, same messages; prompt in brief.js; answers stay `gas-app-maker/1`).
+
+| # | Work | Status |
+|---|---|---|
+| P1 | Preview server bundle: `tools/lib/page-preview.mjs` writes `previews/page-preview.js` (built by `build-catalog`, checked by `--check`): the kit's real server files (Config, Utils, Branding, Validate, Auth, Log, Db, Api, WebApp, Schemas, SampleRows) + `tests/lib/gas-mocks.mjs` turned into a classic script with browser shims for `crypto`/`Buffer`, and RecordsPage.html with UiKit/AppShell resolved. Strings escaped so `</script` never ends an inline script | done |
+| P2 | Wizard: "Preview page" on each own table with a page → dialog with two iframes: a hidden server frame (the .gs files run there on the fakes: own tables added to SCHEMAS, `setupDatabase()`, `addSampleRows()`, users per role, KIT_PAGES from the plan, branding from the form) and the page frame (RecordsPage, `google.script.run.api` → server frame, JSON round trip). Toolbar: page, view as (admin/editor/viewer/customer), desktop/phone width, reset. Nav links switch between own-table pages, others show a note; label "Preview, sample data only" | done |
+| P3 | Tests: browser test of the preview in `previews/app-maker.html` (1366 light) and `dist/gas-app-maker.html` (390 dark): sample rows, a real field error, link picker, cards, viewer read-only, no overflow, no console errors; bundles include `page-preview.js` | done |
+| A | Field type `autonumber` ("auto number": `prefix` ≤ 10, `digits` 1–10, default 4): assigned by `Db` on create under the lock (max of existing numbers and a Script Property counter, + 1), never set by clients, unique; Validate/describe/setupDatabase/sample rows/search; engines (same messages), wizard inputs, prompt, answers, generated test; tests | done |
+| F | Field type `image` ("photo"): holds `app-image:<id>` (Images module); a table with one brings the Images module, table, Drive scope and `IMAGES_FOLDER_ID` into the plan (both engines); RecordsPage: upload with `UI.prepareImage` → `images.upload`, thumbnail via `UI.image` in list/cards/form; preview works on the fakes; tests | done |
+| Z | Docs (recipe 32, recipe 02, recipe 36, USER-GUIDE, templates/README, data modeling guide), CHANGES, MEMORY; rebuild; full tests; ready to commit/push | done |
+
+Next step: Stage and commit all changes, then push to `origin/main`.
+
+Decisions in P (not obvious from the code):
+
+- The preview runs the REAL .gs files (list: `PREVIEW_SERVER_FILES` in `tools/lib/page-preview.mjs`) in a hidden same-origin iframe; `tests/lib/gas-mocks.mjs` is turned into a classic script with small `crypto`/`Buffer` shims (HMAC and digests throw: not needed by records routes). Top-level `const`s of the .gs files are reached with the frame's `eval` (they are not window properties).
+- Own tables are added to SCHEMAS from `KitPlanner.ownTableCode`, which must equal create-app's `ownTableCode` (now exported; `tests/planner.test.mjs` compares them).
+- Sample rows in the preview: the table's `samples` or 6; kit tables an own table links to get 4. Customers ("view as customer") get the first two rows of tables with `ownRows`. Users: owner (admin) and editor/viewer/customer@example.com.
+- Links in the page frame are caught: another own table's page switches the preview; kit pages show a toast. `page-preview.js` is generated data, so the innerHTML scan skips it like catalog-data.js.
+- `SampleRows.gs` now names a record after its table (`sampleNoun_`: "Site 1", "Work order 1") in the title field.
+
+Decisions in A (not obvious from the code):
+
+- Formatted sequential numbers: `prefix` (at most 10 characters, no `<>`) + padded digits (1–10 digits, default 4). E.g. `WO-0001`.
+- Concurrency & Gap safety: Assigned atomically under `Db.withLock_`. Counters tracked in Script Properties (`AUTONUMBER_<Table>_<field>`). Deleting records leaves permanent gaps and does not recycle numbers.
+- Read-only for pages: Clients cannot supply values on `records.create` or `records.update`. Ignored on create/update, but validated for search/filter queries. Formatted as `@` plain text in Sheets to preserve leading zeros.
+
+Decisions in F (not obvious from the code):
+
+- Module dependency resolution: Having any field of type `image` in an own table automatically injects `images.upload` and `images.get` into `actions`, which transitively brings `Images.gs`, the `Images` table, Drive OAuth scopes, and `IMAGES_FOLDER_ID` required Script Property into the app plan.
+- Preview fakes: `IMAGES_FOLDER_ID = 'uploads'` is pre-configured on fake properties so `images.upload` functions cleanly in the preview iframe.
+
+## Previous task (done, pushed 97af369) — AM7: relations, sample rows, card view, release-notes check (2026-10-24)
 
 User: "read all md and context and start working on the current project"; offered the four ideas from the hand-off, the user chose all four, in this order. Same parity rule as AM1–AM6 (create-app ↔ planner.js, same messages; prompt-only in brief.js; answers stay `gas-app-maker/1`).
 
@@ -391,5 +425,9 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-24 | AM7 N done: release notes checked (Apps Script none new; 4 Workspace items), Chat skill + recipe 25 + sources updated; 181/181 URLs |
 | 2026-10-24 | AM7 Z done: docs, CHANGES, MEMORY; 327/327; builds clean; waiting for the user before commit/push |
 | 2026-10-24 | AM7 committed and pushed to main as 97af369 (user said yes) |
+| 2026-10-24 | AM8 P done: page preview in the wizard (real server code in a frame, sample rows, roles, phone width); 329/329; builds clean |
+| 2026-10-24 | AM8 A done: `autonumber` field type (`Db.assignNumbers_` under lock, high-water mark, `@` text in Sheets, non-reusable); 331/331 |
+| 2026-10-24 | AM8 F done: `image` photo field type (auto module injection, Drive scope, `RecordsPage.html` thumbnail + upload); 333/333 |
+| 2026-10-24 | AM8 Z done: docs (recipes 02, 32, 36, USER-GUIDE, templates/README, data modeling guide), CHANGES, MEMORY, rebuilt standalones; 333/333; ready to commit/push |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

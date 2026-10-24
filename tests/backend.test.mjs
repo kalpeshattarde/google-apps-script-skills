@@ -123,6 +123,68 @@ test('links between tables: a ref field must name an existing record; records.op
   assert.equal(api('records.create', { table: 'Visits', record: { customerId: asha.id } }).error.code, 'CONFIG', 'a link to an unknown table is a setup mistake');
 });
 
+// An `autonumber` field: Db gives the next number under the lock; clients can't set or change it.
+test('autonumber: WO-0001, WO-0002… given on create, import and sample rows; never set by clients; a refused batch takes none; deleted numbers are not reused', () => {
+  const { run } = loadGs(BACKEND_FILES, { activeUser: () => 'owner@example.com' });
+  run(`SCHEMAS.Jobs = { key: 'id', fields: { id: { type: 'id' }, number: { type: 'autonumber', prefix: 'WO-', digits: 4 }, title: { type: 'string', required: true },
+      ref: { type: 'autonumber', digits: 3 }, createdAt: { type: 'datetime', auto: 'create' } } }; setupDatabase();`);
+  const api = (a, p) => run(`api(${JSON.stringify(a)}, ${JSON.stringify(p || {})})`);
+  const a = ok(api('records.create', { table: 'Jobs', record: { title: 'Gate', number: 'WO-9999', ref: '777' } }));
+  assert.deepEqual([a.number, a.ref], ['WO-0001', '001'], 'a client value is ignored');
+  assert.equal(api('records.create', { table: 'Jobs', record: { number: 'WO-0005' } }).error.code, 'VALIDATION');
+  const b = ok(api('records.create', { table: 'Jobs', record: { title: 'Pump' } }));
+  assert.equal(b.number, 'WO-0002', 'the refused create took no number');
+  ok(api('records.update', { table: 'Jobs', id: b.id, patch: { number: 'WO-0100', title: 'Big pump' } }));
+  assert.equal(ok(api('records.get', { table: 'Jobs', id: b.id })).number, 'WO-0002', 'not changed by an update');
+  const imp = ok(api('records.import', { table: 'Jobs', rows: [{ title: 'One' }, { title: '' }, { title: 'Two' }] }));
+  assert.equal(imp.created, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(run(`Db.all('Jobs').map(function (r) { return r.number; }).sort()`))), ['WO-0001', 'WO-0002', 'WO-0003', 'WO-0004']);
+  run(`(function () { var t = Db.table_('Jobs'); t.sheet.deleteRow(t.sheet.getLastRow()); Db.invalidate_('Jobs'); })()`); // WO-0004 deleted in the sheet
+  assert.equal(ok(api('records.create', { table: 'Jobs', record: { title: 'Three' } })).number, 'WO-0005', 'the last number given is remembered');
+  assert.equal(run(`PropertiesService.getScriptProperties().getProperty('AUTONUMBER_Jobs_number')`), '5');
+  run(`PropertiesService.getScriptProperties().setProperty('AUTONUMBER_Jobs_number', '9999')`);
+  assert.equal(ok(api('records.create', { table: 'Jobs', record: { title: 'Four' } })).number, 'WO-10000', 'longer than its digits: it grows');
+  const schema = ok(api('records.schema', { table: 'Jobs' }));
+  assert.equal(schema.fields.find(f => f.name === 'number').readOnly, true, 'pages show it, never edit it');
+  assert.equal(ok(api('records.list', { table: 'Jobs', query: { search: 'wo-0002' } })).total, 1, 'searchable');
+  const fresh = loadGs(BACKEND_FILES, { activeUser: () => 'owner@example.com' });
+  fresh.run(`SCHEMAS.Jobs = { key: 'id', fields: { id: { type: 'id' }, number: { type: 'autonumber', prefix: 'WO-' }, title: { type: 'string', required: true } } };
+    setupDatabase(); SAMPLE_ROWS.Jobs = 2; addSampleRows();`);
+  assert.deepEqual(JSON.parse(JSON.stringify(fresh.run(`Db.all('Jobs').map(function (r) { return r.number + ' ' + r.title; }).sort()`))), ['WO-0001 Job 1', 'WO-0002 Job 2'], 'sample rows get numbers too');
+});
+
+// An `image` field: holds app-image:<id> or https:// URL, rejects other strings; sample rows get a reference.
+test('image field: app-image reference or https URL validated, bad input refused, sample rows get references', () => {
+  const { run } = loadGs(BACKEND_FILES, { activeUser: () => 'owner@example.com' });
+  run(`SCHEMAS.Equipment = { key: 'id', fields: { id: { type: 'id' }, name: { type: 'string', required: true },
+      photo: { type: 'image' }, receipt: { type: 'image', required: true } } }; setupDatabase();`);
+  const api = (a, p) => run(`api(${JSON.stringify(a)}, ${JSON.stringify(p || {})})`);
+  const created = ok(api('records.create', { table: 'Equipment', record: { name: 'Drill', photo: 'app-image:img_123', receipt: 'https://example.com/receipt.jpg' } }));
+  assert.equal(created.photo, 'app-image:img_123');
+  assert.equal(created.receipt, 'https://example.com/receipt.jpg');
+
+  const bad1 = api('records.create', { table: 'Equipment', record: { name: 'Saw', photo: 'not-an-image', receipt: 'https://example.com/r.jpg' } });
+  assert.equal(bad1.error.code, 'VALIDATION');
+  assert.match(bad1.error.details.photo, /Choose a photo from the library or upload one/);
+
+  const bad2 = api('records.create', { table: 'Equipment', record: { name: 'Saw', photo: 'javascript:alert(1)', receipt: 'https://example.com/r.jpg' } });
+  assert.equal(bad2.error.code, 'VALIDATION');
+
+  const badReq = api('records.create', { table: 'Equipment', record: { name: 'Saw', photo: '' } });
+  assert.equal(badReq.error.code, 'VALIDATION');
+  assert.equal(badReq.error.details.receipt, 'Required.');
+
+  // Optional image field cleared with empty string
+  const updated = ok(api('records.update', { table: 'Equipment', id: created.id, patch: { photo: '' } }));
+  assert.equal(updated.photo, '');
+
+  const fresh = loadGs(BACKEND_FILES, { activeUser: () => 'owner@example.com' });
+  fresh.run(`SCHEMAS.Equipment = { key: 'id', fields: { id: { type: 'id' }, name: { type: 'string', required: true }, photo: { type: 'image' } } };
+    setupDatabase(); SAMPLE_ROWS.Equipment = 2; addSampleRows();`);
+  const samples = JSON.parse(JSON.stringify(fresh.run(`Db.all('Equipment').map(r => r.photo)`)));
+  assert.deepEqual(samples, ['app-image:sample-1', 'app-image:sample-2']);
+});
+
 // SampleRows.gs: rows built from the field rules at run time, written through Db (so they pass
 // validation), linked tables first, only into empty tables, admin only.
 test('addSampleRows: valid rows from the field rules, links to sample records, empty tables only, admin only', () => {
@@ -149,8 +211,10 @@ test('addSampleRows: valid rows from the field rules, links to sample records, e
     Customers: 'the count is a whole number from 1 to 20', Visits: 'only 2 of 3 rows: level must be unique and has no more sample values' });
   const sites = plain(`Db.all('Sites')`);
   assert.deepEqual(sites.map(s => [s.name, s.code, s.kind, s.floors, s.open, s.email]).sort(), [
-    ['Name 1', 'PU-1', 'Shop', 2, true, 'sample1@example.com'], ['Name 2', 'PU-1', 'Depot', 3, false, 'sample2@example.com'],
-    ['Name 3', 'PU-1', 'Shop', 3, true, 'sample3@example.com'], ['Name 4', 'PU-1', 'Depot', 3, false, 'sample4@example.com']], 'choices in turn, numbers within max');
+    ['Site 1', 'PU-1', 'Shop', 2, true, 'sample1@example.com'], ['Site 2', 'PU-1', 'Depot', 3, false, 'sample2@example.com'],
+    ['Site 3', 'PU-1', 'Shop', 3, true, 'sample3@example.com'], ['Site 4', 'PU-1', 'Depot', 3, false, 'sample4@example.com']], 'named after the table; choices in turn, numbers within max');
+  assert.deepEqual(plain(`['WorkOrders', 'Categories', 'Boxes', 'Addresses', 'Staff', 'Status', 'Photos', 'Analysis'].map(sampleNoun_)`),
+    ['Work order', 'Category', 'Box', 'Address', 'Staff', 'Status', 'Photo', 'Analysis']);
   assert.ok(sites.every(s => s.notes.length >= 30 && /^https:\/\/example\.com\//.test(s.site) && !s.secret && !s.parentId && /^\d{4}-\d{2}-\d{2}/.test(s.since)), 'rules kept; hidden and self links left out');
   const visits = plain(`Db.all('Visits')`);
   assert.ok(visits.every(v => sites.some(s => s.id === v.siteId)), 'links point at the sample sites');
@@ -314,6 +378,7 @@ test('update writes only changed cells, keeps formulas, detects conflicts', () =
   const sheet = state.spreadsheet.getSheetByName('Products');
   assert.equal(sheet.getRange(2, 8).getFormulas()[0][0], '=E2*F2', 'computed column gets its per-row formula');
   const writesBefore = state.spreadsheet.stats.writes;
+  const start = Date.now(); while (Date.now() === start) {}
   const u = ok(run(`api('records.update', { table: 'Products', id: '${p.id}', patch: { stock: 10 }, expectedUpdatedAt: '${p.updatedAt}' })`));
   assert.equal(u.stock, 10);
   // stock (F) and updatedAt (K) are not contiguous → 2 small writes, nothing else touched

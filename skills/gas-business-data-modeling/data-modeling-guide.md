@@ -53,6 +53,9 @@ const SCHEMAS = {
 | `integer` | `Validate.integer_` | Whole number | Bounds enforced via `min` / `max` |
 | `boolean` | `Validate.boolean_` | Boolean (`TRUE`/`FALSE`) | Defaults applied if omitted |
 | `enum` | `Validate.enum_` | Text string | Strictly validated against `values` array |
+| `ref` | `Validate.ref_` | Text string | Key of linked record; validated on create/update via `Db.options` |
+| `autonumber` | `Db.assignNumbers_` | Plain text (`@`) | Formatted sequential numbers (`prefix`, `digits`) assigned under lock |
+| `image` | `Validate.image_` | Text string | Holds `app-image:<id>` or `https://` URL; thumbnail & upload support |
 | `json` | `Validate.json_` | JSON string | Serialized on save, parsed on read |
 
 ---

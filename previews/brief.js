@@ -66,6 +66,8 @@
     if (f.unique) r.push('unique');
     if (f.values) r.push('one of: ' + f.values.join(', '));
     if (f.ref) r.push('links to a ' + f.ref + ' record (holds its id)');
+    if (f.type === 'autonumber') r.push('auto-numbered by the server' + (f.prefix ? ' (' + f.prefix + '…)' : ''));
+    if (f.type === 'image') r.push('photo (app-image reference or URL)');
     const chars = f.type === 'string' || f.type === 'text' ? ' characters' : '';
     if (f.min !== undefined) r.push('at least ' + f.min + chars);
     if (f.max !== undefined) r.push('at most ' + f.max + chars);
@@ -405,6 +407,10 @@
           if (d.unique) y.unique = true;
           if (d.type === 'enum' && d.values && d.values.length) y.values = Array.isArray(d.values) ? d.values.slice() : d.values;
           if (d.type === 'ref' && d.ref) y.ref = d.ref;
+          if (d.type === 'autonumber') {
+            if (d.prefix) y.prefix = d.prefix;
+            if (d.digits && d.digits !== 4) y.digits = Number(d.digits);
+          }
           ['min', 'max', 'default', 'label', 'help', 'pattern', 'patternMessage', 'example'].forEach(function (k) { if (d[k] !== undefined && d[k] !== null && d[k] !== '') y[k] = d[k]; });
           ['list', 'hidden', 'readOnly'].forEach(function (k) { if (d[k]) y[k] = true; });
           return y;

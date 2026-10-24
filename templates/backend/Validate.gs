@@ -5,7 +5,9 @@
  *   { type: 'string', required: true, max: 120 }
  * Types: id, string, text, email, phone, url, number, integer, money,
  *        boolean, date, datetime, enum, json, ref (the id of a record in the
- *        table named by `ref`; Db.checkRefs_ makes sure it exists)
+ *        table named by `ref`; Db.checkRefs_ makes sure it exists), autonumber
+ *        (`prefix` + `digits`, e.g. WO-0042: Db gives it on create; clients never set it),
+ *        image (`app-image:<id>` or `https://...` photo reference)
  * Flags: required, readOnly (client cannot set), hidden (never sent to client),
  *        computed (formula column: never written), auto: 'create' | 'update',
  *        default (a value, or a function called at write time — e.g. the
@@ -30,7 +32,7 @@ const Validate = {
 
     Object.keys(schema.fields).forEach(function (name) {
       const field = schema.fields[name];
-      if (field.computed || field.auto || field.type === 'id') return;
+      if (field.computed || field.auto || field.type === 'id' || field.type === 'autonumber') return;
       if (field.readOnly) {
         // Clients can never set read-only fields; on create they get their default.
         if (mode === 'create' && field.default !== undefined) out[name] = defaultValue_(field);
@@ -123,6 +125,14 @@ const Validate = {
         const s = String(raw);
         if ((field.values || []).indexOf(s) === -1) return { error: 'Choose one of: ' + (field.values || []).join(', ') + '.' };
         return { value: s };
+      }
+      case 'autonumber': // only filters and searches reach here: Validate.record never takes one from a client
+        return { value: String(raw).trim().slice(0, 40) };
+      case 'image': {
+        const s = String(raw).trim();
+        if (/^app-image:[A-Za-z0-9_-]{1,64}$/.test(s)) return { value: s };
+        if (/^https:\/\/[^\s<>"'\u0000-\u001f]{1,1000}$/.test(s)) return { value: s };
+        return { error: 'Choose a photo from the library or upload one.' };
       }
       case 'ref': {
         // A key: a generated id, or an email for tables keyed by email (Users). It starts with a letter or

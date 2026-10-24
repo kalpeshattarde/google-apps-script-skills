@@ -150,7 +150,7 @@ export function navPages(o) {
 // Own tables (the app maker's "Your own tables", or `tables` in an answers file): new SCHEMAS entries
 // for record types the kit has no table for. previews/planner.js customTables() applies the same
 // rules with the same messages (tests/planner.test.mjs compares them).
-export const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum', 'ref'];
+export const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum', 'ref', 'autonumber', 'image'];
 const AUTO_FIELDS = ['id', 'createdAt', 'updatedAt', 'archivedAt']; // every own table gets these
 const TABLE_ROLES = ['customer', 'viewer', 'editor', 'admin'];
 
@@ -201,6 +201,18 @@ export function normalizeTables(list, kitTables, internalTables = []) {
         if (!linkable(target)) fail(fw + ': it can link to one of your tables or a kit table such as Customers, not "' + target + '".');
         if (target === name && x.required) fail(fw + ': a link to the same table can\'t be required — the first record has nothing to link to.');
         x.ref = target;
+      }
+      if (type === 'autonumber') {
+        delete x.required;
+        delete x.unique;
+        const prefix = blank(f.prefix) ? '' : String(f.prefix).trim();
+        if (prefix.length > 10 || TEXT_RE.test(prefix)) fail(fw + ': prefix is at most 10 characters, no < or >.');
+        if (prefix) x.prefix = prefix;
+        if (!blank(f.digits)) {
+          const digits = Number(f.digits);
+          if (!Number.isInteger(digits) || digits < 1 || digits > 10) fail(fw + ': digits is a whole number from 1 to 10.');
+          if (digits !== 4) x.digits = digits;
+        }
       }
       fieldLimits(f, x, fw);
       fieldExtras(f, x, fw);
@@ -310,10 +322,12 @@ function fieldExtras(f, x, fw) {
   if (x.pattern && x.required && x.default === undefined && x.example === undefined) fail(fw + ': a required field with a format needs an example that matches it (or a default).');
 }
 
-/** The SCHEMAS entry for one own table (same shape as the kit's tables in Schemas.gs). */
-function ownTableCode(t) {
+/** The SCHEMAS entry for one own table (same shape as the kit's tables in Schemas.gs). previews/planner.js has the same function (the page preview). */
+export function ownTableCode(t) {
   const field = (f) => {
     const parts = ["type: '" + f.type + "'"];
+    if (f.prefix) parts.push('prefix: ' + jsString(f.prefix));
+    if (f.digits !== undefined) parts.push('digits: ' + f.digits);
     if (f.required) parts.push('required: true');
     if (f.unique) parts.push('unique: true');
     if (f.values) parts.push('values: [' + f.values.map(jsString).join(', ') + ']');
@@ -332,7 +346,7 @@ function ownTableCode(t) {
     if (f.list) parts.push('list: true');
     return '      ' + f.name + ': { ' + parts.join(', ') + ' },';
   };
-  const searchable = t.fields.filter(f => ['string', 'text', 'email', 'phone', 'enum'].includes(f.type)).map(f => "'" + f.name + "'");
+  const searchable = t.fields.filter(f => ['string', 'text', 'email', 'phone', 'enum', 'autonumber'].includes(f.type)).map(f => "'" + f.name + "'");
   return [
     '  // Your own table, added with the app maker (tools/create-app.mjs). Field flags: see Validate.gs.',
     '  ' + t.name + ': {',
@@ -359,6 +373,10 @@ export function planApp(options) {
 
   const actions = new Set(SIDEBAR_ACTIONS);
   specs.forEach(s => G.pageActions(s).forEach(a => actions.add(a)));
+  if (o.tables.some(t => (t.fields || []).some(f => f.type === 'image'))) {
+    actions.add('images.upload');
+    actions.add('images.get');
+  }
   const unowned = [...actions].filter(a => !owners[a] && !MOCK_ONLY.includes(a));
   if (unowned.length) fail('No server route for: ' + unowned.join(', '));
 
@@ -571,7 +589,7 @@ Read [AGENTS.md](AGENTS.md) before any change: it holds this project's rules for
 // A sample value per field type that Validate.gs accepts (placeholder data only: example.com,
 // an unassigned +91 00000 number like MockData's).
 const SAMPLE = { string: 'Sample', text: 'Sample text', email: 'sample@example.com', phone: '+91 00000 10001', url: 'https://example.com/a',
-  number: 1.5, integer: 2, money: 10.25, boolean: true, date: '2026-01-15', datetime: '2026-01-15T10:30' };
+  number: 1.5, integer: 2, money: 10.25, boolean: true, date: '2026-01-15', datetime: '2026-01-15T10:30', image: 'app-image:sample' };
 
 function ownTablesTest(plan) {
   const own = plan.options.tables;
@@ -588,7 +606,7 @@ function ownTablesTest(plan) {
   };
   // A page can't set hidden or read-only fields; a format with no example or default has no known valid value
   // (such a field is never required — normalizeTables refuses that).
-  const settable = (f) => !f.readOnly && !(f.pattern && f.default === undefined && f.example === undefined);
+  const settable = (f) => !f.readOnly && f.type !== 'autonumber' && !(f.pattern && f.default === undefined && f.example === undefined);
   const rows = own.map(t => [t.name, Object.fromEntries(t.fields.filter(settable).map(f => [f.name, sample(f)]))]);
   const targets = [...new Set(own.flatMap(t => t.fields.filter(f => f.ref && settable(f)).map(f => f.ref)))];
   return `const OWN_TABLES = ${JSON.stringify(rows)};

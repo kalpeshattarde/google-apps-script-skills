@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { planApp, BLUEPRINTS } from '../tools/lib/create-app.mjs';
+import { planApp, BLUEPRINTS, ownTableCode } from '../tools/lib/create-app.mjs';
 import { plannerData } from '../tools/lib/planner-data.mjs';
 import { PAGE_SPECS, buildRegistry } from '../tools/lib/pages.mjs';
 
@@ -246,6 +246,51 @@ test('card view: the planner and create-app agree on `view` (list or cards, with
     try { P.plan(D, Object.assign({ blueprint: 'starter' }, o)); } catch (e) { got2 = e.message; }
     assert.match(String(want), re);
     assert.equal(got2, want);
+  }
+});
+
+// The page preview evaluates the browser's ownTableCode, so it must be the text create-app writes.
+test('ownTableCode: the browser writes the same Schemas.gs entry as create-app, for every field option', () => {
+  const tables = [
+    { name: 'WorkOrders', page: true, ownRows: 'contact', ownWrite: true, access: { read: 'customer', write: 'customer', delete: 'admin' }, fields: [
+      { name: 'number', type: 'autonumber', prefix: 'WO-', digits: 5, list: true },
+      { name: 'title', type: 'string', required: true, unique: true, min: 3, max: 80, label: "Job's title", help: 'Say what \\ needs doing', example: 'Fix "pump"', list: true },
+      { name: 'code', type: 'string', pattern: "[A-Z]{2}-\\d+", patternMessage: "Like 'WO-1'", example: 'WO-1' },
+      { name: 'priority', type: 'enum', values: ["Low", "It's urgent"], default: "It's urgent" }, { name: 'hours', type: 'number', min: 0, max: 24, default: 1 },
+      { name: 'done', type: 'boolean', default: true }, { name: 'contact', type: 'email' }, { name: 'secret', type: 'text', hidden: true },
+      { name: 'photo', type: 'image', list: true },
+      { name: 'siteId', type: 'ref', ref: 'Customers', list: true }, { name: 'parentId', type: 'ref', ref: 'WorkOrders' }, { name: 'due', type: 'date', readOnly: true }] },
+    { name: 'Vans', fields: [{ name: 'count', type: 'integer' }] }];
+  const browser = P.plan(D, { blueprint: 'starter', tables }).options.tables.map(t => P.ownTableCode(t));
+  const node = planApp({ blueprint: 'starter', name: 'x', tables }).options.tables.map(ownTableCode);
+  assert.deepEqual(browser, node);
+  assert.match(node[0], /number: \{ type: 'autonumber', prefix: 'WO-', digits: 5, list: true \}/);
+  assert.match(node[0], /photo: \{ type: 'image', list: true \}/);
+  assert.match(node[0], /pattern: new RegExp\('\^\(\?:\[A-Z\]\{2\}-\\\\d\+\)\$'\)/, 'the format is an escaped string');
+  assert.match(node[0], /searchable: \['number', 'title', 'code', 'priority', 'contact', 'secret'\]/);
+});
+
+test('autonumber and image: the planner and create-app agree on field types and requirements', () => {
+  const tables = [{ name: 'Shipments', fields: [{ name: 'code', type: 'autonumber', prefix: 'SHP-' }, { name: 'receipt', type: 'image' }] }];
+  same({ blueprint: 'starter', tables }, 'autonumber and image fields');
+  const plan = planApp({ blueprint: 'starter', name: 'x', tables });
+  assert.ok(plan.modules.some(m => m.endsWith('/Images.gs')), 'image brings Images module');
+  assert.ok(plan.tables.includes('Images'), 'image brings Images table');
+  assert.ok(plan.scopes.includes('https://www.googleapis.com/auth/drive'), 'image brings Drive scope');
+  assert.ok(plan.properties.required.includes('IMAGES_FOLDER_ID'), 'image brings IMAGES_FOLDER_ID');
+
+  const tbl = (f) => [{ name: 'Shipments', fields: [Object.assign({ name: 'n' }, f)] }];
+  for (const [f, re] of [
+    [{ type: 'autonumber', prefix: 'LONGPREFIX123' }, /prefix is at most 10 characters/],
+    [{ type: 'autonumber', prefix: 'A<B' }, /prefix is at most 10 characters, no < or >/],
+    [{ type: 'autonumber', digits: 0 }, /digits is a whole number from 1 to 10/],
+    [{ type: 'autonumber', digits: 11 }, /digits is a whole number from 1 to 10/]
+  ]) {
+    let want = null, got = null;
+    try { planApp({ blueprint: 'starter', name: 'x', tables: tbl(f) }); } catch (e) { want = e.message; }
+    try { P.plan(D, { blueprint: 'starter', tables: tbl(f) }); } catch (e) { got = e.message; }
+    assert.match(String(want), re);
+    assert.equal(got, want);
   }
 });
 

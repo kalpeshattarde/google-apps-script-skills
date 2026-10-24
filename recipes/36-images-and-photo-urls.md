@@ -18,7 +18,7 @@ An Apps Script web app can't answer with picture bytes: `ContentService.MimeType
 
 ## 2. Set up
 
-1. Add the **Images** page in the app maker (or copy `templates/modules/Images.gs` and the `Images` table into an existing project). The `drive` scope comes with it.
+1. Add the **Images** page in the app maker, or add a **photo** field (`type: 'image'`) to any own table (or copy `templates/modules/Images.gs` and the `Images` table into an existing project). The `drive` scope comes with it automatically.
 2. Create a Drive folder for the app's pictures and set Script Property `IMAGES_FOLDER_ID` to its id (the part after `/folders/` in its URL).
 3. `setupDatabase()` creates the `Images` sheet.
 

@@ -298,3 +298,14 @@ a { color: var(--primary); }
   .pv-projbar-sel { flex: 1 1 100%; }
   .pv-mode-label { display: none; }
 }
+
+/* Page preview (previews/preview.js): the generated records page in a frame, desktop or phone width. */
+.pv-tb-pagerow { flex-wrap: wrap; gap: 8px; }
+.pv-preview-modal { width: min(1240px, 100%); }
+.pv-preview-bar { flex-wrap: wrap; gap: 8px; align-items: center; }
+.pv-preview-bar .select { width: auto; max-width: 100%; }
+.pv-preview-holder { display: flex; justify-content: center; height: min(68vh, 760px); min-height: 360px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg); }
+.pv-preview-page { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.pv-preview-holder.is-phone .pv-preview-page { width: 390px; max-width: 100%; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+.pv-preview-loading { flex: 1; padding: 16px; }
+.pv-preview-status { margin: 0; }

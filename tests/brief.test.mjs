@@ -244,6 +244,23 @@ test('sample rows and card layout: the own-table line, the deploy step, and the 
   assert.doesNotMatch(brief({ blueprint: 'starter' }), /addSampleRows/);
 });
 
+test('autonumber and image fields: reach the brief rules and load back from answers', () => {
+  const form = { blueprint: 'starter', pages: ['Equipment', 'Customers', 'Users', 'Settings'], home: 'Customers',
+    tables: [{ name: 'Equipment', page: true, fields: [
+      { name: 'code', type: 'autonumber', prefix: 'EQ-', digits: 5 },
+      { name: 'photo', type: 'image' },
+      { name: 'title', type: 'string', required: true }
+    ] }] };
+  const md = brief(form);
+  const data = md.split('\n## 3. Data')[1].split('\n## ')[0];
+  assert.match(data, /\| `code` \| autonumber \| auto-numbered by the server \(EQ-…\) \|/);
+  assert.match(data, /\| `photo` \| image \| photo \(app-image reference or URL\) \|/);
+  const a = plainObj(KB.readAnswers(md));
+  assert.deepEqual(a.tables[0].fields[0], { name: 'code', type: 'autonumber', prefix: 'EQ-', digits: 5 });
+  assert.deepEqual(a.tables[0].fields[1], { name: 'photo', type: 'image' });
+  assert.equal(brief(a), md, 'answers round-trip');
+});
+
 test('create-app --brief with the advanced flags writes the same prompt as the wizard', () => {
   const r = spawnSync(process.execPath, ['tools/create-app.mjs', '--blueprint', 'crm', '--name', 'Acme CRM', '--add', 'Slack,I18n', '--mode', 'autonomous',
     '--non-goals', 'No mobile app.', '--design', 'Calm colours.', '--access', 'ANYONE', '--brief', '-'], { cwd: ROOT, encoding: 'utf8' });

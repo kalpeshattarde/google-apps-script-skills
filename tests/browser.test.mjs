@@ -605,6 +605,73 @@ test('App maker: field options, field order, menu icons and a table from a sprea
   }
 });
 
+// The page preview (previews/preview.js): the generated records page, run by the kit's real server
+// files on the in-memory fakes, with sample rows. Checked in the source page and the offline bundle.
+test('App maker: page preview runs the real server code — sample rows, field errors, link pickers, cards, roles, phone width (1366 light, bundle at 390 dark)', opts, async () => {
+  const answers = { format: 'gas-app-maker/1', blueprint: 'starter', name: 'Field Ops', color: '#7c3aed',
+    tables: [
+      { name: 'WorkOrders', page: true, samples: 5, fields: [{ name: 'title', type: 'string', required: true }, { name: 'siteId', type: 'ref', ref: 'Sites', required: true, list: true },
+        { name: 'customerId', type: 'ref', ref: 'Customers', list: true }, { name: 'priority', type: 'enum', values: ['Low', 'High'], list: true },
+        { name: 'pin', type: 'string', pattern: '[0-9]{6}', patternMessage: 'Six digits', example: '411001' }] },
+      { name: 'Sites', page: true, view: 'cards', fields: [{ name: 'name', type: 'string', required: true }, { name: 'zone', type: 'enum', values: ['North', 'South'], list: true }] }] };
+  for (const [file, w, theme] of [['previews/app-maker.html', 1366, 'light'], ['dist/gas-app-maker.html', 390, 'dark']]) {
+    const p = await page(w, 900, theme);
+    await p.goto(url(file), 600);
+    await clearStorage(p);
+    await p.goto(url(file), 600);
+    assert.equal(await p.eval(`KitProjectPage.load(${JSON.stringify(answers)})`), true, file + ': load');
+    await p.wait(150);
+    const F = `document.querySelector('.pv-preview-page').contentDocument`;
+    const inFrame = (js) => p.eval(`(function (d) { return ${js}; })(${F})`);
+    const rows = `d.querySelectorAll('#rp-body td.col-actions').length ? [...d.querySelectorAll('#rp-body tr')].map(r => r.cells[0].textContent) : []`;
+    await p.eval(`[...document.querySelectorAll('.pv-tb')].find(s => /WorkOrders/.test(s.getAttribute('aria-label'))).querySelector('button[aria-haspopup="dialog"]').click()`);
+    await p.waitFor(`document.querySelector('.pv-preview-page') && ${F} && ${F}.querySelectorAll('#rp-body td.col-actions').length === 5`, 20000);
+    assert.match(await p.eval(`document.querySelector('.pv-preview-modal .alert').textContent`), /Preview, sample data only/, file + ': labelled as sample data');
+    assert.deepEqual((await inFrame(rows)).sort(), ['Site 1', 'Site 2', 'Site 3', 'Site 4', 'Site 5'], file + ': link columns show the sample sites by name');
+    assert.match(await inFrame(`d.title`), /Field Ops$/, file + ': the app\'s name from the form');
+
+    // Add a record: the real Validate.gs message for the format, then a valid one through the link picker
+    await inFrame(`d.getElementById('rp-new').click()`);
+    await p.waitFor(`${F}.getElementById('rp-f-siteId') && !${F}.getElementById('rp-f-siteId').disabled`, 8000);
+    await inFrame(`(function () { var f = d.querySelector('.drawer form'); f.elements.title.value = 'Fix the gate'; f.elements.pin.value = '12'; d.querySelector('.drawer-footer .btn-primary').click(); })()`);
+    await p.waitFor(`${F}.querySelector('.drawer .error-text')`, 8000);
+    const errs = await inFrame(`[...d.querySelectorAll('.drawer .field.has-error')].map(x => x.textContent)`);
+    assert.ok(errs.some(x => /Six digits/.test(x)) && errs.some(x => /Site/.test(x)), file + ': ' + JSON.stringify(errs));
+    await p.waitFor(`!${F}.querySelector('.drawer-footer .btn-primary').disabled`, 8000);
+    await inFrame(`(function () { var f = d.querySelector('.drawer form'); f.elements.pin.value = '411001'; var s = d.getElementById('rp-f-siteId'); s.value = s.options[1].value; s.dispatchEvent(new Event('change')); d.querySelector('.drawer-footer .btn-primary').click(); })()`);
+    await p.waitFor(`!${F}.querySelector('.drawer') && ${F}.querySelectorAll('#rp-body td.col-actions').length === 6`, 8000);
+
+    // Another table's page: cards; a nav link to it switches the preview, a kit page gets a note
+    await p.eval(`(function () { var s = document.getElementById('pv-preview-page'); s.value = 'Sites'; s.dispatchEvent(new Event('change')); })()`);
+    await p.waitFor(`${F} && ${F}.querySelectorAll('#rp-cards .rp-item h3').length === 6`, 20000);
+    assert.equal(await inFrame(`d.getElementById('rp-table').hidden`), true, file + ': the cards layout');
+    if (w === 1366) {
+      await inFrame(`[...d.querySelectorAll('a[href]')].find(a => /page=WorkOrders/.test(a.getAttribute('href'))).click()`);
+      await p.waitFor(`document.getElementById('pv-preview-page').value === 'WorkOrders'`, 4000);
+      await p.waitFor(`${F} && ${F}.querySelectorAll('#rp-body td.col-actions').length === 6`, 20000);
+      await inFrame(`[...d.querySelectorAll('a[href]')].find(a => /page=Customers/.test(a.getAttribute('href'))).click()`);
+      await p.waitFor(`/kit page/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : '')`, 4000);
+    }
+
+    // View as a viewer: no "New"; the data stays
+    await p.eval(`(function () { var s = document.getElementById('pv-preview-role'); s.value = 'viewer'; s.dispatchEvent(new Event('change')); })()`);
+    await p.waitFor(`${F} && ${F}.querySelectorAll('${w === 1366 ? '#rp-body td.col-actions' : '#rp-cards .rp-item h3'}').length === 6`, 20000);
+    assert.equal(await inFrame(`d.getElementById('rp-new').hidden`), true, file + ': a viewer cannot add');
+
+    if (w === 390) {
+      await p.eval(`[...document.querySelectorAll('.pv-preview-bar button')].find(b => /Phone/.test(b.textContent)).click()`);
+      assert.equal(await p.eval(`document.querySelector('.pv-preview-holder').classList.contains('is-phone')`), true);
+      assert.ok(await inFrame(`d.documentElement.scrollWidth <= d.documentElement.clientWidth`), file + ': no horizontal scroll inside the page');
+      assert.equal(await overflow(p), 0, file + ' horizontal overflow');
+    }
+    await p.eval(`document.querySelector('.pv-preview-modal .modal-header button, .pv-preview-modal button[aria-label="Close"]').click()`);
+    await p.waitFor(`!document.querySelector('.pv-preview-modal') && !document.querySelector('iframe[title="Preview server"]')`, 4000);
+    assert.deepEqual(p.errors, [], file);
+    await clearStorage(p);
+    await p.close();
+  }
+});
+
 // A photo-sized picture drawn in the page (no files): resolves a File.
 const PHOTO_JS = (w, h, type) => `(async function () {
   const c = document.createElement('canvas'); c.width = ${w}; c.height = ${h};
