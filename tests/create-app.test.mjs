@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, loadGs } from './lib/load-gs.mjs';
-import { BLUEPRINTS, planApp, writeApp, normalize } from '../tools/lib/create-app.mjs';
+import { BLUEPRINTS, planApp, writeApp, normalize, projectFiles } from '../tools/lib/create-app.mjs';
 import { pageActions } from '../tools/lib/kit-graph.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-apps-'));
@@ -257,6 +257,56 @@ test('field options reach the generated app: labels, help, list columns, server-
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/app.test.mjs'], { cwd: dir, encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /pass 5/);
+});
+
+test('links between tables reach the generated app: ref fields in Schemas.gs, the linked kit table set up, and the app\'s tests seed a target', () => {
+  const dir = path.join(tmp, 'links');
+  const plan = planApp({ blueprint: 'starter', name: 'Field Links', pages: ['Customers', 'Users'],
+    tables: [{ name: 'WorkOrders', page: true, fields: [{ name: 'title', type: 'string', required: true }, { name: 'productId', type: 'ref', ref: 'Products', required: true, list: true },
+      { name: 'siteId', type: 'ref', ref: 'Sites', required: true }, { name: 'parentId', type: 'ref', ref: 'WorkOrders' }] },
+    { name: 'Sites', page: true, fields: [{ name: 'name', type: 'string', required: true }] }] });
+  assert.ok(plan.tables.includes('Products'), 'Products joins the plan because WorkOrders links to it');
+  writeApp(plan, dir);
+  const schemas = fs.readFileSync(path.join(dir, 'src/Schemas.gs'), 'utf8');
+  assert.match(schemas, /      productId: \{ type: 'ref', required: true, ref: 'Products', list: true \},/);
+  assert.match(schemas, /      parentId: \{ type: 'ref', ref: 'WorkOrders' \},/);
+  assert.match(schemas, /^  Products: \{/m, 'the kit table definition is written too');
+  const test = fs.readFileSync(path.join(dir, 'tests/app.test.mjs'), 'utf8');
+  assert.match(test, /const LINK_TARGETS = \["Products","Sites","WorkOrders"\];/);
+  const env = Object.assign({}, process.env);
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/app.test.mjs'], { cwd: dir, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /your own tables: setupDatabase makes their sheets/);
+});
+
+test('sample rows reach the generated app: src/SampleRows.gs with the counts, a README step, and the app\'s tests fill the tables once', () => {
+  const dir = path.join(tmp, 'samples');
+  const plan = planApp({ blueprint: 'starter', name: 'Field Samples', pages: ['Customers', 'Users'],
+    tables: [{ name: 'WorkOrders', page: true, samples: 6, fields: [{ name: 'title', type: 'string', required: true, unique: true, max: 6 },
+      { name: 'siteId', type: 'ref', ref: 'Sites', required: true }, { name: 'productId', type: 'ref', ref: 'Products' }, { name: 'code', type: 'string', required: true, pattern: '[A-Z]{2}-[0-9]', example: 'WO-1' },
+      { name: 'priority', type: 'enum', values: ['Low', 'High'], required: true }, { name: 'hours', type: 'number', min: 0, max: 8 }, { name: 'due', type: 'date' }, { name: 'contact', type: 'email' },
+      { name: 'notes', type: 'text', min: 40, max: 60 }, { name: 'parentId', type: 'ref', ref: 'WorkOrders' }] },
+    { name: 'Sites', samples: 3, fields: [{ name: 'name', type: 'string', required: true }, { name: 'zone', type: 'enum', values: ['North', 'South'], required: true, unique: true }] },
+    { name: 'Vans', fields: [{ name: 'plate', type: 'string' }] }] });
+  writeApp(plan, dir);
+  const code = fs.readFileSync(path.join(dir, 'src/SampleRows.gs'), 'utf8');
+  assert.match(code, /^const SAMPLE_ROWS = \{\n  WorkOrders: 6,\n  Sites: 3\n\};$/m, 'only the tables with sample rows');
+  assert.ok(code.includes('function addSampleRows()'));
+  assert.match(fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), /run \*\*addSampleRows\*\* once \(`src\/SampleRows\.gs`\): WorkOrders 6, Sites 3\./);
+  const test = fs.readFileSync(path.join(dir, 'tests/app.test.mjs'), 'utf8');
+  assert.match(test, /const SAMPLES = \[\["WorkOrders",6,true\],\["Sites",3,false\]\];/, 'Sites has 2 choices for a unique required field');
+  assert.match(test, /const SAMPLE_SEED = \["Products"\];/);
+  assert.match(test, /"src\/SampleRows\.gs"/);
+  const env = Object.assign({}, process.env);
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/app.test.mjs'], { cwd: dir, encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /✔ sample rows: addSampleRows fills the empty tables with valid rows, once/);
+  // without sample rows: no file, no step
+  const none = projectFiles(planApp({ blueprint: 'starter', name: 'No Samples', tables: [{ name: 'Vans', fields: [{ name: 'plate', type: 'string' }] }] }));
+  assert.ok(!none.some(f => f.to === 'src/SampleRows.gs'));
+  assert.ok(!/addSampleRows/.test(none.find(f => f.to === 'README.md').content + none.find(f => f.to === 'tests/app.test.mjs').content));
 });
 
 test('create-app --answers and BRIEF.md: answers from JSON or a prompt, flags win, BRIEF.md is never overwritten', () => {

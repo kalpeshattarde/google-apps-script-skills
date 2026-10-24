@@ -73,6 +73,96 @@ test('doGet: project PAGES then KIT_PAGES, role checks, boot data for the shell,
   assert.match(page({ page: 'Users' }).out.getContent(), /do not have access/);
 });
 
+test('links between tables: a ref field must name an existing record; records.options lists records by name for pickers', () => {
+  let user = 'owner@example.com';
+  const { run } = loadGs(BACKEND_FILES, { activeUser: () => user });
+  // A table of the project that links to the kit's Customers (what create-app writes for an own table).
+  run(`SCHEMAS.Visits = { key: 'id', access: { read: 'viewer', write: 'editor', delete: 'admin' }, fields: {
+    id: { type: 'id' }, customerId: { type: 'ref', ref: 'Customers', required: true }, backupId: { type: 'ref', ref: 'Customers' }, note: { type: 'string' },
+    createdAt: { type: 'datetime', auto: 'create' }, updatedAt: { type: 'datetime', auto: 'update' }, archivedAt: { type: 'datetime', readOnly: true } } };`);
+  run('setupDatabase()');
+  run(`Db.create('Users', { email: 'view@example.com', role: 'viewer' }); Db.create('Users', { email: 'cust@example.com', role: 'customer' }); Auth.invalidate();`);
+  const api = (a, p) => run(`api(${JSON.stringify(a)}, ${JSON.stringify(p || {})})`);
+  const asha = ok(api('records.create', { table: 'Customers', record: { name: 'Asha Rao', email: 'asha@example.com' } }));
+  const ravi = ok(api('records.create', { table: 'Customers', record: { name: 'Ravi Kumar' } }));
+  const meera = ok(api('records.create', { table: 'Customers', record: { name: 'Meera Iyer' } }));
+
+  const v = ok(api('records.create', { table: 'Visits', record: { customerId: asha.id, note: 'First visit' } }));
+  assert.equal(v.customerId, asha.id);
+  const missing = api('records.create', { table: 'Visits', record: { customerId: 'nope-1' } });
+  assert.equal(missing.error.code, 'VALIDATION');
+  assert.match(missing.error.details.customerId, /Choose an existing Customers record/);
+  assert.equal(api('records.create', { table: 'Visits', record: { customerId: 'two words' } }).error.details.customerId, 'Choose a record from the list.', 'the id shape is checked first');
+  assert.equal(api('records.create', { table: 'Visits', record: { customerId: '=HYPERLINK("x")' } }).error.details.customerId, 'Choose a record from the list.', 'never a formula');
+  assert.match(api('records.create', { table: 'Visits', record: { customerId: 'asha@example.com' } }).error.details.customerId, /existing Customers/, 'an email is a key shape (Users is keyed by email)');
+  assert.match(api('records.update', { table: 'Visits', id: v.id, patch: { backupId: 'nope-2' } }).error.details.backupId, /existing Customers/);
+  ok(api('records.update', { table: 'Visits', id: v.id, patch: { backupId: ravi.id } }));
+  assert.equal(api('records.bulkUpdate', { table: 'Visits', ids: [v.id], patch: { customerId: 'nope-3' } }).error.code, 'VALIDATION');
+  const imp = ok(api('records.import', { table: 'Visits', rows: [{ customerId: ravi.id, note: 'ok' }, { customerId: 'nope-4', note: 'bad' }] }));
+  assert.equal(imp.created, 1, 'an import fails only the rows with a dangling link');
+  assert.deepEqual(JSON.parse(JSON.stringify(imp.failed.map(f => [f.row, Object.keys(f.details)]))), [[3, ['customerId']]]);
+  ok(api('records.delete', { table: 'Customers', id: meera.id })); // archived: no new links to it
+  assert.equal(api('records.create', { table: 'Visits', record: { customerId: meera.id } }).error.code, 'VALIDATION');
+
+  // records.options: by name (the title field), searched, limited, by ids; archived left out
+  const all = ok(api('records.options', { table: 'Customers' }));
+  assert.equal(all.title, 'name');
+  assert.deepEqual(all.items.map(x => x.label), ['Asha Rao', 'Ravi Kumar'], 'sorted by name, archived left out');
+  assert.deepEqual(JSON.parse(JSON.stringify(ok(api('records.options', { table: 'Customers', search: 'rav' })).items)), [{ id: ravi.id, label: 'Ravi Kumar' }]);
+  const one = ok(api('records.options', { table: 'Customers', limit: 1 }));
+  assert.deepEqual([one.items.length, one.more], [1, true]);
+  assert.deepEqual(ok(api('records.options', { table: 'Customers', ids: [ravi.id, 'nope'] })).items.map(x => x.id), [ravi.id]);
+  const schema = ok(api('records.schema', { table: 'Visits' }));
+  assert.equal(schema.fields.find(f => f.name === 'customerId').ref, 'Customers', 'pages learn where a link points');
+  user = 'view@example.com';
+  assert.equal(ok(api('records.options', { table: 'Customers' })).items.length, 2, 'a viewer may list');
+  user = 'cust@example.com';
+  assert.equal(api('records.options', { table: 'Customers' }).error.code, 'FORBIDDEN', 'read access applies');
+  user = 'owner@example.com';
+  run(`SCHEMAS.Visits.fields.customerId.ref = 'Nope'`);
+  assert.equal(api('records.create', { table: 'Visits', record: { customerId: asha.id } }).error.code, 'CONFIG', 'a link to an unknown table is a setup mistake');
+});
+
+// SampleRows.gs: rows built from the field rules at run time, written through Db (so they pass
+// validation), linked tables first, only into empty tables, admin only.
+test('addSampleRows: valid rows from the field rules, links to sample records, empty tables only, admin only', () => {
+  let user = 'owner@example.com';
+  const { run } = loadGs(BACKEND_FILES, { activeUser: () => user });
+  run(`SCHEMAS.Sites = { key: 'id', access: { read: 'viewer', write: 'editor', delete: 'admin' }, fields: {
+      id: { type: 'id' }, name: { type: 'string', required: true, unique: true, max: 8 }, code: { type: 'string', required: true, pattern: /^[A-Z]{2}-\\d$/, example: 'PU-1' },
+      kind: { type: 'enum', values: ['Shop', 'Depot'] }, floors: { type: 'integer', min: 1, max: 3 }, rent: { type: 'money', min: 0 }, open: { type: 'boolean' },
+      since: { type: 'date' }, phone: { type: 'phone' }, email: { type: 'email', unique: true }, site: { type: 'url' }, notes: { type: 'text', min: 30 },
+      parentId: { type: 'ref', ref: 'Sites' }, secret: { type: 'string', hidden: true }, archivedAt: { type: 'datetime', readOnly: true } } };
+    SCHEMAS.Visits = { key: 'id', fields: { id: { type: 'id' }, siteId: { type: 'ref', ref: 'Sites', required: true }, customerId: { type: 'ref', ref: 'Customers' },
+      level: { type: 'enum', values: ['Low', 'High'], required: true, unique: true }, createdAt: { type: 'datetime', auto: 'create' } } };
+    setupDatabase(); Db.create('Users', { email: 'view@example.com', role: 'viewer' }); Auth.invalidate();`);
+  const plain = (code) => JSON.parse(JSON.stringify(run(code)));
+  // Visits is listed first but links to Sites: Sites is filled first
+  run(`SAMPLE_ROWS.Visits = 3; SAMPLE_ROWS.Sites = 4; SAMPLE_ROWS.Users = 2; SAMPLE_ROWS.Sessions = 1; SAMPLE_ROWS.Nope = 1; SAMPLE_ROWS.Customers = 25;`);
+  assert.deepEqual(plain('sampleRowsOrder_(SAMPLE_ROWS)'), ['Sites', 'Users', 'Sessions', 'Nope', 'Customers', 'Visits']);
+  user = 'view@example.com';
+  assert.throws(() => run('addSampleRows()'), /does not have access/, 'admin only');
+  user = 'owner@example.com';
+  const res = plain('addSampleRows()');
+  assert.deepEqual(res.added, { Sites: 4, Visits: 2 });
+  assert.deepEqual(res.skipped, { Users: 'it has rows already', Sessions: 'it is an internal table', Nope: 'there is no such table in SCHEMAS',
+    Customers: 'the count is a whole number from 1 to 20', Visits: 'only 2 of 3 rows: level must be unique and has no more sample values' });
+  const sites = plain(`Db.all('Sites')`);
+  assert.deepEqual(sites.map(s => [s.name, s.code, s.kind, s.floors, s.open, s.email]).sort(), [
+    ['Name 1', 'PU-1', 'Shop', 2, true, 'sample1@example.com'], ['Name 2', 'PU-1', 'Depot', 3, false, 'sample2@example.com'],
+    ['Name 3', 'PU-1', 'Shop', 3, true, 'sample3@example.com'], ['Name 4', 'PU-1', 'Depot', 3, false, 'sample4@example.com']], 'choices in turn, numbers within max');
+  assert.ok(sites.every(s => s.notes.length >= 30 && /^https:\/\/example\.com\//.test(s.site) && !s.secret && !s.parentId && /^\d{4}-\d{2}-\d{2}/.test(s.since)), 'rules kept; hidden and self links left out');
+  const visits = plain(`Db.all('Visits')`);
+  assert.ok(visits.every(v => sites.some(s => s.id === v.siteId)), 'links point at the sample sites');
+  assert.ok(visits.every(v => !v.customerId), 'an empty linked table leaves an optional link out');
+  const again = plain('addSampleRows()');
+  assert.deepEqual([again.added, again.skipped.Sites, again.skipped.Visits], [{}, 'it has rows already', 'it has rows already'], 'a second run adds nothing');
+  // a required link to an empty table: the table is skipped with the reason
+  const env2 = loadGs(BACKEND_FILES, { activeUser: () => 'owner@example.com' });
+  env2.run(`SCHEMAS.Visits = { key: 'id', fields: { id: { type: 'id' }, customerId: { type: 'ref', ref: 'Customers', required: true } } }; setupDatabase(); SAMPLE_ROWS.Visits = 2;`);
+  assert.equal(env2.run('addSampleRows()').skipped.Visits, 'add a Customers record first (customerId links to one)');
+});
+
 test('records.schema: the fields a page may show and edit, and what this person may do; doGet passes a page\'s table', () => {
   let user = 'owner@example.com';
   const { run, state } = loadGs(BACKEND_FILES, { activeUser: () => user });
@@ -103,6 +193,12 @@ test('records.schema: the fields a page may show and edit, and what this person 
   run(`doGet({ parameter: { page: 'WorkOrders' } })`);
   assert.equal(state.lastTemplate.name, 'RecordsPage');
   assert.equal(JSON.parse(state.lastTemplate.bootJson).table, 'Customers', 'the page learns its table from its registry entry');
+  assert.equal(JSON.parse(state.lastTemplate.bootJson).view, undefined, 'the list layout by default');
+  run(`KIT_PAGES.WorkOrders.view = 'cards'; KIT_PAGES.Sites = { file: 'RecordsPage', title: 'Sites', section: 'Records', icon: 'list', minRole: 'viewer', table: 'Customers', view: 'grid' };`);
+  run(`doGet({ parameter: { page: 'WorkOrders' } })`);
+  assert.equal(JSON.parse(state.lastTemplate.bootJson).view, 'cards', '… and its layout');
+  run(`doGet({ parameter: { page: 'Sites' } })`);
+  assert.equal(JSON.parse(state.lastTemplate.bootJson).view, undefined, 'an unknown layout is the list');
 });
 
 // ------------------------------------------------------------ branding

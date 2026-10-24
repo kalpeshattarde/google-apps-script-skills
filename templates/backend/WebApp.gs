@@ -40,8 +40,9 @@ function doGet(e) {
   if (!signInOnPage && !Auth.atLeast(ctx.role, page.minRole || 'none')) {
     return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">You do not have access to this page.</p>').setTitle(appName_());
   }
-  // A page over one table (RecordsPage.html for an own table) learns which one from its registry entry.
-  return renderPage_(page.file, page.title, Object.assign({ page: name, minRole: page.minRole || 'none' }, page.table ? { table: String(page.table) } : {}), ctx);
+  // A page over one table (RecordsPage.html for an own table) learns which one, and its layout, from its registry entry.
+  return renderPage_(page.file, page.title, Object.assign({ page: name, minRole: page.minRole || 'none' },
+    page.table ? { table: String(page.table) } : {}, page.view === 'cards' ? { view: 'cards' } : {}), ctx);
 }
 
 /**

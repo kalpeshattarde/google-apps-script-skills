@@ -29,7 +29,8 @@ export const BACKEND_FILES = [
   'templates/backend/SheetsPower.gs',
   'templates/backend/I18n.gs',
   'templates/data/Schemas.gs',
-  'templates/data/AppRoutes.gs'
+  'templates/data/AppRoutes.gs',
+  'templates/data/SampleRows.gs'
 ];
 
 /** Feature modules (templates/modules/*.gs); [] when the folder doesn't exist (e.g. in a copied project). */

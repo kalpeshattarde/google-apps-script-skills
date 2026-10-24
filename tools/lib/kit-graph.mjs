@@ -191,7 +191,8 @@ export function schemasSubset(names, extra = []) {
   const missing = names.filter(n => !all.includes(n));
   if (missing.length) throw new Error('Unknown tables: ' + missing.join(', '));
   const kept = obj.entries.filter(e => names.includes(e.key));
-  return { code: obj.before + obj.open + kept.map(e => e.text).concat(extra).join('\n\n') + obj.close + obj.after, tables: kept.map(e => e.key), all };
+  const internal = obj.entries.filter(e => /^\s+internal: true,/m.test(e.text)).map(e => e.key); // not served by records.*
+  return { code: obj.before + obj.open + kept.map(e => e.text).concat(extra).join('\n\n') + obj.close + obj.after, tables: kept.map(e => e.key), all, internal };
 }
 
 export { PAGE_SPECS, read };

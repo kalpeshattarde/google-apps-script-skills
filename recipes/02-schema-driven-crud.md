@@ -70,9 +70,17 @@ function renewQuarterlyFees_() {
 ```
 
 ## Routes available (Api.gs)
-`records.list · records.get · records.create · records.update · records.delete · records.bulkUpdate · records.bulkDelete · records.import · records.export · records.schema`
+`records.list · records.get · records.create · records.update · records.delete · records.bulkUpdate · records.bulkDelete · records.import · records.export · records.schema · records.options`
 
-`records.schema` (`Db.describe`) returns a table's fields — hidden ones left out, server-set ones read-only — with their rules, and what the caller may do (`canWrite`, `canDelete`, `scope` all/own). A page can build its list and form from it: `templates/frontend/RecordsPage.html` does, and `create-app` uses it as the page of an own table.
+`records.schema` (`Db.describe`) returns a table's fields — hidden ones left out, server-set ones read-only — with their rules, and what the caller may do (`canWrite`, `canDelete`, `scope` all/own). A page can build its list and form from it: `templates/frontend/RecordsPage.html` does, and `create-app` uses it as the page of an own table. It also names the table's **title field** (`title`): `schema.title`, else a `name` or `title` field, else the first visible text field, else the key.
+
+## Links between tables (`ref`)
+
+A field `{ type: 'ref', ref: 'Customers' }` holds the key of a Customers record (as text):
+
+- `Validate.gs` checks its shape (a letter or digit first, then letters, digits, `_ . : @ + -`; never a formula). `Db` checks, as the server, that the record exists and isn't archived — on `create`, `update`, `bulkUpdate` and per row in `import` (`VALIDATION` with the field's message). A link to a table that isn't in `SCHEMAS` is a `CONFIG` error.
+- `records.options` `{ table, search?, limit?, ids? }` → `{ title, items: [{ id, label }], more }`: records by name for a picker (sorted, `search` on the label, `limit` 50 by default, at most 200), or just the `ids` asked for (at most 200), to show links by name. Read access and row rules apply as for `records.list`; archived records are left out.
+- `records.schema` passes `ref` on the field. `RecordsPage.html` shows the linked record's name in the list and picks it from a list by name, with a search box once there are more than 100.
 
 ## Scopes
 Spreadsheets (+ `userinfo.email` for roles). See `templates/backend/appsscript.json`.

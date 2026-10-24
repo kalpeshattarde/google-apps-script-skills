@@ -121,6 +121,7 @@ const Db = {
     return this.withLock_(() => {
       this.invalidate_(name);
       this.assertUnique_(t, records, null);
+      this.checkRefs_(t, records);
       const start = t.sheet.getLastRow() + 1;
       const rows = records.map((r, i) => t.headers.map(h => {
         const field = t.schema.fields[h];
@@ -165,6 +166,7 @@ const Db = {
       if (!Object.keys(changes).length) return this.toClient_(t, current);
 
       this.assertUnique_(t, [Object.assign({}, current, changes)], current[t.key]);
+      this.checkRefs_(t, [changes]);
       const now = new Date();
       Object.keys(t.schema.fields).forEach(f => { if (t.schema.fields[f].auto === 'update') changes[f] = now; });
 
@@ -187,6 +189,7 @@ const Db = {
     const clean = Validate.record(t.schema, patch, { mode: 'update' });
     if (mode === 'own') delete clean[t.schema.access.ownRows.field];
     if (!Object.keys(clean).length) throw new AppError('VALIDATION', 'Nothing to update.');
+    this.checkRefs_(t, [clean]);
     const allowed = this.allowedKeys_(t, list, ctx, mode);
     const updated = [];
     this.updateWhere(name, r => {
@@ -262,6 +265,7 @@ const Db = {
           if (seen[f][k]) d[f] = 'Already exists.';
           else seen[f][k] = true;
         });
+        Object.assign(d, this.refErrors_(t, v.rec));
         if (Object.keys(d).length) failed.push({ row: v.row, details: d });
         else keep.push(v.rec);
       });
@@ -422,10 +426,82 @@ const Db = {
       // Presentation only (the app maker writes them; Validate.gs ignores them): label, help line, placeholder, list column.
       ['label', 'help', 'example'].forEach(k => { if (typeof d[k] === 'string' && d[k]) x[k] = d[k]; });
       if (d.list) x.list = true;
+      if (d.type === 'ref' && d.ref) x.ref = d.ref;
       return x;
     });
-    return { table: name, key: t.key, fields: fields, searchable: (t.schema.searchable || []).slice(), scope: scope,
+    return { table: name, key: t.key, title: this.titleField_(t), fields: fields, searchable: (t.schema.searchable || []).slice(), scope: scope,
       canWrite: can('write'), canDelete: can('delete'), archives: !!t.schema.fields.archivedAt };
+  },
+
+  /**
+   * Records of a table as { id, label } for a picker, or to show a link by name (records.options).
+   * The label is the table's title field (titleField_). p.ids: just these records (at most 200);
+   * otherwise p.search filters the labels and at most p.limit (default 50, at most 200) come back, sorted.
+   * Read access and row rules apply as for records.list.
+   * @return {{title:string, items:Array<{id:string, label:string}>, more:boolean}}
+   */
+  options: function (name, p, ctx) {
+    const t = this.table_(name);
+    const mode = this.access_(t, 'read', ctx);
+    const title = this.titleField_(t);
+    const label = (r) => { const v = r[title]; return v === null || v === undefined || v === '' ? String(r[t.key]) : String(v instanceof Date ? v.toISOString() : v); };
+    const rows = this.visible_(t, this.rows_(name).records, ctx, mode, false);
+    const q = p || {};
+    let list, more = false;
+    if (Array.isArray(q.ids)) {
+      const want = {};
+      q.ids.slice(0, 200).forEach(id => { want[String(id)] = true; });
+      list = rows.filter(r => want[String(r[t.key])]);
+    } else {
+      const term = String(q.search || '').trim().toLowerCase();
+      const limit = Math.max(1, Math.min(200, Math.floor(Number(q.limit)) || 50));
+      list = (term ? rows.filter(r => label(r).toLowerCase().indexOf(term) !== -1) : rows.slice()).sort((a, b) => label(a).localeCompare(label(b)));
+      more = list.length > limit;
+      list = list.slice(0, limit);
+    }
+    return { title: title, items: list.map(r => ({ id: String(r[t.key]), label: label(r).slice(0, 120) })), more: more };
+  },
+
+  /**
+   * The field that names a record (pickers, links): schema.title, else a `name` or `title` field,
+   * else the first visible string field, else the key.
+   */
+  titleField_: function (t) {
+    const f = t.schema.fields;
+    const text = Object.keys(f).filter(n => f[n].type === 'string' && !f[n].hidden);
+    if (t.schema.title && f[t.schema.title] && !f[t.schema.title].hidden) return t.schema.title;
+    return text.filter(n => n === 'name' || n === 'title')[0] || text[0] || t.key;
+  },
+
+  /**
+   * A `ref` field holds the key of a record of another table (field.ref). It must name a record that
+   * exists and isn't archived. Checked as the server: whether this person may read that table is the
+   * page's business; the link itself must not dangle.
+   * @return {Object} field → message, for the ref fields of `rec` that don't
+   */
+  refErrors_: function (t, rec) {
+    const errors = {};
+    Object.keys(t.schema.fields).forEach(f => {
+      const d = t.schema.fields[f], v = rec[f];
+      if (d.type !== 'ref' || v === undefined || v === null || v === '') return;
+      if (!this.refKeys_(d.ref)[String(v)]) errors[f] = 'Choose an existing ' + d.ref + ' record.';
+    });
+    return errors;
+  },
+
+  /** Keys of the records of `name` a link may point at (not archived). */
+  refKeys_: function (name) {
+    if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(SCHEMAS, name)) throw new AppError('CONFIG', 'A link field points at an unknown table "' + name + '".');
+    const t = this.table_(name), keys = {};
+    this.visible_(t, this.rows_(name).records, null, 'all', false).forEach(r => { keys[String(r[t.key])] = true; });
+    return keys;
+  },
+
+  /** Throws VALIDATION (with field details) when a record links to a missing or archived record. */
+  checkRefs_: function (t, records) {
+    const errors = {};
+    records.forEach(r => Object.assign(errors, this.refErrors_(t, r)));
+    if (Object.keys(errors).length) throw new AppError('VALIDATION', 'Please fix the highlighted fields.', errors);
   },
 
   /**

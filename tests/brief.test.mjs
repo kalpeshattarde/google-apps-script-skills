@@ -214,6 +214,36 @@ test('advanced options: own pages, page settings, added files, field rules, work
   }
 });
 
+// Links between tables (field type `ref`): the rules column, the short field list, the links line,
+// and the answers carry the target so the same prompt comes back.
+test('links: ref fields reach the prompt (rules, short list, links line) and the answers', () => {
+  const form = { blueprint: 'starter', pages: ['Visits', 'Customers', 'Users', 'Settings'], home: 'Visits',
+    tables: [{ name: 'Visits', page: true, fields: [{ name: 'customerId', type: 'ref', ref: 'Customers', required: true },
+      { name: 'parentId', type: 'ref', ref: 'Visits' }, { name: 'note', type: 'string' }] }] };
+  const md = brief(form);
+  const data = md.split('\n## 3. Data')[1].split('\n## ')[0];
+  assert.match(data, /\| `customerId` \| ref \| required; links to a Customers record \(holds its id\) \|/);
+  assert.match(data, /Links between tables: `Visits\.customerId` → Customers, `Visits\.parentId` → Visits\. A link holds the id of the other record; `Db` refuses one to a missing or archived record/);
+  assert.match(data, /### Customers\n/, 'the linked kit table is part of the plan');
+  assert.match(brief({ ...form, detail: 'short' }), /Fields: `customerId` ref → Customers, `parentId` ref → Visits, `note` string\./);
+  const a = plainObj(KB.readAnswers(md));
+  assert.deepEqual(a.tables[0].fields[0], { name: 'customerId', type: 'ref', ref: 'Customers', required: true });
+  assert.equal(brief(a), md, 'answers → the same prompt');
+  assert.throws(() => brief({ blueprint: 'starter', tables: [{ name: 'Visits', fields: [{ name: 'x', type: 'ref', ref: 'Nope' }] }] }), /it can link to one of your tables or a kit table such as Customers, not "Nope"/);
+});
+
+test('sample rows and card layout: the own-table line, the deploy step, and the answers (count as a number, view kept)', () => {
+  const form = { blueprint: 'starter', pages: ['Visits', 'Customers', 'Users', 'Settings'], home: 'Visits',
+    tables: [{ name: 'Visits', page: true, samples: '4', view: 'cards', fields: [{ name: 'note', type: 'string' }] }, { name: 'Vans', fields: [{ name: 'plate', type: 'string' }] }] };
+  const md = brief(form);
+  assert.match(md, /Page: Visits \(`\?page=Visits`, `src\/RecordsPage\.html`, records as cards: `view: 'cards'` in its `KIT_PAGES` entry\)\. Sample rows: 4 \(`addSampleRows\(\)` in `src\/SampleRows\.gs` fills the empty table from the field rules\)\./);
+  assert.match(md, /clasp push, run setupDatabase, addSampleRows \(to try it with sample rows\), installTriggers, Deploy → Web app/);
+  const a = plainObj(KB.readAnswers(md));
+  assert.deepEqual([a.tables[0].samples, a.tables[1].samples, a.tables[0].view, a.tables[1].view], [4, undefined, 'cards', undefined]);
+  assert.equal(brief(a), md, 'answers → the same prompt');
+  assert.doesNotMatch(brief({ blueprint: 'starter' }), /addSampleRows/);
+});
+
 test('create-app --brief with the advanced flags writes the same prompt as the wizard', () => {
   const r = spawnSync(process.execPath, ['tools/create-app.mjs', '--blueprint', 'crm', '--name', 'Acme CRM', '--add', 'Slack,I18n', '--mode', 'autonomous',
     '--non-goals', 'No mobile app.', '--design', 'Calm colours.', '--access', 'ANYONE', '--brief', '-'], { cwd: ROOT, encoding: 'utf8' });

@@ -65,6 +65,7 @@
     if (f.required) r.push('required');
     if (f.unique) r.push('unique');
     if (f.values) r.push('one of: ' + f.values.join(', '));
+    if (f.ref) r.push('links to a ' + f.ref + ' record (holds its id)');
     const chars = f.type === 'string' || f.type === 'text' ? ' characters' : '';
     if (f.min !== undefined) r.push('at least ' + f.min + chars);
     if (f.max !== undefined) r.push('at most ' + f.max + chars);
@@ -192,15 +193,19 @@
       own.forEach(function (t) {
         push('### ' + t.name + ' (your own table)', '', 'Access: read ' + t.access.read + ' · write ' + t.access.write + ' · delete ' + t.access.delete +
           (t.ownRows ? ' · customers see only rows where `' + t.ownRows + '` is their email (' + (t.ownWrite ? 'read and write: they add and edit their own' : 'read') + ')' : '') + '. Key: `id`.' +
-          (t.page ? ' Page: ' + titleOf(t.name) + ' (`?page=' + t.name + '`, `src/RecordsPage.html`).' : ''), '');
+          (t.page ? ' Page: ' + titleOf(t.name) + ' (`?page=' + t.name + '`, `src/RecordsPage.html`' + (t.view === 'cards' ? ', records as cards: `view: \'cards\'` in its `KIT_PAGES` entry' : '') + ').' : '') +
+          (t.samples ? ' Sample rows: ' + t.samples + ' (`addSampleRows()` in `src/SampleRows.gs` fills the empty table from the field rules).' : ''), '');
         if (full) {
           push('| Field | Type | Rules |', '|---|---|---|');
           t.fields.forEach(function (x) { push('| `' + x.name + '` | ' + x.type + ' | ' + cell(fieldRules(x) || '—') + ' |'); });
           push('');
         } else {
-          push('Fields: ' + t.fields.map(function (x) { return code(x.name) + ' ' + x.type; }).join(', ') + '.', '');
+          push('Fields: ' + t.fields.map(function (x) { return code(x.name) + ' ' + x.type + (x.ref ? ' → ' + x.ref : ''); }).join(', ') + '.', '');
         }
       });
+      const links = [];
+      own.forEach(function (t) { t.fields.forEach(function (x) { if (x.ref) links.push(code(t.name + '.' + x.name) + ' → ' + x.ref); }); });
+      if (links.length) push('Links between tables: ' + links.join(', ') + '. A link holds the id of the other record; `Db` refuses one to a missing or archived record (VALIDATION on that field), and `records.options` gives pages the records by name (the table\'s `name` or `title` field) for pickers and list columns.', '');
     }
 
     push('## 4. Screens', '');
@@ -313,7 +318,7 @@
       ['Security review with the checklist of ' + skillRef(agent, 'gas-auth-security') + ': roles per route, row rules, secrets, scopes, injection. No critical finding left open.'],
       ['Tests: add a test for each new route (happy path, FORBIDDEN for a lower role, VALIDATION for bad input) and run them all. Skill: ' + skillRef(agent, 'gas-testing-debugging') + '.', ['node --test "tests/*.test.mjs"']],
       ['Rehearse the deployment locally: pages as /exec and /dev, each role, webhooks through the redirect, triggers. Report results as "emulated". Skill: ' + skillRef(agent, 'gas-deployment-emulator') + '.', [tool('gas-local.mjs') + ' serve --project ' + (inProject ? '.' : '"' + out + '"'), '# dashboard: http://127.0.0.1:8484/__gas/']],
-      ['Deploy (ask me first): follow the ' + (inProject ? '' : 'new ') + 'README — clasp push, run setupDatabase, ' + (plan.triggers.length ? 'installTriggers, ' : '') + 'Deploy → Web app; later releases are a new version on the same deployment. Then check it from outside. Skill: ' + skillRef(agent, 'gas-deployment-maintenance') + '.', [tool('live-check.mjs') + ' --url <your /exec URL>' + (pub.length ? ' --page ' + pub[0] : '')]]
+      ['Deploy (ask me first): follow the ' + (inProject ? '' : 'new ') + 'README — clasp push, run setupDatabase, ' + (own.some(function (t) { return t.samples; }) ? 'addSampleRows (to try it with sample rows), ' : '') + (plan.triggers.length ? 'installTriggers, ' : '') + 'Deploy → Web app; later releases are a new version on the same deployment. Then check it from outside. Skill: ' + skillRef(agent, 'gas-deployment-maintenance') + '.', [tool('live-check.mjs') + ' --url <your /exec URL>' + (pub.length ? ' --page ' + pub[0] : '')]]
     ];
     steps.forEach(function (s, i) {
       const pad = '          '.slice(0, String(i + 1).length + 2); // list-item continuation indent
@@ -399,6 +404,7 @@
           if (d.required) y.required = true;
           if (d.unique) y.unique = true;
           if (d.type === 'enum' && d.values && d.values.length) y.values = Array.isArray(d.values) ? d.values.slice() : d.values;
+          if (d.type === 'ref' && d.ref) y.ref = d.ref;
           ['min', 'max', 'default', 'label', 'help', 'pattern', 'patternMessage', 'example'].forEach(function (k) { if (d[k] !== undefined && d[k] !== null && d[k] !== '') y[k] = d[k]; });
           ['list', 'hidden', 'readOnly'].forEach(function (k) { if (d[k]) y[k] = true; });
           return y;
@@ -407,6 +413,9 @@
         if (t.ownRows) x.ownRows = t.ownRows;
         if (t.ownWrite) x.ownWrite = true;
         if (t.page) x.page = true;
+        if (t.view && t.view !== 'list') x.view = t.view;
+        const n = t.samples; // the wizard's input gives text: keep a number as a number
+        if (n !== undefined && n !== null && n !== '' && n !== false && n !== 0 && n !== '0') x.samples = typeof n === 'string' && n.trim() !== '' && isFinite(Number(n)) ? Number(n) : n;
         return x;
       });
     }

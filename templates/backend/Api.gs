@@ -63,6 +63,12 @@ const API_ROUTES = {
     role: 'none',
     handler: (p, ctx) => Db.describe(requireTableName_(p.table), ctx)
   },
+  // Records as { id, label } for a picker, or to show the records a link field points at by name
+  // ({ table, search?, limit? } or { table, ids }); read access and row rules as records.list.
+  'records.options': {
+    role: 'none',
+    handler: (p, ctx) => Db.options(requireTableName_(p.table), p, ctx)
+  },
   'records.export': {
     role: 'viewer',
     handler: (p, ctx) => {

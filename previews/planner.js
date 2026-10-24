@@ -68,7 +68,9 @@
   function pageDefaults(D, tables) {
     const out = {};
     D.pages.forEach(function (s) { out[s.name] = { title: s.title, section: s.section, icon: s.icon, minRole: s.minRole }; });
-    tables.filter(function (t) { return t.page; }).forEach(function (t) { out[t.name] = { title: humanize(t.name), section: 'Records', icon: 'list', minRole: t.access.read, table: t.name }; });
+    tables.filter(function (t) { return t.page; }).forEach(function (t) {
+      out[t.name] = Object.assign({ title: humanize(t.name), section: 'Records', icon: 'list', minRole: t.access.read, table: t.name }, t.view ? { view: t.view } : {});
+    });
     return out;
   }
 
@@ -108,7 +110,7 @@
   }
 
   // Own tables: the same rules and messages as normalizeTables() in tools/lib/create-app.mjs.
-  const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum'];
+  const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum', 'ref'];
   const AUTO_FIELDS = ['id', 'createdAt', 'updatedAt', 'archivedAt'];
   const TABLE_ROLES = ['customer', 'viewer', 'editor', 'admin'];
   const fail = function (msg) { throw new Error(msg); };
@@ -117,6 +119,10 @@
     if (!Array.isArray(list)) fail('Own tables: a list of tables.');
     if (list.length > 10) fail('Own tables: at most 10.');
     const seen = [];
+    // A `ref` field links to another own table (or this one) or to a kit table the records.* routes serve.
+    const ownNames = list.map(function (t) { return String((t && t.name) || '').trim(); });
+    const internal = D.schemaInternal || [];
+    const linkable = function (n) { return ownNames.indexOf(n) !== -1 || (D.schemaTables.indexOf(n) !== -1 && internal.indexOf(n) === -1); };
     return list.map(function (t, i) {
       t = t || {};
       const name = String(t.name || '').trim();
@@ -147,6 +153,13 @@
           if (values.some(function (v, k) { return values.indexOf(v) !== k; })) fail(fw + ': a choice is listed twice.');
           x.values = values;
         }
+        if (type === 'ref') {
+          const target = String(f.ref || '').trim();
+          if (!target) fail(fw + ': choose the table it links to.');
+          if (!linkable(target)) fail(fw + ': it can link to one of your tables or a kit table such as Customers, not "' + target + '".');
+          if (target === name && x.required) fail(fw + ': a link to the same table can\'t be required — the first record has nothing to link to.');
+          x.ref = target;
+        }
         fieldLimits(f, x, fw);
         fieldExtras(f, x, fw);
         return x;
@@ -162,7 +175,15 @@
       if (ownWrite && !ownRows) fail(where + ': "customers add and edit their own rows" needs "customers see only their own rows".');
       const page = !!t.page;
       if (page && D.pages.some(function (p) { return p.name === name; })) fail(where + ': the kit has a page with this name; choose another table name or leave out its page.');
-      return { name: name, fields: out, access: access, ownRows: ownRows, ownWrite: ownWrite, page: page };
+      const samples = blank(t.samples) || t.samples === false ? 0 : t.samples === true ? NaN : Number(t.samples);
+      if (samples !== 0 && !(Number.isInteger(samples) && samples >= 1 && samples <= 20)) fail(where + ': sample rows are a whole number from 1 to 20.');
+      const view = blank(t.view) ? 'list' : String(t.view);
+      if (view !== 'list' && view !== 'cards') fail(where + ': the page layout is list or cards.');
+      if (view === 'cards' && !page) fail(where + ': cards are a layout of its page — give the table a page, or keep the list layout.');
+      const tb = { name: name, fields: out, access: access, ownRows: ownRows, ownWrite: ownWrite, page: page };
+      if (samples) tb.samples = samples;
+      if (view === 'cards') tb.view = view;
+      return tb;
     });
   }
 
@@ -288,6 +309,7 @@
     ar.forEach(function (r) { r.tables.forEach(function (t) { want.add(t); }); });
     specs.forEach(function (s) { s.tables.forEach(function (t) { want.add(t); }); });
     o.blueprint.tables.forEach(function (t) { want.add(t); });
+    o.tables.forEach(function (t) { t.fields.forEach(function (f) { if (f.ref) want.add(f.ref); }); }); // kit tables an own table links to
     const tables = D.schemaTables.filter(function (t) { return want.has(t); })
       .concat(o.tables.map(function (t) { return t.name; })); // own tables last
 

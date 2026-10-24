@@ -52,7 +52,8 @@ export function normalize(o) {
   const access = o.access || (auth === 'google' ? 'DOMAIN' : 'ANYONE_ANONYMOUS');
   if (!ACCESS.includes(access)) fail('--access: ' + ACCESS.join(', ') + '.');
   if (auth === 'password' && access !== 'ANYONE_ANONYMOUS') fail('--auth password: people without a Google account can only open an ANYONE_ANONYMOUS web app.');
-  const tables = normalizeTables(o.tables, G.schemasSubset([]).all);
+  const kit = G.schemasSubset([]);
+  const tables = normalizeTables(o.tables, kit.all, kit.internal);
   // `pages` is the navigation order. It may name own tables' pages; those not named go last.
   const ownPages = tables.filter(t => t.page).map(t => t.name);
   const asked = [...new Set((o.pages && o.pages.length ? o.pages : bp.pages).map(String))];
@@ -99,7 +100,9 @@ export function humanize(name) {
 function pageDefaults(tables) {
   const out = {};
   PAGE_SPECS.forEach(s => { out[s.name] = { title: s.title, section: s.section, icon: s.icon, minRole: s.minRole }; });
-  tables.filter(t => t.page).forEach(t => { out[t.name] = { title: humanize(t.name), section: 'Records', icon: 'list', minRole: t.access.read, table: t.name }; });
+  tables.filter(t => t.page).forEach(t => {
+    out[t.name] = Object.assign({ title: humanize(t.name), section: 'Records', icon: 'list', minRole: t.access.read, table: t.name }, t.view ? { view: t.view } : {});
+  });
   return out;
 }
 
@@ -147,16 +150,21 @@ export function navPages(o) {
 // Own tables (the app maker's "Your own tables", or `tables` in an answers file): new SCHEMAS entries
 // for record types the kit has no table for. previews/planner.js customTables() applies the same
 // rules with the same messages (tests/planner.test.mjs compares them).
-export const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum'];
+export const FIELD_TYPES = ['string', 'text', 'email', 'phone', 'url', 'number', 'integer', 'money', 'boolean', 'date', 'datetime', 'enum', 'ref'];
 const AUTO_FIELDS = ['id', 'createdAt', 'updatedAt', 'archivedAt']; // every own table gets these
 const TABLE_ROLES = ['customer', 'viewer', 'editor', 'admin'];
 
-/** Checks own tables; returns [{ name, fields: [{ name, type, required, unique, values? }], access, ownRows }]. */
-export function normalizeTables(list, kitTables) {
+/**
+ * Checks own tables; returns [{ name, fields: [{ name, type, required, unique, values?, ref?, … }], access, ownRows, ownWrite, page }].
+ * A `ref` field links to another own table (or this one) or to a kit table the records.* routes serve.
+ */
+export function normalizeTables(list, kitTables, internalTables = []) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) fail('Own tables: a list of tables.');
   if (list.length > 10) fail('Own tables: at most 10.');
   const seen = [];
+  const ownNames = list.map(t => String((t && t.name) || '').trim());
+  const linkable = (n) => ownNames.includes(n) || (kitTables.includes(n) && !internalTables.includes(n));
   return list.map((t, i) => {
     t = t || {};
     const name = String(t.name || '').trim();
@@ -187,6 +195,13 @@ export function normalizeTables(list, kitTables) {
         if (new Set(values).size !== values.length) fail(fw + ': a choice is listed twice.');
         x.values = values;
       }
+      if (type === 'ref') {
+        const target = String(f.ref || '').trim();
+        if (!target) fail(fw + ': choose the table it links to.');
+        if (!linkable(target)) fail(fw + ': it can link to one of your tables or a kit table such as Customers, not "' + target + '".');
+        if (target === name && x.required) fail(fw + ': a link to the same table can\'t be required — the first record has nothing to link to.');
+        x.ref = target;
+      }
       fieldLimits(f, x, fw);
       fieldExtras(f, x, fw);
       return x;
@@ -202,7 +217,17 @@ export function normalizeTables(list, kitTables) {
     if (ownWrite && !ownRows) fail(where + ': "customers add and edit their own rows" needs "customers see only their own rows".');
     const page = !!t.page;
     if (page && PAGE_SPECS.some(s => s.name === name)) fail(where + ': the kit has a page with this name; choose another table name or leave out its page.');
-    return { name, fields: out, access, ownRows, ownWrite, page };
+    // Sample rows: addSampleRows() (src/SampleRows.gs) fills the empty table with this many rows.
+    const samples = blank(t.samples) || t.samples === false ? 0 : t.samples === true ? NaN : Number(t.samples);
+    if (samples !== 0 && !(Number.isInteger(samples) && samples >= 1 && samples <= 20)) fail(where + ': sample rows are a whole number from 1 to 20.');
+    // The page's layout: a table (list, the default) or cards (RecordsPage reads boot.view).
+    const view = blank(t.view) ? 'list' : String(t.view);
+    if (view !== 'list' && view !== 'cards') fail(where + ': the page layout is list or cards.');
+    if (view === 'cards' && !page) fail(where + ': cards are a layout of its page — give the table a page, or keep the list layout.');
+    const x = { name, fields: out, access, ownRows, ownWrite, page };
+    if (samples) x.samples = samples;
+    if (view === 'cards') x.view = view;
+    return x;
   });
 }
 
@@ -292,6 +317,7 @@ function ownTableCode(t) {
     if (f.required) parts.push('required: true');
     if (f.unique) parts.push('unique: true');
     if (f.values) parts.push('values: [' + f.values.map(jsString).join(', ') + ']');
+    if (f.ref) parts.push('ref: ' + jsString(f.ref));
     if (f.min !== undefined) parts.push('min: ' + f.min);
     if (f.max !== undefined) parts.push('max: ' + f.max);
     if (f.default !== undefined) parts.push('default: ' + (typeof f.default === 'string' ? jsString(f.default) : String(f.default)));
@@ -376,6 +402,7 @@ export function planApp(options) {
   ar.tables.forEach(t => want.add(t));
   specs.forEach(s => G.pageTables(s).forEach(t => want.add(t)));
   (o.blueprint.tables || []).forEach(t => want.add(t));
+  o.tables.forEach(t => t.fields.forEach(f => { if (f.ref) want.add(f.ref); })); // kit tables an own table links to
   const tables = schemaNames.filter(t => want.has(t)) // schema order; drops non-table names (e.g. numbering keys)
     .concat(o.tables.map(t => t.name)); // own tables last
 
@@ -438,6 +465,11 @@ function setupSteps(plan) {
       (o.standalone ? '\n   This app is standalone: set the Script Property `SPREADSHEET_ID` to the spreadsheet that holds the data.' : ''),
     '`clasp push`, open the project in the Apps Script editor (script.google.com) and run **setupDatabase** once: it creates the sheets and makes you the first admin. Approve the permissions it asks for.'
   ];
+  const samples = o.tables.filter(x => x.samples);
+  if (samples.length) {
+    steps.push('To try the app with sample rows, run **addSampleRows** once (`src/SampleRows.gs`): ' + samples.map(x => x.name + ' ' + x.samples).join(', ') +
+      '. It fills only tables that are still empty, and a required link to a kit table needs one record there first. Delete the file when you no longer need it.');
+  }
   if (plan.backend.some(f => f.endsWith('/Triggers.gs'))) {
     steps.push('Run **installTriggers** once, from the account that should own the automations' + (plan.triggers.length ? ' (' + plan.triggers.join(', ') + ')' : '') + '.');
   }
@@ -548,6 +580,7 @@ function ownTablesTest(plan) {
     if (f.default !== undefined) return f.default;
     if (f.example !== undefined) return f.example;
     if (f.type === 'enum') return f.values[0];
+    if (f.type === 'ref') return 'sample-' + f.ref; // a row the test seeds in the linked table
     let v = SAMPLE[f.type];
     if (typeof v === 'number') { if (f.min !== undefined && v < f.min) v = f.min; if (f.max !== undefined && v > f.max) v = f.max; }
     if (typeof v === 'string' && ['string', 'text'].includes(f.type)) { if (f.min && v.length < f.min) v = v.padEnd(f.min, 'x'); if (f.max !== undefined && v.length > f.max) v = v.slice(0, f.max); }
@@ -557,18 +590,23 @@ function ownTablesTest(plan) {
   // (such a field is never required — normalizeTables refuses that).
   const settable = (f) => !f.readOnly && !(f.pattern && f.default === undefined && f.example === undefined);
   const rows = own.map(t => [t.name, Object.fromEntries(t.fields.filter(settable).map(f => [f.name, sample(f)]))]);
+  const targets = [...new Set(own.flatMap(t => t.fields.filter(f => f.ref && settable(f)).map(f => f.ref)))];
   return `const OWN_TABLES = ${JSON.stringify(rows)};
+const LINK_TARGETS = ${JSON.stringify(targets)}; // tables a link field points at: each gets one row to point at
 
 test('your own tables: setupDatabase makes their sheets; an admin adds and lists a row', () => {
   const { run, state } = loadGs(FILES, { activeUser: () => 'owner@example.com' });
   run('setupDatabase()');
+  for (const target of LINK_TARGETS) {
+    run('(function (name) { var t = Db.table_(name); t.sheet.appendRow(t.headers.map(function (h) { return h === t.key ? "sample-" + name : ""; })); Db.invalidate_(name); })(' + JSON.stringify(target) + ')');
+  }
   for (const [table, row] of OWN_TABLES) {
     assert.ok(state.spreadsheet.getSheetByName(table), table + ' sheet');
     const created = run('api(' + JSON.stringify('records.create') + ', ' + JSON.stringify({ table, record: row }) + ')');
     assert.equal(created.ok, true, table + ': ' + JSON.stringify(created.error));
     const list = run('api(' + JSON.stringify('records.list') + ', ' + JSON.stringify({ table }) + ')');
     assert.equal(list.ok, true, table);
-    assert.equal(list.data.rows.length, 1, table);
+    assert.equal(list.data.rows.length, LINK_TARGETS.includes(table) ? 2 : 1, table);
     const schema = run('api(' + JSON.stringify('records.schema') + ', ' + JSON.stringify({ table }) + ')');
     assert.equal(schema.ok, true, table + ' schema');
     assert.deepEqual(schema.data.fields.map(f => f.name).filter(n => n in row), Object.keys(row), table + ': the page sees every field');
@@ -578,8 +616,38 @@ test('your own tables: setupDatabase makes their sheets; an admin adds and lists
 `;
 }
 
+// addSampleRows() in the generated project: each table gets its rows (fewer only where a required unique
+// field has few values: choices, yes/no, a format's example, a capped number, a one-to-one link), once.
+function sampleRowsTest(plan) {
+  const own = plan.options.tables.filter(t => t.samples);
+  if (!own.length) return '';
+  const few = (f) => f.required && f.unique && !f.readOnly && (['enum', 'boolean', 'ref'].includes(f.type) || f.pattern || (NUMBER_TYPES.includes(f.type) && f.max !== undefined));
+  const rows = own.map(t => [t.name, t.samples, !t.fields.some(few)]);
+  // Linked tables addSampleRows doesn't fill get one row to point at (in a real app: a record someone added).
+  const seed = [...new Set(own.flatMap(t => t.fields.filter(f => f.ref && !f.readOnly && f.ref !== t.name && !own.some(x => x.name === f.ref)).map(f => f.ref)))];
+  return `const SAMPLES = ${JSON.stringify(rows)}; // [table, rows asked for, all of them expected]
+const SAMPLE_SEED = ${JSON.stringify(seed)};
+
+test('sample rows: addSampleRows fills the empty tables with valid rows, once', () => {
+  const { run } = loadGs(FILES, { activeUser: () => 'owner@example.com' });
+  run('setupDatabase()');
+  for (const target of SAMPLE_SEED) {
+    run('(function (name) { var t = Db.table_(name); t.sheet.appendRow(t.headers.map(function (h) { return h === t.key ? "sample-" + name : ""; })); Db.invalidate_(name); })(' + JSON.stringify(target) + ')');
+  }
+  const res = JSON.parse(JSON.stringify(run('addSampleRows()')));
+  for (const [table, n, all] of SAMPLES) {
+    if (all) assert.equal(res.added[table], n, table + ': ' + res.skipped[table]);
+    else assert.ok(res.added[table] >= 1, table + ': ' + res.skipped[table]);
+    assert.equal(run('Db.all(' + JSON.stringify(table) + ').length'), res.added[table], table);
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(run('addSampleRows()'))).added, {}, 'a second run adds nothing');
+});
+
+`;
+}
+
 function appTest(plan) {
-  const files = ['src/' + 'Config.gs'].concat(plan.backend.filter(f => !f.endsWith('Config.gs')).concat(plan.modules, plan.integrations).map(f => 'src/' + base(f)), ['src/Schemas.gs', 'src/AppRoutes.gs', 'src/KitPages.gs']);
+  const files = ['src/' + 'Config.gs'].concat(plan.backend.filter(f => !f.endsWith('Config.gs')).concat(plan.modules, plan.integrations).map(f => 'src/' + base(f)), ['src/Schemas.gs', 'src/AppRoutes.gs', 'src/KitPages.gs'], plan.options.tables.some(t => t.samples) ? ['src/SampleRows.gs'] : []);
   const pages = plan.nav.map(p => [p.name, p.file || 'Page' + p.name]);
   const homeFile = (plan.nav.find(p => p.name === plan.options.home) || {}).file || 'Page' + plan.options.home;
   return `// Smoke tests for this app on in-memory fakes of the Google services (tests/lib, copied from the kit).
@@ -618,7 +686,7 @@ test('every page opens for an admin, with this app\\'s branding', () => {
   assert.equal(state.lastTemplate.name, ${JSON.stringify(homeFile)}, 'home page');
 });
 
-${ownTablesTest(plan)}test('people not in _Users get no data', () => {
+${ownTablesTest(plan)}${sampleRowsTest(plan)}test('people not in _Users get no data', () => {
   let user = 'owner@example.com';
   const { run } = loadGs(FILES, { activeUser: () => user });
   run('setupDatabase()');
@@ -627,6 +695,15 @@ ${ownTablesTest(plan)}test('people not in _Users get no data', () => {
   assert.equal(res.ok, false);
 });
 `;
+}
+
+/** The kit's SampleRows.gs with SAMPLE_ROWS set to the own tables' sample counts. */
+function sampleRowsCode(tables) {
+  const src = G.read('templates/data/SampleRows.gs');
+  const marker = 'const SAMPLE_ROWS = {};';
+  if (src.split(marker).length !== 2) throw new Error('templates/data/SampleRows.gs: expected one ' + marker);
+  const counts = 'const SAMPLE_ROWS = {\n' + tables.map(x => '  ' + x.name + ': ' + x.samples).join(',\n') + '\n};';
+  return src.split(marker).join(counts);
 }
 
 /** Every file of the new project: [{ to, content } | { to, from }]. */
@@ -643,6 +720,7 @@ export function projectFiles(plan, { kitDir = G.ROOT, date = new Date().toISOStr
   plan.integrations.forEach(f => copy(f, 'src/' + base(f)));
   const own = o.tables.map(t => t.name);
   write('src/Schemas.gs', G.schemasSubset(plan.tables.filter(t => !own.includes(t)), o.tables.map(ownTableCode)).code);
+  if (o.tables.some(t => t.samples)) write('src/SampleRows.gs', sampleRowsCode(o.tables.filter(t => t.samples)));
   const arNote = '// Generated subset of the kit\'s AppRoutes.gs for this app (tools/create-app.mjs): routes ' +
     (plan.appRouteKeys.join(', ') || '(none yet)') + '. Add your own routes to APP_ROUTES.\n';
   write('src/AppRoutes.gs', arNote + plan.appRoutesCode);

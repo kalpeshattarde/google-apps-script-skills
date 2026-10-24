@@ -69,6 +69,7 @@ Handlers are ordinary functions. `ChatAddOn.gs` routes each command id in `CHAT_
 - **Every function a button names is public.** So it reads and writes through `api()` as the active user, never with a fixed role. The "can write" check before opening a dialog only spares people a form they couldn't save; the server checks again.
 - Chat may retry a failed request, so give the add table a unique field (Customers has `email`). A repeat is then a CONFLICT, not a duplicate.
 - Unverified: whether posting the success message also closes the dialog; the sample relies on it. Long work must not block the reply: acknowledge, then do the work in a **job** (`gas-automation-engine`) and post back to the space later through the Chat API (advanced Chat service, `chatAdvanced`) if needed.
+- Cards posted later (release notes 2026-10-23, `workspaceReleaseNotes`): creating card messages **on behalf of a signed-in user** is now generally available, and the app can update those cards afterwards with `spaces.messages.replaceCards` (`chatReplaceCards`: app authentication, `chat.bot` scope, only cards the app created). The `spaces.messages` reference (`chatMessages`) still said Developer Preview on 2026-10-24, so check it before relying on user-authenticated cards. The kit's template doesn't use either.
 
 **AI agents behind a Chat app** (checked 2026-10-22: `chatAdkAgent`, `chatA2aAgent`, `chatAgentSamples`). Two ways:
 
@@ -90,6 +91,7 @@ Choose a remote agent only for work that belongs outside Apps Script: long multi
 The kit ships no remote-agent client: the agent itself is Python, outside this kit's Apps Script scope.
 
 ## 5. Limits (verify live — `gas-performance-quotas`)
+- Text formatting (since 2026-10-16, `workspaceReleaseNotes`): a Chat app can default to Markdown or Chat's own syntax (Cloud console → Chat API → Configuration); `markupSyntax` on a message overrides it (`chatMessages`). The same `*`, `_` or `` ` `` renders differently under each, so set it when the text has formatting. `ChatAddOn.gs` sends plain text. Unverified: whether add-on replies honour `markupSyntax`.
 - Each event runs under the 6-minute execution limit and standard quotas (`quotas`); reply fast, defer heavy work.
 - **Unverified here (needs a real Chat deployment):** message and card size limits (the template caps replies at 3,000 characters, a kit choice), inbound event rate, whose authorization add-on handlers run with (if each user's, each user also needs access to the app's spreadsheet), the scopes an asynchronous post-back needs, dialog specifics. Build against the quickstart template and test in a real space.
 

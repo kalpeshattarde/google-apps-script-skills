@@ -544,6 +544,33 @@ test('App maker: field options, field order, menu icons and a table from a sprea
     await set('select[aria-label="Menu icon of Sites"]', 'box');
     assert.equal(await p.eval(`document.querySelector('[data-key="icon-Sites"]').closest('.pv-order-row').querySelector('.pv-order-icon svg') !== null`), true);
 
+    // a link to a record: "notes" becomes a link; it needs a target; a link to this table follows a rename
+    await set('select[aria-label="Type of notes"]', 'ref');
+    assert.equal(await p.eval(`document.querySelector('select[aria-label="Type of notes"]').selectedOptions[0].textContent`), 'link to a record');
+    assert.match(await p.eval(`document.querySelector('#maker .alert-danger').textContent`), /Table Sites, field notes: choose the table it links to/, file + ': a link needs its table');
+    const targets = `(function () { var s = document.querySelector('select[aria-label="Table that notes links to"]'); return [...s.querySelectorAll('optgroup')].map(g => [g.label, [...g.children].map(o => o.value)]); })()`;
+    const groups = await p.eval(targets);
+    assert.deepEqual(groups[0], ['Your tables', ['Sites']]);
+    assert.ok(groups[1][1].includes('Customers') && groups[1][1].includes('Users') && !groups[1][1].includes('Sessions') && !groups[1][1].includes('Notifications'), file + ': kit tables, not internal ones');
+    await set('select[aria-label="Table that notes links to"]', 'Sites');
+    assert.equal(await p.eval(`!!document.querySelector('#maker .alert-danger')`), false, file + ': a record of the same table (a parent) is fine');
+    const rename = (n) => p.eval(`(function () { var i = document.querySelector('.pv-tb input[aria-label="Table name"]'); i.value = ${JSON.stringify(n)}; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); })()`);
+    await rename('Places');
+    assert.equal(await p.eval(`document.querySelector('select[aria-label="Table that notes links to"]').value`), 'Places', file + ': the link follows the rename');
+    await rename('Sites');
+    await set('select[aria-label="Table that notes links to"]', 'Customers');
+    assert.match(await p.eval(`document.querySelector('.pv-brief').textContent`), /\| `notes` \| ref \| links to a Customers record \(holds its id\) \|/, file + ': the prompt names the link');
+
+    // sample rows for the table: a count from 0 to 20; out of range is explained
+    await set('input[aria-label="Sample rows for Sites, 0 to 20"]', '25');
+    assert.match(await p.eval(`document.querySelector('#maker .alert-danger').textContent`), /Table Sites: sample rows are a whole number from 1 to 20/, file + ': the same check as create-app');
+    await set('input[aria-label="Sample rows for Sites, 0 to 20"]', '3');
+    assert.match(await p.eval(`document.querySelector('.pv-brief').textContent`), /Sample rows: 3 \(`addSampleRows\(\)`/, file + ': the prompt names the sample rows');
+
+    // the page layout: cards (Sites has a page)
+    await set('select[aria-label="Page layout of Sites"]', 'cards');
+    assert.match(await p.eval(`document.querySelector('.pv-brief').textContent`), /records as cards: `view: 'cards'`/, file + ': the prompt names the layout');
+
     // a table from a spreadsheet
     await p.eval(`[...document.querySelectorAll('#maker button')].find(b => /From a spreadsheet/.test(b.textContent)).click()`);
     await p.waitFor(`document.getElementById('pj-sheet-text')`);
@@ -563,6 +590,11 @@ test('App maker: field options, field order, menu icons and a table from a sprea
     assert.deepEqual(saved.tables[0].fields.map(f => f.name), ['name', 'notes', 'pin']);
     assert.deepEqual(saved.tables[0].fields[2], { name: 'pin', type: 'string', label: 'PIN code', pattern: '[0-9]{6}', patternMessage: 'Six digits', example: '411001', list: true });
     assert.deepEqual(saved.tables[0].fields[0], { name: 'name', type: 'string', hidden: true, readOnly: true }, 'hidden = server only, so read-only too');
+    assert.deepEqual(saved.tables[0].fields[1], { name: 'notes', type: 'ref', ref: 'Customers' });
+    assert.equal(saved.tables[0].samples, 3);
+    assert.equal(saved.tables[0].view, 'cards');
+    await p.eval(`[...document.querySelector('section[aria-label="Own table Members2"]').querySelectorAll('label.check')].find(l => /Give it a page/.test(l.textContent)).querySelector('input').click()`);
+    assert.equal(await p.eval(`document.querySelector('select[aria-label="Page layout of Members2"]').disabled`), true, file + ': no page, no layout');
     assert.deepEqual(saved.pageSettings, { Sites: { icon: 'box' } });
     assert.equal(saved.tables[1].fields.find(f => f.name === 'emailId').type, 'email');
     assert.match(await p.eval(`document.querySelector('.pv-brief').textContent`), /format \(the whole value\) "\[0-9\]\{6\}", message "Six digits"/, file + ': the prompt lists the format');

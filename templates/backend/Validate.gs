@@ -4,7 +4,8 @@
  * A schema field looks like:
  *   { type: 'string', required: true, max: 120 }
  * Types: id, string, text, email, phone, url, number, integer, money,
- *        boolean, date, datetime, enum, json
+ *        boolean, date, datetime, enum, json, ref (the id of a record in the
+ *        table named by `ref`; Db.checkRefs_ makes sure it exists)
  * Flags: required, readOnly (client cannot set), hidden (never sent to client),
  *        computed (formula column: never written), auto: 'create' | 'update',
  *        default (a value, or a function called at write time — e.g. the
@@ -121,6 +122,13 @@ const Validate = {
       case 'enum': {
         const s = String(raw);
         if ((field.values || []).indexOf(s) === -1) return { error: 'Choose one of: ' + (field.values || []).join(', ') + '.' };
+        return { value: s };
+      }
+      case 'ref': {
+        // A key: a generated id, or an email for tables keyed by email (Users). It starts with a letter or
+        // digit so it never reads as a formula once in the sheet.
+        const s = String(raw).trim();
+        if (s.length > 254 || !/^[A-Za-z0-9][A-Za-z0-9_.:@+-]*$/.test(s)) return { error: 'Choose a record from the list.' };
         return { value: s };
       }
       case 'json': {

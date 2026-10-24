@@ -395,13 +395,15 @@
     // ---------------------------------------------------------- step 4: own tables
     const tablesBox = h('div', { class: 'stack' });
     const tablesNote = h('div', { 'aria-live': 'polite' });
-    /** An own table was renamed: carry its place in the navigation, its page settings and the home page. */
+    /** An own table was renamed: carry its place in the navigation, its page settings, the home page and the links to it. */
     function renameOwn(from, to) {
       if (!from || from === to) return;
       if (f.pages) f.pages = f.pages.map(function (n) { return n === from ? to : n; });
       if (f.pageSettings[from]) { f.pageSettings[to] = f.pageSettings[from]; delete f.pageSettings[from]; }
       if (f.home === from) f.home = to;
+      if (to) f.tables.forEach(function (t) { (t.fields || []).forEach(function (x) { if (x.ref === from) x.ref = to; }); });
     }
+    const TYPE_NAMES = { ref: 'link to a record' };
     function dropOwnPage(name) {
       if (f.pages) f.pages = f.pages.filter(function (n) { return n !== name; });
       delete f.pageSettings[name];
@@ -438,20 +440,34 @@
         own.addEventListener('change', function () { t.ownRows = own.value; if (!t.ownRows) t.ownWrite = false; save(); renderTables(); update(); });
         const ownWrite = h('label', { class: 'check pv-adv' }, h('input', { type: 'checkbox', checked: !!t.ownWrite, disabled: !t.ownRows, on: { change: function (e) { t.ownWrite = e.target.checked; save(); update(); } } }),
           h('span', { class: 'small' }, 'Customers may also add and edit their own rows'));
+        // The page's layout (records as a table or as cards): only with a page.
+        const layout = h('select', { class: 'select', 'aria-label': 'Page layout of ' + (t.name || 'this table'), disabled: !t.page },
+          h('option', { value: 'list' }, 'List (a table)'), h('option', { value: 'cards' }, 'Cards'));
+        layout.value = t.view === 'cards' ? 'cards' : 'list';
+        layout.addEventListener('change', function () { if (layout.value === 'cards') t.view = 'cards'; else delete t.view; save(); update(); });
+        const layoutBox = h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Page layout'), layout);
         const pageBox = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!t.page, on: { change: function (e) {
           t.page = e.target.checked;
-          if (!t.page) dropOwnPage(t.name);
+          if (!t.page) { dropOwnPage(t.name); delete t.view; layout.value = 'list'; }
+          layout.disabled = !t.page;
           save(); renderPages(); update();
         } } }), h('span', null, h('strong', null, 'Give it a page'), ' ', h('span', { class: 'muted small' }, 'list, search, add, edit and archive rows (the generic records page)')));
+        // Sample rows: addSampleRows() (src/SampleRows.gs) fills the empty table with this many, from the field rules.
+        const samples = h('input', { class: 'input', type: 'number', min: '0', max: '20', step: '1', inputmode: 'numeric', placeholder: '0',
+          'aria-label': 'Sample rows for ' + (t.name || 'this table') + ', 0 to 20' });
+        samples.value = t.samples ? String(t.samples) : '';
+        samples.addEventListener('input', function () { if (samples.value === '' || samples.value === '0') delete t.samples; else t.samples = samples.value; save(); update(); });
+        const samplesBox = h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Sample rows to try it (0–20)'), samples);
         const rows = t.fields.map(function (x, fi) {
           const fname = h('input', { class: 'input', type: 'text', autocomplete: 'off', placeholder: 'fullName', maxlength: '40', 'aria-label': 'Field name' });
           fname.value = x.name || '';
           fname.addEventListener('input', function () { x.name = fname.value.trim(); save(); update(); });
           fname.addEventListener('change', renderTables);
-          const type = h('select', { class: 'select', 'aria-label': 'Type of ' + (x.name || 'field') }, KP.FIELD_TYPES.map(function (ty) { return h('option', { value: ty }, ty); }));
+          const type = h('select', { class: 'select', 'aria-label': 'Type of ' + (x.name || 'field') }, KP.FIELD_TYPES.map(function (ty) { return h('option', { value: ty }, TYPE_NAMES[ty] || ty); }));
           type.value = x.type || 'string';
           type.addEventListener('change', function () {
             x.type = type.value;
+            if (x.type !== 'ref') delete x.ref;
             if (LIMIT_TYPES.indexOf(x.type) === -1) { delete x.min; delete x.max; }
             if (x.type !== 'string' && x.type !== 'text') { delete x.pattern; delete x.patternMessage; delete x.example; } // formats are for text only
             delete x.default; // a default of another type would not fit
@@ -468,6 +484,17 @@
             values.value = Array.isArray(x.values) ? x.values.join(', ') : (x.values || '');
             values.addEventListener('input', function () { x.values = values.value; save(); update(); });
             values.addEventListener('change', renderTables); // the default list follows the choices
+          } else if (x.type === 'ref') {
+            // The record it links to: one of these tables (this one too: a parent record) or a kit table the records pages serve.
+            const mine = f.tables.map(function (o) { return o.name; }).filter(Boolean);
+            const kit = D.schemaTables.filter(function (n) { return (D.schemaInternal || []).indexOf(n) === -1 && mine.indexOf(n) === -1; });
+            const known = !x.ref || mine.indexOf(x.ref) !== -1 || kit.indexOf(x.ref) !== -1;
+            values = h('select', { class: 'select pv-tb-values', 'aria-label': 'Table that ' + (x.name || 'the field') + ' links to' }, h('option', { value: '' }, 'Links to…'),
+              known ? null : h('option', { value: x.ref }, x.ref + ' (not a table here)'),
+              mine.length ? h('optgroup', { label: 'Your tables' }, mine.map(function (n) { return h('option', { value: n }, n); })) : null,
+              h('optgroup', { label: 'Kit tables' }, kit.map(function (n) { return h('option', { value: n }, n); })));
+            values.value = x.ref || '';
+            values.addEventListener('change', function () { if (values.value) x.ref = values.value; else delete x.ref; save(); update(); });
           }
           const more = [];
           const num = function (k, label) {
@@ -522,7 +549,7 @@
             h('button', { type: 'button', class: 'btn btn-sm btn-ghost', on: { click: function () { dropOwnPage(t.name); f.tables.splice(ti, 1); save(); renderTables(); renderPages(); update(); } } }, UI.icon('trash'), 'Remove table')),
           pageBox,
           h('div', { class: 'pv-tb-access' }, roleSel(t, 'read', 'Read'), roleSel(t, 'write', 'Write'), roleSel(t, 'delete', 'Delete'),
-            h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Customers see only their own rows'), own)),
+            h('label', { class: 'pv-tb-role' }, h('span', { class: 'small muted' }, 'Customers see only their own rows'), own), samplesBox, layoutBox),
           ownWrite,
           h('div', { class: 'stack-sm' }, h('span', { class: 'label' }, 'Fields'), h('span', { class: 'help', style: { margin: 0 } }, 'id, createdAt, updatedAt and archivedAt are added for you. ↑ and ↓ set the order of the form.' + (prefs.advanced ? '' : ' Advanced shows labels, help lines, list columns, hidden and read-only fields, formats, min, max and defaults.')), rows,
             h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { t.fields.push({ name: '', type: 'string' }); save(); renderTables(); update(); } } }, '+ Add field'))));

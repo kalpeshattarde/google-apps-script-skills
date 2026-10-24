@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { planApp, BLUEPRINTS } from '../tools/lib/create-app.mjs';
 import { plannerData } from '../tools/lib/planner-data.mjs';
-import { PAGE_SPECS } from '../tools/lib/pages.mjs';
+import { PAGE_SPECS, buildRegistry } from '../tools/lib/pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({});
@@ -204,6 +204,64 @@ test('field options and icons: the planner and create-app refuse the same mistak
     assert.equal(got, want);
   }
   assert.throws(() => P.plan(D, { blueprint: 'starter', tables: tbl({ pattern: '[0-9]{6}', example: '4110011' }) }), /the example doesn't match the format/, 'the whole value must match');
+});
+
+// Links between tables (AM7): a `ref` field points at another own table, itself, or a kit table the
+// records.* routes serve; a kit table that is linked to joins the plan.
+test('links: the planner and create-app agree on ref fields, and a linked kit table joins the plan', () => {
+  const tables = [
+    { name: 'WorkOrders', page: true, fields: [{ name: 'title', type: 'string', required: true }, { name: 'productId', type: 'ref', ref: 'Products', required: true, list: true, label: 'Product' },
+      { name: 'siteId', type: 'ref', ref: 'Sites' }, { name: 'parentId', type: 'ref', ref: 'WorkOrders' }] },
+    { name: 'Sites', fields: [{ name: 'name', type: 'string' }] }];
+  same({ blueprint: 'starter', tables }, 'links');
+  const got = plain(P.plan(D, { blueprint: 'starter', tables }));
+  assert.ok(got.tables.includes('Products'), 'the linked kit table is created by setupDatabase');
+  assert.ok(!plain(P.plan(D, { blueprint: 'starter' })).tables.includes('Products'), 'not there without the link');
+  assert.deepEqual(got.options.tables[0].fields.map(f => f.ref), [undefined, 'Products', 'Sites', 'WorkOrders']);
+  assert.ok(D.schemaInternal.includes('Credentials') && !D.schemaInternal.includes('Customers'), 'internal kit tables are known to the browser');
+  const tbl = (fieldOver) => [{ name: 'WorkOrders', fields: [Object.assign({ name: 'x', type: 'ref' }, fieldOver)] }];
+  for (const o of [{ tables: tbl({}) }, { tables: tbl({ ref: 'Credentials' }) }, { tables: tbl({ ref: 'Nope' }) }, { tables: tbl({ ref: 'Products', default: 'p1' }) }, { tables: tbl({ ref: 'Products', min: 1 }) }]) {
+    let want = null, got = null;
+    try { planApp(Object.assign({ blueprint: 'starter', name: 'x' }, o)); } catch (e) { want = e.message; }
+    try { P.plan(D, Object.assign({ blueprint: 'starter' }, o)); } catch (e) { got = e.message; }
+    assert.ok(want, 'create-app refuses ' + JSON.stringify(o));
+    assert.equal(got, want);
+  }
+  assert.throws(() => P.plan(D, { blueprint: 'starter', tables: tbl({ ref: 'Sessions' }) }), /link to one of your tables or a kit table such as Customers, not "Sessions"/);
+  assert.throws(() => P.plan(D, { blueprint: 'starter', tables: tbl({ ref: 'WorkOrders', required: true }) }), /a link to the same table can't be required/);
+});
+
+test('card view: the planner and create-app agree on `view` (list or cards, with a page) and put it in the page entry', () => {
+  const tables = [{ name: 'WorkOrders', page: true, view: 'cards', fields: [{ name: 'title', type: 'string', required: true }] }, { name: 'Sites', page: true, view: 'list', fields: [{ name: 'name', type: 'string' }] }];
+  same({ blueprint: 'starter', tables }, 'view');
+  const got = plain(P.plan(D, { blueprint: 'starter', tables }));
+  assert.deepEqual(got.options.tables.map(t => t.view), ['cards', undefined], 'list is the default, so it is left out');
+  assert.equal(got.nav.find(p => p.name === 'WorkOrders').view, 'cards');
+  assert.equal(got.nav.find(p => p.name === 'Sites').view, undefined);
+  assert.match(buildRegistry(planApp({ blueprint: 'starter', name: 'x', tables }).nav), /  WorkOrders: \{ file: 'RecordsPage', title: 'Work orders', section: 'Records', icon: 'list', minRole: 'viewer', table: 'WorkOrders', view: 'cards' \},/);
+  for (const [t, re] of [[{ view: 'grid', page: true }, /the page layout is list or cards/], [{ view: 'cards' }, /cards are a layout of its page/]]) {
+    const o = { tables: [Object.assign({ name: 'WorkOrders', fields: [{ name: 'title', type: 'string' }] }, t)] };
+    let want = null, got2 = null;
+    try { planApp(Object.assign({ blueprint: 'starter', name: 'x' }, o)); } catch (e) { want = e.message; }
+    try { P.plan(D, Object.assign({ blueprint: 'starter' }, o)); } catch (e) { got2 = e.message; }
+    assert.match(String(want), re);
+    assert.equal(got2, want);
+  }
+});
+
+test('sample rows: the planner and create-app agree on `samples` (1–20 per own table) and refuse the same values', () => {
+  const tables = [{ name: 'WorkOrders', samples: 5, fields: [{ name: 'title', type: 'string', required: true }] }, { name: 'Sites', samples: '', fields: [{ name: 'name', type: 'string' }] },
+    { name: 'Vans', samples: '20', fields: [{ name: 'plate', type: 'string' }] }];
+  same({ blueprint: 'starter', tables }, 'samples');
+  assert.deepEqual(plain(P.plan(D, { blueprint: 'starter', tables })).options.tables.map(t => t.samples), [5, undefined, 20], 'a count, or nothing');
+  for (const samples of [0.5, 21, -1, 'many', true]) {
+    const o = { tables: [{ name: 'WorkOrders', samples, fields: [{ name: 'title', type: 'string' }] }] };
+    let want = null, got = null;
+    try { planApp(Object.assign({ blueprint: 'starter', name: 'x' }, o)); } catch (e) { want = e.message; }
+    try { P.plan(D, Object.assign({ blueprint: 'starter' }, o)); } catch (e) { got = e.message; }
+    assert.equal(want, 'Table WorkOrders: sample rows are a whole number from 1 to 20.', JSON.stringify(samples));
+    assert.equal(got, want);
+  }
 });
 
 // "+ From a spreadsheet…": a header row and a few rows → a proposed table that customTables() accepts.

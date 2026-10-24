@@ -28,12 +28,46 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-23 (late evening) — second machine (clone at `C:\Users\Lakshmikant\Downloads\google-apps-script-skills`). Studio starter (T2) + housekeeping pushed as bd77e19 (= `origin/main`). AM6 (F1–F5) pushed as fe4db57 (= `origin/main`; user: commit and push). Nothing in progress. |
-| Tests | `node tests/run-all.mjs` **316/316** on an untouched run (2026-10-23); `tests/external-links.mjs` 174/174 earlier the same evening (AM6 adds no URLs). |
-| Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-23). |
+| Last checkpoint | 2026-10-24 — first machine. AM7 R, S, V, N and Z (docs) done, not committed: see the AM7 table. Next: ask the user before commit/push. |
+| Tests | `node tests/run-all.mjs` **327/327** (2026-10-24, after V); `tests/external-links.mjs` 181/181 (2026-10-24). |
+| Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-24). |
 | Other sessions | No active sessions known. Branch `main`. |
 
-## Current task — Workspace Studio starter template (T2) + housekeeping (2026-10-23)
+## Current task — AM7: relations, sample rows, card view, release-notes check (2026-10-24)
+
+User: "read all md and context and start working on the current project"; offered the four ideas from the hand-off, the user chose all four, in this order. Same parity rule as AM1–AM6 (create-app ↔ planner.js, same messages; prompt-only in brief.js; answers stay `gas-app-maker/1`).
+
+| # | Work | Status |
+|---|---|---|
+| R | Relations: field type `ref` with `ref: '<Table>'` (another own table, itself, or a non-internal kit table; a kit target joins the plan). Server: `Validate` checks the id's shape, `Db` checks the record exists and isn't archived on create/update (`VALIDATION` with field details); core route `records.options` { table, search?, ids?, limit? } → [{ id, label }] (read-checked; label = schema `title` field, else a `name`/`title` field, else first string field, else the key); `Db.describe` passes `ref` and the table's title field. RecordsPage: a picker (select + search) for ref fields and labels instead of ids in the list. Wizard: type "link to a record" with a target select. Prompt and answers carry it; generated test seeds a target row. Tests: backend (exists check, options search/ids/access), planner parity + messages, create-app project runs its tests, RecordsPage browser test with a ref field | done (uncommitted) |
+| S | Sample rows: optional `samples: 1–20` per own table. Kit file `templates/data/SampleRows.gs` (`SAMPLE_ROWS` = table → count; `addSampleRows()` admin-only, builds values from SCHEMAS at run time, writes through `Db.createMany`, fills only empty tables, linked tables first); create-app writes it into `src/` with the counts, a README step and a generated test; wizard number input; prompt line + deploy step; answers keep `samples`. A required link to the same table is now refused (both engines) | done (uncommitted) |
+| V | Card view: table option `view: 'list' \| 'cards'` (cards need a page) → page entry and `KIT_PAGES` `view`, `doGet` passes `view: 'cards'` in the boot data, RecordsPage card grid (name heading, choice/yes-no badges, up to 4 label–value lines, the same menu, empty state, paging; one column on phones); wizard "Page layout" select; prompt + answers; tests at 1366 light / 390 dark; screenshots checked | done (uncommitted) |
+| N | Release notes (checked 2026-10-24): Apps Script — nothing after 2026-09-14. Workspace — Chat cards on behalf of users GA + `replaceCards` (10-23; the reference still says Developer Preview), Chat markup default + `markupSyntax` (10-16), MCP servers need agentic OAuth clients from 2026-11-11 (10-12), MCP comments (10-01). Added to `gas-chat-apps` (2 dated bullets), recipe 25 (MCP note), 3 doc keys, a sources section. No code change: `ChatAddOn.gs` sends plain text and the kit's MCP bridge uses an API key | done (uncommitted) |
+| Z | Docs: recipe 02 (links, records.options, title field), recipe 32 (links, sample rows, page layout), USER-GUIDE, templates/README, README, gas-app-blueprints; CHANGES and MEMORY; all three rebuilt; 327/327; screenshots of cards and the link picker checked (1366/390, light/dark). Commit/push: waiting for the user | done (uncommitted) |
+
+Next step: ask the user whether to commit and push AM7 to main (`git status` lists the changed files; the commit message can follow the CHANGES entry "Links between tables, sample rows and a card layout" + the release-notes check). Nothing else is pending.
+
+Decisions in V (not obvious from the code):
+
+- `view` is left out when it is `list` (the default), in the normalized table, the page entry and the answers. An unknown `view` in a hand-edited `KIT_PAGES` entry shows the list.
+- The card heading and the record's name everywhere on the page (menu labels, drawer titles) is the table's title field from `records.schema` (`name`/`title` first), no longer the first column.
+
+Decisions in S (not obvious from the code):
+
+- Values are made on the server at run time from SCHEMAS (so hand-added tables work too), not written into the file: choices in turn, numbers from min up, text within its length ending in the row number, `example`/`default` for formats (else the field is left out), links round-robin over the target's records (`Db.options`), self links left out. Hidden, read-only, auto and computed fields are skipped.
+- "Only empty tables" (archived rows count) is the idempotency rule — no markers. A unique field that runs out of values stops the table there if required, else is left out of later rows; the result says so.
+- Kit tables are never filled; a required link to an empty kit table skips that own table with "add a <T> record first".
+- `samples: true` is refused (not read as 1).
+
+Decisions in R (not obvious from the code):
+
+- A link stores the target's key as text. Its shape: starts with a letter or digit, then letters, digits, `_ . : @ + -`, at most 254 (emails, since `Users` is keyed by email); never a formula.
+- Existence is checked as the server (no ctx): a link must not dangle even if the person can't read the target. Archived targets are refused for new links. `records.import` fails just the rows with a dangling link.
+- `records.options` is read-checked (access + row rules); the records page shows ids where the person can't read the target table (it stops asking after FORBIDDEN).
+- Linkable: own tables (itself too) and kit tables not marked `internal: true` (Users is linkable; Sessions, Credentials, Notifications… are not). A kit target joins the plan's tables.
+- Wizard type label "link to a record"; links to a renamed own table follow the rename.
+
+## Previous task (done, pushed bd77e19) — Workspace Studio starter template (T2) + housekeeping (2026-10-23)
 
 User: "read all md and continue working". The open item from the "three features" request (table further down: S1, C1–C2 pushed; **T2 and Z1 never done**) is T2: a Studio starter template, if Google documents a testable Apps Script path.
 
@@ -351,5 +385,10 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-23 | App maker upgrade planned (AM1–AM5); baseline 293/293 at 7ef94a4. |
 | 2026-10-23 | Second machine: Studio starter (T2) built — `StudioStarters.gs`, recipe 37, 10 tests; browser-test hang fixed (`cdp.mjs`); docs drift fixed; 311/311, 174/174 URLs. AM6 planned (F1–F5). |
 | 2026-10-23 | AM6 F1–F5 done: field options (label, help, list, hidden, read-only, format + message + example), field order, page icons, table from a spreadsheet, Studio starter extra; 316/316; pushed as fe4db57. |
+| 2026-10-24 | AM7 R done: `ref` fields (Validate, Db checks, `records.options`, RecordsPage picker + names, wizard, prompt, answers, generated test seeds targets); 321/321; builds clean |
+| 2026-10-24 | AM7 S done: `SampleRows.gs` + `samples` option (engines, wizard, prompt, answers, generated test); 325/325; builds clean |
+| 2026-10-24 | AM7 V done: card layout (`view: 'cards'`) through engines, registry, boot and RecordsPage; wizard select; 327/327; builds clean |
+| 2026-10-24 | AM7 N done: release notes checked (Apps Script none new; 4 Workspace items), Chat skill + recipe 25 + sources updated; 181/181 URLs |
+| 2026-10-24 | AM7 Z done: docs, CHANGES, MEMORY; 327/327; builds clean; waiting for the user before commit/push |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

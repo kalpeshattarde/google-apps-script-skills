@@ -3,7 +3,9 @@
   RecordsPage.html — one page for any table in SCHEMAS: a searchable, paged list with a form to add,
   edit and delete rows, built at run time from api('records.schema') (Db.describe) and served by the
   core records.* routes. create-app uses it for each own table that has a page: the KIT_PAGES entry
-  names the table ({ file: 'RecordsPage', table: 'WorkOrders', … }) and doGet passes it in the boot data.
+  names the table ({ file: 'RecordsPage', table: 'WorkOrders', … }) and doGet passes it in the boot data;
+  `view: 'cards'` in the entry shows the records as cards instead of a table. Link (ref) fields show the
+  linked record's name and are picked by name (records.options).
   Change Schemas.gs and the page follows (new fields, choices, required flags). Roles and row rules
   are checked on the server by every route; this page only hides what the person can't use.
 -->
@@ -18,6 +20,19 @@
   .rp-toolbar .select { width: auto; max-width: 100%; }
   .rp-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rp-form .check { margin-top: 4px; }
+  .rp-find { margin-bottom: 6px; }
+  /* Card layout (KIT_PAGES entry view: 'cards'): one column on phones, as many as fit above. */
+  .rp-cards { list-style: none; margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .rp-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .rp-item-head { display: flex; align-items: flex-start; gap: 8px; }
+  .rp-item-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
+  .rp-item-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+  .rp-item-meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: var(--fs-sm); }
+  .rp-item-meta dt { color: var(--text-2); }
+  .rp-item-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .rp-item-meta .rp-cell { max-width: 100%; }
+  .rp-cards-msg { grid-column: 1 / -1; }
+  @media (max-width: 520px) { .rp-cards { padding: 12px; grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body data-boot="<?= bootJson ?>">
@@ -40,13 +55,14 @@
       <span style="flex:1"></span>
       <span class="muted small" id="rp-count" aria-live="polite"></span>
     </div>
-    <div class="table-wrap">
+    <div class="table-wrap" id="rp-table">
       <table class="table table-stack">
         <caption class="sr-only" id="rp-caption">Records</caption>
         <thead id="rp-head"></thead>
         <tbody id="rp-body"></tbody>
       </table>
     </div>
+    <ul class="rp-cards" id="rp-cards" hidden aria-label="Records"></ul>
     <div class="card-footer">
       <nav class="pagination" aria-label="Pages">
         <span class="page-info" id="rp-info"></span>
@@ -64,10 +80,12 @@
   const TABLE = String(boot.table || '');
   const entry = (boot.pages || []).filter(function (p) { return p.name === boot.page; })[0] || {};
   const TITLE = entry.title || TABLE || 'Records';
+  const VIEW = boot.view === 'cards' ? 'cards' : 'list'; // the KIT_PAGES entry's layout: { …, view: 'cards' }
   KitShell.mount({ active: boot.page, title: TITLE });
   const RANK = { none: 0, customer: 1, viewer: 2, editor: 3, admin: 4 };
-  const SHOWN = ['string', 'email', 'phone', 'url', 'enum', 'number', 'integer', 'money', 'boolean', 'date', 'datetime'];
+  const SHOWN = ['string', 'email', 'phone', 'url', 'enum', 'ref', 'number', 'integer', 'money', 'boolean', 'date', 'datetime'];
   const state = { search: '', filter: '', page: 1, pageSize: 25, total: 0, pages: 1, rows: [] };
+  const names = {}; // table → { id: name } for link (ref) fields, from records.options; null = no name, the id shows
   let schema = null, seq = 0, loaded = false;
 
   UI.mount($('#rp-title'), TITLE);
@@ -77,10 +95,11 @@
 
   const editable = function () { return schema.fields.filter(function (f) { return !f.readOnly && f.type !== 'json'; }); };
   const fieldByName = function (n) { return schema.fields.filter(function (f) { return f.name === n; })[0]; };
-  /** The field's label from the schema, else from its name: fullName → Full name. */
+  /** The field's label from the schema, else from its name: fullName → Full name, a link customerId → Customer. */
   function label(f) {
     if (f.label) return f.label;
-    const s = String(f.name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    const name = f.type === 'ref' ? String(f.name).replace(/(.)Id$/, '$1') : String(f.name);
+    const s = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
@@ -94,9 +113,42 @@
       case 'date': return UI.format.date(v);
       case 'datetime': return UI.format.dateTime(v);
       case 'enum': return UI.badge(String(v), 'info');
+      case 'ref': { const n = nameOf(f.ref, String(v)); return h('span', { class: 'rp-cell', title: n }, n); }
       case 'url': return /^https:\/\//i.test(String(v)) ? h('a', { href: String(v), target: '_blank', rel: 'noopener noreferrer' }, String(v)) : String(v);
       default: return h('span', { class: 'rp-cell', title: String(v) }, String(v));
     }
+  }
+
+  /** A linked record's name, once lookup() has it; else its id. */
+  function nameOf(table, id) { return (names[table] && names[table][id]) || id; }
+
+  /**
+   * Names for ids of another table (records.options with ids), cached. An id the server doesn't
+   * return (archived, or not this person's to see) keeps showing as the id. Never rejects.
+   */
+  function lookup(table, ids) {
+    const known = names[table] || (names[table] = {});
+    const want = ids.filter(function (id, i) { return id && ids.indexOf(id) === i && !Object.prototype.hasOwnProperty.call(known, id); });
+    if (!want.length) return Promise.resolve(known);
+    return gasRun('records.options', { table: table, ids: want.slice(0, 200) }).then(function (res) {
+      want.forEach(function (id) { known[id] = null; });
+      (res.items || []).forEach(function (it) { known[it.id] = it.label; });
+      return known;
+    }).catch(function (err) {
+      if (err.code === 'FORBIDDEN') want.forEach(function (id) { known[id] = null; }); // no read access there: don't ask again
+      return known;
+    });
+  }
+
+  /** Names for the link columns of these rows, one call per linked table. */
+  function namesFor(rows) {
+    const byTable = {};
+    columns().forEach(function (f) {
+      if (f.type !== 'ref' || !f.ref) return;
+      const ids = byTable[f.ref] || (byTable[f.ref] = []);
+      rows.forEach(function (r) { if (r[f.name]) ids.push(String(r[f.name])); });
+    });
+    return Promise.all(Object.keys(byTable).map(function (t) { return lookup(t, byTable[t]); }));
   }
 
   /** The fields marked as list columns in the schema; without any, the first five that read well in a table. */
@@ -112,27 +164,70 @@
     UI.mount($('#rp-caption'), TITLE);
   }
 
+  /** A message in place of the rows (empty, error): a full-width table cell, or the whole card grid. */
+  function block(el) {
+    if (VIEW === 'cards') UI.mount($('#rp-cards'), h('li', { class: 'rp-cards-msg' }, el));
+    else UI.mount($('#rp-body'), h('tr', null, h('td', { colspan: (schema ? columns().length : 3) + 1 }, el)));
+  }
+
+  /** Placeholders while the first page loads. */
+  function skeleton() {
+    if (VIEW !== 'cards') return UI.skeletonRows($('#rp-body'), 5, schema ? Math.max(2, columns().length + 1) : 4);
+    UI.mount($('#rp-cards'), [0, 1, 2, 3, 4, 5].map(function (i) {
+      return h('li', { class: 'rp-item', 'aria-hidden': 'true' }, h('span', { class: 'skeleton', style: { width: (50 + i * 7 % 40) + '%', height: '18px' } }),
+        h('span', { class: 'skeleton', style: { width: '70%' } }), h('span', { class: 'skeleton', style: { width: '45%' } }));
+    }));
+  }
+
+  /** The ⋯ menu of a record: Edit and Archive/Delete as the person may, else View. */
+  function rowMenu(row) {
+    const menu = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Actions for ' + rowName(row), 'aria-haspopup': 'menu' }, '⋯');
+    menu.addEventListener('click', function () {
+      const items = [];
+      if (schema.canWrite) items.push({ label: 'Edit', icon: 'edit', onClick: function () { openForm(row); } });
+      if (schema.canDelete) items.push({ label: schema.archives ? 'Archive' : 'Delete', icon: 'trash', danger: true, onClick: function () { remove(row); } });
+      if (!items.length) items.push({ label: 'View', icon: 'eye', onClick: function () { openForm(row, true); } });
+      UI.menu(menu, items);
+    });
+    return menu;
+  }
+
+  /**
+   * A record as a card: its name (the table's title field) as the heading, choices and yes/no list
+   * fields as badges, and up to four other list fields as label–value lines.
+   */
+  function card(row) {
+    const cols = columns();
+    const tf = fieldByName(schema.title) || cols[0];
+    const badges = cols.filter(function (f) { return f !== tf && (f.type === 'enum' || f.type === 'boolean'); }).slice(0, 3);
+    const meta = cols.filter(function (f) { return f !== tf && badges.indexOf(f) === -1; }).slice(0, 4);
+    const badge = function (f) {
+      const v = row[f.name];
+      if (f.type === 'boolean') return v === true || v === 'true' ? UI.badge(label(f), 'success') : null; // "Yes" alone says nothing on a card
+      return v === null || v === undefined || v === '' ? null : UI.badge(String(v), 'info');
+    };
+    const shown = badges.map(badge).filter(Boolean);
+    return h('li', { class: 'rp-item' },
+      h('div', { class: 'rp-item-head' }, h('h3', { class: 'rp-item-title' }, rowName(row)), rowMenu(row)),
+      shown.length ? h('div', { class: 'rp-item-badges' }, shown) : null,
+      meta.length ? h('dl', { class: 'rp-item-meta' }, meta.map(function (f) { return [h('dt', null, label(f)), h('dd', null, show(f, row[f.name]))]; })) : null);
+  }
+
   function renderRows() {
-    const tbody = $('#rp-body'), cols = columns();
-    UI.clear(tbody);
+    const cols = columns();
     if (!state.rows.length) {
       const filtered = state.search || state.filter;
-      tbody.appendChild(h('tr', null, h('td', { colspan: cols.length + 1 }, UI.emptyState(filtered ? 'No matching records' : 'Nothing here yet',
+      block(UI.emptyState(filtered ? 'No matching records' : 'Nothing here yet',
         filtered ? 'Try another search or clear the filter.' : (schema.canWrite ? 'Add the first one with "New".' : 'Records appear here once they are added.'),
-        filtered ? { label: 'Clear search', onClick: function () { $('#rp-search').value = ''; state.search = ''; state.filter = ''; const fs = $('#rp-filter'); if (fs) fs.value = ''; state.page = 1; load(); } } : null))));
+        filtered ? { label: 'Clear search', onClick: function () { $('#rp-search').value = ''; state.search = ''; state.filter = ''; const fs = $('#rp-filter'); if (fs) fs.value = ''; state.page = 1; load(); } } : null));
+    } else if (VIEW === 'cards') {
+      UI.mount($('#rp-cards'), state.rows.map(card));
+    } else {
+      UI.mount($('#rp-body'), state.rows.map(function (row) {
+        return h('tr', null, cols.map(function (f) { return h('td', { 'data-label': label(f) }, show(f, row[f.name])); }),
+          h('td', { class: 'col-actions', 'data-label': '' }, rowMenu(row)));
+      }));
     }
-    state.rows.forEach(function (row) {
-      const menu = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Actions for ' + rowName(row), 'aria-haspopup': 'menu' }, '⋯');
-      menu.addEventListener('click', function () {
-        const items = [];
-        if (schema.canWrite) items.push({ label: 'Edit', icon: 'edit', onClick: function () { openForm(row); } });
-        if (schema.canDelete) items.push({ label: schema.archives ? 'Archive' : 'Delete', icon: 'trash', danger: true, onClick: function () { remove(row); } });
-        if (!items.length) items.push({ label: 'View', icon: 'eye', onClick: function () { openForm(row, true); } });
-        UI.menu(menu, items);
-      });
-      tbody.appendChild(h('tr', null, cols.map(function (f) { return h('td', { 'data-label': label(f) }, show(f, row[f.name])); }),
-        h('td', { class: 'col-actions', 'data-label': '' }, menu)));
-    });
     const start = state.total ? (state.page - 1) * state.pageSize + 1 : 0;
     UI.mount($('#rp-info'), start + '–' + Math.min(state.total, state.page * state.pageSize) + ' of ' + state.total);
     UI.mount($('#rp-count'), state.total + (state.total === 1 ? ' record' : ' records'));
@@ -140,9 +235,11 @@
     $('#rp-next').disabled = state.page >= state.pages;
   }
 
+  /** What a record is called: its title field (records.schema `title`), else its first column. */
   function rowName(row) {
-    const f = columns()[0];
-    return f && row[f.name] ? String(row[f.name]) : 'record';
+    const f = fieldByName(schema.title) || columns()[0];
+    if (!f || !row[f.name]) return 'record';
+    return f.type === 'ref' ? nameOf(f.ref, String(row[f.name])) : String(row[f.name]);
   }
 
   /** ISO → the value an <input> of this type shows (local time). */
@@ -163,6 +260,7 @@
     const help = f.help ? h('div', { class: 'help', id: id + '-help' }, f.help) : null;
     const common = { id: id, name: f.name, disabled: readOnly || null, required: f.required || null, 'aria-describedby': help ? id + '-help' : null };
     let el;
+    if (f.type === 'ref') return refControl(f, v, common, help, readOnly);
     if (f.type === 'boolean') {
       el = h('input', Object.assign({ type: 'checkbox', checked: v === true || v === 'true' }, common));
       return h('div', { class: 'field' }, h('label', { class: 'check' }, el, h('span', null, label(f))), help);
@@ -184,6 +282,60 @@
     }
     return h('div', { class: 'field' + (f.type === 'text' ? ' span-2' : '') },
       h('label', { class: 'label', for: id }, label(f), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), el, help);
+  }
+
+  /**
+   * A link field: the other table's records by name (records.options) in a select, with a search box
+   * when there are more than fit. The current link stays selectable while the list loads, is filtered
+   * or fails, so saving never drops it by accident. The server checks the record exists.
+   */
+  function refControl(f, v, common, help, readOnly) {
+    const id = common.id;
+    let chosen = v === null || v === undefined ? '' : String(v);
+    const status = h('div', { class: 'help', id: id + '-status', hidden: true });
+    const sel = h('select', Object.assign({ class: 'select' }, common, { disabled: true,
+      'aria-describedby': (help ? id + '-help ' : '') + id + '-status' }), h('option', { value: chosen }, chosen ? 'Loading…' : '—'));
+    const find = h('input', { class: 'input rp-find', type: 'search', id: id + '-find', hidden: true, autocomplete: 'off', 'aria-controls': id,
+      placeholder: 'Search ' + f.ref + '…', 'aria-label': 'Search ' + label(f).toLowerCase() });
+    let my = 0;
+    const say = function () { UI.mount.apply(null, [status].concat([].slice.call(arguments))); status.hidden = !status.textContent; };
+    function fill(items) {
+      UI.clear(sel);
+      sel.appendChild(h('option', { value: '' }, '—'));
+      if (chosen && !items.some(function (it) { return it.id === chosen; })) sel.appendChild(h('option', { value: chosen }, nameOf(f.ref, chosen)));
+      items.forEach(function (it) { sel.appendChild(h('option', { value: it.id }, it.label)); });
+      sel.value = chosen;
+    }
+    function load() {
+      const n = ++my; // a slow answer for an older search must not replace a newer one
+      const search = find.value.trim();
+      Promise.all([gasRun('records.options', { table: f.ref, search: search, limit: 100 }), lookup(f.ref, [chosen])]).then(function (r) {
+        if (n !== my) return;
+        const res = r[0], items = res.items || [];
+        fill(items);
+        sel.disabled = false;
+        if (res.more) find.hidden = false; // many records: the search box narrows them on the server
+        say(!items.length ? (search ? 'No ' + f.ref + ' record matches "' + search + '".' : 'No ' + f.ref + ' records yet — add one on its page first.')
+          : res.more ? 'Showing the first ' + items.length + '. Search to find others.' : '');
+      }).catch(function (err) {
+        if (n !== my) return;
+        fill([]);
+        sel.disabled = false;
+        const retry = h('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, 'Retry');
+        retry.addEventListener('click', load);
+        say('Couldn\'t load the list: ' + err.message + ' ', retry);
+      });
+    }
+    if (readOnly) {
+      lookup(f.ref, [chosen]).then(function () { fill([]); });
+    } else {
+      sel.addEventListener('change', function () { chosen = sel.value; });
+      find.addEventListener('input', UI.debounce(load, 300));
+      find.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); load(); } }); // Enter searches; it doesn't save the form
+      load();
+    }
+    return h('div', { class: 'field' },
+      h('label', { class: 'label', for: id }, label(f), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), find, sel, help, status);
   }
 
   function openForm(row, viewOnly) {
@@ -234,19 +386,22 @@
 
   function load() {
     const my = ++seq; // google.script.run answers can arrive out of order
-    if (!loaded) UI.skeletonRows($('#rp-body'), 5, Math.max(2, columns().length + 1));
+    if (!loaded) skeleton();
     else $('#rp-card').classList.add('is-refreshing');
     const enumField = filterField();
     const filters = enumField && state.filter ? (function () { const o = {}; o[enumField.name] = state.filter; return o; })() : {};
     const sort = fieldByName('createdAt') ? { field: 'createdAt', dir: 'desc' } : null;
     gasRun('records.list', { table: TABLE, query: { search: state.search, filters: filters, sort: sort, page: state.page, pageSize: state.pageSize } }).then(function (res) {
       if (my !== seq) return;
-      loaded = true;
-      state.rows = res.rows || []; state.total = res.total || 0; state.pages = res.pages || 1; state.page = res.page || 1;
-      renderRows();
+      return namesFor(res.rows || []).then(function () { // link columns show names, not ids
+        if (my !== seq) return;
+        loaded = true;
+        state.rows = res.rows || []; state.total = res.total || 0; state.pages = res.pages || 1; state.page = res.page || 1;
+        renderRows();
+      });
     }).catch(function (err) {
       if (my !== seq) return;
-      UI.mount($('#rp-body'), h('tr', null, h('td', { colspan: columns().length + 1 }, UI.errorState(err, load))));
+      block(UI.errorState(err, load));
     }).finally(function () { $('#rp-card').classList.remove('is-refreshing'); });
   }
 
@@ -259,7 +414,8 @@
       $('#rp-error').hidden = false; $('#rp-card').hidden = true;
       return;
     }
-    UI.skeletonRows($('#rp-body'), 5, 4);
+    $('#rp-table').hidden = VIEW === 'cards'; $('#rp-cards').hidden = VIEW !== 'cards';
+    skeleton();
     gasRun('records.schema', { table: TABLE }).then(function (s) {
       schema = s;
       $('#rp-error').hidden = true; $('#rp-card').hidden = false;

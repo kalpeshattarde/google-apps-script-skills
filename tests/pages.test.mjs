@@ -516,3 +516,145 @@ test('RecordsPage: list, add with field errors, edit, archive and search from th
   assert.deepEqual(p.errors, []);
   await p.close();
 });
+
+// A link field (type 'ref', what the app maker writes for "link to a record"): the list shows the
+// linked record's name, the form picks one by name with a search box once there are more than fit,
+// a link outside the first page of choices stays selected, and viewers see the name read only.
+test('RecordsPage: link fields show names and pick a record by name, with search when there are many; 390 px', opts, async () => {
+  let who = 'owner@example.com';
+  const renv = loadGs(ALL, { activeUser: () => who });
+  renv.run(`SCHEMAS.Restocks = { key: 'id', access: { read: 'viewer', write: 'editor', delete: 'admin' }, fields: {
+      id: { type: 'id' }, productId: { type: 'ref', ref: 'Products', required: true, list: true }, qty: { type: 'integer', min: 1, list: true },
+      createdAt: { type: 'datetime', auto: 'create' }, updatedAt: { type: 'datetime', auto: 'update' }, archivedAt: { type: 'datetime', readOnly: true } } };
+    setupDatabase(); Db.create('Users', { email: 'view@example.com', role: 'viewer' }); Auth.invalidate();
+    var parts = []; for (var i = 0; i < 101; i++) parts.push({ sku: 'P-' + i, name: 'Part ' + ('00' + i).slice(-3), price: 1 });
+    Db.createMany('Products', parts);`);
+  const cork = renv.run(`Db.create('Products', { sku: 'MAT-1', name: 'Cork mat', price: 1200 }).id`);
+  const foam = renv.run(`Db.create('Products', { sku: 'BLK-2', name: 'Foam block', price: 300 }).id`);
+  const last = renv.run(`Db.all('Products').filter(function (r) { return r.name === 'Part 100'; })[0].id`);
+  renv.run(`Db.create('Restocks', { productId: ${JSON.stringify(cork)}, qty: 2 }); Db.create('Restocks', { productId: ${JSON.stringify(last)}, qty: 5 });`);
+  const render = (user, name) => {
+    who = user;
+    const role = renv.run(`Auth.roleFor(${JSON.stringify(user)})`);
+    const boot = JSON.parse(JSON.stringify(renv.run(`pageBoot_({ page: 'Restocks', minRole: 'viewer', table: 'Restocks' }, ${JSON.stringify({ email: user, role })})`)));
+    boot.baseUrl = 'https://script.google.com/macros/s/TEST/exec';
+    let html = fs.readFileSync(path.join(ROOT, 'templates/frontend/RecordsPage.html'), 'utf8');
+    html = html.replace('<head>', () => '<head><meta name="viewport" content="width=device-width, initial-scale=1">')
+      .replace("<?!= include('UiKit'); ?>", () => UI_KIT).replace("<?!= include('AppShell'); ?>", () => APP_SHELL)
+      .replace(/<\?=\s*bootJson\s*\?>/g, () => escapeAttr(JSON.stringify(boot)));
+    const file = path.join(tmpDir, name);
+    fs.writeFileSync(file, html);
+    return fileUrl(file);
+  };
+  const p = await browser.newPage({ width: 1366, height: 900 });
+  const calls = [];
+  await p.expose('__gasCall', async ({ args }) => { calls.push(args[0]); return JSON.parse(JSON.stringify(renv.run(`api(${JSON.stringify(args[0])}, ${JSON.stringify(args[1] || {})})`))); });
+  await p.addScript(RUNNER_STUB);
+  await p.goto(render('owner@example.com', 'RecordsPage-links.html'), 300);
+  await p.waitFor(`document.querySelectorAll('#rp-body tr').length === 2`, 5000);
+  assert.deepEqual(await p.eval(`[...document.querySelectorAll('#rp-head th')].map(t => t.textContent)`), ['Product', 'Qty', 'Actions'], 'a link column is named after the record, not "id"');
+  assert.deepEqual(await p.eval(`[...document.querySelectorAll('#rp-body tr')].map(r => r.cells[0].textContent).sort()`), ['Cork mat', 'Part 100'], 'names, not ids');
+  assert.equal(calls.filter(c => c === 'records.options').length, 1, 'one name lookup for the page of rows');
+
+  // New: the picker lists products by name; there are more than fit, so a search box narrows them
+  await p.eval(`document.getElementById('rp-new').click()`);
+  await p.waitFor(`!document.getElementById('rp-f-productId').disabled`, 4000);
+  assert.deepEqual(await p.eval(`(() => { const s = document.getElementById('rp-f-productId'); return [s.options.length, s.options[1].textContent, document.getElementById('rp-f-productId-find').hidden, document.getElementById('rp-f-productId-status').textContent]; })()`),
+    [101, 'Cork mat', false, 'Showing the first 100. Search to find others.']);
+  await p.eval(`document.querySelector('.drawer form').elements.qty.value = '3'; document.querySelector('.drawer-footer .btn-primary').click()`);
+  await p.waitFor(`document.querySelector('.drawer .field.has-error #rp-f-productId')`, 4000);
+  await p.waitFor(`!document.querySelector('.drawer-footer .btn-primary').disabled`, 4000);
+  await p.eval(`(() => { const s = document.getElementById('rp-f-productId-find'); s.value = 'foam'; s.dispatchEvent(new Event('input')); })()`);
+  await p.waitFor(`document.getElementById('rp-f-productId').options.length === 2`, 4000);
+  assert.equal(await p.eval(`document.getElementById('rp-f-productId').options[1].textContent`), 'Foam block');
+  assert.equal(await p.eval(`document.getElementById('rp-f-productId-find').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`), false,
+    'Enter in the search box is kept from submitting the form');
+  await p.eval(`(() => { const s = document.getElementById('rp-f-productId'); s.value = ${JSON.stringify(foam)}; s.dispatchEvent(new Event('change')); document.querySelector('.drawer-footer .btn-primary').click(); })()`);
+  await p.waitFor(`!document.querySelector('.drawer') && document.querySelectorAll('#rp-body tr').length === 3`, 4000);
+  assert.match(await p.eval(`document.getElementById('rp-body').textContent`), /Foam block/);
+  assert.equal(renv.run(`Db.all('Restocks').filter(function (r) { return r.qty === 3; })[0].productId`), foam, 'the link is stored as the record id');
+
+  // Edit a row whose product sorts past the first 100 choices: it stays selected, by name
+  await p.eval(`[...document.querySelectorAll('#rp-body tr')].find(r => /Part 100/.test(r.textContent)).querySelector('.col-actions button').click()`);
+  await p.eval(`[...document.querySelectorAll('.menu button')].find(b => /Edit/.test(b.textContent)).click()`);
+  await p.waitFor(`document.getElementById('rp-f-productId') && !document.getElementById('rp-f-productId').disabled`, 4000);
+  assert.deepEqual(await p.eval(`(() => { const s = document.getElementById('rp-f-productId'); return [s.value, s.selectedOptions[0].textContent]; })()`), [last, 'Part 100']);
+  await p.eval(`document.querySelector('.drawer-footer .btn').click()`);
+  assert.deepEqual(p.errors, []);
+
+  // A viewer at 390 px: the link reads as a name in a disabled control; no horizontal scroll
+  await p.viewport(390, 844, true);
+  await p.goto(render('view@example.com', 'RecordsPage-links-viewer.html'), 300);
+  await p.waitFor(`document.querySelectorAll('#rp-body tr').length === 3 && /Cork mat/.test(document.getElementById('rp-body').textContent)`, 5000);
+  await p.eval(`[...document.querySelectorAll('#rp-body tr')].find(r => /Cork mat/.test(r.textContent)).querySelector('.col-actions button').click()`);
+  await p.eval(`[...document.querySelectorAll('.menu button')].find(b => /View/.test(b.textContent)).click()`);
+  await p.waitFor(`document.getElementById('rp-f-productId') && document.getElementById('rp-f-productId').selectedOptions[0].textContent === 'Cork mat'`, 4000);
+  assert.equal(await p.eval(`document.getElementById('rp-f-productId').disabled`), true);
+  assert.equal(await overflow(p), 0, 'no horizontal scroll at 390 px');
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});
+
+// view: 'cards' in the page's KIT_PAGES entry (the app maker's "Page layout: Cards"): the records as
+// cards — the name as the heading, choices as badges, other list fields as lines — with the same menu,
+// empty state and paging; one column at 390 px.
+test('RecordsPage: the card layout shows names, badges and lines, edits and archives from the menu; 1366 light, 390 dark', opts, async () => {
+  const renv = loadGs(ALL, { activeUser: () => 'owner@example.com' });
+  renv.run(`setupDatabase();
+    ['name', 'status', 'category', 'price'].forEach(function (f) { SCHEMAS.Products.fields[f].list = true; });
+    Db.create('Products', { sku: 'MAT-1', name: 'Cork mat', category: 'Mats', price: 1200, stock: 4 });
+    Db.create('Products', { sku: 'BLK-2', name: 'Foam block with a very long name that has to wrap inside its card', category: 'Props', price: 300, stock: 9, status: 'Discontinued' });
+    Db.create('Products', { sku: 'STR-3', name: 'Strap', price: 150 });`);
+  const render = (name) => {
+    const boot = JSON.parse(JSON.stringify(renv.run(`pageBoot_({ page: 'Products', minRole: 'viewer', table: 'Products', view: 'cards' }, { email: 'owner@example.com', role: 'admin' })`)));
+    boot.baseUrl = 'https://script.google.com/macros/s/TEST/exec';
+    let html = fs.readFileSync(path.join(ROOT, 'templates/frontend/RecordsPage.html'), 'utf8');
+    html = html.replace('<head>', () => '<head><meta name="viewport" content="width=device-width, initial-scale=1">')
+      .replace("<?!= include('UiKit'); ?>", () => UI_KIT).replace("<?!= include('AppShell'); ?>", () => APP_SHELL)
+      .replace(/<\?=\s*bootJson\s*\?>/g, () => escapeAttr(JSON.stringify(boot)));
+    const file = path.join(tmpDir, name);
+    fs.writeFileSync(file, html);
+    return fileUrl(file);
+  };
+  for (const [w, theme] of [[390, 'dark'], [1366, 'light']]) { // the desktop pass edits and archives, so it runs last
+    const p = await browser.newPage({ width: w, height: 900, mobile: w < 500 });
+    await p.setTheme(theme);
+    await p.expose('__gasCall', async ({ args }) => JSON.parse(JSON.stringify(renv.run(`api(${JSON.stringify(args[0])}, ${JSON.stringify(args[1] || {})})`))));
+    await p.addScript(RUNNER_STUB);
+    await p.goto(render('RecordsPage-cards-' + w + '.html'), 300);
+    await p.waitFor(`document.querySelectorAll('#rp-cards .rp-item h3').length === 3`, 5000);
+    assert.deepEqual(await p.eval(`[document.getElementById('rp-table').hidden, document.getElementById('rp-cards').hidden]`), [true, false], w + ': cards, not the table');
+    const cards = await p.eval(`[...document.querySelectorAll('#rp-cards .rp-item')].map(c => ({ title: c.querySelector('h3').textContent,
+      badges: [...c.querySelectorAll('.rp-item-badges .badge')].map(b => b.textContent), meta: [...c.querySelectorAll('dt')].map(d => d.textContent + ': ' + d.nextElementSibling.textContent),
+      menu: c.querySelector('.rp-item-head button').getAttribute('aria-label') }))`);
+    const cork = cards.find(c => c.title === 'Cork mat');
+    assert.deepEqual(cork.badges, ['Active']);
+    assert.equal(cork.meta[0], 'Category: Mats');
+    assert.match(cork.meta[1], /^Price: .*1,200/);
+    assert.equal(cork.menu, 'Actions for Cork mat', 'the menu is named after the record (its name field)');
+    assert.equal(cards.find(c => c.title === 'Strap').meta[0], 'Category: —');
+    if (w === 390) {
+      assert.equal(await p.eval(`getComputedStyle(document.getElementById('rp-cards')).gridTemplateColumns.split(' ').length`), 1, 'one column on phones');
+      assert.equal(await overflow(p), 0, 'no horizontal scroll at 390 px');
+    } else {
+      assert.ok(await p.eval(`getComputedStyle(document.getElementById('rp-cards')).gridTemplateColumns.split(' ').length`) >= 3, 'several columns on a desktop');
+      // Edit from a card's menu, then archive
+      await p.eval(`[...document.querySelectorAll('#rp-cards .rp-item')].find(c => /Strap/.test(c.textContent)).querySelector('.rp-item-head button').click()`);
+      await p.eval(`[...document.querySelectorAll('.menu button')].find(b => /Edit/.test(b.textContent)).click()`);
+      await p.waitFor(`document.querySelector('.drawer form')`);
+      await p.eval(`(() => { const f = document.querySelector('.drawer form'); f.elements.name.value = 'Yoga strap'; document.querySelector('.drawer-footer .btn-primary').click(); })()`);
+      await p.waitFor(`[...document.querySelectorAll('#rp-cards h3')].some(h => h.textContent === 'Yoga strap')`, 4000);
+      await p.eval(`[...document.querySelectorAll('#rp-cards .rp-item')].find(c => /Yoga strap/.test(c.textContent)).querySelector('.rp-item-head button').click()`);
+      await p.eval(`[...document.querySelectorAll('.menu button')].find(b => /Archive/.test(b.textContent)).click()`);
+      await p.waitFor(`document.querySelector('.modal')`);
+      await p.eval(`document.querySelector('.modal-footer .btn-danger').click()`);
+      await p.waitFor(`document.querySelectorAll('#rp-cards .rp-item h3').length === 2`, 4000);
+      // A search with no match: the empty state spans the grid
+      await p.eval(`(() => { const s = document.getElementById('rp-search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); })()`);
+      await p.waitFor(`document.querySelector('#rp-cards .rp-cards-msg')`, 4000);
+      assert.match(await p.eval(`document.querySelector('#rp-cards .rp-cards-msg').textContent`), /No matching records/);
+    }
+    assert.deepEqual(p.errors, [], w + ' ' + theme);
+    await p.close();
+  }
+});

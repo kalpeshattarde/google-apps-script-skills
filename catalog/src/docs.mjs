@@ -123,6 +123,10 @@ export const DOC = {
   chatDialogs: { title: 'Google Chat: interactive dialogs (Workspace add-ons)', url: 'https://developers.google.com/workspace/add-ons/chat/dialogs' },
   chatCollectInfo: { title: 'Google Chat: collect and process information from users', url: 'https://developers.google.com/workspace/add-ons/chat/collect-information' },
   chatContactFormSample: { title: 'Google sample: Chat contact form with dialogs (Apps Script)', url: 'https://github.com/googleworkspace/add-ons-samples/tree/main/apps-script/chat/contact-form-app' },
+  // Added 2026-10-24 for the release-notes check of that day (each checked that day)
+  workspaceReleaseNotes: { title: 'Google Workspace developer release notes', url: 'https://developers.google.com/workspace/release-notes' },
+  chatMessages: { title: 'Chat API: spaces.messages (Message resource, markupSyntax)', url: 'https://developers.google.com/workspace/chat/api/reference/rest/v1/spaces.messages' },
+  chatReplaceCards: { title: 'Chat API: spaces.messages.replaceCards', url: 'https://developers.google.com/workspace/chat/api/reference/rest/v1/spaces.messages/replaceCards' },
   // Added 2026-10-22 for templates/integrations/LinkPreviews.gs (each checked that day)
   linkPreviewManifest: { title: 'Editor add-on manifest: linkPreviewTriggers', url: `${GAS}/manifest/editor-addons` },
   cardLinkPreview: { title: 'CardService LinkPreview (Apps Script reference)', url: `${GAS}/reference/card-service/link-preview` },

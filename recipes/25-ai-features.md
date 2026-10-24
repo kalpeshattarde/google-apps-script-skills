@@ -5,6 +5,7 @@
 **Recommended solution.**
 - **In-app AI:** `templates/integrations/AiClient.gs` — Anthropic Messages API over raw HTTP (no SDK exists for Apps Script) with structured JSON outputs and refusal handling; or Gemini through the Vertex AI advanced service. Run bulk AI as checkpointed jobs.
 - **Agents using your data:** `AgentApi.gs` (allowlisted JSON-RPC endpoint) + `mcp-bridge/server.mjs` (stdio MCP server) so Claude Code or another MCP client can call it.
+- **Not the same as Google's Workspace MCP servers** (Chat, Gmail, Calendar, Docs, Drive, Sheets, Slides — Developer Preview). If your agent also uses those, its OAuth client must have "Use this client for an AI-powered agent" selected in Google Auth Platform: from 2026-11-11 they reject other clients, and a client not marked by 2026-11-12 can't be marked later (Workspace release notes, announcement of 2026-10-12; `research/sources.md`). The kit's bridge uses an API key to your web app, so this rule doesn't apply to it.
 
 **Prerequisites.** Script Property `ANTHROPIC_API_KEY` (and optional `AI_MODEL`). For Gemini: a Cloud project with billing, Vertex AI enabled in the Apps Script editor, `GCP_PROJECT_ID`, `GCP_REGION`. Scope `script.external_request` (+ `cloud-platform` for Vertex).
 
