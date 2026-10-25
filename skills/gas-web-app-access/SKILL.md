@@ -13,7 +13,7 @@ Both pages come from Google (the Google Drive look) **before `doGet` runs** — 
 | Page | What it means (kit observation, 2026-10-25) |
 |---|---|
 | "Sorry, the file you have requested does not exist." | No deployment with that id: a typo, a deleted or replaced deployment, or a reserved parameter `c` / `sid` in the URL (documented: HTTP 405 with this text) |
-| "Sorry, unable to open the file at this time." (US English) / "…at present." (other English locales) | The deployment exists, but Google will not serve it to the account the browser used — or to a signed-out visitor |
+| "Sorry, unable to open the file at this time." (US English) / "…at present." (other English locales) | The deployment exists, but Google Drive blocks it before Apps Script runs. **Root cause in multi-account browsers:** Chrome redirects `/macros/s/...` to `/macros/u/1/...`. Google Drive validates the container file (the spreadsheet) against **Account 0 (the browser's primary/default profile)** instead of Account 1. If the sheet is Private/Restricted to Account 1, Google Drive aborts with an HTTP 404. |
 
 ## 2. Find the cause in five steps
 1. **Look at the link.** Ends in `/dev` → only people with edit access can open it (documented); share the `/exec` URL. Has `/u/1/` (any `/u/N/`) in the path or `authuser=1` → the browser used another of the person's accounts (§4).
@@ -134,6 +134,7 @@ The kit's resolver (`getSpreadsheet_()` in `Config.gs`, aligned with the product
 ## 6. Every access error: cause and fix
 | What people see | Cause | Fix |
 |---|---|---|
+| "Sorry, unable to open the file at present / at this time." | Google Drive checks container file ACL against browser primary account (Account 0) instead of Account 1 | Run `fixDrivePermissionsForMultiAccount_()`: set Sheet, folder, and script to `ANYONE_WITH_LINK, VIEW`; append `?authuser=0`; or launch via in-sheet panel (§4) |
 | "Sorry, unable to open the file at present / at this time." | Signed in to several Google accounts; the link opened with one that has no access | §4: private window, dedicated Chrome profile, sign out of others, or deploy with "Anyone" (§3) |
 | "Sorry, unable to open the file…" | "Who has access" excludes them (Only myself; another domain; personal owner with `DOMAIN`) | §3: Deploy → Manage deployments → Edit → Version: New version |
 | "Sorry, unable to open the file…" | They have the `/dev` link | Share the `/exec` URL; app's own links come from `publicAppUrl_()` |
@@ -156,6 +157,9 @@ or use a browser profile that has only that account.
 
 ## 8. Checklist
 - [ ] Pinned IDs: run `syncAppIds()` or `setupDatabase()`; verify `SPREADSHEET_ID` and `SCRIPT_ID` in Script Properties.
+- [ ] Container ACL: If multi-account browsers are used, set container spreadsheet/folder to `ANYONE_WITH_LINK, VIEW` via `DriveApp` so Account 0 passes Drive's check.
+- [ ] Instant `doGet`: Ensure `doGet(e)` executes in <50ms without synchronous Sheet/Drive writes.
+- [ ] In-Sheet Panel: Provide `SpreadsheetApp.getUi().showModalDialog()` launcher for 100% multi-login immunity.
 - [ ] The link people get ends in `/exec`, has no `/u/N/` or `authuser=`, and is the active deployment's URL.
 - [ ] Execute as / Who has access match §3 — "Execute as: Me" and "Anyone" (or domain) chosen in the deploy dialog.
 - [ ] Tested in a private window as someone who is not the owner (and signed out, for public apps).

@@ -6,6 +6,14 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Multi-account Drive container ACL root cause & 4 definitive architectural fixes** (`skills/gas-web-app-access/SKILL.md`, `skills/gas-html-service/SKILL.md`, `skills/gas-deployment-maintenance/SKILL.md`, `skills/gas-testing-debugging/SKILL.md`, `recipes/05-templated-web-app.md`, `recipes/21-deploy-version-maintain.md`, `research/sources.md`). 2026-10-25.
+  - Root cause documented: When multiple Google accounts are active in Chrome, requests redirected through `/macros/u/1/...` trigger a container ACL check by Google Drive against **Account 0 (the browser's primary profile)** rather than Account 1 (developer/owner). If the spreadsheet is Restricted, Drive aborts with an HTTP 404 (*"Sorry, unable to open the file at present"*) before Apps Script boots.
+  - Four definitive fixes documented across skills and recipes:
+    1. **Container File Unlock**: Setting spreadsheet, folder, and script to `ANYONE_WITH_LINK, VIEW` via `DriveApp.setSharing()`, allowing Account 0 to pass the container ACL check.
+    2. **URL Parameter `?authuser=0`**: Appending `?authuser=0` to force Google to handle the request under session 0, preventing rewrites to `/u/1/` while maintaining `Execute as: Me` owner execution.
+    3. **In-Sheet Panel Pattern**: Launching the web app via `SpreadsheetApp.getUi().showModalDialog(html, title)` inside Google Sheets, 100% immune to URL redirects and iframe cookie partitioning.
+    4. **Pure, Instant `doGet(e)` (<50ms)**: Eliminating synchronous Sheet/Drive writes on GET page loads to avoid permission exceptions during identity handshake.
+
 - **Automate Chats WhatsApp messaging, WATI migration, festival greetings, dynamic template forms, and tiered payment reminders** (`templates/integrations/AutomateChats.gs`, `skills/gas-whatsapp-automatechats/SKILL.md`, `skills/gas-festival-greetings/SKILL.md`, `skills/gas-template-forms/SKILL.md`, `skills/gas-tiered-reminders/SKILL.md`, `recipes/38-automatechats-wati-migration.md`, `catalog/src/integrations.mjs`, `catalog/src/docs.mjs`). 2026-10-25.
   - **Automate Chats Backend Client (`AutomateChats.gs`)**:
     - Full-featured integration for Automate Chats WhatsApp Cloud Platform (`https://api.automatechats.com`) with `X-API-Key` authentication.

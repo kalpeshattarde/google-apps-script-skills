@@ -52,13 +52,13 @@ One deployment for many people, and every "cannot open it" case: skill [gas-web-
 200 versions per script — delete old versions you will never roll back to.
 
 ## Common failures
-| Symptom | Fix |
-|---|---|
-| Users see old behaviour | Deployment still pinned to an older version |
-| Webhook URL changed | You created a new deployment instead of editing the existing one |
-| `/dev` works, `/exec` fails for others | Access setting, or code relies on the editor's identity |
-| "Script function not found: doGet" | File not pushed / renamed |
-| Google page "Sorry, unable to open the file at this time" ("…at present") | Several Google accounts in one browser; "Who has access" excludes the person; a `/dev` link; an archived or replaced deployment | [gas-web-app-access](../skills/gas-web-app-access/SKILL.md) §2; `node tools/live-check.mjs --url …` |
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Users see old behaviour | Deployment still pinned to an older version | Edit deployment → select latest version |
+| Webhook URL changed | Created a new deployment instead of editing existing | Update webhook provider with new URL; always edit existing deployment in future |
+| `/dev` works, `/exec` fails for others | Access setting, or code relies on the editor's identity | Set Execute as: Me + Anyone; verify Script Properties are set |
+| "Script function not found: doGet" | File not pushed / renamed | Ensure public `doGet(e)` is pushed |
+| Google page "Sorry, unable to open the file at this time" ("…at present") | Several Google accounts in browser (Drive checks container ACL against Account 0 instead of Account 1); "Who has access" excludes person; `/dev` link; archived deployment | Set container Sheet/folder to `ANYONE_WITH_LINK, VIEW`, append `?authuser=0`, or launch via In-Sheet Panel (`showModalDialog`); see [gas-web-app-access](../skills/gas-web-app-access/SKILL.md); `node tools/live-check.mjs --url …` |
 | Google page "Sorry, the file you have requested does not exist" | Wrong or deleted deployment id; parameter `c` or `sid` | Copy the URL from Manage deployments; rename the parameter |
 
 Docs: [Web apps & deployments](https://developers.google.com/apps-script/guides/web) · [Troubleshooting (multiple accounts)](https://developers.google.com/apps-script/guides/support/troubleshooting) · [clasp](https://github.com/google/clasp) · [Release notes](https://developers.google.com/apps-script/release-notes) · [Quotas (versions)](https://developers.google.com/apps-script/guides/services/quotas)

@@ -36,6 +36,7 @@ Separate script projects (or copies) for dev and prod, each with its own spreads
 4. Smoke test; watch Executions for an hour (or the next trigger cycle).
 5. From outside: `node tools/live-check.mjs --url <…/exec>` (read-only; add `--expect-public` for webhook receivers and public forms). It names Google's "does not exist" and "unable to open the file" pages.
 6. Share the **`/exec`** URL (never `/dev`, which opens only for editors) and open it once: page requests pin `WEB_APP_URL`, and `setupDatabase()` pins `SPREADSHEET_ID` / `APP_SCRIPT_ID` (Config.gs). Test it in a private window as someone who is not the owner.
+7. Multi-account resilience: if users have multiple Google accounts in their browser, set the container spreadsheet/folder to `ANYONE_WITH_LINK, VIEW` via `DriveApp` (prevents Drive 404 ACL collisions against browser Account 0). Optionally append `?authuser=0` or launch from the spreadsheet menu as an In-Sheet Panel (`showModalDialog`).
 
 ## Rollback
 Manage deployments → Edit → select the previous version → Deploy (or the clasp equivalent). Data migrations must be backward compatible (add columns, don't rename/delete) so rolling back code is safe. If a schema change is unavoidable, export a copy of the sheet first.

@@ -77,6 +77,7 @@ From the services you call; `userinfo.email` for identity.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Changes not visible to users | Deployment still on an old version | Create a new version on the same deployment |
+| "Sorry, unable to open the file at present / at this time" | Google Drive validates container ACL against browser Account 0 instead of Account 1 | Set sheet/folder to `ANYONE_WITH_LINK, VIEW`, append `?authuser=0`, or launch via In-Sheet Panel (`showModalDialog`) |
 | HTTP 405 "file does not exist" | Query parameter named `c` or `sid` | Rename it (reserved) |
 | Page tiny on phones | Viewport meta in HTML is ignored | `addMetaTag('viewport', …)` |
 | Links break inside the iframe | Missing target | `<base target="_top">` or `target="_blank"` |
@@ -84,6 +85,7 @@ From the services you call; `userinfo.email` for identity.
 
 ## Performance & security
 - "No content is sent to the client until the processing is complete" for templates — keep scriptlets trivial.
+- **Pure, instant `doGet(e)` (<50ms):** Never run synchronous database writes, schema syncs, or heavy Drive calls in `doGet`. Return HTML immediately and fetch dynamic records asynchronously via `gasRun()` after render.
 - Any public top-level function is callable from the page: keep helpers `private_`, route everything through `api()`.
 - `XFrameOptionsMode.ALLOWALL` only when embedding elsewhere, then defend against clickjacking yourself.
 

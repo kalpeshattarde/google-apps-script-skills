@@ -28,12 +28,32 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-25 — second machine. MW1–MW4 done: 341/341 tests, all three `--check` clean, 189/189 external URLs. Committed and pushed to `main` as e054969 (user: yes). |
-| Tests | `node tests/run-all.mjs` **341/341** (2026-10-25, after MW); `tests/external-links.mjs` 189/189 (2026-10-25). |
+| Last checkpoint | 2026-10-25 — second machine. MA1–MA5 done: 341/341 tests, all three `--check` clean. Ready for commit/push. |
+| Tests | `node tests/run-all.mjs` **341/341** (2026-10-25, after MA); `tests/external-links.mjs` 189/189 (2026-10-25). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-25). |
 | Other sessions | No active sessions known. Branch `main`. |
 
-## Current task (done) — MW: Add Automate Chats, WATI Migration, Festival Greetings, Dynamic Template Forms, and Tiered Reminders skills from mis-wati-to-automatechats (2026-10-25)
+## Current task (done) — MA: Add multi-account Drive container root cause & 4 definitive fixes across skills (2026-10-25)
+
+User: Detailed explanation of multi-account failure root cause (Account 0 vs Account 1 proxy check) and 4 exact fixes (1. Unlocked Container File `ANYONE_WITH_LINK, VIEW`; 2. `?authuser=0` URL parameter; 3. In-Sheet Panel `showModalDialog`; 4. Pure instant `doGet(e)` <50ms) -> "add in skills".
+
+| # | Work | Status |
+|---|---|---|
+| MA1 | Update `skills/gas-web-app-access/SKILL.md`: detail exact Google Drive container ACL check bug (Account 0 vs 1), `ANYONE_WITH_LINK, VIEW`, `?authuser=0`, in-sheet modal dialog, and pure instant `doGet` | done |
+| MA2 | Update `skills/gas-html-service/SKILL.md`: add In-Sheet Panel pattern (`showModalDialog`) for 100% multi-login immunity and pure side-effect-free `doGet(e)` rule (<50ms) | done |
+| MA3 | Update `skills/gas-deployment-maintenance/SKILL.md` & `skills/gas-testing-debugging/SKILL.md`: add Drive permission unlocking to release checklist and update common error diagnosis table | done |
+| MA4 | Update `recipes/05-templated-web-app.md` & `recipes/21-deploy-version-maintain.md`: add multi-account container ACL troubleshooting and instant `doGet` pattern | done |
+| MA5 | Rebuilds & Verification: `build-catalog`, `build-standalone`, `build-standalone-mockups`, `tests/run-all.mjs`, all `--check` clean; update `CHANGES.md`, `MEMORY.md`, and `CONTINUATION.md` | done |
+
+Next step: None in progress — MA is complete (341/341 tests, all builds clean). Ready for user testing or next tasks.
+
+Decisions in MA (not obvious from the code):
+
+- Google Drive Container ACL Proxy Bug: Chrome routes requests with multiple Google accounts through `/macros/u/1/...`. The Google Drive frontend checks permissions for the container spreadsheet against the browser's primary/default profile (Account 0) instead of Account 1. Setting the file and parent folder to `ANYONE_WITH_LINK, VIEW` lets Account 0 pass the check without granting write access to viewers.
+- In-Sheet Panel Immunity: `SpreadsheetApp.getUi().showModalDialog()` runs directly within the container document's authenticated context, completely avoiding Google Drive web app proxy rewrites and third-party iframe cookie partitioning.
+- Instant doGet (<50ms): GET requests must return static/pre-evaluated HTML without modifying the spreadsheet or making network requests, which avoids race conditions while Google identity cookies are resolving.
+
+## Previous task (done, pushed 9e41ccb) — MW: Add Automate Chats, WATI Migration, Festival Greetings, Dynamic Template Forms, and Tiered Reminders skills from mis-wati-to-automatechats (2026-10-25)
 
 User: '"C:\Users\Lakshmikant\Downloads\mis-wati-to-automatechats-20261025T145354Z-1-001\mis-wati-to-automatechats" read and add all skills'.
 

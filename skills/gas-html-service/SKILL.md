@@ -63,9 +63,30 @@ google.script.run
 ## UI quality bar
 Loading, empty, error and success states; buttons disabled while busy (`UI.busy`); `textContent` only; labels tied to inputs; focus visible; works at 300 px (sidebar), 390 px (phone) and 1366 px; dark mode via `prefers-color-scheme`; no layout shift when data arrives (skeleton rows).
 
+## Multi-Account Immunity & In-Sheet Panels
+Google Web Apps frequently fail in multi-account browser sessions with Drive 404 errors (*"Sorry, unable to open the file at present"*). Two architectural rules ensure 100% resilience:
+
+### 1. In-Sheet Panel Pattern (`showModalDialog`)
+When users access tools from within a spreadsheet, open the interface as a modal dialog instead of an external browser tab:
+```javascript
+function openToolkitPanel() {
+  const html = HtmlService.createHtmlOutputFromFile('Index')
+    .setWidth(1200)
+    .setHeight(800);
+  SpreadsheetApp.getUi().showModalDialog(html, 'App Title');
+}
+```
+- **Why it is 100% immune:** It executes directly inside the authenticated spreadsheet document session. It completely bypasses browser URL rewrites (`/macros/u/1/`), Google Drive container proxy ACL checks, and third-party iframe cookie blocking.
+
+### 2. Pure, Instant `doGet(e)` (<50ms)
+- `doGet(e)` must **never** execute synchronous database initialization, sheet writes (`setValues()`, `syncConfigSheet()`), or heavy external API calls.
+- Synchronous mutations during page evaluation trigger permission exceptions or execution timeouts while Google's proxy is resolving account tokens.
+- Return the evaluated HTML output immediately. Let the client frontend fetch dynamic data asynchronously via `gasRun()` after initial paint.
+
 ## Common failures
 | Symptom | Cause | Fix |
 |---|---|---|
+| "Sorry, unable to open the file at present / at this time" | Multi-account browser redirect (`/macros/u/1/`) failing Drive ACL container check against Account 0 | Set container Sheet/folder to `ANYONE_WITH_LINK, VIEW`, append `?authuser=0`, or launch as In-Sheet Panel (`showModalDialog`) |
 | Success handler gets `null` | `Date` in the result | `toClientSafe_` / ISO strings |
 | Nothing happens on click | No failure handler; server threw | Add `withFailureHandler`, check Executions |
 | "Script function not found" | Function private (`_`) or file not saved/pushed | Expose via `api()`; push |
