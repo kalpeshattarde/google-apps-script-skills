@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-25 — second machine. MW1–MW4 done: 341/341 tests, all three `--check` clean, 189/189 external URLs. Automate Chats WhatsApp, WATI migration, festival greetings, dynamic template forms, and tiered reminders added from mis-wati-to-automatechats. |
+| Last checkpoint | 2026-10-25 — second machine. MW1–MW4 done: 341/341 tests, all three `--check` clean, 189/189 external URLs. Committed and pushed to `main` as e054969 (user: yes). |
 | Tests | `node tests/run-all.mjs` **341/341** (2026-10-25, after MW); `tests/external-links.mjs` 189/189 (2026-10-25). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-25). |
 | Other sessions | No active sessions known. Branch `main`. |
