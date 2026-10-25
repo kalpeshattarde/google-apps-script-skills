@@ -197,5 +197,7 @@ export const DOC = {
   gasTroubleshooting: { title: 'Apps Script troubleshooting (multiple Google accounts)', url: `${GAS}/guides/support/troubleshooting` },
   deployments: { title: 'Apps Script deployments (head, versioned, archived)', url: `${GAS}/concepts/deployments` },
   scriptService: { title: 'ScriptApp Service (the web app URL)', url: `${GAS}/reference/script/service` },
-  workspaceExternalSharing: { title: 'Google Workspace admin: manage external sharing', url: 'https://knowledge.workspace.google.com/admin/drive/manage-external-sharing-for-your-organization' }
+  workspaceExternalSharing: { title: 'Google Workspace admin: manage external sharing', url: 'https://knowledge.workspace.google.com/admin/drive/manage-external-sharing-for-your-organization' },
+  // Added 2026-10-25 for Automate Chats & WATI migration
+  automateChatsDocs: { title: 'Automate Chats API documentation', url: 'https://docs.automatebusiness.com/automate-chats/' }
 };

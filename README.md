@@ -70,7 +70,7 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 | [previews/](previews/) | Visual catalog: search, filters, detail pages with live demos, prompt generator |
 | [mockups/](mockups/) | 31 standalone mockups; shared design system in [mockups/shared/](mockups/shared/) |
 | [templates/](templates/README.md) | `backend/` (Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, Migrations, EventBus, WebhooksOut, DbSharding, SheetsPower, I18n), `data/` (Schemas, AppRoutes), `modules/` (the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts, Helpdesk, HR, Events), `integrations/` (WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports, PdfEngine, DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient, AiTools, AgentApi, MCP bridge), `edge/` (worker.js, sse-relay.js), `frontend/` (Index, App, Sidebar, AppShell, generated UiKit, 26 generated pages) |
-| [recipes/](recipes/README.md) | 37 task recipes with complete code, scopes, tests and failure modes |
+| [recipes/](recipes/README.md) | 38 task recipes with complete code, scopes, tests and failure modes |
 | [tools/](tools/) | `install-skills.mjs` (skills for any AI agent), `create-app.mjs` (new app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `deploy-app.mjs` (clasp deployment wizard), `gas-cli.mjs`, `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, `build-catalog.mjs`, `build-standalone.mjs`, `build-standalone-mockups.mjs`, `screenshot.mjs` |
 | [AGENT-SETUP.md](AGENT-SETUP.md), [APP-FLOWS.md](APP-FLOWS.md) | Using the skills in each AI agent; every kind of app with its frontend, code and skill steps |
 | [catalog/](catalog/) | Machine-readable JSON (generated from `catalog/src/*.mjs`) |
@@ -81,7 +81,7 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 
 ## Install for your AI agent
 
-One command installs all 37 skills (the master `google-apps-script` + 36 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
+One command installs all 41 skills (the master `google-apps-script` + 40 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
 
 ```powershell
 node tools/install-skills.mjs --agent all --dry-run   # show what would change
@@ -93,13 +93,13 @@ Choose agents with `--agent claude,codex,antigravity`; one project only with `--
 
 ### Option A — personal skill (Claude Code)
 
-`node tools/install-skills.mjs --agent claude` links the master skill and the 36 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
+`node tools/install-skills.mjs --agent claude` links the master skill and the 40 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
 
 An older manual install (a junction named `google-apps-script` in `~/.claude/skills` pointing at the kit) still works and is recognised by the installer.
 
 ### Option B — plugin
 
-All 36 skills as `/gas:<skill-name>`.
+All 40 skills as `/gas:<skill-name>`.
 
 The kit contains a plugin manifest at `.claude-plugin/plugin.json` with the name `gas`. Start Claude Code with the kit as a plugin directory:
 
@@ -134,6 +134,10 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | `gas-dashboard-builder` | KPIs, charts, filters, aggregation and caching |
 | `gas-automation-engine` | Triggers, schedules, long jobs, queues |
 | `gas-api-integrations` | HTTP APIs, webhooks, WhatsApp, Razorpay, email, PDFs, AI, MCP |
+| `gas-whatsapp-automatechats` | Automate Chats WhatsApp API messaging, WATI migration, broadcast campaigns, delivery tracking, and settling stranded sending rows |
+| `gas-festival-greetings` | Festival, holiday, birthday, and periodic calendar greetings with audience segmentation and anti-duplicate dispatch |
+| `gas-template-forms` | Dynamic Google Forms generated from WhatsApp/email templates with self-healing repairs and submit triggers |
+| `gas-tiered-reminders` | Progressive multi-tier payment, invoice, and renewal reminders with integer-day state machine and webhook reconciliation |
 | `gas-auth-security` | Identity, roles, row-level access, secrets, injection |
 | `gas-performance-quotas` | Slow scripts, timeouts, quota errors |
 | `gas-testing-debugging` | Local tests on fakes, the staging sandbox, browser checks, common errors |

@@ -6,6 +6,25 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Automate Chats WhatsApp messaging, WATI migration, festival greetings, dynamic template forms, and tiered payment reminders** (`templates/integrations/AutomateChats.gs`, `skills/gas-whatsapp-automatechats/SKILL.md`, `skills/gas-festival-greetings/SKILL.md`, `skills/gas-template-forms/SKILL.md`, `skills/gas-tiered-reminders/SKILL.md`, `recipes/38-automatechats-wati-migration.md`, `catalog/src/integrations.mjs`, `catalog/src/docs.mjs`). 2026-10-25.
+  - **Automate Chats Backend Client (`AutomateChats.gs`)**:
+    - Full-featured integration for Automate Chats WhatsApp Cloud Platform (`https://api.automatechats.com`) with `X-API-Key` authentication.
+    - Template discovery: `listApprovedTemplates()` with automatic pagination.
+    - Template schema inspection: `getPayloadSkeleton()`.
+    - Message sending: `sendTemplate()` supporting positional variables and `variableMapping`.
+    - Customer service window: `sendText()` for 24-hr session messages.
+    - Delivery tracking & settling: `getMessageDetail()` and settling stranded "Sending" rows against provider history.
+    - Broadcast campaigns: `createCampaign()` auto-trigger endpoint with quick contacts.
+    - Phone number normalization for Indian (`+91`) and international numbers.
+  - **Four Specialist Skills Added**:
+    - `gas-whatsapp-automatechats`: Automate Chats WhatsApp messaging, WATI migration guide, API client setup, approved templates, broadcast auto-triggers, and delivery settling.
+    - `gas-festival-greetings`: Multi-year festival calendar tracking, audience contact group segmentation, dynamic tone/greeting variants (`%F%`, `%NAME%`), daily dispatch triggers, and anti-duplicate logs.
+    - `gas-template-forms`: Template-driven dynamic Google Forms, mapping template variables to typed form questions, self-healing form repair tracking by item ID, and on-submit instant message dispatch triggers.
+    - `gas-tiered-reminders`: Progressive multi-tier payment & renewal reminders (-3, 0, +3, +7 days), integer-day state machine immune to timezone drift, repeat escalations, and real-time payment webhook reconciliation.
+  - **Recipe 38**: Complete guide for Automate Chats setup, WATI migration, broadcast campaigns, delivery tracking, and settling stranded messages.
+  - **Documentation & Catalog**: Integrated `automate-chats` into catalog integrations, added doc URL to `docs.mjs` and `research/sources.md`, updated root `SKILL.md` routing table, and updated `README.md` skills table (now 40 specialized skills + master).
+  - **Tests**: Integration tests added to `tests/integrations.test.mjs` verifying API key resolution, phone parsing, template sends, session messages, delivery tracking, and campaign creation.
+
 - **Auto-fetch system for Sheet ID & Script ID, multi-account browser conflict resolution, Web App relay, and App Maker integration** (`templates/backend/Config.gs`, `WebApp.gs`, `Webhook.gs`, `mockups/shared/ui.js`, `previews/project.js`, `previews/brief.js`, `tools/lib/create-app.mjs`, `skills/gas-web-app-access/SKILL.md`). 2026-10-25.
   - **Auto-fetch & Pinning for Sheet ID & Script ID**: `Config.gs` `pinAppIds_()` auto-fetches and pins `SPREADSHEET_ID`, `SCRIPT_ID` and `APP_SCRIPT_ID` into Script Properties. `getSpreadsheet_()` proactively auto-pins as soon as a bound container is accessed, eliminating headless trigger, background job, and webhook crashes where `getActiveSpreadsheet()` returns null. Copy detection checks both `APP_SCRIPT_ID` and `SCRIPT_ID`.
   - **1-Click Self-Healing**: Added `syncAppIds()` and `autoSetupAllAtOnce()` functions exported to the spreadsheet custom menu (`appName() → Sync app IDs & properties`). They verify connectivity, re-pin IDs, initialize database sheets, and deduplicate installable triggers.

@@ -2,7 +2,7 @@
   "description": "External libraries, services, backends and alternatives.",
   "generatedBy": "tools/build-catalog.mjs (edit catalog/src/*.mjs, not this file)",
   "verified": "2026-10-17",
-  "count": 40,
+  "count": 41,
   "items": [
     {
       "id": "google-charts",
@@ -448,6 +448,30 @@
         {
           "title": "Meta Graph API versions",
           "url": "https://developers.facebook.com/docs/graph-api/changelog/versions"
+        }
+      ]
+    },
+    {
+      "id": "automate-chats",
+      "name": "Automate Chats (WhatsApp Cloud Platform)",
+      "kind": "service",
+      "status": "recommended",
+      "category": "messaging",
+      "what": "Automate Chats WhatsApp messaging platform: template discovery, skeletons, external sends, session messages, campaigns, and delivery tracking.",
+      "integration": "templates/integrations/AutomateChats.gs: X-API-Key header authentication, auto-paginated approved template synchronization, variableMapping payloads, and delivery status settling.",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "Commercial service (automatebusiness.com).",
+      "security": "API Key stored in Script Properties (AUTOMATE_CHATS_API_KEY); never log keys or customer numbers.",
+      "notes": "Direct alternative and migration target from WATI. Supports positional variables and variableMapping JSON.",
+      "docs": [
+        {
+          "title": "Automate Chats API documentation",
+          "url": "https://docs.automatebusiness.com/automate-chats/"
         }
       ]
     },

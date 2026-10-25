@@ -223,6 +223,17 @@ Send template/session messages; receive messages and delivery statuses by webhoo
 - **Notes:** Graph API v25.0 available until 2028-07-29; v26.0 released 2026-07-29 (checked 2026-10-17). 200 = accepted, not delivered.
 - **Docs:** [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api) · [Meta Graph API versions](https://developers.facebook.com/docs/graph-api/changelog/versions)
 
+### <a id="automate-chats"></a>Automate Chats (WhatsApp Cloud Platform) — *recommended*
+
+Automate Chats WhatsApp messaging platform: template discovery, skeletons, external sends, session messages, campaigns, and delivery tracking.
+
+- **Integration:** templates/integrations/AutomateChats.gs: X-API-Key header authentication, auto-paginated approved template synchronization, variableMapping payloads, and delivery status settling.
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** Commercial service (automatebusiness.com).
+- **Security:** API Key stored in Script Properties (AUTOMATE_CHATS_API_KEY); never log keys or customer numbers.
+- **Notes:** Direct alternative and migration target from WATI. Supports positional variables and variableMapping JSON.
+- **Docs:** [Automate Chats API documentation](https://docs.automatebusiness.com/automate-chats/)
+
 ### <a id="razorpay"></a>Razorpay — *recommended*
 
 Indian payments: orders, Standard Checkout, payment links, webhooks.

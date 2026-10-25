@@ -29,6 +29,10 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | KPIs, charts, analytics | `skills/gas-dashboard-builder/SKILL.md` | recipe 23 |
 | Triggers, schedules, long jobs, queues | `skills/gas-automation-engine/SKILL.md` | recipes 10, 11, 18 |
 | External APIs, webhooks, WhatsApp, Razorpay, AI, MCP | `skills/gas-api-integrations/SKILL.md` | recipes 12–16, 25, 28 |
+| Automate Chats WhatsApp messaging, WATI migration, broadcast campaigns, delivery tracking | `skills/gas-whatsapp-automatechats/SKILL.md` | `AutomateChats.gs`, recipe 38 |
+| Festival, holiday, anniversary, and recurring calendar greetings with audience segmentation | `skills/gas-festival-greetings/SKILL.md` | `AutomateChats.gs`, recipe 10 |
+| Dynamic Google Forms generated from WhatsApp/email templates with self-healing repairs | `skills/gas-template-forms/SKILL.md` | recipe 27 |
+| Progressive multi-tier payment and overdue reminders with integer-day state machine | `skills/gas-tiered-reminders/SKILL.md` | `AutomateChats.gs`, recipes 09, 13 |
 | Company name, logo, colours, currency/locale; remove hard-coded company details | `skills/gas-app-branding/SKILL.md` | recipe 30 |
 | Pictures: upload a photo and get a link, product photos, avatars, picture fields shown by URL | `skills/gas-image-urls/SKILL.md` | recipe 36 |
 | Add users, roles, login with ID + password, portals for people without Google accounts | `skills/gas-user-accounts/SKILL.md` | recipes 24, 31 |

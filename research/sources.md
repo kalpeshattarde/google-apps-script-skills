@@ -389,6 +389,7 @@ Used by [skills/gas-web-app-access](../skills/gas-web-app-access/SKILL.md), `tem
 | [Meta Graph API versions](https://developers.facebook.com/docs/graph-api/changelog/versions) | graphVersions |
 | [Razorpay payment links API](https://razorpay.com/docs/payments/payment-links/apis/) | razorpayLinks |
 | [Razorpay Standard Checkout integration](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/build-integration/) | razorpayCheckout |
+| [Automate Chats API documentation](https://docs.automatebusiness.com/automate-chats/) | automateChatsDocs |
 
 ### Claude Code and MCP
 

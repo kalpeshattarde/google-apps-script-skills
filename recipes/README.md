@@ -41,3 +41,4 @@ Task-focused guides. Each has: problem → recommended solution → prerequisite
 | 35 | [Check the unverified parts on your account](35-verify-on-your-account.md) | templates/diagnostics/ContextProbe.gs, tools/live-check.mjs |
 | 36 | [Pictures: upload a photo, get a link, show it on any page](36-images-and-photo-urls.md) | modules/Images.gs, UiKit (UI.image, UI.prepareImage) |
 | 37 | [Start Workspace Studio flows from your app (starters)](37-workspace-studio-starters.md) | StudioStarters.gs, templates/studio/starter-manifest-fragment.json |
+| 38 | [Automate Chats WhatsApp messaging & WATI migration](38-automatechats-wati-migration.md) | AutomateChats.gs |

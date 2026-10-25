@@ -28,12 +28,38 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-25 — second machine. AF1–AF5 done: 340/340 tests, all three `--check` clean. Committed and pushed to `main` as b51b296 (user: yes). |
-| Tests | `node tests/run-all.mjs` **340/340** (2026-10-25, after AF); `tests/external-links.mjs` 188/188 (2026-10-25). |
+| Last checkpoint | 2026-10-25 — second machine. MW1–MW4 done: 341/341 tests, all three `--check` clean, 189/189 external URLs. Automate Chats WhatsApp, WATI migration, festival greetings, dynamic template forms, and tiered reminders added from mis-wati-to-automatechats. |
+| Tests | `node tests/run-all.mjs` **341/341** (2026-10-25, after MW); `tests/external-links.mjs` 189/189 (2026-10-25). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-25). |
 | Other sessions | No active sessions known. Branch `main`. |
 
-## Current task (done) — AF: Auto-fetch sheet ID & script ID into properties/config & multi-account conflict resolution (2026-10-25)
+## Current task (done) — MW: Add Automate Chats, WATI Migration, Festival Greetings, Dynamic Template Forms, and Tiered Reminders skills from mis-wati-to-automatechats (2026-10-25)
+
+User: '"C:\Users\Lakshmikant\Downloads\mis-wati-to-automatechats-20261025T145354Z-1-001\mis-wati-to-automatechats" read and add all skills'.
+
+Analysis of source projects in `mis-wati-to-automatechats`:
+1. `WhatsApp Sender` & `AUTOMATE_CHATS_API_REFERENCE.md`: Automate Chats WhatsApp Cloud API (`https://api.automatechats.com`), WATI migration, API key authentication (`X-API-Key: ak_live_...`), approved template discovery, payload skeletons, template sends with variable mapping, session text messages, auto-trigger broadcast campaigns, delivery tracking (Sent -> Delivered -> Read), and the `settleSending_` pattern for stranded messages. -> `gas-whatsapp-automatechats` + `templates/integrations/AutomateChats.gs`.
+2. `Festival Greetings`: Multi-year festival calendar scheduler (handling Gregorian + lunar/luni-solar dates), contact group segmentation (`parseGroups`), dynamic greeting variant selection per contact group, daily trigger scanning, anti-duplicate dispatch logs (`SentLog`), and safe row copying detection. -> `gas-festival-greetings`.
+3. `WhatsApp Form`: Dynamic Google Form generator linked directly to WhatsApp template variables (`createForm_`), mapping variables to typed form questions, self-healing form auto-repair (`repairForm_`) tracking questions by ID without erasing owner response data, and instant on-form-submit WhatsApp notification pipeline. -> `gas-template-forms`.
+4. `WhatsApp Payment Reminders`: Multi-tier progressive invoice payment reminder engine (`normalizeTiers`, `planReminder`), pre-due and overdue day offsets (-3, 0, +3, +7 days with repeating final reminder), timezone-proof integer day math (`isoToDay`), state-machine tracking (Active/Paid/Paused/Cancelled), and webhook reconciliation. -> `gas-tiered-reminders`.
+
+| # | Work | Status |
+|---|---|---|
+| MW1 | Backend Integration: `templates/integrations/AutomateChats.gs` with full Automate Chats API methods (template discovery, skeletons, sends, session, broadcast campaigns, delivery tracking, settling); `catalog/src/integrations.mjs` & `docs.mjs` entries; tests in `tests/integrations.test.mjs` | done |
+| MW2 | Four Specialist Skills: `skills/gas-whatsapp-automatechats/SKILL.md`, `skills/gas-festival-greetings/SKILL.md`, `skills/gas-template-forms/SKILL.md`, and `skills/gas-tiered-reminders/SKILL.md` strictly following Agent Skills standard (<=400 char descriptions, standard frontmatter, portable kit-root line, procedures and decision tables) | done |
+| MW3 | Kit Routing & Recipe: Update root `SKILL.md` routing table, `README.md` skills table, add `recipes/38-automatechats-wati-migration.md`, and update `research/sources.md` | done |
+| MW4 | Rebuilds, Tests & Checkpoint: `build-catalog`, `build-standalone`, `build-standalone-mockups`, `tests/run-all.mjs`, all `--check` clean, update `CHANGES.md`, `MEMORY.md`, and `CONTINUATION.md` | done |
+
+Next step: None in progress — MW is complete (341/341 tests, all builds clean). Ready for user testing or next tasks.
+
+Decisions in MW (not obvious from the code):
+
+- Automate Chats authentication: Accepts either raw API key strings or objects with `apiKey`/`token`/`key`, and cleans pasted keys via regex `/ak_(?:live|test)_[a-zA-Z0-9]+/i` to guard against stray whitespace or table copy-paste artifacts. Defaults to Script Property `AUTOMATE_CHATS_API_KEY`.
+- Dual template ID resolution: `sendTemplate` accepts either template UUIDs directly or template names (e.g. `payment_reminder`), automatically searching approved templates via `listApprovedTemplates` to resolve the UUID when a name is passed.
+- Safe dynamic form generation: In `gas-template-forms`, questions are tracked by `FormApp` Item ID rather than question titles, so spreadsheet owners can reword questions freely in the Google Forms UI without breaking Apps Script submission processing.
+- Timezone-proof day numbers: In `gas-tiered-reminders`, reminder tiers compute offsets using epoch integer days (`Math.floor(ms / 86400000)`), avoiding off-by-one errors caused by Daylight Saving Time shifts or mismatch between spreadsheet and script timezones.
+
+## Previous task (done, pushed af3e1c6) — AF: Auto-fetch sheet ID & script ID into properties/config & multi-account conflict resolution (2026-10-25)
 
 User: "Sorry, unable to open the file at present... create system to autofecth the sheet id and script id into either properties or config to avoid confli of multiple account in the same browser or different account access also find all possible issues related fix it... reference project v3 ('C:\Users\Lakshmikant\Downloads\v3-20261025T132602Z-1-001\v3')".
 

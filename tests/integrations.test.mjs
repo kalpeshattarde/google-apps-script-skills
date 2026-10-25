@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { loadGs, BACKEND_FILES, ROOT } from './lib/load-gs.mjs';
 
-const INTEGRATIONS = ['WhatsApp.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs', 'OAuth2Client.gs', 'ExcelBridge.gs', 'StudioSteps.gs', 'ChatAddOn.gs', 'LinkPreviews.gs', 'LookerConnector.gs']
+const INTEGRATIONS = ['WhatsApp.gs', 'AutomateChats.gs', 'Razorpay.gs', 'AiClient.gs', 'AiTools.gs', 'Messaging.gs', 'Reports.gs', 'AgentApi.gs', 'DriveFiles.gs', 'Stripe.gs', 'Shopify.gs', 'Slack.gs', 'Twilio.gs', 'PdfEngine.gs', 'GmailSync.gs', 'CalendarSync.gs', 'FormsBridge.gs', 'OAuth2Client.gs', 'ExcelBridge.gs', 'StudioSteps.gs', 'ChatAddOn.gs', 'LinkPreviews.gs', 'LookerConnector.gs']
   .map(f => 'templates/integrations/' + f);
 
 function fresh(options) {
@@ -878,5 +878,120 @@ test('ExcelBridge: bi-directional .xlsx export and Drive API multipart conversio
 
   assert.ok(copyResult.sheetsCopied.includes('Import - Inventory'));
   assert.equal(state.driveFiles.get('imported_ss_999').trashed, true);
+});
+
+// ------------------------------------------------------------ AutomateChats
+test('AutomateChats: API key validation, phone parsing, template & session messaging', () => {
+  const { run, state, setProp } = fresh();
+
+  // 1. API key resolution
+  assert.throws(() => run('AutomateChats.resolveApiKey()'), /Missing Script Property "AUTOMATE_CHATS_API_KEY"/);
+  assert.throws(() => run('AutomateChats.resolveApiKey("too_short")'), /The Automate Chats API Key appears invalid/);
+  assert.equal(run('AutomateChats.resolveApiKey("ak_live_abc1234567890xyz")'), 'ak_live_abc1234567890xyz');
+  setProp('AUTOMATE_CHATS_API_KEY', 'ak_test_sec998877665544');
+  assert.equal(run('AutomateChats.resolveApiKey()'), 'ak_test_sec998877665544');
+
+  // 2. Phone parsing
+  const p1 = run('AutomateChats.parsePhone("9876543210")');
+  assert.equal(p1.countryCode, '+91');
+  assert.equal(p1.recipientPhoneNumber, '9876543210');
+  assert.equal(p1.fullPhone, '919876543210');
+
+  const p2 = run('AutomateChats.parsePhone("919876543210")');
+  assert.equal(p2.countryCode, '+91');
+  assert.equal(p2.recipientPhoneNumber, '9876543210');
+
+  const p3 = run('AutomateChats.parsePhone("12025550123", "1")');
+  assert.equal(p3.countryCode, '+1');
+  assert.equal(p3.recipientPhoneNumber, '2025550123');
+
+  // 3. Mock responses for API calls
+  state.fetchResponder = (url, params) => {
+    assert.equal(params.headers['X-API-Key'], 'ak_test_sec998877665544');
+    if (url.includes('/api/templates/approved')) {
+      return {
+        status: 200,
+        body: {
+          status: 'success',
+          data: [
+            { id: '11111111-2222-3333-4444-555555555555', name: 'payment_reminder', status: 'APPROVED' }
+          ]
+        }
+      };
+    }
+    if (url.includes('/payload-skeleton')) {
+      return {
+        status: 200,
+        body: { status: 'success', data: { templateId: '11111111-2222-3333-4444-555555555555', variableMapping: { body: { '1': 'Name' } } } }
+      };
+    }
+    if (url.includes('/api/templates/external/message/send')) {
+      const payload = JSON.parse(params.payload);
+      assert.equal(payload.countryCode, '+91');
+      assert.equal(payload.recipientPhoneNumber, '9876543210');
+      return {
+        status: 200,
+        body: { status: 'success', data: { messageId: 'msg_001', whatsappMessageId: 'wamid.HBgM' } }
+      };
+    }
+    if (url.includes('/api/chat/message/text')) {
+      const payload = JSON.parse(params.payload);
+      assert.equal(payload.text, 'Hello from session');
+      return {
+        status: 200,
+        body: { status: 'success', data: { messageId: 'msg_session_002' } }
+      };
+    }
+    if (url.includes('/api/chat/message/detail')) {
+      return {
+        status: 200,
+        body: {
+          status: 'success',
+          data: { message: { status: 'DELIVERED', delivered_at: '2026-10-25T14:00:00Z', read_at: null } }
+        }
+      };
+    }
+    if (url.includes('/api/campaigns/auto-trigger')) {
+      return {
+        status: 200,
+        body: { status: 'success', data: { campaign: { id: 'camp_777' } } }
+      };
+    }
+    return { status: 404, body: '{}' };
+  };
+
+  // Test connection
+  const conn = run('AutomateChats.testConnection()');
+  assert.equal(conn.ok, true);
+
+  // List approved templates
+  const templates = run('AutomateChats.listApprovedTemplates()');
+  assert.equal(templates.length, 1);
+  assert.equal(templates[0].name, 'payment_reminder');
+
+  // Payload skeleton
+  const skeleton = run('AutomateChats.getPayloadSkeleton("11111111-2222-3333-4444-555555555555")');
+  assert.equal(skeleton.templateId, '11111111-2222-3333-4444-555555555555');
+
+  // Send template with name resolution
+  const sendRes = run('AutomateChats.sendTemplate("9876543210", "payment_reminder", ["Asha", "1499"])');
+  assert.equal(sendRes.ok, true);
+  assert.equal(sendRes.messageId, 'msg_001');
+  assert.equal(sendRes.whatsappMessageId, 'wamid.HBgM');
+
+  // Send session text
+  const textRes = run('AutomateChats.sendText("9876543210", "Hello from session")');
+  assert.equal(textRes.ok, true);
+  assert.equal(textRes.messageId, 'msg_session_002');
+
+  // Get message detail
+  const detail = run('AutomateChats.getMessageDetail("msg_001")');
+  assert.equal(detail.status, 'DELIVERED');
+  assert.equal(detail.deliveredAt, '2026-10-25T14:00:00Z');
+
+  // Create campaign
+  const camp = run('AutomateChats.createCampaign({ templateId: "11111111-2222-3333-4444-555555555555", phoneNumbers: ["9876543210"] })');
+  assert.equal(camp.ok, true);
+  assert.equal(camp.campaignId, 'camp_777');
 });
 
