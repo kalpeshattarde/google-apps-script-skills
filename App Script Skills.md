@@ -560,6 +560,7 @@ Writes from agents go through the same validation as the UI. Long work: return a
 | Can't verify signature header | `doPost` has no headers | URL key + re-fetch from the provider API, or a relay that verifies |
 | Changes not live at `/exec` | Deployment still on an old version | Manage deployments → Edit → New version (same URL) |
 | Browser `fetch` fails with CORS | No preflight support | `text/plain` POST from the site (community pattern; test it) or a proxy; `no-cors` makes the response unreadable |
+| Multi-account browser redirects to `/u/1/` with "Sorry, unable to open the file at present" | Google routes multi-account requests through Drive container ACL check against Account 0 | 1) Set Sheet & folder to `ANYONE_WITH_LINK (VIEW)`; 2) Append `?authuser=0` to URL; 3) Provide in-sheet panel via `showModalDialog`; 4) Side-effect-free `doGet` |
 
 ### 4.4 External APIs and data formats
 

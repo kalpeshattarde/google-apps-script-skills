@@ -51,27 +51,59 @@ To ensure that any user can open your web app even when multiple Google accounts
    - **Who has access:** `Anyone` (`ANYONE_ANONYMOUS`) or `Anyone with a Google account` (`ANYONE`).
    - *Why this works:* When the web app executes as "Me" and access is open to "Anyone", Google's front-door authentication lets the request pass directly to `doGet` without checking if the active browser session (`u/0`) owns or has direct Drive access to the spreadsheet. The visitor runs code using the owner's authorization.
 
-2. **Always share clean `/exec` URLs (never `/u/N/`):**
+2. **The Drive Permissions Fix (Critical for Multi-Account Handshake):**
+   - *The Hidden Failure Mode:* When Chrome has multiple accounts logged in, Google's proxy checks the container file's Drive ACL against **Account 0 (the browser's primary/default profile)**. If the master Google Sheet or project folder is Restricted (Private), Google Drive aborts with: *"Sorry, unable to open the file at present"*, or redirects to `/macros/u/1/` and throws a 404 before Apps Script ever runs.
+   - *The Solution:* Set the connected Google Spreadsheet, root folder, and Apps Script project to **`ANYONE_WITH_LINK (VIEW)`** in Google Drive:
+     ```javascript
+     function fixDrivePermissionsForMultiAccount_() {
+       var ss = getSpreadsheet();
+       DriveApp.getFileById(ss.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+       var folder = getRootFolder();
+       if (folder) folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+       DriveApp.getFileById(ScriptApp.getScriptId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+     }
+     ```
+     Once set to `ANYONE_WITH_LINK, VIEW`, Account 0 has View access to the container, and Google Drive never blocks the request.
+
+3. **Explicit `?authuser=0` URL Parameter (Prevents Google from Rewriting to `/u/1/`):**
+   - If a multi-account browser automatically converts `/macros/s/...` into `/macros/u/1/s/...`, explicitly append `?authuser=0` to the canonical URL:
+     ```text
+     https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?authuser=0
+     ```
+     This forces Google to handle the request under the browser's default session index 0 without rewriting the path to `/u/1/`. Because execution is `Execute as: Me`, it executes under the host account with full database access.
+
+4. **The In-Sheet Panel Launcher (v3 Master Architecture — 100% Multi-Login Proof):**
+   - Provide a spreadsheet menu item: `🚀 App Name → 📱 Open Toolkit (panel)` calling:
+     ```javascript
+     function openToolkitPanel() {
+       var html = HtmlService.createHtmlOutputFromFile('Index').setWidth(3000).setHeight(2000);
+       SpreadsheetApp.getUi().showModalDialog(html, 'App Title');
+     }
+     ```
+   - *Why this works:* It runs directly inside Google Sheets, where the user is already authenticated. It completely bypasses browser URL rewrites, Google Drive container resolution errors, and iframe cookie partitioning.
+
+5. **Pure, Side-Effect-Free `doGet(e)`:**
+   - `doGet(e)` must NEVER perform synchronous spreadsheet writes (`syncConfigSheet`, `setValues`) or heavy Drive checks during page load. Writes belong in `autoSetupAllAtOnce()`, `onOpen()`, or manual setup functions. `doGet` should return `HtmlService.createHtmlOutputFromFile('Index')` instantly (<50ms).
+
+6. **Always share clean `/exec` URLs (never `/u/N/`):**
    - Share strictly canonical URLs: `https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec`.
    - Never copy the URL from a browser address bar that has `/macros/u/1/s/…` or `?authuser=1`. Hardcoding `/u/1/` forces other users' browsers to try their 2nd account index, triggering "Sorry, unable to open the file at present."
    - The kit's `publicAppUrl_()` and `cleanAppUrl_()` automatically strip `/macros/u/\d+/s/` and `authuser=\d+`.
 
-3. **Domain-specific URLs for Google Workspace:**
+7. **Domain-specific URLs for Google Workspace:**
    - If your deployment belongs to a company Workspace domain, share: `https://script.google.com/a/macros/<domain>/s/<DEPLOYMENT_ID>/exec`.
    - Google automatically selects the user's Workspace account within that browser session, ignoring personal `@gmail.com` accounts.
 
-4. **Targeting by email (not session index):**
-   - If a specific account is needed, use `?authuser=user@company.com` instead of `/u/1/`. Email-based targeting resolves the correct signed-in account reliably regardless of login order.
-
-5. **Auto-fetch and pin IDs into Script Properties:**
-   - Run `syncAppIds()` or `setupDatabase()` from the spreadsheet menu once. Headless web app runs and triggers execute without an open sheet window (`getActiveSpreadsheet()` returns null); having `SPREADSHEET_ID` and `SCRIPT_ID` in Script Properties ensures data access never fails.
-
-6. **Web App Relay Fallback:**
+8. **Web App Relay Fallback (`doPost`):**
    - If `google.script.run` inside an HTML modal or sidebar is blocked by iframe cookie confusion in a multi-account browser, the frontend (`gasRun` in `ui.js`) seamlessly falls back to calling the Web App relay endpoint (`doPost` with `source: 'api'`), which executes safely under the host account.
 
 | Technique | How it helps multi-account users |
 |---|---|
 | Deploy as "Execute as: Me" + "Anyone" | Google never checks the browser's active Drive permissions at the front door |
+| Set Sheet & Folder to `ANYONE_WITH_LINK, VIEW` | Eliminates Google Drive 404 container check collisions against browser Account 0 |
+| Append `?authuser=0` | Prevents Google from rewriting the URL to `/u/1/` |
+| In-Sheet Panel (`showModalDialog`) | 100% immune to browser URL redirects and cookie blocks |
+| Instant side-effect-free `doGet` | Prevents page load timeouts and unauthenticated sheet write exceptions |
 | Strip `/u/N/` from all links | Prevents hardcoded account session index mismatches across different devices |
 | Workspace domain URLs (`/a/macros/<domain>/…`) | Directs Google to pick the company account among multiple signed-in accounts |
 | Script Properties auto-pin (`syncAppIds`) | Guarantees headless runs and triggers always open the right spreadsheet file |
