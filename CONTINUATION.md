@@ -28,12 +28,12 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-25 — second machine. WA1–WA5 done: 338/338 tests, all three `--check` clean, 188/188 URLs. Not committed: waiting for the user. |
+| Last checkpoint | 2026-10-25 — second machine. WA1–WA5 done: 338/338 tests, all three `--check` clean, 188/188 URLs. Committed and pushed to `main` as 8aa2a2b (user: yes). |
 | Tests | `node tests/run-all.mjs` **338/338** (2026-10-25, after WA); `tests/external-links.mjs` 188/188 (2026-10-25). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-25). |
 | Other sessions | No active sessions known. Branch `main`. |
 
-## Current task — WA: one deployment for many people; "Sorry, unable to open the file" (2026-10-25)
+## Current task (done, pushed 8aa2a2b) — WA: one deployment for many people; "Sorry, unable to open the file" (2026-10-25)
 
 User (three messages): the Google Drive page "Sorry, unable to open the file at present. Please check the address and try again." comes often — find the fix, record it in memory, make a skill so a deployment from one Google account is usable by many people (their example: a web app `/exec` URL and its editor link, opened under `/u/1/`); then "create a system to auto-fetch the sheet id and script id into properties or config, to avoid conflicts of multiple accounts in the same browser or different account access"; then "find all possible related issues and their fixes and update the skills".
 
@@ -47,7 +47,7 @@ Found (2026-10-25): a signed-out request (curl and headless Chrome, fresh profil
 | WA4 | Skill `gas-web-app-access` (settings per audience, error → cause → fix, multiple accounts, app ids, what to tell users) + routing (SKILL.md, README, counts) + related skills (deployment-maintenance, user-accounts, html-service, testing-debugging, workspace-addons, project-audit, deployment-emulator), recipe 21 failures, templates/README properties, prompt deploy step | done (also USER-GUIDE troubleshooting, generated README deploy/share steps, app maker access help line — moved there from the option label, which a 390 px select cut off; screenshots 390 dark / 1366 light; recipe 35 gained real-account checks for the ids) |
 | WA5 | MEMORY.md, CHANGES.md, the agent's own memory; rebuild all three; full tests; external links; checkpoint | done: MEMORY, CHANGES, VALIDATION-REPORT; agent memory note; 338/338 |
 
-Next step: ask the user whether to commit and push WA (all files are unstaged on `main`). Their own deployment still needs the owner's action: Deploy → Manage deployments → Edit → Execute as / Who has access → New version (skill `gas-web-app-access` §3). Later, verify the ids on a real account (recipe 35, "Web app access and the app's ids").
+Next step: none in progress — WA is pushed (8aa2a2b). Their own deployment still needs the owner's action: Deploy → Manage deployments → Edit → Execute as / Who has access → New version (skill `gas-web-app-access` §3). Later, verify the ids on a real account (recipe 35, "Web app access and the app's ids").
 
 Decisions in WA (not obvious from the code):
 
@@ -453,6 +453,7 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-24 | AM8 Z done: docs (recipes 02, 32, 36, USER-GUIDE, templates/README, data modeling guide), CHANGES, MEMORY, rebuilt standalones; 333/333; ready to commit/push |
 | 2026-10-24 | AM8 committed and pushed as b9e60ca |
 | 2026-10-25 | WA planned (WA1–WA5): access errors, app ids in Script Properties, skill gas-web-app-access; baseline 333/333 |
-| 2026-10-25 | WA1–WA5 done: skill gas-web-app-access, app ids (Config.gs), live-check/emulator pages, gasRun hint, docs; 338/338, 188/188 URLs; not committed |
+| 2026-10-25 | WA1–WA5 done: skill gas-web-app-access, app ids (Config.gs), live-check/emulator pages, gasRun hint, docs; 338/338, 188/188 URLs |
+| 2026-10-25 | WA committed and pushed to main as 8aa2a2b (user said yes) |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.
