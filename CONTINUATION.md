@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-25 — second machine. AF1–AF5 done: 340/340 tests, all three `--check` clean. Auto-fetch sheet ID & script ID into properties/config & multi-account conflict resolution. |
+| Last checkpoint | 2026-10-25 — second machine. AF1–AF5 done: 340/340 tests, all three `--check` clean. Committed and pushed to `main` as b51b296 (user: yes). |
 | Tests | `node tests/run-all.mjs` **340/340** (2026-10-25, after AF); `tests/external-links.mjs` 188/188 (2026-10-25). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-25). |
 | Other sessions | No active sessions known. Branch `main`. |
