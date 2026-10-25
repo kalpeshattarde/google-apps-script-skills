@@ -360,6 +360,7 @@ test('app ids: setup pins SPREADSHEET_ID and APP_SCRIPT_ID; pages pin the /exec 
   const props = () => Object.fromEntries(state.scriptProps);
   assert.equal(props().SPREADSHEET_ID, 'fake-ss');
   assert.equal(props().APP_SCRIPT_ID, 'script-A');
+  assert.equal(props().SCRIPT_ID, 'script-A');
   assert.equal(props().WEB_APP_URL, undefined, 'no URL outside a web app');
   assert.equal(ok(run(`api('records.list', { table: 'Customers' })`)).total, 0, 'pinned bound file opens without openById');
 
@@ -391,6 +392,7 @@ test('app ids: setup pins SPREADSHEET_ID and APP_SCRIPT_ID; pages pin the /exec 
   assert.equal(props().WEB_APP_URL, 'https://intranet.example.com/app');
 
   // An account index in the path is dropped; anything but a deployment's /exec URL is not one.
+  assert.equal(run("cleanAppUrl_('https://script.google.com/macros/u/2/s/ABC/dev?authuser=1')"), 'https://script.google.com/macros/s/ABC/dev');
   assert.equal(run("execUrl_('https://script.google.com/macros/u/1/s/ABC_-1/exec')"), 'https://script.google.com/macros/s/ABC_-1/exec');
   for (const bad of ['https://script.google.com/macros/s/ABC/dev', 'https://script.google.com/macros/s/ABC/exec?page=X', 'javascript:alert(1)//macros/s/A/exec', '', null]) {
     assert.equal(run(`execUrl_(${JSON.stringify(bad)})`), '', String(bad));
@@ -449,6 +451,27 @@ test('app ids: a copied project ignores the ids it inherited — a bound copy re
   alone.state.spreadsheetsById['copy-ss'] = alone.state.spreadsheet;
   alone.run("PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', 'copy-ss')");
   assert.equal(alone.run('getSpreadsheet_().getId()'), 'fake-ss', 'the id set by hand opens (fake returns the app sheet)');
+});
+
+test('app ids: getSpreadsheet_ auto-pins bound container and syncAppIds / autoSetupAllAtOnce synchronize config', () => {
+  const { run, state } = loadGs(BACKEND_FILES, { scriptId: 'fresh-bound' });
+  assert.equal(state.scriptProps.has('SPREADSHEET_ID'), false);
+  // getSpreadsheet_ auto-pins bound container immediately
+  const id = run('getSpreadsheet_().getId()');
+  assert.equal(id, 'fake-ss');
+  assert.equal(state.scriptProps.get('SPREADSHEET_ID'), 'fake-ss');
+  assert.equal(state.scriptProps.get('SCRIPT_ID'), 'fresh-bound');
+  assert.equal(state.scriptProps.get('APP_SCRIPT_ID'), 'fresh-bound');
+
+  // syncAppIds reports and verifies
+  const sync = run('syncAppIds()');
+  assert.equal(sync.spreadsheetId, 'fake-ss');
+  assert.equal(sync.scriptId, 'fresh-bound');
+
+  // autoSetupAllAtOnce initializes database and triggers
+  const lines = run('autoSetupAllAtOnce()');
+  assert.ok(lines.some(l => /Starting master auto-setup/.test(l)));
+  assert.ok(state.spreadsheet.getSheetByName('Customers'), 'database sheets created');
 });
 
 // ------------------------------------------------------------ Db
@@ -694,6 +717,16 @@ test('doPost authenticates, buffers, de-duplicates and never stores the key', ()
   assert.equal(rows.length, 1);
   assert.equal(rows[0].status, 'NEW');
   assert.ok(!rows[0].payload.includes('leak'), 'secret key removed from payload');
+});
+
+test('doPost handles api and relay actions directly (multi-account Web App relay)', () => {
+  const { run } = fresh();
+  const post = (source, body) => JSON.parse(run(`doPost({ parameter: { source: ${JSON.stringify(source)} }, postData: { type: 'application/json', contents: ${JSON.stringify(JSON.stringify(body))} } }).getContent()`));
+  const res = post('api', { action: 'session.get' });
+  assert.equal(res.ok, true);
+  assert.equal(res.data.email, 'owner@example.com');
+  const missing = post('relay', {});
+  assert.deepEqual(missing, { ok: false, error: 'missing_action' });
 });
 
 test('processInbox runs handlers once, marks duplicates, retries then fails', () => {

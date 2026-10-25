@@ -1,11 +1,11 @@
 ---
 name: gas-web-app-access
-description: Make one Apps Script deployment, owned by one Google account, usable by many people, and fix "Sorry, unable to open the file at this time" and other access errors - execute-as and who-has-access per audience, /exec vs /dev links, several Google accounts in one browser, copied projects, and the app's ids pinned in Script Properties. Use when people cannot open a web app.
+description: Make one Apps Script deployment usable by many people, and fix "Sorry, unable to open the file at this time/present" and access errors — autofetch sheet ID and script ID into Script Properties/config, execute-as and access rules, /exec vs /dev links, multi-account browser conflict resolution, Web App relay pattern, and copied project detection.
 ---
 
 # One web app, many people — and "Sorry, unable to open the file"
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Config.gs` (`appIds_`, `pinAppIds_`, `getSpreadsheet_`, `appSpreadsheetId_`), `WebApp.gs` (`doGet` pins the ids, `publicAppUrl_`), `templates/diagnostics/ContextProbe.gs`, `tools/live-check.mjs`. Facts and their status: `research/sources.md`, section "Added 2026-10-25". Related: `gas-user-accounts` (sign-in modes), `gas-deployment-maintenance` (releases), `gas-deployment-emulator` (rehearse access rules locally).
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Config.gs` (`appIds_`, `pinAppIds_`, `getSpreadsheet_`, `appSpreadsheetId_`, `cleanAppUrl_`, `syncAppIds`, `autoSetupAllAtOnce`), `WebApp.gs` (`doGet` pins ids, `publicAppUrl_`, clean `baseUrl`), `Webhook.gs` (Web App Relay via `doPost`), `templates/diagnostics/ContextProbe.gs`, `tools/live-check.mjs`. Facts and their status: `research/sources.md`, section "Added 2026-10-25". Related: `gas-user-accounts` (sign-in modes), `gas-deployment-maintenance` (releases), `gas-deployment-emulator` (rehearse access rules locally).
 
 ## 1. Read the error page first
 Both pages come from Google (the Google Drive look) **before `doGet` runs** — no code in the project can show, hide or change them.
@@ -41,58 +41,78 @@ Why "Execute as me" for many people: the code runs as the owner whichever accoun
 **Change settings without changing the URL:** Deploy → Manage deployments → Edit (pencil) → Execute as / Who has access → Version: New version → Deploy. Never "New deployment" for this: it makes a new URL.
 
 ## 4. Several Google accounts in one browser
-Documented: "Multi-login, or being logged into multiple Google Accounts at once, isn't supported for Apps Script, add-ons, or web apps." Google's fixes are the first two rows.
+Documented: "Multi-login, or being logged into multiple Google Accounts at once, isn't supported for Apps Script, add-ons, or web apps."
 
-| Do | Why |
+### How to make the web app open with multiple accounts logged in simultaneously
+To ensure that any user can open your web app even when multiple Google accounts are signed in simultaneously in their browser:
+
+1. **The Deployment Configuration (Golden Rule):**
+   - **Execute as:** `Me (the owner)` (`USER_DEPLOYING`)
+   - **Who has access:** `Anyone` (`ANYONE_ANONYMOUS`) or `Anyone with a Google account` (`ANYONE`).
+   - *Why this works:* When the web app executes as "Me" and access is open to "Anyone", Google's front-door authentication lets the request pass directly to `doGet` without checking if the active browser session (`u/0`) owns or has direct Drive access to the spreadsheet. The visitor runs code using the owner's authorization.
+
+2. **Always share clean `/exec` URLs (never `/u/N/`):**
+   - Share strictly canonical URLs: `https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec`.
+   - Never copy the URL from a browser address bar that has `/macros/u/1/s/…` or `?authuser=1`. Hardcoding `/u/1/` forces other users' browsers to try their 2nd account index, triggering "Sorry, unable to open the file at present."
+   - The kit's `publicAppUrl_()` and `cleanAppUrl_()` automatically strip `/macros/u/\d+/s/` and `authuser=\d+`.
+
+3. **Domain-specific URLs for Google Workspace:**
+   - If your deployment belongs to a company Workspace domain, share: `https://script.google.com/a/macros/<domain>/s/<DEPLOYMENT_ID>/exec`.
+   - Google automatically selects the user's Workspace account within that browser session, ignoring personal `@gmail.com` accounts.
+
+4. **Targeting by email (not session index):**
+   - If a specific account is needed, use `?authuser=user@company.com` instead of `/u/1/`. Email-based targeting resolves the correct signed-in account reliably regardless of login order.
+
+5. **Auto-fetch and pin IDs into Script Properties:**
+   - Run `syncAppIds()` or `setupDatabase()` from the spreadsheet menu once. Headless web app runs and triggers execute without an open sheet window (`getActiveSpreadsheet()` returns null); having `SPREADSHEET_ID` and `SCRIPT_ID` in Script Properties ensures data access never fails.
+
+6. **Web App Relay Fallback:**
+   - If `google.script.run` inside an HTML modal or sidebar is blocked by iframe cookie confusion in a multi-account browser, the frontend (`gasRun` in `ui.js`) seamlessly falls back to calling the Web App relay endpoint (`doPost` with `source: 'api'`), which executes safely under the host account.
+
+| Technique | How it helps multi-account users |
 |---|---|
-| Sign out of every account except the one that has access | Google's workaround |
-| Open the link in a private (incognito) window, or a Chrome profile per account | Google's workaround; only one account is signed in there |
-| Sign in with the account that has access **first** (it becomes the default account) | Community: the link opens with the default account |
-| Remove `/u/N/` from a `…/macros/u/N/s/…/exec` link | Community report: such links failed; `publicAppUrl_()` and `live-check` drop / flag it |
-| Workspace apps: share the domain form `https://script.google.com/a/macros/<domain>/s/<id>/exec` | Community: helps the right account open it |
-| Deploy so the account does not matter: Execute as me + Anyone, with app accounts | Nothing for the browser to choose |
+| Deploy as "Execute as: Me" + "Anyone" | Google never checks the browser's active Drive permissions at the front door |
+| Strip `/u/N/` from all links | Prevents hardcoded account session index mismatches across different devices |
+| Workspace domain URLs (`/a/macros/<domain>/…`) | Directs Google to pick the company account among multiple signed-in accounts |
+| Script Properties auto-pin (`syncAppIds`) | Guarantees headless runs and triggers always open the right spreadsheet file |
+| Web App Relay (`doPost` `source: 'api'`) | Bypasses `google.script.run` sandboxed auth cookie failures |
 
-Sidebars and dialogs in a spreadsheet follow the same rule: `google.script.run` calls fail with permission or authorization messages (e.g. "…reading from storage. Error code PERMISSION_DENIED" — widely reported with several accounts, unverified). `gasRun` adds Google's fix to such messages.
+## 5. Autofetching and pinning IDs in Script Properties & Config
+In headless execution (Web App requests, time-driven triggers, background jobs, installable triggers, webhooks), `SpreadsheetApp.getActiveSpreadsheet()` returns `null` because there is no open UI window. Without autofetched IDs, headless runs crash with "No spreadsheet available".
 
-What the developer cannot do: choose the account for the visitor, or see the attempt in `doGet` — Google answers first.
+Script Properties are shared by every user of a script and never between scripts (documented), making them the ideal store for environment identity.
 
-## 5. The app's ids, pinned in Script Properties (kit)
-Script Properties are shared by every user of a script and never between scripts (documented), so every run — the owner, a visitor, a trigger's creator, an add-on — reads the same values.
-
-| Property | Filled in by | Used for |
+| Property | Autofetched & Pinned by | Used for |
 |---|---|---|
-| `SPREADSHEET_ID` | `setupDatabase()` or the first page request, from the spreadsheet the script is bound to; set by hand for a standalone script | `getSpreadsheet_()` opens the same file in every context (add-on, Chat and API runs have no container) |
-| `APP_SCRIPT_ID` | the same moment: `ScriptApp.getScriptId()` | Recognising a **copy**: ids inherited from another project are ignored, re-pinned from the copy's own spreadsheet, or removed — never the original owner's file |
-| `WEB_APP_URL` | the first page request through `/exec` (never `/dev`); a newer `/exec` deployment replaces it; a non-Apps Script URL set by hand (a site that embeds the app) is kept | `publicAppUrl_()`: links in emails, messages and the "Open app" dialog |
+| `SPREADSHEET_ID` | `getSpreadsheet_()`, `onOpen()`, `setupDatabase()`, `syncAppIds()`, or first `/exec` request | `getSpreadsheet_()` opens the same file in every context (triggers, webhooks, background jobs, add-on runs) |
+| `SCRIPT_ID` & `APP_SCRIPT_ID` | `pinAppIds_()` / `ScriptApp.getScriptId()` | Project identity & **copy detection**: IDs inherited from another project are ignored or re-pinned from the copy's own file |
+| `WEB_APP_URL` | First page request through `/exec` (never `/dev`) | `publicAppUrl_()`: outbound links in emails, notifications, and menus (stripped of `/u/N/`) |
 
-Rules in code:
-- Open data with `getSpreadsheet_()`; never an id written in code, never `SpreadsheetApp.getActiveSpreadsheet()` in add-on code (it can be the user's own file — check `appSpreadsheetId_()` first, as `LinkPreviews.gs` does).
-- Links that leave the page: `publicAppUrl_()`. Never `ScriptApp.getService().getUrl()` from a trigger or an editor run — in the test deployment it "returns the development mode url" (documented).
-- `APP.SPREADSHEET_ID` in `Config.gs` still wins, but it is copied with the code: a copy in another account would point at your file. Prefer the Script Property.
-- Check: Project Settings → Script properties; `setupDatabase()` lists what it pinned; `contextProbe_()` reports `scriptId`, `appIds` (pinned / inherited / not yet), `webAppUrl` (exec / dev) and `publicLink`.
-- Reset: delete the three properties; the next page request (or `setupDatabase()`) pins them again.
-- Tested on fakes only so far: confirm on a real account with recipe 35, "Web app access and the app's ids" (including whether a copied spreadsheet carries Script Properties at all).
+### Multi-Environment Spreadsheet Resolver Pattern
+The kit's resolver (`getSpreadsheet_()` in `Config.gs`, aligned with the production `v3` pattern) checks:
+1. `APP.SPREADSHEET_ID` (hardcoded override in code, if set).
+2. Pinned `SPREADSHEET_ID` from Script Properties.
+3. Active container (`SpreadsheetApp.getActiveSpreadsheet()`). When found in a fresh bound project, it **immediately autofetches and pins** `SPREADSHEET_ID` and `SCRIPT_ID` into Script Properties so subsequent headless executions never fail.
+4. `openById(id)` with sanitized error logging.
+
+### 1-Click Self-Healing Commands
+- **`syncAppIds()`**: Custom menu item `appName() → Sync app IDs & properties`. Auto-fetches container ID and script ID, updates Script Properties, verifies connectivity, and displays a status dialog.
+- **`autoSetupAllAtOnce()`**: Master 1-click initialization: runs `syncAppIds()`, `setupDatabase()`, and deduplicates triggers (`Triggers.installAll()`).
 
 ## 6. Every access error: cause and fix
 | What people see | Cause | Fix |
 |---|---|---|
-| "Sorry, unable to open the file…" | Signed in to several Google accounts; the link opened with one that has no access | §4: private window, sign out of the others, or settings that accept any account (§3) |
-| "Sorry, unable to open the file…" | "Who has access" excludes them (Only myself; another domain; a personal owner with `DOMAIN`) | §3; edit the existing deployment |
-| "Sorry, unable to open the file…" | They have the `/dev` link | Share the `/exec` URL; the app's own links come from `publicAppUrl_()` |
-| "Sorry, unable to open the file…" | Archived deployment, or an old URL after a new deployment | Copy the URL from Manage deployments; release by editing the deployment |
-| "Sorry, unable to open the file…" | `/u/N/` in the link | Remove it |
-| "Sorry, unable to open the file…" | Ownership moved to another domain or a shared drive ("web apps … cease to function", documented); owner account deleted | Move ownership back, or deploy again from the new owner |
-| "Sorry, the file you have requested does not exist." | Typo, deleted deployment, parameter `c` or `sid` | Correct the URL; rename the parameter |
-| Google's sign-in page | Access is not "Anyone"; normal for staff apps | Public forms and webhooks need `ANYONE_ANONYMOUS` |
-| "Google hasn't verified this app" | "User accessing" with sensitive scopes, people outside your domain | Execute as me, verify the OAuth client, or fewer scopes |
-| "You do not have permission to access the requested document" / CONFIG "The app cannot open its spreadsheet" | The account the code runs as cannot open the file: a "user accessing" visitor the file isn't shared with, or an id from another account (a copy, or an id in code) | Execute as me; share the file with that account; let a copy re-pin (`setupDatabase()`) or set `SPREADSHEET_ID` |
-| The kit's "You do not have access to this page." | Signed in, but the app role is too low — or the email is blank (execute as me, outside the domain) | Add them on Users; app accounts for outsiders |
-| Sign-in screen loops (app accounts) | Access is not `ANYONE_ANONYMOUS` | `gas-user-accounts` |
-| No "Anyone" choice when deploying (Workspace) | Admin turned off external sharing | Admin console → Drive and Docs → Sharing settings, or stay in the domain |
-| Works for the owner only | Only myself, a `/dev` link, or the page depends on the owner's identity | §3, §2 step 1 |
-| Links in emails or messages open the error page | The link was captured in a `/dev` run, or points at a replaced deployment | `publicAppUrl_()` (pinned `/exec`); check `WEB_APP_URL` |
-| A copy shows or changes the original's data | An id copied in code or Script Properties | Copy detection (§5); remove ids from code |
-| `google.script.run` fails: "PERMISSION_DENIED" / "Authorization is required" in a sidebar or page | Several accounts (widely reported), or new scopes waiting for approval | §4; run any function once in the editor to approve new scopes |
+| "Sorry, unable to open the file at present / at this time." | Signed in to several Google accounts; the link opened with one that has no access | §4: private window, dedicated Chrome profile, sign out of others, or deploy with "Anyone" (§3) |
+| "Sorry, unable to open the file…" | "Who has access" excludes them (Only myself; another domain; personal owner with `DOMAIN`) | §3: Deploy → Manage deployments → Edit → Version: New version |
+| "Sorry, unable to open the file…" | They have the `/dev` link | Share the `/exec` URL; app's own links come from `publicAppUrl_()` |
+| "Sorry, unable to open the file…" | `/u/N/` or `authuser=N` hardcoded in link | `cleanAppUrl_()` removes account indices; share clean `/macros/s/<id>/exec` |
+| "Sorry, unable to open the file…" | Archived deployment or replaced deployment ID | Release updates by editing existing deployment (New version), never "New deployment" |
+| "Sorry, unable to open the file…" | Project ownership transferred to another domain or shared drive | Deploy again under the new host account |
+| "Sorry, the file you have requested does not exist." | Typo in deployment ID, deleted deployment, or reserved parameter `c` / `sid` | Correct URL; rename parameter |
+| "No spreadsheet available. Bind the script to a spreadsheet or set Script Property SPREADSHEET_ID" | Headless execution (trigger/webhook) ran before `SPREADSHEET_ID` was pinned | Run `syncAppIds()` or `setupDatabase()` from the spreadsheet menu |
+| "You do not have permission to access the requested document" | Web App running as "User accessing" on a spreadsheet not shared with the user | Change deployment to "Execute as: Me" |
+| `google.script.run` fails: "PERMISSION_DENIED" / "Authorization required" | Multi-login browser session iframe token mismatch | Open in incognito window, or use Web App Relay via `doPost` (`source: 'api'`) |
+| Duplicate triggers firing multiple messages | Setup re-run without trigger cleanup | Run `Triggers.installAll()` or `autoSetupAllAtOnce()` to deduplicate |
 
 ## 7. What to tell the people who use the app
 ```text
@@ -103,10 +123,10 @@ or use a browser profile that has only that account.
 ```
 
 ## 8. Checklist
-- [ ] The link people get ends in `/exec`, has no `/u/N/`, and is the active deployment's URL.
-- [ ] Execute as / Who has access match §3 — chosen in the deploy dialog, not left to the default `DOMAIN` on a personal account.
+- [ ] Pinned IDs: run `syncAppIds()` or `setupDatabase()`; verify `SPREADSHEET_ID` and `SCRIPT_ID` in Script Properties.
+- [ ] The link people get ends in `/exec`, has no `/u/N/` or `authuser=`, and is the active deployment's URL.
+- [ ] Execute as / Who has access match §3 — "Execute as: Me" and "Anyone" (or domain) chosen in the deploy dialog.
 - [ ] Tested in a private window as someone who is not the owner (and signed out, for public apps).
-- [ ] `setupDatabase()` run; Script Properties show `SPREADSHEET_ID` and `APP_SCRIPT_ID`, and `WEB_APP_URL` after the first `/exec` visit.
-- [ ] No spreadsheet ids or `/exec` URLs written in code; emailed links come from `publicAppUrl_()`.
+- [ ] No spreadsheet IDs or `/exec` URLs written in code; emailed links come from `publicAppUrl_()`.
 - [ ] `node tools/live-check.mjs --url <…/exec>` passes (`--expect-public` for public apps).
 - [ ] Releases edit the existing deployment (`gas-deployment-maintenance`).

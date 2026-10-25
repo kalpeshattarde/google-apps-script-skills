@@ -481,7 +481,7 @@ function setupSteps(plan) {
     'Create the Apps Script project bound to a new spreadsheet, with `src` as its root folder, for example\n   `clasp create-script --type sheets --title "' + o.name.replace(/"/g, '') + '" --rootDir src`\n' +
       '   — or copy `.clasp.json.example` to `.clasp.json` and paste the script id of an existing project.' +
       (o.standalone ? '\n   This app is standalone: set the Script Property `SPREADSHEET_ID` to the spreadsheet that holds the data.' : ''),
-    '`clasp push`, open the project in the Apps Script editor (script.google.com) and run **setupDatabase** once: it creates the sheets, makes you the first admin and keeps the spreadsheet id in Script Properties (`SPREADSHEET_ID`, `APP_SCRIPT_ID`). Approve the permissions it asks for.'
+    '`clasp push`, open the project in the Apps Script editor (script.google.com) and run **setupDatabase** (or **autoSetupAllAtOnce**) once: it creates the sheets, makes you the first admin and auto-fetches and pins the spreadsheet and script IDs in Script Properties (`SPREADSHEET_ID`, `SCRIPT_ID`, `APP_SCRIPT_ID`). Approve the permissions it asks for.'
   ];
   const samples = o.tables.filter(x => x.samples);
   if (samples.length) {
@@ -496,7 +496,7 @@ function setupSteps(plan) {
     ' (`src/appsscript.json`: ' + o.executeAs + ', ' + o.access + ').' +
     (o.access === 'DOMAIN' ? ' A personal @gmail.com account has no domain: choose "Anyone" (people then sign in with app accounts) or "Anyone with Google account" instead.' : '') +
     ' For every later change: Manage deployments → Edit → Version: New (the /exec URL stays the same).');
-  steps.push('Share the **/exec** URL — never /dev, which only editors can open — and open it once yourself (that keeps it in `WEB_APP_URL` for links in emails). Check it in a private window as someone who is not the owner. People who see "Sorry, unable to open the file" are signed in to several Google accounts in that browser, or "Who has access" leaves them out (kit skill `gas-web-app-access`).');
+  steps.push('Share the **/exec** URL — never /dev, which only editors can open, and without `/u/N/` account indexes — and open it once yourself (that keeps it in `WEB_APP_URL` for links in emails). Check it in a private window as someone who is not the owner. People who see "Sorry, unable to open the file" are signed in to several Google accounts in that browser, or "Who has access" leaves them out (kit skill `gas-web-app-access`).');
   steps.push('Open the web app → **Settings → Branding**: check the name, upload your logo, pick your colour, add the company address and tax number.');
   steps.push(plan.properties.required.length
     ? 'Script Properties the included features read (Project Settings → Script properties, or Settings → Integrations for secrets): ' + code(plan.properties.required) +

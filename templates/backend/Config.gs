@@ -122,8 +122,13 @@ let SPREADSHEET_CACHE_ = null;
 function getSpreadsheet_() {
   if (SPREADSHEET_CACHE_) return SPREADSHEET_CACHE_;
   const ids = APP.SPREADSHEET_ID ? null : appIds_();
-  const id = APP.SPREADSHEET_ID || ids.spreadsheetId;
+  const id = APP.SPREADSHEET_ID || (ids && ids.spreadsheetId);
   const container = activeSpreadsheet_();
+  // Auto-pin: if running in a bound container without SPREADSHEET_ID pinned yet,
+  // pin it now so later headless runs (triggers, webhooks) find it.
+  if (container && !APP.SPREADSHEET_ID && ids && !ids.copied && !ids.spreadsheetId) {
+    pinAppIds_();
+  }
   // The bound file itself is used as is: spreadsheets.currentonly does not cover openById.
   const ss = !id || (container && container.getId() === id) ? container : openAppSpreadsheet_(id, APP.SPREADSHEET_ID ? 'APP.SPREADSHEET_ID' : 'SPREADSHEET_ID');
   if (!ss) {
@@ -177,7 +182,8 @@ function appIds_() {
   const props = PropertiesService.getScriptProperties().getProperties();
   let scriptId = '';
   try { scriptId = ScriptApp.getScriptId(); } catch (e) { /* a context without ScriptApp: cannot tell a copy */ }
-  const copied = !!scriptId && !!props.APP_SCRIPT_ID && props.APP_SCRIPT_ID !== scriptId;
+  const storedScriptId = props.APP_SCRIPT_ID || props.SCRIPT_ID || '';
+  const copied = !!scriptId && !!storedScriptId && storedScriptId !== scriptId;
   return {
     scriptId: scriptId,
     spreadsheetId: copied ? '' : (props.SPREADSHEET_ID || ''),
@@ -198,8 +204,10 @@ function pinAppIds_() {
   try {
     const props = PropertiesService.getScriptProperties();
     const stored = props.getProperties();
-    const scriptId = ScriptApp.getScriptId();
-    const copied = result.copied = !!stored.APP_SCRIPT_ID && stored.APP_SCRIPT_ID !== scriptId;
+    let scriptId = '';
+    try { scriptId = ScriptApp.getScriptId(); } catch (e) { /* context without ScriptApp */ }
+    const storedScriptId = stored.APP_SCRIPT_ID || stored.SCRIPT_ID || '';
+    const copied = result.copied = !!scriptId && !!storedScriptId && storedScriptId !== scriptId;
     const next = result.written;
     if (copied || !stored.SPREADSHEET_ID) {
       const container = activeSpreadsheet_();
@@ -209,10 +217,11 @@ function pinAppIds_() {
     const url = execUrl_(typeof webAppUrl_ === 'function' ? webAppUrl_() : '');
     if (url && (copied || !stored.WEB_APP_URL || (stored.WEB_APP_URL !== url && execUrl_(stored.WEB_APP_URL)))) next.WEB_APP_URL = url;
     else if (!url && copied && stored.WEB_APP_URL) result.removed.push('WEB_APP_URL');
-    if (copied || !stored.APP_SCRIPT_ID) next.APP_SCRIPT_ID = scriptId;
+    if (scriptId && (copied || !stored.APP_SCRIPT_ID)) next.APP_SCRIPT_ID = scriptId;
+    if (scriptId && (copied || !stored.SCRIPT_ID)) next.SCRIPT_ID = scriptId;
     if (Object.keys(next).length) props.setProperties(next);
     result.removed.forEach(key => props.deleteProperty(key));
-    if (copied) console.warn('pinAppIds_: this project is a copy of ' + String(stored.APP_SCRIPT_ID).slice(0, 8) + '…; its inherited ids were replaced or removed');
+    if (copied) console.warn('pinAppIds_: this project is a copy of ' + String(storedScriptId).slice(0, 8) + '…; its inherited ids were replaced or removed');
     if (next.SPREADSHEET_ID || result.removed.length) SPREADSHEET_CACHE_ = null;
   } catch (err) {
     console.warn('pinAppIds_: ' + String((err && err.message) || err).slice(0, 200));
@@ -221,13 +230,96 @@ function pinAppIds_() {
 }
 
 /**
+ * Strips account indices (/macros/u/1/s/ → /macros/s/ and ?authuser=N) from Apps Script URLs.
+ * Multi-account sessions fail when an account index is hardcoded.
+ * @param {string} url
+ * @return {string}
+ */
+function cleanAppUrl_(url) {
+  return String(url || '')
+    .replace(/\/macros\/u\/\d+\/s\//, '/macros/s/')
+    .replace(/([?&])authuser=\d+(&|$)/, (_, p1, p2) => (p2 ? p1 : ''))
+    .replace(/[?&]$/, '');
+}
+
+/**
  * The URL when it is a deployment's /exec URL ('' otherwise: /dev, null, other sites). An
  * account index in the path (/macros/u/1/s/…) is removed: such links failed in a community
  * report (issue 167692852), and the account is the browser's choice, not the app's.
  */
 function execUrl_(url) {
-  const u = String(url || '').replace(/\/macros\/u\/\d+\/s\//, '/macros/s/');
+  const u = cleanAppUrl_(url);
   return /^https?:\/\/[^/?#]+\/(a\/macros\/[^/?#]+|macros)\/s\/[\w-]+\/exec$/.test(u) ? u : '';
+}
+
+/**
+ * Auto-fetches and synchronizes the active Spreadsheet ID, Script ID, and Web App URL
+ * into Script Properties (and verifies connectivity).
+ * Safe to run from the custom menu (appName() → Sync app IDs & properties) or Apps Script editor toolbar.
+ * @return {{spreadsheetId:string, scriptId:string, webAppUrl:string, copied:boolean, written:Object, removed:Array<string>}}
+ */
+function syncAppIds() {
+  const pinned = pinAppIds_();
+  const ids = appIds_();
+  let ssId = ids.spreadsheetId;
+  try {
+    const ss = getSpreadsheet_();
+    if (ss) ssId = ss.getId();
+  } catch (e) {}
+  const report = [
+    'System IDs & Properties Synchronized:',
+    '• Spreadsheet ID: ' + (ssId || '(none)'),
+    '• Script ID: ' + (ids.scriptId || '(none)'),
+    '• Web App URL: ' + (ids.webAppUrl || '(not pinned yet — open /exec once)')
+  ];
+  if (pinned.copied) report.push('• Notice: detected copy — inherited IDs replaced or removed.');
+  if (Object.keys(pinned.written).length) {
+    report.push('• Pinned properties: ' + Object.keys(pinned.written).join(', '));
+  }
+  console.log('syncAppIds: ' + report.join('\n'));
+  try {
+    const ui = SpreadsheetApp.getUi();
+    if (ui) ui.alert('System Configuration Synchronized', report.join('\n'), ui.ButtonSet.OK);
+  } catch (e) {
+    // Non-UI contexts (triggers, headless, web app) ignore UI alert
+  }
+  return {
+    spreadsheetId: ssId,
+    scriptId: ids.scriptId,
+    webAppUrl: ids.webAppUrl,
+    copied: pinned.copied,
+    written: pinned.written,
+    removed: pinned.removed
+  };
+}
+
+/**
+ * 1-click master auto-setup (inspired by v3 production pattern):
+ * 1. Synchronizes & pins Spreadsheet ID and Script ID in Script Properties
+ * 2. Initializes and updates database sheets and columns (setupDatabase)
+ * 3. Installs clean, deduplicated triggers (if Triggers.gs is present)
+ * @return {Array<string>} Report lines
+ */
+function autoSetupAllAtOnce() {
+  const report = [];
+  report.push('Starting master auto-setup...');
+  const sync = syncAppIds();
+  report.push('Spreadsheet ID: ' + sync.spreadsheetId);
+  report.push('Script ID: ' + sync.scriptId);
+  if (typeof setupDatabase === 'function') {
+    const dbReport = setupDatabase();
+    if (Array.isArray(dbReport)) report.push.apply(report, dbReport);
+  }
+  if (typeof Triggers !== 'undefined' && typeof Triggers.installAll === 'function') {
+    try {
+      const installed = Triggers.installAll();
+      report.push('Installed ' + installed.length + ' triggers.');
+    } catch (err) {
+      report.push('Triggers notice: ' + ((err && err.message) || err));
+    }
+  }
+  console.log('autoSetupAllAtOnce:\n' + report.join('\n'));
+  return report;
 }
 
 /** @return {string} the project time zone from appsscript.json */

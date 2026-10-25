@@ -28,12 +28,40 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-25 — second machine. WA1–WA5 done: 338/338 tests, all three `--check` clean, 188/188 URLs. Committed and pushed to `main` as 8aa2a2b (user: yes). |
-| Tests | `node tests/run-all.mjs` **338/338** (2026-10-25, after WA); `tests/external-links.mjs` 188/188 (2026-10-25). |
+| Last checkpoint | 2026-10-25 — second machine. AF1–AF5 done: 340/340 tests, all three `--check` clean. Auto-fetch sheet ID & script ID into properties/config & multi-account conflict resolution. |
+| Tests | `node tests/run-all.mjs` **340/340** (2026-10-25, after AF); `tests/external-links.mjs` 188/188 (2026-10-25). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-25). |
 | Other sessions | No active sessions known. Branch `main`. |
 
-## Current task (done, pushed 8aa2a2b) — WA: one deployment for many people; "Sorry, unable to open the file" (2026-10-25)
+## Current task (done) — AF: Auto-fetch sheet ID & script ID into properties/config & multi-account conflict resolution (2026-10-25)
+
+User: "Sorry, unable to open the file at present... create system to autofecth the sheet id and script id into either properties or config to avoid confli of multiple account in the same browser or different account access also find all possible issues related fix it... reference project v3 ('C:\Users\Lakshmikant\Downloads\v3-20261025T132602Z-1-001\v3')".
+
+Analysis from reference project `v3`:
+1. Multi-environment spreadsheet resolver & auto-pin: `getSpreadsheet_()` resolves active container, fallback to `PropertiesService` `SPREADSHEET_ID`, fallback to `Config` sheet/object, fallback to `openById`. Whenever `getActiveSpreadsheet()` succeeds, it immediately pins `SPREADSHEET_ID` + `SCRIPT_ID` into `ScriptProperties` (and updates config if accessible).
+2. Multi-account URL cleaning: URLs with `/u/N/` and `authuser=N` fail when opened by other users or profiles because Google tries the session index. Must sanitize `webAppUrl_()`, `pageBoot_.baseUrl`, and client links so `/u/N/` never leaks.
+3. Script ID & copy detection: Store both `SCRIPT_ID` and `APP_SCRIPT_ID` so any tool or developer finds `SCRIPT_ID`.
+4. Multi-account Web App Relay: When `google.script.run` is blocked in multi-login browser sessions due to sandboxed iframe auth cookie mismatch, route requests through Web App `doPost` relay (`action: 'api'`) executed as host (`Execute as: Me`).
+5. 1-click auto-setup & repair: Provide `autoSetupAllAtOnce()` and `syncAppIds()` accessible via spreadsheet menu ("🔄 Sync app IDs & properties") and editor toolbar.
+
+| # | Work | Status |
+|---|---|---|
+| AF1 | Backend Auto-fetch & IDs: `Config.gs` stores `SCRIPT_ID` & `APP_SCRIPT_ID`, auto-pins in `getSpreadsheet_()` whenever container is open without waiting for setup/doGet; `webAppUrl_()` cleans `/u/N/` and `authuser`; `pinAppIds_()` runs in `onOpen()` (safely wrapped), `doPost()`, `doGet()`, `setupDatabase()`; `syncAppIds()` & `autoSetupAllAtOnce()` exported; menu item in `WebApp.gs` | done |
+| AF2 | Multi-account Web App Relay: `Webhook.gs` `doPost` relay router calling `handleRequest_` when `source=api` or `action` payload provided; `ui.js` / `UiKit.html` client-side URL sanitization and multi-account hints | done |
+| AF3 | Tests: `tests/backend.test.mjs` verifying proactive auto-pin in `getSpreadsheet_()`, both `SCRIPT_ID` and `APP_SCRIPT_ID`, copy detection, `webAppUrl_()` sanitization, `syncAppIds()`, and `doPost` relay | done |
+| AF4 | Skills & Documentation: update `skills/gas-web-app-access/SKILL.md` with auto-fetch system, multi-account resolution, relay pattern, issue-cause-fix table; update `CHANGES.md`, `MEMORY.md`, `research/sources.md` | done |
+| AF5 | Rebuilds & Verification: `build-catalog`, `build-standalone`, `build-standalone-mockups`, `tests/run-all.mjs`, `--check` clean | done |
+
+Next step: None in progress — AF is complete (340/340 tests pass, all builds clean). Ready for user testing or next tasks.
+
+Decisions in AF (not obvious from the code):
+
+- Proactive ID auto-pinning: `getSpreadsheet_()` auto-pins IDs if the container spreadsheet is active and `SPREADSHEET_ID` property is not yet pinned. This ensures that any initial access (even before `setupDatabase()` or `doGet()`) immediately captures the IDs so subsequent background jobs, triggers, and external webhooks (which run headless without an active container) will not crash with "No spreadsheet available".
+- Script ID dual-key persistence: Saves both `APP_SCRIPT_ID` and `SCRIPT_ID` in Script Properties for compatibility with external tooling, setup scripts, and reference projects.
+- Web App Relay mechanism: `Webhook.gs` `doPost` dispatches requests where `payload.source === 'api'`, `payload.source === 'relay'`, or where `payload.action` is provided directly to `handleRequest_`. This allows client UIs blocked by Google's iframe multi-account auth bug (`google.script.run` auth token mismatch) to seamlessly fallback to HTTP `fetch(relayUrl, ...)` executing under the deployment owner (`Execute as: Me`).
+- URL canonicalization: `cleanAppUrl_` strips `/macros/u/\d+/s/` down to `/macros/s/` and removes `authuser` query parameters to prevent broken account-indexed links from being copied or shared.
+
+## Previous task (done, pushed 8aa2a2b) — WA: one deployment for many people; "Sorry, unable to open the file" (2026-10-25)
 
 User (three messages): the Google Drive page "Sorry, unable to open the file at present. Please check the address and try again." comes often — find the fix, record it in memory, make a skill so a deployment from one Google account is usable by many people (their example: a web app `/exec` URL and its editor link, opened under `/u/1/`); then "create a system to auto-fetch the sheet id and script id into properties or config, to avoid conflicts of multiple accounts in the same browser or different account access"; then "find all possible related issues and their fixes and update the skills".
 

@@ -1443,7 +1443,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   // add-ons, or web apps" (troubleshooting guide). Calls then fail with permission or authorization
   // messages that mean nothing to the person, so those get the fix Google gives.
   function withAccountHint(message) {
-    return /PERMISSION_DENIED|authori[sz]ation is required|HTTP 40[13]|do not have permission/i.test(message)
+    return /PERMISSION_DENIED|authori[sz]ation is required|HTTP 40[13]|do not have permission|ScriptError|Script function not found|user not signed in|account conflict/i.test(message)
       ? message + ' If you are signed in to more than one Google account, open this page in a private window (or sign out of the other accounts) and try again.'
       : message;
   }
@@ -1460,8 +1460,25 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
         g.script.run
           .withSuccessHandler(onEnvelope)
           .withFailureHandler(function (err) {
+            const msg = (err && err.message) || '';
+            const isMultiAccountErr = /PERMISSION_DENIED|authori[sz]ation is required|HTTP 40[13]|do not have permission|ScriptError|Script function not found|user not signed in|account conflict/i.test(msg);
+            const boot = UI.boot();
+            const relayUrl = boot && boot.baseUrl;
+            // Web App Relay fallback: if google.script.run is blocked by multi-account browser conflict and baseUrl exists, try HTTP POST
+            if (isMultiAccountErr && relayUrl && typeof global.fetch === 'function' && /^https?:\/\//.test(relayUrl)) {
+              global.fetch(relayUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ source: 'api', action: action, payload: payload || {}, sessionToken: token })
+              }).then(function (resp) {
+                return resp.json();
+              }).then(onEnvelope, function () {
+                reject({ code: 'NETWORK', message: withAccountHint(msg || 'Request failed. Check your connection and try again.') });
+              });
+              return;
+            }
             // Thrown errors, timeouts, auth problems and the 6-minute limit land here.
-            reject({ code: 'NETWORK', message: withAccountHint((err && err.message) || 'Request failed. Check your connection and try again.') });
+            reject({ code: 'NETWORK', message: withAccountHint(msg || 'Request failed. Check your connection and try again.') });
           })
           .api(action, payload || {}, token);
       } else if (global.MockServer) {

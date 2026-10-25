@@ -361,6 +361,7 @@
       '- [ ] Pages checked at 390 px and 1366 px, light and dark: no horizontal scroll, no console errors.',
       '- [ ] No company name, currency, colour or secret written into code, pages or emails.',
       '- [ ] README lists Script Properties, triggers and their owner account, the deployment id and the rollback version.',
+      '- [ ] Web app opens without "Sorry, unable to open the file" when multiple accounts are logged in: deployed as "Execute as: Me" with "Who has access: Anyone" (or domain), clean /exec URL shared (no /u/N/), and setupDatabase() or syncAppIds() run once.',
       '- [ ] After the real deploy: `live-check` passes and a person with each role has tried the main flow.', '');
 
     push('## Limits and checks on a real account', '');

@@ -85,7 +85,12 @@ function navPages_(ctx) {
  * development mode url" there); '' outside a web app. For links between pages only.
  */
 function webAppUrl_() {
-  try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
+  try {
+    const raw = ScriptApp.getService().getUrl() || '';
+    return typeof cleanAppUrl_ === 'function' ? cleanAppUrl_(raw) : raw;
+  } catch (e) {
+    return '';
+  }
 }
 
 /**
@@ -134,9 +139,11 @@ function renderPage_(file, title, boot, ctx) {
  */
 function pageBoot_(extra, ctx, brand) {
   const b = brand || getBranding_();
+  const rawUrl = webAppUrl_();
+  const baseUrl = typeof cleanAppUrl_ === 'function' ? cleanAppUrl_(rawUrl) : rawUrl;
   return Object.assign({
     appName: b.appName,
-    baseUrl: webAppUrl_(),
+    baseUrl: baseUrl,
     brand: b,
     auth: { mode: authMode_() },
     roles: APP.ROLES, // lowest → highest, so the client can compare a signed-in role with minRole
@@ -154,6 +161,7 @@ function include(filename) {
 
 /** Simple trigger: adds the menu. Runs without authorization, max 30 s. */
 function onOpen() {
+  try { pinAppIds_(); } catch (e) { /* simple trigger may run in limited auth */ }
   SpreadsheetApp.getUi()
     .createMenu(appName_())
     .addItem('Open app sidebar', 'showSidebar')
@@ -161,6 +169,7 @@ function onOpen() {
     .addSeparator()
     .addItem('Set up database sheets', 'setupDatabase')
     .addItem('Install triggers', 'installTriggers')
+    .addItem('Sync app IDs & properties', 'syncAppIds')
     .addToUi();
 }
 

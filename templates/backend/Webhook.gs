@@ -68,12 +68,25 @@ function getInboxHandlers_() {
 /** Web app POST entry point. */
 function doPost(e) {
   try {
+    if (typeof pinAppIds_ === 'function') { try { pinAppIds_(); } catch (pErr) {} }
     const params = (e && e.parameter) || {};
     const source = String(params.source || 'generic').toLowerCase();
 
     // Synchronous JSON API for agents/tools (templates/integrations/AgentApi.gs).
     if (source === 'agent' && typeof handleAgentRequest_ === 'function') {
       return jsonOutput_(handleAgentRequest_(e));
+    }
+
+    // Web App Relay pattern (multi-account browser conflict fallback & host execution):
+    // Allows clients or integrations to call API routes via POST when google.script.run is blocked.
+    if ((source === 'api' || source === 'relay') && typeof handleRequest_ === 'function') {
+      const raw = e && e.postData ? String(e.postData.contents || '') : '';
+      const body = safeJsonParse_(raw, null) || Object.assign({}, params);
+      const action = body.action || params.action || '';
+      const payload = body.payload || body;
+      const token = body.sessionToken || params.sessionToken || '';
+      if (!action) return jsonOutput_({ ok: false, error: 'missing_action' });
+      return jsonOutput_(handleRequest_(action, payload, null, token));
     }
 
     const sources = getWebhookSources_();
