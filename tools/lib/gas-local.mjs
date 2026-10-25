@@ -11,6 +11,9 @@
 //  - doGet/doPost get the documented event object; request headers are not available.
 //  - ContentService output is served through a one-time URL (Google: script.googleusercontent.com).
 //  - Parameters "c" and "sid" are reserved: HTTP 405 "Sorry, the file you have requested does not exist."
+//  - Unknown deployment: "Sorry, the file you have requested does not exist."; an account the deployment refuses:
+//    "Sorry, unable to open the file at this time." (research/sources.md: observed 2026-10-25 for an unknown id and for a
+//    signed-out visitor, both HTTP 404; community reports for a signed-in account that has no access)
 //  - "Execute as" and "Who has access" from appsscript.json decide who may open the app and what
 //    Session.getActiveUser() returns (the kit's model of the Session reference: see gas-auth-security).
 //  - scripts.run (Execution API): addressed by deployment id; devMode runs saved code, owner only;
@@ -118,7 +121,8 @@ export class LocalProject {
     const head = readCode(this.src, 'HEAD');
     const { globals, state } = createGasEnvironment({
       timeZone: head.manifest.timeZone || 'Etc/GMT',
-      activeUser: () => (this.current ? this.current.activeEmail : this.owner)
+      activeUser: () => (this.current ? this.current.activeEmail : this.owner),
+      scriptId: this.meta.scriptId // ScriptApp.getScriptId(): the app pins its ids under it (Config.gs)
     });
     this.globals = globals;
     this.state = state;
@@ -671,7 +675,7 @@ export class LocalProject {
   webApp(req, res, url, id, mode, pathInfo, body) {
     if (!['GET', 'POST'].includes(req.method)) return send(res, 405, 'text/plain', 'Method not allowed');
     const code = this.codeForTarget(id, mode);
-    if (!code) return send(res, 404, 'text/html; charset=utf-8', googlePage('Not found', 'Sorry, unable to open the file at this time. (No such deployment in this emulator.)'));
+    if (!code) return send(res, 404, 'text/html; charset=utf-8', googlePage('Not found', 'Sorry, the file you have requested does not exist. (No such deployment in this emulator.)'));
     // Documented: "c" and "sid" are reserved; using them can give HTTP 405 with this message.
     if (url.searchParams.has('c') || url.searchParams.has('sid')) return send(res, 405, 'text/html; charset=utf-8', googlePage('Error', 'Sorry, the file you have requested does not exist.'));
     const user = this.userFrom(req);
@@ -716,7 +720,8 @@ export class LocalProject {
   refuse(res, reason, url) {
     if (reason === 'sign-in') return redirect(res, '/__gas/signin?continue=' + encodeURIComponent(url.pathname + url.search));
     if (reason === 'not-web-app') return send(res, 404, 'text/html; charset=utf-8', googlePage('Not a web app', 'appsscript.json has no "webapp" section, so this deployment is not a web app.'));
-    return send(res, 403, 'text/html; charset=utf-8', googlePage('You need access', 'The signed-in account may not open this web app (its "Who has access" setting). Switch account on the emulator dashboard.'));
+    // Google's wording (see the header). Google's status for a refused signed-in account is not known; 403 keeps it apart from an unknown id.
+    return send(res, 403, 'text/html; charset=utf-8', googlePage('Unable to open', 'Sorry, unable to open the file at this time. (Emulator: the signed-in account may not open this web app — its "Who has access" setting, or /dev without edit access. Switch account on the emulator dashboard.)'));
   }
 
   /** A sidebar or dialog a spreadsheet run opened (shown by the dashboard in an iframe). */

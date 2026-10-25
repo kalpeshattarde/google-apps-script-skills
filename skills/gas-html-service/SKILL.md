@@ -72,5 +72,7 @@ Loading, empty, error and success states; buttons disabled while busy (`UI.busy`
 | Link opens blank inside frame | Missing `target="_top"` | `<base target="_top">` |
 | Clicking a `#section` link or a breadcrumb leaves the app | `<base target="_top">` also targets in-page links | `target="_self"`, or a button |
 | Page tiny on phone | Viewport meta in file | `addMetaTag('viewport', …)` |
+| `google.script.run` fails with "PERMISSION_DENIED" / "Authorization is required"; the page itself shows "Sorry, unable to open the file" | Browser signed in to several Google accounts (Google: not supported for Apps Script, add-ons or web apps); or new scopes not yet approved | Private window or sign out of the other accounts (`gasRun` adds this hint); run any function in the editor to approve scopes — `gas-web-app-access` |
+| A link built from `ScriptApp.getService().getUrl()` opens the error page for others | In the test deployment `getUrl()` returns the `/dev` URL, which only editors can open | Links that leave the page: `publicAppUrl_()` (pinned `/exec`, `gas-web-app-access`) |
 | Test says "no overflow at 390 px" but phones overflow | Test page rendered without the viewport tag `addMetaTag` adds → laid out 980 px wide | Add `<meta name="viewport" content="width=device-width, initial-scale=1">` when rendering templates in tests |
 | Sidebar layout broken | Desktop grid in 300 px | Single column, `min-width:0` |

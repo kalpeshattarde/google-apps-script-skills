@@ -13,6 +13,10 @@
  *    only for people with edit access.
  *  - Avoid query parameters named "c" or "sid" (reserved; can cause HTTP 405).
  *  - Meta tags in HTML files are ignored; set viewport via addMetaTag below.
+ *  - Who may open the app is decided by Google before doGet runs: "Sorry, unable to open
+ *    the file" comes from the deployment's "Who has access", a /dev link, or a browser
+ *    signed in to several Google accounts — no code here can change it (skill
+ *    gas-web-app-access). Page requests pin the app's ids (pinAppIds_, Config.gs).
  */
 // Top-level constants must not read other files' constants (load order is not
 // guaranteed across files), so titles come from appName_() (Branding.gs) at request time.
@@ -29,6 +33,8 @@ function doGet(e) {
     return ContentService.createTextOutput(JSON.stringify({ ok: true, time: new Date().toISOString() })).setMimeType(ContentService.MimeType.JSON);
   }
 
+  // The active spreadsheet of a web app is the script's own container, so ids pinned here are right.
+  pinAppIds_();
   const home = pageSpec_(APP.HOME_PAGE) ? APP.HOME_PAGE : 'Index';
   const name = pageSpec_(params.page) ? params.page : home;
   const page = pageSpec_(name);
@@ -74,9 +80,23 @@ function navPages_(ctx) {
   return out;
 }
 
-/** The deployed web app URL (/exec, or /dev in a test deployment); '' outside a web app. */
+/**
+ * This request's web app URL (/exec, or /dev in a test deployment: getUrl() "returns the
+ * development mode url" there); '' outside a web app. For links between pages only.
+ */
 function webAppUrl_() {
   try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
+}
+
+/**
+ * The link to give people — in emails, messages, the "Open app" dialog: the pinned
+ * WEB_APP_URL (Config.gs), else this request's URL when it is /exec. Never /dev, which
+ * opens only for people with edit access and shows everyone else "Sorry, unable to open
+ * the file". '' until the app has been deployed and opened through /exec once.
+ * @return {string}
+ */
+function publicAppUrl_() {
+  return appIds_().webAppUrl || execUrl_(webAppUrl_());
 }
 
 /**
@@ -164,10 +184,10 @@ function showDialog() {
   } catch (e) {
     // Apps generated without the single-page Index.html: link to the web app instead
     // (its pages navigate with target=_top, which inside a dialog would replace the spreadsheet tab).
-    const url = webAppUrl_();
+    const url = publicAppUrl_();
     const body = url
       ? '<a href="' + escapeHtml_(url) + '" target="_blank" rel="noopener">Open ' + escapeHtml_(brand.appName) + ' in a new tab</a>'
-      : 'Deploy the web app first: Deploy → New deployment → Web app.';
+      : 'Deploy the web app first (Deploy → New deployment → Web app), then open its /exec URL once.';
     SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput('<p style="font-family:sans-serif">' + body + '</p>').setWidth(380).setHeight(110), brand.appName);
     return;
   }

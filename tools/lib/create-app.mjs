@@ -481,7 +481,7 @@ function setupSteps(plan) {
     'Create the Apps Script project bound to a new spreadsheet, with `src` as its root folder, for example\n   `clasp create-script --type sheets --title "' + o.name.replace(/"/g, '') + '" --rootDir src`\n' +
       '   — or copy `.clasp.json.example` to `.clasp.json` and paste the script id of an existing project.' +
       (o.standalone ? '\n   This app is standalone: set the Script Property `SPREADSHEET_ID` to the spreadsheet that holds the data.' : ''),
-    '`clasp push`, open the project in the Apps Script editor (script.google.com) and run **setupDatabase** once: it creates the sheets and makes you the first admin. Approve the permissions it asks for.'
+    '`clasp push`, open the project in the Apps Script editor (script.google.com) and run **setupDatabase** once: it creates the sheets, makes you the first admin and keeps the spreadsheet id in Script Properties (`SPREADSHEET_ID`, `APP_SCRIPT_ID`). Approve the permissions it asks for.'
   ];
   const samples = o.tables.filter(x => x.samples);
   if (samples.length) {
@@ -491,7 +491,12 @@ function setupSteps(plan) {
   if (plan.backend.some(f => f.endsWith('/Triggers.gs'))) {
     steps.push('Run **installTriggers** once, from the account that should own the automations' + (plan.triggers.length ? ' (' + plan.triggers.join(', ') + ')' : '') + '.');
   }
-  steps.push('**Deploy → New deployment → Web app**. Keep the settings from `src/appsscript.json`. For every later change: Manage deployments → Edit → Version: New (the /exec URL stays the same).');
+  const who = { MYSELF: 'only you', DOMAIN: 'anyone in your Google Workspace domain', ANYONE: 'anyone signed in to a Google account', ANYONE_ANONYMOUS: 'anyone, even without signing in' }[o.access];
+  steps.push('**Deploy → New deployment → Web app**: execute as ' + (o.executeAs === 'USER_ACCESSING' ? 'the user accessing the app' : 'Me') + ', who has access: ' + who +
+    ' (`src/appsscript.json`: ' + o.executeAs + ', ' + o.access + ').' +
+    (o.access === 'DOMAIN' ? ' A personal @gmail.com account has no domain: choose "Anyone" (people then sign in with app accounts) or "Anyone with Google account" instead.' : '') +
+    ' For every later change: Manage deployments → Edit → Version: New (the /exec URL stays the same).');
+  steps.push('Share the **/exec** URL — never /dev, which only editors can open — and open it once yourself (that keeps it in `WEB_APP_URL` for links in emails). Check it in a private window as someone who is not the owner. People who see "Sorry, unable to open the file" are signed in to several Google accounts in that browser, or "Who has access" leaves them out (kit skill `gas-web-app-access`).');
   steps.push('Open the web app → **Settings → Branding**: check the name, upload your logo, pick your colour, add the company address and tax number.');
   steps.push(plan.properties.required.length
     ? 'Script Properties the included features read (Project Settings → Script properties, or Settings → Integrations for secrets): ' + code(plan.properties.required) +

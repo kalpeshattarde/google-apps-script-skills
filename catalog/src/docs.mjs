@@ -192,5 +192,10 @@ export const DOC = {
   manifestWebApp: { title: 'Manifest: web app access and execute-as', url: `${GAS}/manifest/web-app-api-executable` },
   docsCellLimit: { title: 'Docs Editors help: REPT (cell character limit)', url: 'https://support.google.com/docs/answer/3094134' },
   appsheet: { title: 'AppSheet', url: 'https://about.appsheet.com/home/' },
-  lookerStudio: { title: 'Looker Studio', url: 'https://lookerstudio.google.com/' }
+  lookerStudio: { title: 'Looker Studio', url: 'https://lookerstudio.google.com/' },
+  // Added 2026-10-25 for skills/gas-web-app-access (each checked that day)
+  gasTroubleshooting: { title: 'Apps Script troubleshooting (multiple Google accounts)', url: `${GAS}/guides/support/troubleshooting` },
+  deployments: { title: 'Apps Script deployments (head, versioned, archived)', url: `${GAS}/concepts/deployments` },
+  scriptService: { title: 'ScriptApp Service (the web app URL)', url: `${GAS}/reference/script/service` },
+  workspaceExternalSharing: { title: 'Google Workspace admin: manage external sharing', url: 'https://knowledge.workspace.google.com/admin/drive/manage-external-sharing-for-your-organization' }
 };

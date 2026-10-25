@@ -37,6 +37,9 @@ Manage deployments → Edit → choose the previous version → Deploy (or `clas
 | Internal tool, shared data, users in your Workspace | Me | Anyone in domain |
 | Each user acts with their own Google permissions / reliable identity | User accessing | Domain or Anyone with Google account |
 | Public form or webhook receiver | Me | Anyone |
+| Many people with personal Google accounts (one @gmail.com owner) | Me | Anyone, with app accounts ([recipe 31](31-password-sign-in.md)) — "Anyone within domain" does not exist for a personal account |
+
+One deployment for many people, and every "cannot open it" case: skill [gas-web-app-access](../skills/gas-web-app-access/SKILL.md). Share the `/exec` URL, never `/dev`.
 
 "Execute as me": the owner's quotas and 30 simultaneous executions apply to everyone; `Session.getActiveUser()` is blank for most outside visitors. "User accessing": each user authorizes the app (granular consent: they may grant only some scopes).
 
@@ -55,5 +58,7 @@ Manage deployments → Edit → choose the previous version → Deploy (or `clas
 | Webhook URL changed | You created a new deployment instead of editing the existing one |
 | `/dev` works, `/exec` fails for others | Access setting, or code relies on the editor's identity |
 | "Script function not found: doGet" | File not pushed / renamed |
+| Google page "Sorry, unable to open the file at this time" ("…at present") | Several Google accounts in one browser; "Who has access" excludes the person; a `/dev` link; an archived or replaced deployment | [gas-web-app-access](../skills/gas-web-app-access/SKILL.md) §2; `node tools/live-check.mjs --url …` |
+| Google page "Sorry, the file you have requested does not exist" | Wrong or deleted deployment id; parameter `c` or `sid` | Copy the URL from Manage deployments; rename the parameter |
 
-Docs: [Web apps & deployments](https://developers.google.com/apps-script/guides/web) · [clasp](https://github.com/google/clasp) · [Release notes](https://developers.google.com/apps-script/release-notes) · [Quotas (versions)](https://developers.google.com/apps-script/guides/services/quotas)
+Docs: [Web apps & deployments](https://developers.google.com/apps-script/guides/web) · [Troubleshooting (multiple accounts)](https://developers.google.com/apps-script/guides/support/troubleshooting) · [clasp](https://github.com/google/clasp) · [Release notes](https://developers.google.com/apps-script/release-notes) · [Quotas (versions)](https://developers.google.com/apps-script/guides/services/quotas)

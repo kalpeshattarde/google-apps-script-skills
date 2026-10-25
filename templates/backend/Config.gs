@@ -7,6 +7,19 @@
  *    (Project Settings → Script properties) and are read with getSecret_().
  *  - The time zone comes from appsscript.json ("timeZone"), read through
  *    Session.getScriptTimeZone(). Do not hard-code a zone anywhere else.
+ *
+ * Script Properties the app fills in itself (pinAppIds_; not secrets — they show in
+ * Project Settings → Script properties and may be edited there):
+ *  - SPREADSHEET_ID  the data spreadsheet. Pinned from the spreadsheet the script is bound to;
+ *                    set it by hand for a standalone script. Lets add-on, Chat and API runs
+ *                    (no container) open the same file.
+ *  - APP_SCRIPT_ID   the project that pinned the ids (ScriptApp.getScriptId()). A copy of the
+ *                    project has another id, so ids it inherited are ignored and replaced
+ *                    instead of opening the original owner's files.
+ *  - WEB_APP_URL     the public /exec URL for links that leave the page (emails, messages, the
+ *                    "Open app" dialog). Pinned from page requests through /exec; never /dev,
+ *                    which only editors can open. A URL set by hand that is not an Apps Script
+ *                    /exec URL (a site that embeds the app) is kept.
  */
 const APP = Object.freeze({
   NAME: 'My Apps Script App',
@@ -31,9 +44,10 @@ const APP = Object.freeze({
   // single-page App.html; a generated app sets its main screen here, e.g. 'Dashboard'.
   HOME_PAGE: 'Index',
 
-  // '' = use the spreadsheet this script is bound to.
-  // Set an ID for standalone projects and standalone web apps. openById needs
-  // the https://www.googleapis.com/auth/spreadsheets scope in appsscript.json
+  // '' = the Script Property SPREADSHEET_ID, which a bound script fills in itself (pinAppIds_).
+  // An id written here wins, but it is copied with the code: a copy of this project in
+  // another account would still open THIS file — prefer the Script Property.
+  // openById needs the https://www.googleapis.com/auth/spreadsheets scope in appsscript.json
   // (spreadsheets.currentonly only covers the bound spreadsheet).
   SPREADSHEET_ID: '',
 
@@ -100,20 +114,120 @@ function authMode_() {
 let SPREADSHEET_CACHE_ = null;
 
 /**
- * Returns the app spreadsheet. Bound scripts use the container; standalone
- * scripts and web apps must set APP.SPREADSHEET_ID (getActiveSpreadsheet()
- * returns null when there is no container).
+ * Returns the app spreadsheet: APP.SPREADSHEET_ID, else the pinned Script Property
+ * SPREADSHEET_ID, else the spreadsheet the script is bound to (getActiveSpreadsheet()
+ * is null when there is no container). The same file whoever runs the code.
  * @return {GoogleAppsScript.Spreadsheet.Spreadsheet}
  */
 function getSpreadsheet_() {
   if (SPREADSHEET_CACHE_) return SPREADSHEET_CACHE_;
-  const id = APP.SPREADSHEET_ID || getSetting_('SPREADSHEET_ID', '');
-  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  const ids = APP.SPREADSHEET_ID ? null : appIds_();
+  const id = APP.SPREADSHEET_ID || ids.spreadsheetId;
+  const container = activeSpreadsheet_();
+  // The bound file itself is used as is: spreadsheets.currentonly does not cover openById.
+  const ss = !id || (container && container.getId() === id) ? container : openAppSpreadsheet_(id, APP.SPREADSHEET_ID ? 'APP.SPREADSHEET_ID' : 'SPREADSHEET_ID');
   if (!ss) {
-    throw new AppError('CONFIG', 'No spreadsheet available. Bind the script to a spreadsheet or set APP.SPREADSHEET_ID.');
+    throw new AppError('CONFIG', ids && ids.copied
+      ? 'This project is a copy of another one: the spreadsheet in its Script Properties belongs to the original. Open the web app once from a copy bound to its own spreadsheet, or set the Script Property SPREADSHEET_ID and delete APP_SCRIPT_ID.'
+      : 'No spreadsheet available. Bind the script to a spreadsheet or set the Script Property SPREADSHEET_ID.');
   }
   SPREADSHEET_CACHE_ = ss;
   return ss;
+}
+
+/**
+ * The app spreadsheet's id as configured — APP.SPREADSHEET_ID or this project's pinned
+ * SPREADSHEET_ID — or ''. Runs whose active spreadsheet may be someone else's file (add-ons in
+ * the user's document) check this before reading anything: an id a copy inherited does not count.
+ * @return {string}
+ */
+function appSpreadsheetId_() {
+  return APP.SPREADSHEET_ID || appIds_().spreadsheetId;
+}
+
+/** getActiveSpreadsheet(), or null where the context refuses it. */
+function activeSpreadsheet_() {
+  try { return SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { return null; }
+}
+
+/**
+ * openById with a fix-it message. Google refuses it ("You do not have permission to access the
+ * requested document") when the account the code runs as (the owner for "Execute as me", each
+ * visitor for "user accessing", a trigger's creator) cannot open the file — e.g. an id that a
+ * copied project brought from another account. The raw reason goes to the execution log only:
+ * the app log is that spreadsheet.
+ */
+function openAppSpreadsheet_(id, from) {
+  try {
+    return SpreadsheetApp.openById(id);
+  } catch (err) {
+    console.warn('openAppSpreadsheet_: ' + from + ' ' + String(id).slice(0, 6) + '…: ' + String((err && err.message) || err).slice(0, 200));
+    throw new AppError('CONFIG', 'The app cannot open its spreadsheet (' + from + '). Share that file with the account the app runs as, or set ' + from + ' to a spreadsheet it can open.');
+  }
+}
+
+/**
+ * The ids this copy of the app runs on (Script Properties, see the header). Script Properties
+ * are shared by every user of the script and never between scripts (Properties guide), so a
+ * page, a trigger and an add-on run all see the same values, whichever Google account the
+ * browser used. Values pinned by another project (APP_SCRIPT_ID differs) are left out.
+ * @return {{scriptId:string, spreadsheetId:string, webAppUrl:string, copied:boolean}}
+ */
+function appIds_() {
+  const props = PropertiesService.getScriptProperties().getProperties();
+  let scriptId = '';
+  try { scriptId = ScriptApp.getScriptId(); } catch (e) { /* a context without ScriptApp: cannot tell a copy */ }
+  const copied = !!scriptId && !!props.APP_SCRIPT_ID && props.APP_SCRIPT_ID !== scriptId;
+  return {
+    scriptId: scriptId,
+    spreadsheetId: copied ? '' : (props.SPREADSHEET_ID || ''),
+    webAppUrl: copied ? '' : (props.WEB_APP_URL || ''),
+    copied: copied
+  };
+}
+
+/**
+ * Pins the ids in Script Properties when they are missing, stale or inherited from another
+ * project, writing only what changed. Call it only where the active spreadsheet is this
+ * script's own container — web app page requests and setupDatabase: an add-on run may see
+ * the user's own file as active. Never throws: a page must open even if this fails.
+ * @return {{written:Object, removed:Array<string>, copied:boolean}}
+ */
+function pinAppIds_() {
+  const result = { written: {}, removed: [], copied: false };
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const stored = props.getProperties();
+    const scriptId = ScriptApp.getScriptId();
+    const copied = result.copied = !!stored.APP_SCRIPT_ID && stored.APP_SCRIPT_ID !== scriptId;
+    const next = result.written;
+    if (copied || !stored.SPREADSHEET_ID) {
+      const container = activeSpreadsheet_();
+      if (container) next.SPREADSHEET_ID = container.getId();
+      else if (copied && stored.SPREADSHEET_ID) result.removed.push('SPREADSHEET_ID'); // the original's file: never open it from a copy
+    }
+    const url = execUrl_(typeof webAppUrl_ === 'function' ? webAppUrl_() : '');
+    if (url && (copied || !stored.WEB_APP_URL || (stored.WEB_APP_URL !== url && execUrl_(stored.WEB_APP_URL)))) next.WEB_APP_URL = url;
+    else if (!url && copied && stored.WEB_APP_URL) result.removed.push('WEB_APP_URL');
+    if (copied || !stored.APP_SCRIPT_ID) next.APP_SCRIPT_ID = scriptId;
+    if (Object.keys(next).length) props.setProperties(next);
+    result.removed.forEach(key => props.deleteProperty(key));
+    if (copied) console.warn('pinAppIds_: this project is a copy of ' + String(stored.APP_SCRIPT_ID).slice(0, 8) + '…; its inherited ids were replaced or removed');
+    if (next.SPREADSHEET_ID || result.removed.length) SPREADSHEET_CACHE_ = null;
+  } catch (err) {
+    console.warn('pinAppIds_: ' + String((err && err.message) || err).slice(0, 200));
+  }
+  return result;
+}
+
+/**
+ * The URL when it is a deployment's /exec URL ('' otherwise: /dev, null, other sites). An
+ * account index in the path (/macros/u/1/s/…) is removed: such links failed in a community
+ * report (issue 167692852), and the account is the browser's choice, not the app's.
+ */
+function execUrl_(url) {
+  const u = String(url || '').replace(/\/macros\/u\/\d+\/s\//, '/macros/s/');
+  return /^https?:\/\/[^/?#]+\/(a\/macros\/[^/?#]+|macros)\/s\/[\w-]+\/exec$/.test(u) ? u : '';
 }
 
 /** @return {string} the project time zone from appsscript.json */

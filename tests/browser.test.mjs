@@ -786,6 +786,26 @@ test('UI kit: charts say "no data" instead of drawing NaN; UI.copy is honest whe
   })()`);
   assert.deepEqual(copy, { ok: true, toast: true, blocked: false, dialog: true });
 
+  // gasRun: permission/authorization failures (several signed-in Google accounts) get Google's fix; others don't.
+  const failures = await p.eval(`(async function () {
+    const failWith = function (message) {
+      const run = { withSuccessHandler: function () { return run; }, withFailureHandler: function (fn) { run.fail = fn; return run; },
+        api: function () { setTimeout(function () { run.fail(new Error(message)); }, 0); } };
+      window.google = { script: { run: run } };
+    };
+    const msg = async function (m) { failWith(m); try { await gasRun('records.list', {}); return 'resolved'; } catch (e) { return e.code + ': ' + e.message; } };
+    const out = {
+      storage: await msg("We're sorry, a server error occurred while reading from storage. Error code PERMISSION_DENIED."),
+      auth: await msg('Authorization is required to perform that action.'),
+      other: await msg('Exceeded maximum execution time')
+    };
+    delete window.google;
+    return out;
+  })()`);
+  assert.match(failures.storage, /^NETWORK: We're sorry.*PERMISSION_DENIED\. If you are signed in to more than one Google account, open this page in a private window/);
+  assert.match(failures.auth, /^NETWORK: Authorization is required to perform that action\. If you are signed in to more than one Google account/);
+  assert.equal(failures.other, 'NETWORK: Exceeded maximum execution time');
+
   // UI.tabs: one tab in the Tab order; arrow keys, Home and End move and select.
   const tabs = await p.eval(`(function () {
     const list = UI.h('div', { role: 'tablist' }, ['a', 'b', 'c'].map(function (n, i) { return UI.h('button', { type: 'button', role: 'tab', 'aria-selected': String(i === 0), dataset: { tab: n } }, n); }));

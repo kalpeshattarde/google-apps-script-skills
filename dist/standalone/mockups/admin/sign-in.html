@@ -1400,6 +1400,15 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     });
   }
 
+  // Google: being signed in to several Google accounts at once "isn't supported for Apps Script,
+  // add-ons, or web apps" (troubleshooting guide). Calls then fail with permission or authorization
+  // messages that mean nothing to the person, so those get the fix Google gives.
+  function withAccountHint(message) {
+    return /PERMISSION_DENIED|authori[sz]ation is required|HTTP 40[13]|do not have permission/i.test(message)
+      ? message + ' If you are signed in to more than one Google account, open this page in a private window (or sign out of the other accounts) and try again.'
+      : message;
+  }
+
   function callServer(action, payload) {
     return new Promise(function (resolve, reject) {
       const onEnvelope = function (res) {
@@ -1413,7 +1422,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
           .withSuccessHandler(onEnvelope)
           .withFailureHandler(function (err) {
             // Thrown errors, timeouts, auth problems and the 6-minute limit land here.
-            reject({ code: 'NETWORK', message: (err && err.message) || 'Request failed. Check your connection and try again.' });
+            reject({ code: 'NETWORK', message: withAccountHint((err && err.message) || 'Request failed. Check your connection and try again.') });
           })
           .api(action, payload || {}, token);
       } else if (global.MockServer) {

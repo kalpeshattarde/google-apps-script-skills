@@ -23,7 +23,7 @@ git commit → clasp push (updates HEAD = /dev) → test /dev + smoke test
 → log it: date, version, deployment id, changes, Script Properties/trigger changes
 ```
 - **Never create a new deployment for a release** of a web app or webhook receiver — a new deployment has a new URL; providers and bookmarks break.
-- Deployment settings: see decision table in recipe 21 (Me + Domain for internal tools; User accessing for per-user identity; Me + Anyone for public forms/webhooks).
+- Deployment settings: see decision table in recipe 21 (Me + Domain for internal tools; User accessing for per-user identity; Me + Anyone for public forms/webhooks). One deployment for many people, a personal @gmail.com owner, or people who see "Sorry, unable to open the file": skill `gas-web-app-access`.
 - Libraries: consumers pin a version; publish a new library version for changes; avoid HEAD/dev mode for production consumers.
 
 ## Environments
@@ -34,7 +34,8 @@ Separate script projects (or copies) for dev and prod, each with its own spreads
 2. Triggers installed from the **service/owner account** (`installTriggers()`), verified on the Triggers page.
 3. Webhook providers point at the `/exec` URL with the correct key.
 4. Smoke test; watch Executions for an hour (or the next trigger cycle).
-5. From outside: `node tools/live-check.mjs --url <…/exec>` (read-only; add `--expect-public` for webhook receivers and public forms).
+5. From outside: `node tools/live-check.mjs --url <…/exec>` (read-only; add `--expect-public` for webhook receivers and public forms). It names Google's "does not exist" and "unable to open the file" pages.
+6. Share the **`/exec`** URL (never `/dev`, which opens only for editors) and open it once: page requests pin `WEB_APP_URL`, and `setupDatabase()` pins `SPREADSHEET_ID` / `APP_SCRIPT_ID` (Config.gs). Test it in a private window as someone who is not the owner.
 
 ## Rollback
 Manage deployments → Edit → select the previous version → Deploy (or the clasp equivalent). Data migrations must be backward compatible (add columns, don't rename/delete) so rolling back code is safe. If a schema change is unavoidable, export a copy of the sheet first.

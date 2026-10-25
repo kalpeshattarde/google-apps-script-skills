@@ -11,7 +11,7 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 | Who uses the app | `AUTH_MODE` | Deploy (manifest `webapp`) | Notes |
 |---|---|---|---|
 | Staff in one Google Workspace domain | `google` (default) | executeAs `USER_DEPLOYING`, access `DOMAIN` | Identity from Google; nothing to store |
-| People with personal Google accounts | `google` | `USER_ACCESSING`, `ANYONE` | Each user authorizes; they need access to the spreadsheet |
+| People with personal Google accounts | `google` | `USER_ACCESSING`, `ANYONE` | Each user authorizes (people outside your domain see the unverified-app screen); they need access to the spreadsheet |
 | Customers / staff without Google accounts | `both` or `password` | `USER_DEPLOYING`, `ANYONE_ANONYMOUS` | App accounts (`Accounts.gs`) |
 | Many users, sensitive data, need 2FA/SSO | — | — | Use an identity provider and a separate backend; app accounts have no second factor |
 
@@ -49,6 +49,7 @@ Unverified (needs a real account; say so to users): hashing speed on Google's se
 | Symptom | Cause / fix |
 |---|---|
 | Sign-in screen loops | Deployment access not `ANYONE_ANONYMOUS`, or the user is inactive / has role `none` |
+| Google's "Sorry, unable to open the file" before any sign-in screen | Google refused the visitor before the app ran: several Google accounts in the browser, a `/dev` link, or "Who has access" excludes them — `gas-web-app-access` |
 | "Password sign-in is off" | `AUTH_MODE` is `google`, or `Accounts.gs` missing |
 | Everyone locked out after switching to `password` | Switch the Script Property back to `both` in the editor; give an admin a password first |
 | All passwords stopped working | `AUTH_PEPPER` changed or deleted — restore it, or reset everyone's password |

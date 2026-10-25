@@ -28,12 +28,34 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-24 — first machine. AM8 done (P, A, F, Z): 333/333 tests, `--check` clean. Ready to commit & push. |
-| Tests | `node tests/run-all.mjs` **333/333** (2026-10-24, after AM8); `tests/external-links.mjs` 181/181 (2026-10-24). |
-| Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-24). |
+| Last checkpoint | 2026-10-25 — second machine. WA1–WA5 done: 338/338 tests, all three `--check` clean, 188/188 URLs. Not committed: waiting for the user. |
+| Tests | `node tests/run-all.mjs` **338/338** (2026-10-25, after WA); `tests/external-links.mjs` 188/188 (2026-10-25). |
+| Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-25). |
 | Other sessions | No active sessions known. Branch `main`. |
 
-## Current task — AM8: page preview in the wizard, auto-number and photo fields (2026-10-24)
+## Current task — WA: one deployment for many people; "Sorry, unable to open the file" (2026-10-25)
+
+User (three messages): the Google Drive page "Sorry, unable to open the file at present. Please check the address and try again." comes often — find the fix, record it in memory, make a skill so a deployment from one Google account is usable by many people (their example: a web app `/exec` URL and its editor link, opened under `/u/1/`); then "create a system to auto-fetch the sheet id and script id into properties or config, to avoid conflicts of multiple accounts in the same browser or different account access"; then "find all possible related issues and their fixes and update the skills".
+
+Found (2026-10-25): a signed-out request (curl and headless Chrome, fresh profile) to the user's `/exec` and `/dev` gets HTTP 404 with that page; a made-up deployment id gets "Sorry, the file you have requested does not exist." So the deployment exists but is not open to "Anyone" (or is not active) — only the owner's Manage deployments screen can tell which. Google documents that multi-login "isn't supported for Apps Script, add-ons, or web apps" (troubleshooting page: sign out of the others or use a private window). No code can fix Google's front door (the page appears before `doGet` runs); the fix is the deployment's settings plus browser hygiene, and the kit's part is: ids that do not depend on who runs the code, no `/dev` links sent to people, clear diagnosis.
+
+| # | Work | Status |
+|---|---|---|
+| WA1 | Facts: `research/sources.md` section "Added 2026-10-25" (documented, community, kit observations) + missing `docs.mjs` keys | done (17 rows, 4 doc keys; 188/188 URLs) |
+| WA2 | App ids: `Config.gs` pins `SPREADSHEET_ID` + `APP_SCRIPT_ID` in Script Properties (bound container → pinned automatically; copy detection: a stored `APP_SCRIPT_ID` from another project is ignored); clear CONFIG error when `openById` is refused; `WebApp.gs` pins `WEB_APP_URL` from page renders through `/exec` (never `/dev`) and `publicAppUrl_()` for links that leave the page; `setupDatabase` reports the ids; `ContextProbe` shows them; fakes (`ScriptApp.getScriptId`, standalone, refused ids) + emulator script id; tests | done (7 mutations caught). Also found: `LinkPreviews.gs` checked `getSetting_('SPREADSHEET_ID')`, which a copy inherits — now the copy-aware `appSpreadsheetId_()` (test + mutation) |
+| WA3 | Diagnosis: `live-check` names Google's two error pages with causes and fixes; emulator: unknown deployment → "does not exist", refused account → Google's "unable to open the file" wording; `gasRun` adds a multi-account hint to permission/authorization failures; tests | done; also fixed: Workspace URLs (`/a/macros/<domain>/s/…`) were refused as wrong |
+| WA4 | Skill `gas-web-app-access` (settings per audience, error → cause → fix, multiple accounts, app ids, what to tell users) + routing (SKILL.md, README, counts) + related skills (deployment-maintenance, user-accounts, html-service, testing-debugging, workspace-addons, project-audit, deployment-emulator), recipe 21 failures, templates/README properties, prompt deploy step | done (also USER-GUIDE troubleshooting, generated README deploy/share steps, app maker access help line — moved there from the option label, which a 390 px select cut off; screenshots 390 dark / 1366 light; recipe 35 gained real-account checks for the ids) |
+| WA5 | MEMORY.md, CHANGES.md, the agent's own memory; rebuild all three; full tests; external links; checkpoint | done: MEMORY, CHANGES, VALIDATION-REPORT; agent memory note; 338/338 |
+
+Next step: ask the user whether to commit and push WA (all files are unstaged on `main`). Their own deployment still needs the owner's action: Deploy → Manage deployments → Edit → Execute as / Who has access → New version (skill `gas-web-app-access` §3). Later, verify the ids on a real account (recipe 35, "Web app access and the app's ids").
+
+Decisions in WA (not obvious from the code):
+
+- Spreadsheet order: `APP.SPREADSHEET_ID` (code) → Script Property `SPREADSHEET_ID` (unless pinned by another project) → the bound container, which is then pinned. When the pinned id is the container's, the container object is used (no `openById`, so `spreadsheets.currentonly` keeps working).
+- `WEB_APP_URL`: written only from page renders served through `/exec` (Google: `getUrl()` returns the development URL in the test deployment, and `/dev` opens only for editors), only when it changed. In-page navigation keeps the live URL (testers stay on `/dev`).
+- Script Properties are shared by all users of a script and never between scripts (documented); whether a copy carries them is not documented, so both cases are handled.
+
+## Previous task (done, pushed b9e60ca) — AM8: page preview in the wizard, auto-number and photo fields (2026-10-24)
 
 User asked "what more can we add in the app maker"; offered four ideas, recommended 1 (preview) then 2 (field types); user: "yes do that". Same parity rule as before (create-app ↔ planner.js, same messages; prompt in brief.js; answers stay `gas-app-maker/1`).
 
@@ -46,7 +68,7 @@ User asked "what more can we add in the app maker"; offered four ideas, recommen
 | F | Field type `image` ("photo"): holds `app-image:<id>` (Images module); a table with one brings the Images module, table, Drive scope and `IMAGES_FOLDER_ID` into the plan (both engines); RecordsPage: upload with `UI.prepareImage` → `images.upload`, thumbnail via `UI.image` in list/cards/form; preview works on the fakes; tests | done |
 | Z | Docs (recipe 32, recipe 02, recipe 36, USER-GUIDE, templates/README, data modeling guide), CHANGES, MEMORY; rebuild; full tests; ready to commit/push | done |
 
-Next step: Stage and commit all changes, then push to `origin/main`.
+Next step: none — AM8 is committed and pushed (b9e60ca).
 
 Decisions in P (not obvious from the code):
 
@@ -429,5 +451,8 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-24 | AM8 A done: `autonumber` field type (`Db.assignNumbers_` under lock, high-water mark, `@` text in Sheets, non-reusable); 331/331 |
 | 2026-10-24 | AM8 F done: `image` photo field type (auto module injection, Drive scope, `RecordsPage.html` thumbnail + upload); 333/333 |
 | 2026-10-24 | AM8 Z done: docs (recipes 02, 32, 36, USER-GUIDE, templates/README, data modeling guide), CHANGES, MEMORY, rebuilt standalones; 333/333; ready to commit/push |
+| 2026-10-24 | AM8 committed and pushed as b9e60ca |
+| 2026-10-25 | WA planned (WA1–WA5): access errors, app ids in Script Properties, skill gas-web-app-access; baseline 333/333 |
+| 2026-10-25 | WA1–WA5 done: skill gas-web-app-access, app ids (Config.gs), live-check/emulator pages, gasRun hint, docs; 338/338, 188/188 URLs; not committed |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

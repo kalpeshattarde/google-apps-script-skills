@@ -369,6 +369,10 @@ test('live-check reports what an outside client sees (run here against the emula
   assert.match(by['Page Customers'].detail, /Customers · Live Public/);
   assert.equal(by['POST (doPost)'].status, 'pass');
   assert.ok(!JSON.stringify(r).includes('k-123'), 'key values are masked');
+  // An unknown deployment: the emulator shows Google's "does not exist" page, and live-check names it.
+  const gone = await checkDeployment({ url: s.base + '/macros/s/no-such-deployment/exec', allowHttp: true });
+  assert.match(gone.checks.find(c => c.name === 'Home page').detail, /^HTTP 404 — Google's "file does not exist" page/);
+  assert.equal(gone.ok, false);
 
   const privDir = path.join(tmp, 'live-domain');
   writeApp(planApp({ blueprint: 'crm', name: 'Live Domain' }), privDir, { date: '2026-10-21' });
@@ -380,6 +384,39 @@ test('live-check reports what an outside client sees (run here against the emula
   assert.equal(staff.checks.find(c => c.name === 'Home page').status, 'info');
   const hook = await checkDeployment({ url: privUrl, allowHttp: true, expectPublic: true });
   assert.equal(hook.ok, false, 'a webhook receiver must not require sign-in');
+});
+
+test('live-check names Google\'s error pages once, and checks the link: Workspace domain URLs pass, /u/N/ fails', async () => {
+  // The two Drive pages Google served on 2026-10-25 (research/sources.md), reduced to their text.
+  const page = (text) => '<html><head><title>Page not found</title></head><body><p>Sorry, ' + text + '</p><p>Please check the address and try again.</p></body></html>';
+  const reply = (status, body) => async () => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+  const by = (rep) => Object.fromEntries(rep.checks.map(c => [c.name, c]));
+  const url = 'https://script.google.com/macros/s/AKfyc_TEST/exec';
+  const unable = page('unable to open the file at present.');
+
+  let r = await checkDeployment({ url, fetchImpl: reply(404, unable) });
+  assert.equal(by(r)['Home page'].status, 'info', 'a staff app may refuse a signed-out check');
+  assert.match(by(r)['Home page'].detail, /^HTTP 404 — Google's "Sorry, unable to open the file" page/);
+  assert.match(by(r)['Health (?health=1)'].detail, /unable to open the file/);
+  assert.equal(r.checks.filter(c => c.name === 'What it means').length, 1, 'explained once');
+  assert.match(by(r)['What it means'].detail, /"Who has access" is not "Anyone".*several Google accounts.*gas-web-app-access/);
+  assert.equal(r.ok, true);
+  r = await checkDeployment({ url, fetchImpl: reply(404, unable), expectPublic: true });
+  assert.equal(r.ok, false, 'an app everyone should open must not refuse');
+
+  r = await checkDeployment({ url, fetchImpl: reply(404, page('the file you have requested does not exist.')) });
+  assert.equal(by(r)['Home page'].status, 'fail');
+  assert.match(by(r)['What it means'].detail, /No deployment with this id/);
+  r = await checkDeployment({ url, fetchImpl: reply(500, '<p>Server error</p>') });
+  assert.equal(by(r)['Home page'].detail, 'HTTP 500 text/html; charset=utf-8', 'other errors unchanged');
+  assert.equal(by(r)['What it means'], undefined);
+
+  const app = reply(200, '<title>App</title>');
+  assert.equal(by(await checkDeployment({ url: 'https://script.google.com/a/macros/example.com/s/AKfyc_TEST/exec', fetchImpl: app })).URL.status, 'pass', 'Workspace form');
+  const indexed = by(await checkDeployment({ url: 'https://script.google.com/macros/u/1/s/AKfyc_TEST/exec', fetchImpl: app })).URL;
+  assert.equal(indexed.status, 'fail');
+  assert.match(indexed.detail, /account index \(\/u\/N\/\)/);
+  assert.match(by(await checkDeployment({ url: 'https://script.google.com/macros/s/AKfyc_TEST/dev', fetchImpl: app })).URL.detail, /only works for editors/);
 });
 
 test('in a browser, a generated page talks to the emulator through google.script.run', { skip: !findBrowser() && 'no Chrome or Edge installed' }, async () => {

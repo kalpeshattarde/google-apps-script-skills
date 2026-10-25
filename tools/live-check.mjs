@@ -21,7 +21,8 @@ if (!value('url') || flag('help')) {
 
 Options
   --page <Name>          also open ?page=<Name>
-  --expect-public        fail (not just note) when the app requires Google sign-in — use for webhook receivers and public forms
+  --expect-public        fail (not just note) when the app requires Google sign-in or Google will not serve it to a
+                         signed-out visitor — use for webhook receivers, public forms and apps everyone should open
   --post '<body>'        also POST this body (runs doPost for real) …
   --query "a=1&key=…"    … with these query parameters
   --content-type <type>  default application/json

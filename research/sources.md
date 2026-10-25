@@ -174,6 +174,30 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | GitHub Copilot: project `.github/skills`, `.claude/skills` or `.agents/skills`; personal `~/.copilot/skills` or `~/.agents/skills`; support varies by surface | Documented | [Copilot agent skills](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) |
 | Claude Code loaded this repository's `AGENTS.md` as project instructions (observed in a session on 2026-10-21) | Kit observation | Not stated on the skills page; `CLAUDE.md` is Claude Code's documented file |
 
+### Added 2026-10-25: one web app for many people; access errors; several Google accounts
+
+Used by [skills/gas-web-app-access](../skills/gas-web-app-access/SKILL.md), `templates/backend/Config.gs` (app ids), `tools/lib/live-check.mjs` and the emulator's error pages.
+
+| Fact | Status | Source |
+|---|---|---|
+| "Multi-login, or being logged into multiple Google Accounts at once, isn't supported for Apps Script, add-ons, or web apps." Workarounds Google gives: sign out of every account except the one with the web app or add-on, or use a private (incognito) window (checked 2026-10-25) | Documented | [Troubleshooting](https://developers.google.com/apps-script/guides/support/troubleshooting) |
+| The test URL ends in `/dev` and "can only be accessed by users who have edit access to the script"; share the `/exec` URL of a versioned deployment | Documented | [Web apps](https://developers.google.com/apps-script/guides/web), [Deployments](https://developers.google.com/apps-script/concepts/deployments) |
+| `ScriptApp.getService().getUrl()` returns the web app's URL if it has been deployed, else `null`; "If you are running the development mode web app, this returns the development mode url" — so a link captured during a `/dev` run only opens for editors | Documented | [Service](https://developers.google.com/apps-script/reference/script/service) |
+| `ScriptApp.getScriptId()` "Gets the script project's unique ID" | Documented | [ScriptApp](https://developers.google.com/apps-script/reference/script/script-app) |
+| Script properties: "All users of a script, add-on, or web app" can access them; "Properties are never shared between scripts" | Documented | [Properties Service](https://developers.google.com/apps-script/guides/properties) |
+| Whether a copied project (or a copied spreadsheet with its bound script) carries the Script Properties is not stated; `Config.gs` handles both cases (a stored `APP_SCRIPT_ID` from another project is ignored) | Unverified | Not stated on the Properties page (2026-10-25) |
+| `getActiveUser()`: the email is not available where a script runs without that user's authorization, e.g. a web app that runs as the developer — except when the developer runs it or the user is in the same Workspace domain. `getEffectiveUser()`: the developer for "execute as me"; the trigger's creator for installable triggers | Documented | [Session](https://developers.google.com/apps-script/reference/base/session) |
+| Web access values: `MYSELF` "Only the deploying user", `DOMAIN` "Only users in the same domain as the deployer", `ANYONE` "Any logged-in user", `ANYONE_ANONYMOUS` "Any user, even if not logged in". The page does not say what `DOMAIN` means for a personal (@gmail.com) owner | Documented (the last part Unverified) | [Manifest: web app](https://developers.google.com/apps-script/manifest/web-app-api-executable) |
+| "Web apps deployed in one domain cease to function if their ownership changes" to a shared drive or an account in another domain | Documented | [Web apps](https://developers.google.com/apps-script/guides/web) |
+| Users outside the owner's domain see an unverified-app screen when they authorize a script with sensitive scopes (so "execute as the user accessing" shows it to each of them); none within one Workspace domain; unverified users are capped | Documented | [Client verification](https://developers.google.com/apps-script/guides/client-verification) |
+| Google answers an unknown deployment id with HTTP 404 "Sorry, the file you have requested does not exist.", and a signed-out request to a deployment it will not serve to that visitor with HTTP 404 "Sorry, unable to open the file at present." — the Drive error page, no redirect to sign-in. The wording varies by language ("at this time" in US English reports) | Kit observation | curl and headless Chrome, fresh profile, 2026-10-25 |
+| In a browser signed in to several accounts, the link can open under an account that has no access and show "Sorry, unable to open the file at this time"; `authuser=N` or `/u/N/` in the address shows which account was used; works in a private window or with only the right account signed in | Community pattern | [Power My Analytics help](https://support.powermyanalytics.com/portal/en/kb/articles/error-sorry-unable-to-open-the-file-at-this-time), [codejam.info (2022)](https://www.codejam.info/2022/04/google-apps-script-unable-to-open-the-file.html), [Apps Script community](https://groups.google.com/g/google-apps-script-community/c/MISPY9W5R3o) |
+| A web app URL with the account index in its path (`/macros/u/2/s/…/exec`) failed ("No action matching …") and worked with one account signed in | Community pattern | [Issue 167692852](https://issuetracker.google.com/167692852) (search snippet; the page needs sign-in) |
+| Workspace deployment URLs carry the domain (`/a/macros/<domain>/s/<id>/exec`); keeping the domain in a shared or embedded link made it open under the right account for people with several accounts | Community pattern | [Apps Script community](https://groups.google.com/g/google-apps-script-community/c/MISPY9W5R3o), [tanaike: service account gist](https://gist.github.com/tanaikech/304fea821ca36b8e9ccebe9814eaed82) |
+| No "Anyone" choice in a Workspace account's deploy dialog: the admin turned off sharing outside the organization (Admin console → Drive and Docs → Sharing settings). The admin page documents the setting, not its effect on Apps Script | Community pattern | [Apps Script community](https://groups.google.com/g/google-apps-script-community/c/owFeX5fTcyo), [Workspace admin: external sharing](https://knowledge.workspace.google.com/admin/drive/manage-external-sharing-for-your-organization) |
+| "Authorization is required to perform that action.": "To authorize the script, open the script editor and run any function"; new services need re-authorization (checked 2026-10-25) | Documented | [Troubleshooting](https://developers.google.com/apps-script/guides/support/troubleshooting) |
+| `google.script.run` failures reading "We're sorry, a server error occurred while reading from storage. Error code PERMISSION_DENIED." are widely blamed on several signed-in accounts; the thread found does not confirm the cause | Unverified | [Apps Script community](https://groups.google.com/g/google-apps-script-community/c/sSvuWW0ejr4) |
+
 ## Where each kind of fact is recorded
 
 - Quotas and limits that shape design: `SKILL.md` (rule 10), `skills/gas-performance-quotas/SKILL.md`, `research/limitations.md`.
@@ -205,6 +229,9 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | Source | Key in docs.mjs |
 |---|---|
 | [Web apps (doGet/doPost, deployments)](https://developers.google.com/apps-script/guides/web) | webApps |
+| [Apps Script deployments (head, versioned, archived)](https://developers.google.com/apps-script/concepts/deployments) | deployments |
+| [Apps Script troubleshooting (multiple Google accounts)](https://developers.google.com/apps-script/guides/support/troubleshooting) | gasTroubleshooting |
+| [ScriptApp Service (the web app URL)](https://developers.google.com/apps-script/reference/script/service) | scriptService |
 | [Content Service (JSON/text output)](https://developers.google.com/apps-script/guides/content) | content |
 | [Quotas and limitations](https://developers.google.com/apps-script/guides/services/quotas) | quotas |
 | [Simple triggers](https://developers.google.com/apps-script/guides/triggers) | triggers |
@@ -243,6 +270,7 @@ Used by [AGENT-SETUP.md](../AGENT-SETUP.md) and `tools/lib/agent-targets.mjs`.
 | [Google Sheets macros (Apps Script)](https://developers.google.com/apps-script/guides/sheets/macros) | sheetsMacros |
 | [Manifest: sheets.macros](https://developers.google.com/apps-script/manifest/sheets) | macrosManifest |
 | [Google Workspace data regions](https://support.google.com/a/answer/14310028) | dataRegions |
+| [Google Workspace admin: manage external sharing](https://knowledge.workspace.google.com/admin/drive/manage-external-sharing-for-your-organization) | workspaceExternalSharing |
 | [Google Workspace Marketplace: how to publish](https://developers.google.com/workspace/marketplace/how-to-publish) | marketplacePublish |
 | [Configure the Google Workspace Marketplace SDK](https://developers.google.com/workspace/marketplace/enable-configure-sdk) | marketplaceSdk |
 | [Create a Marketplace store listing](https://developers.google.com/workspace/marketplace/create-listing) | marketplaceListing |

@@ -26,10 +26,12 @@
  * app's own: no role → a card that says so, no data. Only pages in LINK_PREVIEW_PAGES are previewed.
  * The add-on runs next to the user's own file, so getActiveSpreadsheet() is not the app's data (in
  * Sheets it may be THEIR spreadsheet — unverified): previews need APP.SPREADSHEET_ID or the
- * SPREADSHEET_ID setting and show nothing without it.
+ * SPREADSHEET_ID setting and show nothing without it. A bound app pins SPREADSHEET_ID itself
+ * (setupDatabase or its first page request — Config.gs); an id a copied project inherited is ignored.
  *
  * Needs: core backend.
- * Script Properties: SPREADSHEET_ID (unless APP.SPREADSHEET_ID is set in Config.gs).
+ * Script Properties: SPREADSHEET_ID (unless APP.SPREADSHEET_ID is set in Config.gs; pinned automatically
+ * in a bound project, set by hand in a standalone one).
  */
 const LINK_PREVIEW_PAGES = {
   // ?page=<key> in the link → the table, what to call it, and the fields on the card (in order).
@@ -46,7 +48,7 @@ const LINK_PREVIEW_PAGES = {
 function linkPreviewRecord(event) {
   const link = linkPreviewParse_(linkPreviewUrl_(event));
   if (!link) return undefined;
-  if (!(APP.SPREADSHEET_ID || getSetting_('SPREADSHEET_ID', ''))) {
+  if (!appSpreadsheetId_()) { // copy-aware (Config.gs): an id inherited from another project does not count
     Log.warn('linkPreview', 'SPREADSHEET_ID is not set; link previews are off so the add-on never reads the user\'s own file');
     return undefined;
   }

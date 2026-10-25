@@ -71,6 +71,16 @@ Files: `templates/diagnostics/ContextProbe.gs` (tests: `tests/diagnostics.test.m
 
 Run `node tools/live-check.mjs --url <…/exec>` (recipe 33) against the deployment; it reports redirects, access and the health endpoint without changing anything.
 
+### Web app access and the app's ids (`gas-web-app-access`)
+
+| Check | How | Record |
+|---|---|---|
+| Ids pinned | Run `setupDatabase()` in the bound project, open the `/exec` URL once, then Project Settings → Script properties | `SPREADSHEET_ID`, `APP_SCRIPT_ID`, `WEB_APP_URL` present? `WEB_APP_URL` ends in `/exec`? |
+| The URL Google reports | Probe in `doGet`, open `/dev` and then `/exec` | `webAppUrl` = "dev (editors only)", then "exec"; `WEB_APP_URL` unchanged by the `/dev` visit |
+| A copied project | File → Make a copy of the spreadsheet, open its script's Script properties, then run `setupDatabase()` there | Were the Script Properties copied at all? After setup: the copy's own `SPREADSHEET_ID` and `APP_SCRIPT_ID` (the report says "This project is a copy" if they were copied) |
+| Several accounts | Open the `/exec` URL in a window signed in to two accounts, the one with access second | Which page appears; the same link in a private window |
+| Signed-out visit | `node tools/live-check.mjs --url <…/exec>` for each "Who has access" value you use | Sign-in redirect or "unable to open the file" page? (Kit observation 2026-10-25: a 404 "unable to open" page for one deployment whose setting was not known) |
+
 ### Questions only Google can answer
 
 From `skills/gas-workspace-addons/publishing.md`: does a **private** add-on need OAuth verification; is a code-only update to a **public** add-on reviewed again? Ask Google support. The publishing guide links the official pages. Record the answer with its date.

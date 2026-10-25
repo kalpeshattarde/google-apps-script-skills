@@ -19,6 +19,7 @@ function env(user = 'owner@example.com', { spreadsheetId = 'app-sheet' } = {}) {
   const e = loadGs([...BACKEND_FILES, FILE], { activeUser: () => who });
   e.run('setupDatabase()'); // the person running setup becomes an admin
   if (spreadsheetId) e.run(`PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', ${JSON.stringify(spreadsheetId)})`);
+  else e.run(`PropertiesService.getScriptProperties().deleteProperty('SPREADSHEET_ID')`); // setup pinned the bound file (Config.gs); this case has none
   e.as = (u) => { who = u; e.run('Auth.invalidate()'); };
   e.json = (code) => JSON.parse(e.run('JSON.stringify(' + code + ')') || 'null');
   e.preview = (url, host = 'docs') => e.json(`linkPreviewRecord(${JSON.stringify({ [host]: { matchedUrl: { url } } })})`);
@@ -66,6 +67,14 @@ test('links the app does not preview get nothing back', () => {
 test('without SPREADSHEET_ID nothing is previewed (in Sheets the active spreadsheet is the user\'s own file)', () => {
   const e = env('owner@example.com', { spreadsheetId: '' });
   const id = e.run(`Db.create('Customers', { name: 'Asha' }).id`);
+  assert.equal(e.preview(BASE + '?page=Customers&id=' + id, 'sheets'), null);
+});
+
+test('a copied project: the SPREADSHEET_ID it inherited does not switch previews on (the active file may be the user\'s)', () => {
+  const e = env();
+  const id = e.run(`Db.create('Customers', { name: 'Asha' }).id`);
+  assert.ok(e.preview(BASE + '?page=Customers&id=' + id, 'sheets'), 'previews work with the pinned id');
+  e.run(`PropertiesService.getScriptProperties().setProperty('APP_SCRIPT_ID', 'the-original-project'); SPREADSHEET_CACHE_ = null;`);
   assert.equal(e.preview(BASE + '?page=Customers&id=' + id, 'sheets'), null);
 });
 

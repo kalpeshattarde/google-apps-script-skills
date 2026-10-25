@@ -18,8 +18,18 @@ test('with the kit backend: masked identity, role, zone and whether it sees the 
   assert.equal(r.effectiveUser, 'o…@example.com');
   assert.equal(r.appRole, 'admin');
   assert.equal(r.scriptTimeZone, 'Asia/Kolkata');
-  assert.equal(r.appSpreadsheetIdSet, 'no');
-  assert.equal(r.activeSpreadsheet, 'present');
+  // setupDatabase pinned the bound spreadsheet (Config.gs pinAppIds_).
+  assert.equal(r.appSpreadsheetIdSet, 'yes');
+  assert.equal(r.activeSpreadsheet, 'the app\'s');
+  assert.equal(r.scriptId, 'fake-script-id');
+  assert.equal(r.appIds, 'pinned');
+  assert.equal(r.webAppUrl, 'none');
+  assert.equal(r.publicLink, 'not pinned yet (open the /exec URL once)');
+  e.state.webAppUrl = 'https://script.google.com/macros/s/X/dev';
+  assert.equal(probe(e).webAppUrl, 'dev (editors only)');
+  e.run("PropertiesService.getScriptProperties().setProperty('APP_SCRIPT_ID', 'another-project')");
+  assert.equal(probe(e).appIds, 'inherited from another project');
+  e.run("PropertiesService.getScriptProperties().deleteProperty('APP_SCRIPT_ID')");
   e.run("PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', 'fake-ss')");
   assert.equal(probe(e).activeSpreadsheet, 'the app\'s');
   e.run("PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', 'some-other-id')");
@@ -34,6 +44,7 @@ test('without the backend, with no user and with Session refused, it still answe
   assert.equal(r.activeUser, '');
   assert.equal(r.appRole, 'no kit backend');
   assert.equal(r.appSpreadsheetIdSet, 'no');
+  assert.equal(r.appIds, 'no kit backend');
   e.run("Session.getActiveUser = function () { throw new Error('You do not have permission to call Session.getActiveUser'); };");
   e.run("Session.getScriptTimeZone = function () { throw new Error('not allowed'); };");
   r = probe(e);

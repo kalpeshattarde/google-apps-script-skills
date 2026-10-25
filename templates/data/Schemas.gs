@@ -651,11 +651,16 @@ const SCHEMAS = {
 /**
  * Creates missing sheets and missing columns. Never deletes, renames or
  * reorders existing columns (safe to re-run on a live spreadsheet).
- * Run from the editor or the custom menu.
+ * Run from the editor or the custom menu. Also pins the app's ids in Script
+ * Properties (pinAppIds_, Config.gs) so every later run opens this spreadsheet.
  */
 function setupDatabase() {
+  const pinned = pinAppIds_();
   const ss = getSpreadsheet_();
   const report = [];
+  if (pinned.copied) report.push('This project is a copy: replaced the ids it inherited from the original project');
+  Object.keys(pinned.written).forEach(key => report.push('Script Property ' + key + ' = ' + pinned.written[key]));
+  pinned.removed.forEach(key => report.push('Removed Script Property ' + key + ' (it belonged to the original project)'));
   Object.keys(SCHEMAS).forEach(name => {
     const schema = SCHEMAS[name];
     const sheetName = schema.sheet || name;

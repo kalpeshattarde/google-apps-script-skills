@@ -57,18 +57,18 @@ The generator can also select and order pages, choose a home page, add optional 
 
 1. Copy `backend/*`, `data/*`, the integrations you need and `frontend/*` into your project (with clasp: into the folder that `.clasp.json` points to).
 2. Edit `appsscript.json`: `timeZone`, `webapp.executeAs` / `access`, and `oauthScopes` (table below).
-3. Edit `APP` in `Config.gs` (`NAME`, `BRAND`, `AUTH_MODE`, `HOME_PAGE`). Leave `SPREADSHEET_ID` empty for a script bound to the spreadsheet; set it for a standalone script or web app (then use the `spreadsheets` scope instead of `spreadsheets.currentonly`).
+3. Edit `APP` in `Config.gs` (`NAME`, `BRAND`, `AUTH_MODE`, `HOME_PAGE`). Leave `APP.SPREADSHEET_ID` empty: a script bound to the spreadsheet pins its id in the Script Property `SPREADSHEET_ID` itself; for a standalone script set that Script Property (then use the `spreadsheets` scope instead of `spreadsheets.currentonly`). An id written in code is copied with the code, so a copy in another account would still open your file.
 4. Trim `SCHEMAS` (Schemas.gs), `APP_ROUTES` (AppRoutes.gs) and `TRIGGER_SPECS` (Triggers.gs) to what you need.
 5. Add Script Properties (Project Settings → Script properties) for the modules you kept.
-6. Run `setupDatabase()` once from the editor (it creates the sheets; the first runner becomes admin in `_Users`).
+6. Run `setupDatabase()` once from the editor (it creates the sheets; the first runner becomes admin in `_Users`; it pins `SPREADSHEET_ID` and `APP_SCRIPT_ID` in Script Properties).
 7. Run `installTriggers()` from the account that should own the automations.
-8. Deploy: Deploy → New deployment → Web app. For later releases, add a **new version to the same deployment** so the `/exec` URL never changes ([recipe 21](../recipes/21-deploy-version-maintain.md)).
+8. Deploy: Deploy → New deployment → Web app — choose Execute as / Who has access for the people who will use it ([gas-web-app-access](../skills/gas-web-app-access/SKILL.md)). Share the `/exec` URL, never `/dev` (editors only), and open it once: that pins `WEB_APP_URL` for links in emails. For later releases, add a **new version to the same deployment** so the `/exec` URL never changes ([recipe 21](../recipes/21-deploy-version-maintain.md)).
 
 ## Scopes and Script Properties per module
 
 | Module | OAuth scopes (add to `oauthScopes`) | Script Properties |
 |---|---|---|
-| Core (`backend/`) | `spreadsheets.currentonly` (bound) or `spreadsheets` (`openById`), `script.container.ui`, `script.scriptapp`, `userinfo.email` | optional `SPREADSHEET_ID`; branding `SETTING_…` (written by Settings) |
+| Core (`backend/`) | `spreadsheets.currentonly` (bound) or `spreadsheets` (`openById`), `script.container.ui`, `script.scriptapp`, `userinfo.email` | `SPREADSHEET_ID`, `APP_SCRIPT_ID`, `WEB_APP_URL` — written by the app itself (`pinAppIds_` in `Config.gs`: the bound spreadsheet, this project, the `/exec` URL; ids a copied project inherited are replaced); set `SPREADSHEET_ID` by hand only for a standalone script. Branding `SETTING_…` (written by Settings) |
 | `Accounts.gs` | `script.send_mail` (reset codes) | `AUTH_MODE`, `AUTH_PBKDF2_ITERATIONS`, `AUTH_ALLOW_RESET`, `AUTH_PEPPER` (generated) |
 | `Webhook.gs` | `script.external_request` only if handlers call APIs | `WEBHOOK_KEY_<SOURCE>`, `WEBHOOK_VERIFY_TOKEN` (Meta) |
 | `AppRoutes.gs` booking / notifications | `calendar`, `script.send_mail` | — |
@@ -80,11 +80,11 @@ The generator can also select and order pages, choose a home page, add optional 
 | `Images.gs` | `drive` (`File.setSharing` needs it) | `IMAGES_FOLDER_ID` |
 | `AiClient.gs` | `script.external_request` (+ `cloud-platform` for the Vertex AI service) | `ANTHROPIC_API_KEY`, optional `AI_MODEL`; Gemini: `GCP_PROJECT_ID`, `GCP_REGION` |
 | `AgentApi.gs` | — | `AGENT_API_KEY`, optional `AGENT_ROLE` |
-| `StudioSteps.gs` | — (add `addOns` from `templates/studio/manifest-fragment.json`; recipe 34) | `SPREADSHEET_ID` (an add-on run has no container of the app) — acts as the signed-in user, tables in `STUDIO_TABLES` |
+| `StudioSteps.gs` | — (add `addOns` from `templates/studio/manifest-fragment.json`; recipe 34) | `SPREADSHEET_ID` (an add-on run has no container of the app; pinned automatically in a bound project) — acts as the signed-in user, tables in `STUDIO_TABLES` |
 | `StudioStarters.gs` | `workspace.studio.trigger`, `script.external_request`, `script.scriptapp` + `urlFetchWhitelist` (from `templates/studio/starter-manifest-fragment.json`; recipe 37 — the allowlist then applies to every fetch in the app); a standard Cloud project with the Workspace Studio API | `SPREADSHEET_ID`; no Script Properties — each person's subscriptions are in their User Properties, sent by their own hourly trigger (`studioStartersPoll`) with their app role, tables in `STUDIO_STARTER_TABLES` |
 | `ChatAddOn.gs` | — (add `"addOns": { "chat": {} }`; Chat API enabled and configured — `gas-chat-apps`) | `SPREADSHEET_ID` (as above) — commands and dialog saves (`/add`, Change status) run as the active user through `api()`; commands in `CHAT_COMMANDS`, form fields in `CHAT_ADD_FIELDS` |
-| `LinkPreviews.gs` | `workspace.linkpreview` (+ `addOns` from `templates/link-previews/manifest-fragment.json`) | `SPREADSHEET_ID` (required: no previews without it) — reads as the active user through `api()`; pages in `LINK_PREVIEW_PAGES` |
-| `LookerConnector.gs` | `spreadsheets` (`openById`), `userinfo.email` (+ `dataStudio` from `templates/looker/manifest-fragment.json`) | `SPREADSHEET_ID` (required), optional `LOOKER_API_KEY` — reads as the active user (`Auth.context()`), tables in `LOOKER_TABLES` |
+| `LinkPreviews.gs` | `workspace.linkpreview` (+ `addOns` from `templates/link-previews/manifest-fragment.json`) | `SPREADSHEET_ID` (required: no previews without it; pinned automatically in a bound project, an id a copied project inherited does not count) — reads as the active user through `api()`; pages in `LINK_PREVIEW_PAGES` |
+| `LookerConnector.gs` | `spreadsheets` (`openById`), `userinfo.email` (+ `dataStudio` from `templates/looker/manifest-fragment.json`) | `SPREADSHEET_ID` (required; pinned automatically in a bound project), optional `LOOKER_API_KEY` — reads as the active user (`Auth.context()`), tables in `LOOKER_TABLES` |
 | `sheets/CustomFunctions.gs` | none (custom functions never ask for authorization) | none |
 | `sheets/Macros.gs` | the bound project's existing spreadsheet scope (+ `sheets.macros` from `templates/sheets/manifest-fragment.json`) | none |
 | `Stripe.gs` | `script.external_request` | `STRIPE_SECRET_KEY`, `WEBHOOK_KEY_STRIPE` |

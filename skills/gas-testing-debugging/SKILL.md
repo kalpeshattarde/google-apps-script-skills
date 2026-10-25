@@ -54,6 +54,9 @@ Pages using the kit run outside Apps Script with `MockServer`. `tests/lib/cdp.mj
 | `Authorization is required to perform that action` | New scope added; trigger owner never re-authorized | Run any function in the editor to re-authorize; reinstall triggers |
 | `You do not have permission to call …` in `onEdit`/custom function | Simple trigger/custom function can't use authorized services | Installable trigger / menu action |
 | `/dev` works, `/exec` doesn't | Deployment pinned to old version or different access | New version on the deployment |
+| Google page "Sorry, unable to open the file at this time" (or "…at present") | Several Google accounts in the browser, "Who has access" excludes the person, a `/dev` link, an archived or replaced deployment | `skills/gas-web-app-access` (five-step diagnosis); `node tools/live-check.mjs --url …` names the page |
+| Google page "Sorry, the file you have requested does not exist" | Wrong or deleted deployment id; parameter `c` or `sid` | Copy the URL from Manage deployments; rename the parameter |
+| CONFIG "The app cannot open its spreadsheet" / "You do not have permission to access the requested document" | The running account cannot open `SPREADSHEET_ID` (a copy that kept another account's id, or "user accessing" without sharing) | `setupDatabase()` in the copy re-pins its own file; Execute as me; `gas-web-app-access` §5 |
 | Duplicate rows/messages | Retries without idempotency; duplicate triggers | Dedup keys, `Triggers.installAll()` |
 | Dates off by hours/one day | Script vs spreadsheet vs client time zones | `appsscript.json` timeZone; `parseDateInput_`; ISO strings |
 | `Exception: Service invoked too many times…` | Quota | See `skills/gas-performance-quotas` |

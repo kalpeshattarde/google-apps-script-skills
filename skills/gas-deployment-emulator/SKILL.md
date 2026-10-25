@@ -77,7 +77,7 @@ Say these are unverified in every report: OAuth consent and scopes; quotas other
 ```
 node tools/live-check.mjs --url https://script.google.com/macros/s/<id>/exec [--page Customers] [--expect-public]
 ```
-Read-only GETs: the kit's `?health=1` route through Google's redirect, the home page (or Google sign-in), an optional page. `--post '<json>' --query "source=…&key=…"` runs `doPost` for real — ask the user first, use a test key and a payload the handlers ignore. Use `--expect-public` for webhook receivers and public forms.
+Read-only GETs: the kit's `?health=1` route through Google's redirect, the home page (or Google sign-in), an optional page. Google's error pages are named with what they mean: "does not exist" (wrong or deleted id) and "Sorry, unable to open the file" (not served to a signed-out visitor — access not "Anyone", or archived; people with several Google accounts see it too: `gas-web-app-access`). Workspace URLs (`/a/macros/<domain>/s/…`) are accepted; a link with `/u/N/` is flagged. The emulator shows the same two Google texts for an unknown deployment and for an account its access refuses. `--post '<json>' --query "source=…&key=…"` runs `doPost` for real — ask the user first, use a test key and a payload the handlers ignore. Use `--expect-public` for webhook receivers and public forms.
 
 ## 7. Checklist
 - [ ] Emulator: every page opens for each intended role; no execution errors or ignored-tag warnings.

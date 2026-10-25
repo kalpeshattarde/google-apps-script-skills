@@ -282,7 +282,7 @@ test('settings: get never returns secret values; save validates an allowlist and
   assert.equal(saved.businessName, 'Kit Wellness');
   assert.equal(env.state.scriptProps.get('WABA_PHONE_ID'), '100000000000000', 'stored where WhatsApp.gs reads it');
   assert.equal(env.state.scriptProps.has('evil'), false);
-  assert.equal(env.state.scriptProps.has('SPREADSHEET_ID'), false, 'only allowlisted keys are written');
+  assert.notEqual(env.state.scriptProps.get('SPREADSHEET_ID'), 'y', 'only allowlisted keys are written (setup pinned its own id)');
   env.run(`Messaging.sendEmail('a@example.com', 'Hi', '<p>x</p>')`);
   assert.equal(env.state.mail[0].name, 'Kit Team');
   assert.equal(env.state.mail[0].replyTo, 'hello@example.com');

@@ -3,6 +3,9 @@
  * spreadsheet it sees, which time zone, which app role. For checking the templates' "Unverified" items
  * on a real account (recipe 35).
  *
+ * It also says which script project this is and whether the app's ids (Config.gs) are pinned or
+ * were inherited from another project (a copy), and whether this run came through /exec or /dev.
+ *
  * Add one line at the top of the function to check, trigger it for real, then read the execution log
  * (Executions page) or the app's _Logs sheet:
  *   contextProbe_('chat.onAppCommand');
@@ -27,12 +30,23 @@ function contextProbe_(where) {
     const m = /^([^@\s])[^@\s]*(@[^@\s]+)$/.exec(email);
     return m ? m[1] + '…' + m[2] : email; // '' and 'refused: …' pass through unchanged
   };
+  let ids = null; // the pinned app ids (Config.gs), when the kit backend is in the project
+  try { ids = typeof appIds_ === 'function' ? appIds_() : null; } catch (err) { ids = null; }
   const appSheetId = read(function () {
-    return typeof APP !== 'undefined' ? (APP.SPREADSHEET_ID || getSetting_('SPREADSHEET_ID', '')) : '';
+    return typeof APP !== 'undefined' ? (typeof appSpreadsheetId_ === 'function' ? appSpreadsheetId_() : APP.SPREADSHEET_ID || getSetting_('SPREADSHEET_ID', '')) : '';
   });
   const report = {
     where: String(where || '').slice(0, 80),
     at: new Date().toISOString(),
+    scriptId: read(function () { return ScriptApp.getScriptId(); }),
+    // 'inherited' = Script Properties written by another project (this one is a copy): ignored until re-pinned.
+    appIds: ids ? (ids.copied ? 'inherited from another project' : (ids.spreadsheetId || ids.webAppUrl ? 'pinned' : 'not pinned yet')) : 'no kit backend',
+    // /dev opens only for editors: a link captured there fails for everyone else.
+    webAppUrl: read(function () {
+      const url = ScriptApp.getService().getUrl();
+      return !url ? 'none' : /\/dev$/.test(url) ? 'dev (editors only)' : /\/exec$/.test(url) ? 'exec' : 'other';
+    }),
+    publicLink: ids ? (ids.webAppUrl ? 'pinned' : 'not pinned yet (open the /exec URL once)') : 'no kit backend',
     activeUser: mask(read(function () { return Session.getActiveUser().getEmail(); })),
     effectiveUser: mask(read(function () { return Session.getEffectiveUser().getEmail(); })),
     scriptTimeZone: read(function () { return Session.getScriptTimeZone(); }),

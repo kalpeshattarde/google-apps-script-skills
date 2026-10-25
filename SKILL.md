@@ -36,6 +36,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Slow scripts, quota errors, "exceeded maximum execution time" | `skills/gas-performance-quotas/SKILL.md` | `research/limitations.md` |
 | Tests, debugging, error messages | `skills/gas-testing-debugging/SKILL.md` | recipe 20, `tests/` |
 | clasp, deployments, versions, rollback, ownership | `skills/gas-deployment-maintenance/SKILL.md` | recipe 21 |
+| People cannot open the web app ("Sorry, unable to open the file"), one deployment for many people, several Google accounts in one browser, /exec vs /dev links, copied projects | `skills/gas-web-app-access/SKILL.md` | recipe 21, `tools/live-check.mjs` |
 | Try the app like a real deployment without Google (/exec vs /dev, webhooks and redirects, access rules, Execution API, triggers), or check a live deployment | `skills/gas-deployment-emulator/SKILL.md` | `tools/gas-local.mjs`, `tools/live-check.mjs`, recipe 33 |
 | A side panel/add-on inside Gmail, Calendar, Drive, Docs, Sheets or Slides (Card Service) | `skills/gas-workspace-addons/SKILL.md` | `DOC.addonsOverview`, `DOC.cardService` |
 | Generate Docs/Slides, mail-merge, export PDF, organize Drive files and sharing | `skills/gas-docs-drive-automation/SKILL.md` | recipes 15, 22 |

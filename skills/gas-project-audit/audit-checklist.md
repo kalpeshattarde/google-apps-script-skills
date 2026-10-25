@@ -6,7 +6,8 @@ Use with `SKILL.md`. Each item: what to look for → how to find it → fix. Sea
 - [ ] `runtimeVersion` is `"V8"` (Rhino stopped running after 2026-01-31) → `grep -n runtimeVersion appsscript.json`
 - [ ] `timeZone` set to the business zone; spreadsheet time zone matches (File → Settings).
 - [ ] `oauthScopes` explicit and narrow (`spreadsheets.currentonly`, `drive.file`, `script.send_mail` instead of `https://mail.google.com/`). Missing list = Apps Script infers broad scopes.
-- [ ] Web app `executeAs`/`access` match the identity model (see auth skill).
+- [ ] Web app `executeAs`/`access` match the identity model (see auth skill); a personal @gmail.com owner does not rely on `DOMAIN`; the shared link is `/exec`, not `/dev` (`gas-web-app-access`).
+- [ ] No spreadsheet ids or `/exec` URLs written in code (a copy in another account would use them): ids from `getSpreadsheet_()` / `publicAppUrl_()` (pinned Script Properties) → `grep -nE "openById\('|macros/s/" *.gs`
 - [ ] Advanced services/libraries pinned to versions, still needed.
 
 ## 2. Global scope & load order

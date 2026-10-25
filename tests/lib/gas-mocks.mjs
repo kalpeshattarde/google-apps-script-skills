@@ -482,6 +482,11 @@ export function createGasEnvironment(options = {}) {
     userPropsByUser: new Map(),
     spreadsheet: new FakeSpreadsheet(),
     spreadsheetsById: {},
+    // A standalone script has no container: getActiveSpreadsheet() is null (SpreadsheetApp reference).
+    noContainer: !!options.noContainer,
+    // Ids openById refuses, as Google does for a file the running account cannot open.
+    refusedSpreadsheetIds: new Set(options.refusedSpreadsheetIds || []),
+    scriptId: options.scriptId || 'fake-script-id',
     createFakeSpreadsheet: () => new FakeSpreadsheet(),
     scriptProps: new Map(),
     userProps: new Map(),
@@ -746,8 +751,11 @@ export function createGasEnvironment(options = {}) {
 
   const globals = {
     SpreadsheetApp: {
-      getActiveSpreadsheet: () => state.spreadsheet,
-      openById: (id) => (state.spreadsheetsById && state.spreadsheetsById[id]) ? state.spreadsheetsById[id] : state.spreadsheet,
+      getActiveSpreadsheet: () => (state.noContainer ? null : state.spreadsheet),
+      openById: (id) => {
+        if (state.refusedSpreadsheetIds.has(id)) throw new Error('You do not have permission to access the requested document.');
+        return (state.spreadsheetsById && state.spreadsheetsById[id]) ? state.spreadsheetsById[id] : state.spreadsheet;
+      },
       flush: () => { state.flushes++; state.spreadsheet.stats.flushes++; },
       newDataValidation: validationBuilder,
       newConditionalFormatRule: () => new FakeConditionalFormatRuleBuilder(),
@@ -857,6 +865,7 @@ export function createGasEnvironment(options = {}) {
       deleteTrigger: t => { state.triggers = state.triggers.filter(x => x.id !== t.id); },
       WeekDay: { MONDAY: 'MONDAY', TUESDAY: 'TUESDAY', WEDNESDAY: 'WEDNESDAY', THURSDAY: 'THURSDAY', FRIDAY: 'FRIDAY', SATURDAY: 'SATURDAY', SUNDAY: 'SUNDAY' },
       getOAuthToken: () => 'fake-token',
+      getScriptId: () => state.scriptId,
       getService: () => ({ getUrl: () => state.webAppUrl || '' })
     },
     MailApp: {

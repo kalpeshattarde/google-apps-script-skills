@@ -204,6 +204,8 @@ Every action the mockups call has a real server route in the kit's feature modul
 | `/google-apps-script` not found | Skills not installed for this agent, or installed after the session started | `node tools/install-skills.mjs --agent claude --check` (any agent: `--agent all`), then start a new session — [AGENT-SETUP.md](AGENT-SETUP.md#6-troubleshooting) |
 | `/gas:…` not found | Claude Code not started with `--plugin-dir` | See [README](README.md#option-b--plugin) |
 | Page works in `/dev` but not for users | Old version on the deployment | Deploy → Manage deployments → Edit → New version |
+| People see Google's "Sorry, unable to open the file at this time" (or "…at present") | Their browser is signed in to several Google accounts, "Who has access" leaves them out, or they have the `/dev` link | Open it in a private window; share the `/exec` URL; check Execute as / Who has access — [gas-web-app-access](skills/gas-web-app-access/SKILL.md) |
+| A copy of the app (another account) shows the original's data, or "cannot open its spreadsheet" | A spreadsheet id written in code or copied with the project | Leave `APP.SPREADSHEET_ID` empty; run `setupDatabase()` in the copy — it keeps its own ids in Script Properties |
 | Server call returns `null` in the UI | A `Date` in the returned data | Return ISO strings (the kit's `toClientSafe_` does this) |
 | "Exceeded maximum execution time" | Work longer than 6 minutes | Background job with checkpoints (recipe 10) |
 | Automation stopped after a colleague left | Their triggers died with their access | Reinstall triggers from a shared account |

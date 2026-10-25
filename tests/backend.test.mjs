@@ -353,6 +353,104 @@ test('setupDatabase creates sheets, is idempotent and adds missing columns witho
   assert.deepEqual(ss.getSheetByName('_Users').getRange(2, 1, 1, 3).getValues()[0], ['owner@example.com', 'admin', true]);
 });
 
+// ------------------------------------------------------------ app ids (Config.gs: one set of files whoever runs the app)
+test('app ids: setup pins SPREADSHEET_ID and APP_SCRIPT_ID; pages pin the /exec URL, never /dev; outgoing links use it', () => {
+  // 'fake-ss' (the container) refuses openById: the bound file must be used as it is (spreadsheets.currentonly).
+  const { run, state } = fresh({ scriptId: 'script-A', refusedSpreadsheetIds: ['fake-ss'] });
+  const props = () => Object.fromEntries(state.scriptProps);
+  assert.equal(props().SPREADSHEET_ID, 'fake-ss');
+  assert.equal(props().APP_SCRIPT_ID, 'script-A');
+  assert.equal(props().WEB_APP_URL, undefined, 'no URL outside a web app');
+  assert.equal(ok(run(`api('records.list', { table: 'Customers' })`)).total, 0, 'pinned bound file opens without openById');
+
+  // A tester on /dev (editors only): never pinned, never handed out; pages still link within /dev.
+  state.webAppUrl = 'https://script.google.com/macros/s/DEPLOY1/dev';
+  run(`doGet({ parameter: {} })`);
+  assert.equal(props().WEB_APP_URL, undefined);
+  assert.equal(run('publicAppUrl_()'), '');
+  assert.equal(JSON.parse(state.lastTemplate.bootJson).baseUrl, 'https://script.google.com/macros/s/DEPLOY1/dev');
+
+  // The first page request through /exec pins it; an editor's /dev run then still gets the /exec link.
+  state.webAppUrl = 'https://script.google.com/macros/s/DEPLOY1/exec';
+  run(`doGet({ parameter: {} })`);
+  assert.equal(props().WEB_APP_URL, 'https://script.google.com/macros/s/DEPLOY1/exec');
+  state.webAppUrl = 'https://script.google.com/macros/s/DEPLOY1/dev';
+  assert.equal(run('publicAppUrl_()'), 'https://script.google.com/macros/s/DEPLOY1/exec');
+  state.htmlFiles = new Set(['PageCustomers']); // no Index.html: the dialog links to the web app
+  run('showDialog()');
+  assert.match(state.dialog.html.getContent(), /href="https:\/\/script\.google\.com\/macros\/s\/DEPLOY1\/exec"/);
+  state.htmlFiles = null;
+
+  // A newer deployment replaces an Apps Script URL; a URL set by hand to another site is kept.
+  state.webAppUrl = 'https://script.google.com/a/macros/example.com/s/DEPLOY2/exec';
+  run(`doGet({ parameter: {} })`);
+  assert.equal(props().WEB_APP_URL, 'https://script.google.com/a/macros/example.com/s/DEPLOY2/exec');
+  run("PropertiesService.getScriptProperties().setProperty('WEB_APP_URL', 'https://intranet.example.com/app')");
+  state.webAppUrl = 'https://script.google.com/macros/s/DEPLOY3/exec';
+  run(`doGet({ parameter: {} })`);
+  assert.equal(props().WEB_APP_URL, 'https://intranet.example.com/app');
+
+  // An account index in the path is dropped; anything but a deployment's /exec URL is not one.
+  assert.equal(run("execUrl_('https://script.google.com/macros/u/1/s/ABC_-1/exec')"), 'https://script.google.com/macros/s/ABC_-1/exec');
+  for (const bad of ['https://script.google.com/macros/s/ABC/dev', 'https://script.google.com/macros/s/ABC/exec?page=X', 'javascript:alert(1)//macros/s/A/exec', '', null]) {
+    assert.equal(run(`execUrl_(${JSON.stringify(bad)})`), '', String(bad));
+  }
+
+  // Pinning never breaks a page: a context that refuses ScriptApp still renders it.
+  run("ScriptApp.getScriptId = function () { throw new Error('not allowed'); }");
+  state.lastTemplate = null;
+  run(`doGet({ parameter: {} })`);
+  assert.ok(state.lastTemplate, 'page rendered');
+  assert.equal(run('appIds_().copied'), false, 'cannot tell a copy without the script id');
+});
+
+test('app ids: a standalone script opens SPREADSHEET_ID; a file the running account cannot open gives a CONFIG error that says what to do', () => {
+  const { run, state } = loadGs(BACKEND_FILES, { noContainer: true, refusedSpreadsheetIds: ['someone-elses-ss'] });
+  assert.throws(() => run('getSpreadsheet_()'), /No spreadsheet available.*SPREADSHEET_ID/);
+  state.spreadsheetsById['data-ss'] = state.spreadsheet;
+  run("PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', 'data-ss')");
+  run('setupDatabase()');
+  assert.equal(state.scriptProps.get('SPREADSHEET_ID'), 'data-ss', 'a hand-set id is kept');
+  assert.equal(state.scriptProps.get('APP_SCRIPT_ID'), 'fake-script-id', 'and stamped, so a later copy is recognised');
+
+  run("PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', 'someone-elses-ss'); SPREADSHEET_CACHE_ = null;");
+  const res = run(`api('records.list', { table: 'Customers' })`);
+  assert.equal(res.ok, false);
+  assert.equal(res.error.code, 'CONFIG');
+  assert.match(res.error.message, /cannot open its spreadsheet \(SPREADSHEET_ID\)\. Share that file with the account the app runs as/);
+  assert.doesNotMatch(JSON.stringify(res), /someone-elses|permission to access/, 'neither the id nor Google\'s text reaches the page');
+});
+
+test('app ids: a copied project ignores the ids it inherited — a bound copy re-pins its own file, a standalone copy refuses', () => {
+  const original = { APP_SCRIPT_ID: 'original-script', SPREADSHEET_ID: 'original-ss', WEB_APP_URL: 'https://script.google.com/macros/s/ORIGINAL/exec' };
+  const inherit = (state) => Object.entries(original).forEach(([k, v]) => state.scriptProps.set(k, v));
+
+  // Bound copy (File → Make a copy of the spreadsheet): the original's file is never opened.
+  const bound = loadGs(BACKEND_FILES, { scriptId: 'copy-script', refusedSpreadsheetIds: ['original-ss'] });
+  inherit(bound.state);
+  assert.equal(bound.run('getSpreadsheet_().getId()'), 'fake-ss', 'its own container, before any re-pin');
+  assert.equal(bound.run('publicAppUrl_()'), '', 'never the original\'s link');
+  const report = bound.run('setupDatabase()');
+  assert.ok(report.some(line => /This project is a copy/.test(line)), report.join(' | '));
+  const ids = (state) => Object.fromEntries(['APP_SCRIPT_ID', 'SPREADSHEET_ID', 'WEB_APP_URL'].filter(k => state.scriptProps.has(k)).map(k => [k, state.scriptProps.get(k)]));
+  assert.deepEqual(ids(bound.state), { APP_SCRIPT_ID: 'copy-script', SPREADSHEET_ID: 'fake-ss' }, 'URL of the original removed');
+  bound.state.webAppUrl = 'https://script.google.com/macros/s/COPY/exec';
+  bound.run(`doGet({ parameter: {} })`);
+  assert.equal(bound.state.scriptProps.get('WEB_APP_URL'), 'https://script.google.com/macros/s/COPY/exec');
+
+  // Standalone copy: nothing to re-pin from, so it says so instead of opening the original's file.
+  const alone = loadGs(BACKEND_FILES, { scriptId: 'copy-2', noContainer: true, refusedSpreadsheetIds: ['original-ss'] });
+  inherit(alone.state);
+  assert.throws(() => alone.run('getSpreadsheet_()'), /copy of another one.*set the Script Property SPREADSHEET_ID and delete APP_SCRIPT_ID/);
+  const pinned = JSON.parse(alone.run('JSON.stringify(pinAppIds_())'));
+  assert.deepEqual(pinned.removed.sort(), ['SPREADSHEET_ID', 'WEB_APP_URL']);
+  assert.deepEqual(ids(alone.state), { APP_SCRIPT_ID: 'copy-2' });
+  assert.throws(() => alone.run('getSpreadsheet_()'), /No spreadsheet available/);
+  alone.state.spreadsheetsById['copy-ss'] = alone.state.spreadsheet;
+  alone.run("PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', 'copy-ss')");
+  assert.equal(alone.run('getSpreadsheet_().getId()'), 'fake-ss', 'the id set by hand opens (fake returns the app sheet)');
+});
+
 // ------------------------------------------------------------ Db
 test('create validates, stores untrusted text safely and returns client-safe values', () => {
   const { run, state } = fresh();

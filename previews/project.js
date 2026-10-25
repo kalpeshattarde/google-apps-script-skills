@@ -388,7 +388,7 @@
       field('pj-support', 'Support email', text('supportEmail', { placeholder: 'help@example.com', type: 'email' }), 'Optional; shown to users.'),
       field('pj-auth', 'How people sign in', authSel, 'App accounts let people without Google accounts sign in (the web app then runs as you, for anyone).'),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Spreadsheet'), h('label', { class: 'check' }, standalone, h('span', null, 'Standalone script (not bound to a spreadsheet)')), h('span', { class: 'help' }, 'Then set the Script Property SPREADSHEET_ID.')),
-      h('div', { class: 'field pv-adv' }, h('label', { class: 'label', for: 'pj-access' }, 'Who can open the web app'), accessSel, h('span', { class: 'help' }, 'Deployment access in appsscript.json. Password sign-in needs "Anyone, even without signing in".')),
+      h('div', { class: 'field pv-adv' }, h('label', { class: 'label', for: 'pj-access' }, 'Who can open the web app'), accessSel, h('span', { class: 'help' }, 'Deployment access in appsscript.json. Password sign-in needs "Anyone, even without signing in". A personal @gmail.com account has no Workspace domain: choose one of the "Anyone" options.')),
       h('div', { class: 'field pv-adv' }, h('label', { class: 'label', for: 'pj-exec' }, 'The app runs as'), execSel, h('span', { class: 'help' }, '"The person using the app" makes each visitor approve the permissions; with app accounts it always runs as you.')));
     accessSel.id = 'pj-access'; execSel.id = 'pj-exec';
 
