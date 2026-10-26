@@ -407,6 +407,31 @@ const SCHEMAS = {
     }
   },
 
+  // WhatsApp messages through an OpenWA gateway (integrations/OpenWA.gs, modules/WaPanel.gs).
+  // Personal data (numbers, names, message text): internal, never reachable through records.*;
+  // share the spreadsheet with as few people as possible. Pruned after OPENWA_KEEP_DAYS (90).
+  WaMessages: {
+    sheet: '_WaMessages',
+    internal: true,
+    key: 'id',
+    access: { read: 'admin', write: 'admin', delete: 'admin' },
+    fields: {
+      id: { type: 'id' },
+      waId: { type: 'string', required: true, unique: true, max: 200 }, // WhatsApp message id: de-duplicates poll, webhook and sends
+      chatId: { type: 'string', required: true, max: 120 },
+      direction: { type: 'enum', values: ['incoming', 'outgoing'], required: true },
+      fromId: { type: 'string', max: 120 }, // the sender; in a group, the member who wrote
+      name: { type: 'string', max: 120 },
+      type: { type: 'string', max: 30 },
+      body: { type: 'text', max: 4096 },
+      status: { type: 'enum', values: ['received', 'sent', 'delivered', 'read', 'failed'], default: 'received' },
+      at: { type: 'datetime' },
+      sentBy: { type: 'email' },
+      seenAt: { type: 'datetime' },
+      storedAt: { type: 'datetime', auto: 'create' }
+    }
+  },
+
   // Password sign-in (modules/Accounts.gs). internal: never reachable through records.*,
   // and Accounts.gs never returns these rows to a client. Anyone who can edit the
   // spreadsheet can read this sheet: hashes are salted, iterated and peppered (the pepper

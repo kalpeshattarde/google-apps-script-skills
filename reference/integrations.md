@@ -234,6 +234,17 @@ Automate Chats WhatsApp messaging platform: template discovery, skeletons, exter
 - **Notes:** Direct alternative and migration target from WATI. Supports positional variables and variableMapping JSON.
 - **Docs:** [Automate Chats API documentation](https://docs.automatebusiness.com/automate-chats/)
 
+### <a id="openwa"></a>OpenWA (self-hosted WhatsApp gateway) — *caution*
+
+Open-source gateway you run yourself (Docker) that keeps a WhatsApp Web session online and offers a REST API: send text and files, check numbers, list messages, webhooks.
+
+- **Integration:** templates/integrations/OpenWA.gs (sends with an Idempotency-Key, number check, a 5-minute poll trigger that reads incoming messages into WaMessages) + templates/modules/WaPanel.gs (the WhatsApp page).
+- **Contexts:** sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes**
+- **License:** MIT (v0.25.0, checked 2026-10-26).
+- **Security:** API key (X-API-Key) in Script Properties, scoped to one session and, if you can, to chats; https only. Webhook signatures travel in a header Apps Script cannot read, and OpenWA does not follow the web app’s redirect: the kit polls instead.
+- **Notes:** Unofficial (reverse-engineered WhatsApp Web): the project warns the number can be restricted or banned. Dedicated number, people who expect your messages, no cold messages, a fallback channel. Not for regulated or large-scale use: use the Cloud API.
+- **Docs:** [OpenWA: unofficial self-hosted WhatsApp API gateway (GitHub, MIT)](https://github.com/rmyndharis/OpenWA) · [OpenWA API specification (sessions, messages, webhooks)](https://github.com/rmyndharis/OpenWA/blob/main/docs/06-api-specification.md) · [OpenWA risk management (account bans, R002)](https://github.com/rmyndharis/OpenWA/blob/main/docs/16-risk-management.md)
+
 ### <a id="razorpay"></a>Razorpay — *recommended*
 
 Indian payments: orders, Standard Checkout, payment links, webhooks.

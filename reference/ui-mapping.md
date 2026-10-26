@@ -485,7 +485,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/script.external_request`
 - **Performance & quotas:** Counts against URL Fetch quota; send in job batches.
 - **Limitations:** Templates required outside the 24-hour window; 200 = accepted, not delivered. Pin a Graph API version (v25.0 available until 2028-07-29).
-- **Components:** [payment-installment-tracker](components.md#payment-installment-tracker), [campaign-messaging](components.md#campaign-messaging), [native-mobile-push](components.md#native-mobile-push)
+- **Components:** [payment-installment-tracker](components.md#payment-installment-tracker), [whatsapp-panel](components.md#whatsapp-panel), [campaign-messaging](components.md#campaign-messaging), [native-mobile-push](components.md#native-mobile-push)
 - **Recipes:** [16-email-whatsapp-messaging.md](../recipes/16-email-whatsapp-messaging.md)
 - **Docs:** [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api) · [Meta Graph API versions](https://developers.facebook.com/docs/graph-api/changelog/versions)
 

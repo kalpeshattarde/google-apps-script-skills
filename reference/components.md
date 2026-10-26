@@ -1,6 +1,6 @@
 # Component catalog
 
-Generated from `catalog/src/components.mjs` (verified 2026-10-17). 96 components. Open the visual browser at [previews/index.html](../previews/index.html).
+Generated from `catalog/src/components.mjs` (verified 2026-10-17). 97 components. Open the visual browser at [previews/index.html](../previews/index.html).
 
 Implementation types: **native** = Native Apps Script / Google Workspace feature; **custom** = Custom HTML/CSS/JS in HTML Service (this kit); **library** = Needs an external JavaScript library; **backend** = Needs a separate backend or service; **unsupported** = Not supported in Apps Script.
 
@@ -2845,6 +2845,7 @@ Google’s BI tool connected to the sheet; embed or share the report.
 | [Helpdesk & support ticketing](#helpdesk-ticketing) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/helpdesk-tickets.html) |
 | [HR directory & leave portal](#hr-portal) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/hr-portal.html) |
 | [AI Sheet Copilot & Assistant](#ai-copilot) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/ai-copilot.html) |
+| [WhatsApp panel (self-hosted OpenWA gateway)](#whatsapp-panel) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/whatsapp-panel.html) |
 | [Event registration & check-in](#event-checkin) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/event-checkin.html) |
 | [Booking & registration](#booking-registration) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/multi-step-form.html) |
 | [Campaign & messaging manager](#campaign-messaging) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/automation/campaign-manager.html) |
@@ -3618,6 +3619,70 @@ Conversational assistant with natural language sheet querying, schema tool calli
 **Recipes:** [24-auth-roles-row-security.md](../recipes/24-auth-roles-row-security.md)
 
 **Docs:** [Session (identity, time zone)](https://developers.google.com/apps-script/reference/base/session)
+
+---
+
+### <a id="whatsapp-panel"></a>WhatsApp panel (self-hosted OpenWA gateway)
+
+Read and answer WhatsApp chats in the app: an OpenWA server you host keeps the session online; Apps Script stores the messages in a sheet, sends replies and enforces safe-sending rules.
+
+**Problem:** Apps Script cannot hold a WhatsApp Web session (no browser, no lasting connections, 6-minute runs), and the official Cloud API needs approved templates for messages you start.
+
+**UX:** Connection card, chat list with unread counts, message bubbles, a composer that confirms before a first message to a new chat.
+
+**Implementation:** Custom HTML/CSS/JS in HTML Service (this kit) · **Complexity:** advanced · sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes**
+
+**Use when**
+- Small teams replying to customers who wrote first
+- Internal tools and prototypes
+
+**Avoid when**
+- Regulated or large-scale messaging (health, finance, EU/EEA end users): use the WhatsApp Cloud API
+- Bulk or cold messaging
+
+**Apps Script services:** UrlFetchApp, SpreadsheetApp, LockService, CacheService, ScriptApp
+
+**Server functions**
+- `api('wa.status' | 'wa.chats' | 'wa.messages' | 'wa.seen' | 'wa.send' | 'wa.check' | 'wa.refresh')`
+- `OpenWA.sendText(to, text, { idempotencyKey })`
+- `OpenWA.poll()`
+- `openwaPoll() (trigger, every 5 minutes)`
+
+**Client techniques**
+- Chat list / thread split view
+- One send key per message, so a retry is never sent twice
+- Confirmation dialog for new chats
+
+**Files:** `OpenWA.gs`, `WaPanel.gs`, `Schemas.gs (WaMessages)`
+
+**Connect to data**
+- Script Properties OPENWA_BASE_URL, OPENWA_API_KEY and OPENWA_SESSION_ID, then install the triggers.
+
+**Make it production-ready**
+- A dedicated number and an operator key scoped to its session
+- Incoming messages polled in arrival order and de-duplicated by WhatsApp message id
+- An Idempotency-Key on every send; caps on new chats a day and sends a minute
+
+**Limitations**
+- Unofficial gateway: the number can be restricted or banned
+- Photos and files are not downloaded
+- New messages arrive within about 5 minutes
+
+**Security**
+- https only; the key lives in Script Properties
+- Every route needs the editor role
+- Messages are personal data in an internal sheet, pruned after 90 days
+
+**Performance**
+- 100 messages per list page; a 3-minute budget per poll
+
+**Mockup:** [mockups/business/whatsapp-panel.html](../mockups/business/whatsapp-panel.html)
+
+**Mappings:** [send-whatsapp](ui-mapping.md#send-whatsapp)
+
+**Recipes:** [16-email-whatsapp-messaging.md](../recipes/16-email-whatsapp-messaging.md)
+
+**Docs:** [OpenWA: unofficial self-hosted WhatsApp API gateway (GitHub, MIT)](https://github.com/rmyndharis/OpenWA) · [OpenWA API specification (sessions, messages, webhooks)](https://github.com/rmyndharis/OpenWA/blob/main/docs/06-api-specification.md) · [OpenWA risk management (account bans, R002)](https://github.com/rmyndharis/OpenWA/blob/main/docs/16-risk-management.md) · [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api) · [UrlFetchApp](https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app)
 
 ---
 

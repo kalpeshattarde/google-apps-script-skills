@@ -33,6 +33,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Triggers, schedules, long jobs, queues | `skills/gas-automation-engine/SKILL.md` | recipes 10, 11, 18 |
 | External APIs, webhooks, WhatsApp, Razorpay, AI, MCP | `skills/gas-api-integrations/SKILL.md` | recipes 12–16, 25, 28 |
 | Automate Chats WhatsApp messaging, WATI migration, broadcast campaigns, delivery tracking | `skills/gas-whatsapp-automatechats/SKILL.md` | `AutomateChats.gs`, recipe 38 |
+| WhatsApp through a self-hosted OpenWA gateway: read and answer chats from the app, ban-risk rules, polling | `skills/gas-whatsapp-openwa/SKILL.md` | `OpenWA.gs`, `WaPanel.gs`, page `WhatsApp`, recipe 40 |
 | Festival, holiday, anniversary, and recurring calendar greetings with audience segmentation | `skills/gas-festival-greetings/SKILL.md` | `AutomateChats.gs`, recipe 10 |
 | Dynamic Google Forms generated from WhatsApp/email templates with self-healing repairs | `skills/gas-template-forms/SKILL.md` | recipe 27 |
 | Progressive multi-tier payment and overdue reminders with integer-day state machine | `skills/gas-tiered-reminders/SKILL.md` | `AutomateChats.gs`, recipes 09, 13 |
@@ -84,7 +85,7 @@ Load a row's skill by reading its file. Where the agent has the skills installed
 | `templates/modules/` | Feature modules = the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Helpdesk, HR, Events, Accounts (app sign-in) (routes, jobs, triggers; table in `templates/README.md`) |
 | `templates/integrations/` | WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports and PdfEngine (PDF), DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient (Claude/Gemini), AiTools, AgentApi, `mcp-bridge/`; add-on surfaces: StudioSteps, StudioStarters, ChatAddOn, LinkPreviews, LookerConnector |
 | `templates/edge/` | Edge relays outside Apps Script: signed-webhook verifier (`worker.js`), server-sent-events relay (`sse-relay.js`) |
-| `templates/frontend/` | `Index.html`, `Sidebar.html`, `App.html`, `AppShell.html` (navigation, branding, sign-in gate), generated `UiKit.html` (design system + gasRun + charts + UI.brand + UI.signIn), `pages/` (26 production pages + `KitPages.gs`) |
+| `templates/frontend/` | `Index.html`, `Sidebar.html`, `App.html`, `AppShell.html` (navigation, branding, sign-in gate), generated `UiKit.html` (design system + gasRun + charts + UI.brand + UI.signIn), `pages/` (27 production pages + `KitPages.gs`) |
 | `catalog/*.json` | Components, UI→Apps Script mapping, capabilities, integrations (generated from `catalog/src`) |
 | `reference/*.md` | Same catalogs as readable Markdown |
 | `previews/index.html` | Visual component browser (open in a browser) |

@@ -50,6 +50,7 @@ The mockups call the same action names through a mock server, so a screen's page
 | Documents, PDFs or emails generated from data | **Document and message automation** | Jobs + `Reports.gs`/`PdfEngine.gs`/`Messaging.gs` | `gas-docs-drive-automation`, `gas-gmail-automation` |
 | Numbers for the owner | **Dashboard** | A web app page, or Looker Studio for many viewers | `gas-dashboard-builder` |
 | Questions answered from the app's data | **AI copilot** | `AiCopilot` page + `AiTools.gs` | `gas-api-integrations` (recipe 25) |
+| Read and answer WhatsApp chats in the app, on your own number | **WhatsApp panel** (unofficial gateway you host) | `WhatsApp` page + `OpenWA.gs`; an OpenWA server holds the session | `gas-whatsapp-openwa` (recipe 40); official Cloud API for anything regulated or at scale |
 | Something inside Gmail, Calendar, Drive, Docs or Sheets for many users | **Workspace add-on** (Card Service) | Add-on side panel | `gas-workspace-addons` |
 | A bot in Google Chat | **Chat app** | Chat, built as a Workspace add-on | `gas-chat-apps` |
 | Managing users and groups of a Workspace domain | **Admin tool** | Script run by an admin | `gas-workspace-admin` |

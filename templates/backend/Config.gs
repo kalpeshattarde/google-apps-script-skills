@@ -352,6 +352,7 @@ function kitModules_() {
     typeof HelpdeskModule !== 'undefined' ? HelpdeskModule : null,
     typeof HrModule !== 'undefined' ? HrModule : null,
     typeof EventsModule !== 'undefined' ? EventsModule : null,
-    typeof ImagesModule !== 'undefined' ? ImagesModule : null
+    typeof ImagesModule !== 'undefined' ? ImagesModule : null,
+    typeof WaPanelModule !== 'undefined' ? WaPanelModule : null
   ].filter(Boolean);
 }

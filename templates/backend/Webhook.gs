@@ -45,6 +45,7 @@ function getWebhookSources_() {
   if (typeof SHOPIFY_WEBHOOK_SOURCE !== 'undefined') sources.shopify = SHOPIFY_WEBHOOK_SOURCE;
   if (typeof SLACK_WEBHOOK_SOURCE !== 'undefined') sources.slack = SLACK_WEBHOOK_SOURCE;
   if (typeof TWILIO_WEBHOOK_SOURCE !== 'undefined') sources.twilio = TWILIO_WEBHOOK_SOURCE;
+  if (typeof OPENWA_WEBHOOK_SOURCE !== 'undefined') sources.openwa = OPENWA_WEBHOOK_SOURCE;
   return sources;
 }
 
@@ -62,6 +63,7 @@ function getInboxHandlers_() {
   if (typeof SHOPIFY_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, SHOPIFY_INBOX_HANDLERS);
   if (typeof SLACK_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, SLACK_INBOX_HANDLERS);
   if (typeof TWILIO_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, TWILIO_INBOX_HANDLERS);
+  if (typeof OPENWA_INBOX_HANDLERS !== 'undefined') Object.assign(handlers, OPENWA_INBOX_HANDLERS);
   return handlers;
 }
 

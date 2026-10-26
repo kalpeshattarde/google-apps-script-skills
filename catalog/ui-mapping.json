@@ -1300,6 +1300,7 @@
       ],
       "components": [
         "payment-installment-tracker",
+        "whatsapp-panel",
         "campaign-messaging",
         "native-mobile-push"
       ],

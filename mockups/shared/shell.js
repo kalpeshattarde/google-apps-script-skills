@@ -29,7 +29,8 @@
       ['helpdesk-tickets', 'Helpdesk tickets', 'business/helpdesk-tickets.html', 'mail'],
       ['hr-portal', 'HR & leave portal', 'business/hr-portal.html', 'users'],
       ['event-checkin', 'Event check-in', 'business/event-checkin.html', 'check'],
-      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'spark']
+      ['ai-copilot', 'AI Copilot', 'business/ai-copilot.html', 'spark'],
+      ['whatsapp-panel', 'WhatsApp (OpenWA)', 'business/whatsapp-panel.html', 'mail']
     ] },
     { section: 'Forms & files', items: [
       ['multi-step-form', 'Registration wizard', 'forms/multi-step-form.html', 'file'],

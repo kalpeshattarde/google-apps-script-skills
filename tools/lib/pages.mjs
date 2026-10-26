@@ -23,6 +23,7 @@ export const PAGE_SPECS = [
   { mockup: 'business/hr-portal.html', name: 'Hr', title: 'HR & leave portal', section: 'Work', icon: 'users', minRole: 'viewer' },
   { mockup: 'business/event-checkin.html', name: 'Events', title: 'Event check-in', section: 'Work', icon: 'check', minRole: 'viewer' },
   { mockup: 'business/ai-copilot.html', name: 'AiCopilot', title: 'AI Copilot', section: 'Work', icon: 'spark', minRole: 'viewer' },
+  { mockup: 'business/whatsapp-panel.html', name: 'WhatsApp', title: 'WhatsApp', section: 'Work', icon: 'mail', minRole: 'editor' },
   { mockup: 'forms/multi-step-form.html', name: 'Register', title: 'Registration', section: 'Forms & files', icon: 'file', minRole: 'none' },
   { mockup: 'forms/dynamic-form-builder.html', name: 'FormBuilder', title: 'Form builder', section: 'Forms & files', icon: 'edit', minRole: 'admin' },
   { mockup: 'forms/file-upload-manager.html', name: 'Files', title: 'File uploads', section: 'Forms & files', icon: 'upload', minRole: 'viewer' },

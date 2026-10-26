@@ -73,6 +73,7 @@ export function dbTables(file) {
 const INTEGRATION_GLOBALS = {
   'templates/integrations/Messaging.gs': /\bMessaging\./,
   'templates/integrations/WhatsApp.gs': /\bWhatsApp\./,
+  'templates/integrations/OpenWA.gs': /\bOpenWA\./,
   'templates/integrations/Razorpay.gs': /\bRazorpay\./,
   'templates/integrations/Reports.gs': /\bReports\./,
   'templates/integrations/DriveFiles.gs': /\bDriveFiles\b|optionalModule_\('DriveFiles'\)/,

@@ -5,7 +5,7 @@ description: Connect Apps Script to external APIs and webhooks - UrlFetch auth (
 
 # Advance level third-party APIs, webhooks and integrations
 
-Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Http.gs`, `Webhook.gs`, `Api.gs`, `WebApp.gs`; `templates/integrations/*`. Recipes: `recipes/12-http-retries-pagination.md`, `recipes/13-webhook-ingestion.md`, `recipes/14-idempotency-dedup.md`, `recipes/15-pdf-reports.md`, `recipes/16-email-whatsapp-messaging.md`, `recipes/25-ai-features.md`, `recipes/28-external-frontend-cors.md`. Integration catalog: `catalog/integrations.json` / `reference/integrations.md`.
+Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` — the folder with `templates/backend/Api.gs`; paths below are relative to it. Code: `templates/backend/Http.gs`, `Webhook.gs`, `Api.gs`, `WebApp.gs`; `templates/integrations/*`. Recipes: `recipes/12-http-retries-pagination.md`, `recipes/13-webhook-ingestion.md`, `recipes/14-idempotency-dedup.md`, `recipes/15-pdf-reports.md`, `recipes/16-email-whatsapp-messaging.md`, `recipes/25-ai-features.md`, `recipes/28-external-frontend-cors.md`, `recipes/40-whatsapp-openwa-panel.md`. A self-hosted WhatsApp gateway (OpenWA): the gas-whatsapp-openwa skill. Integration catalog: `catalog/integrations.json` / `reference/integrations.md`.
 
 ---
 
@@ -177,6 +177,7 @@ Third-party platforms require automated handshake verification before enabling w
   }
   ```
 - **Microsoft Graph / Teams:** Sends a `validationToken` query parameter that must be echoed back in plain text. Apps Script replies through a redirect, and whether Graph accepts that is unverified — prefer the edge relay (Pattern 2) for Graph subscriptions.
+- **OpenWA (self-hosted WhatsApp gateway):** refuses every redirect by default, so a delivery to `/exec` runs `doPost` but is counted as failed and retried, and its `X-OpenWA-Signature` header is unreadable. Poll its message list from a trigger instead (`OpenWA.poll`, the gas-whatsapp-openwa skill); the webhook source `openwa` exists only as a de-duplicated option.
 
 ### Pattern 4: Dead-Letter Queue (DLQ) & poison message isolation
 When third-party payloads cause handlers to throw:

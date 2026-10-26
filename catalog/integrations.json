@@ -2,7 +2,7 @@
   "description": "External libraries, services, backends and alternatives.",
   "generatedBy": "tools/build-catalog.mjs (edit catalog/src/*.mjs, not this file)",
   "verified": "2026-10-17",
-  "count": 41,
+  "count": 42,
   "items": [
     {
       "id": "google-charts",
@@ -472,6 +472,38 @@
         {
           "title": "Automate Chats API documentation",
           "url": "https://docs.automatebusiness.com/automate-chats/"
+        }
+      ]
+    },
+    {
+      "id": "openwa",
+      "name": "OpenWA (self-hosted WhatsApp gateway)",
+      "kind": "service",
+      "status": "caution",
+      "category": "messaging",
+      "what": "Open-source gateway you run yourself (Docker) that keeps a WhatsApp Web session online and offers a REST API: send text and files, check numbers, list messages, webhooks.",
+      "integration": "templates/integrations/OpenWA.gs (sends with an Idempotency-Key, number check, a 5-minute poll trigger that reads incoming messages into WaMessages) + templates/modules/WaPanel.gs (the WhatsApp page).",
+      "contexts": {
+        "sidebar": "yes",
+        "dialog": "yes",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "license": "MIT (v0.25.0, checked 2026-10-26).",
+      "security": "API key (X-API-Key) in Script Properties, scoped to one session and, if you can, to chats; https only. Webhook signatures travel in a header Apps Script cannot read, and OpenWA does not follow the web app’s redirect: the kit polls instead.",
+      "notes": "Unofficial (reverse-engineered WhatsApp Web): the project warns the number can be restricted or banned. Dedicated number, people who expect your messages, no cold messages, a fallback channel. Not for regulated or large-scale use: use the Cloud API.",
+      "docs": [
+        {
+          "title": "OpenWA: unofficial self-hosted WhatsApp API gateway (GitHub, MIT)",
+          "url": "https://github.com/rmyndharis/OpenWA"
+        },
+        {
+          "title": "OpenWA API specification (sessions, messages, webhooks)",
+          "url": "https://github.com/rmyndharis/OpenWA/blob/main/docs/06-api-specification.md"
+        },
+        {
+          "title": "OpenWA risk management (account bans, R002)",
+          "url": "https://github.com/rmyndharis/OpenWA/blob/main/docs/16-risk-management.md"
         }
       ]
     },

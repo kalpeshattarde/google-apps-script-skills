@@ -254,7 +254,8 @@ test('no secrets, tokens or real personal data in the kit', () => {
   // Sample data uses reserved example domains and the fake 9100000xxxxx phone range only.
   for (const f of walk('mockups', p => p.endsWith('.js') || p.endsWith('.html'))) {
     const emails = read(f).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [];
-    const real = emails.filter(e => !/@(example\.(com|org|net)|[a-z-]+\.example)$/i.test(e));
+    // WhatsApp chat ids (digits@c.us, digits@g.us) look like addresses but are not e-mail.
+    const real = emails.filter(e => !/@(example\.(com|org|net)|[a-z-]+\.example)$/i.test(e) && !/^[0-9-]+@[cg]\.us$/.test(e));
     assert.deepEqual(real, [], `${f}: non-example emails`);
   }
 });

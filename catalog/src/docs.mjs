@@ -205,5 +205,9 @@ export const DOC = {
   scriptService: { title: 'ScriptApp Service (the web app URL)', url: `${GAS}/reference/script/service` },
   workspaceExternalSharing: { title: 'Google Workspace admin: manage external sharing', url: 'https://knowledge.workspace.google.com/admin/drive/manage-external-sharing-for-your-organization' },
   // Added 2026-10-25 for Automate Chats & WATI migration
-  automateChatsDocs: { title: 'Automate Chats API documentation', url: 'https://docs.automatebusiness.com/automate-chats/' }
+  automateChatsDocs: { title: 'Automate Chats API documentation', url: 'https://docs.automatebusiness.com/automate-chats/' },
+  // Added 2026-10-26 for templates/integrations/OpenWA.gs (OpenWA v0.25.0, commit 0fb74b2; each read that day)
+  openwa: { title: 'OpenWA: unofficial self-hosted WhatsApp API gateway (GitHub, MIT)', url: 'https://github.com/rmyndharis/OpenWA' },
+  openwaApi: { title: 'OpenWA API specification (sessions, messages, webhooks)', url: 'https://github.com/rmyndharis/OpenWA/blob/main/docs/06-api-specification.md' },
+  openwaRisk: { title: 'OpenWA risk management (account bans, R002)', url: 'https://github.com/rmyndharis/OpenWA/blob/main/docs/16-risk-management.md' }
 };

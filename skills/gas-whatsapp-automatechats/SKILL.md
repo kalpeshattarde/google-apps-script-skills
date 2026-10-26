@@ -7,6 +7,8 @@ description: WhatsApp messaging via Automate Chats API (X-API-Key) and WATI migr
 
 Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` from this file. Tested integration: [AutomateChats.gs](../../templates/integrations/AutomateChats.gs). Quotas and platform limits: [research/limitations.md](../../research/limitations.md).
 
+For WhatsApp on your own number through a gateway you host (OpenWA, unofficial), use the gas-whatsapp-openwa skill instead.
+
 Use this skill when you need to send WhatsApp template messages, run broadcast campaigns, migrate from WATI to Automate Chats (`https://api.automatechats.com`), track message delivery status, or settle stranded messages in Google Sheets.
 
 ---
