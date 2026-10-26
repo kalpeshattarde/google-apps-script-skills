@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-26, later session. **OW1–OW4 and Z done** (WhatsApp through a self-hosted OpenWA gateway). Nothing committed since 01dbd78 — **ask the user before committing or pushing.** |
+| Last checkpoint | 2026-10-26, later session. **OW1–OW4 and Z done and pushed** as 1ec69c0 on `main` (user said yes). Nothing in progress. |
 | Tests | **393/393** (2026-10-26, final OW run, `node tests/run-all.mjs`, about 3 minutes on this machine); `node tests/external-links.mjs` 200/200. |
 | Builds | `--check` clean for all three after the last edits (2026-10-26); rebuild `build-standalone` after editing any embedded Markdown (this file included). |
 | Other sessions | The second machine pushed WA, AF, MW and MA on 2026-10-25 (up to 67b747e); SM/OC were rebased onto it. Branch `main`. |
@@ -85,7 +85,7 @@ Next step:
 2. ~~OW1~~ done.
 3. ~~OW2~~ done (385/385). Was: write `templates/integrations/OpenWA.gs` and `tests/openwa.test.mjs` (add it to `tests/run-all.mjs`), table `WaMessages` in `templates/data/Schemas.gs`, webhook source lines in `getWebhookSources_`/`getInboxHandlers_` (`templates/backend/Webhook.gs`). Design decided below.
 4. ~~OW3~~ done (391/391); ~~OW4~~ and ~~Z~~ done (393/393, 200/200 URLs).
-5. **Next: ask the user whether to commit and push** everything since 01dbd78 (VALIDATION-REPORT for 01dbd78, OW1–OW4). One commit is simplest: CHANGES, counts and the generated bundles are shared. Ideas after that: try recipe 40's "Test" on a real OpenWA server; outgoing delivery statuses (poll `direction=outgoing` or `message.ack`); media download into Drive (a separate scope decision).
+5. ~~Commit and push~~ done: 1ec69c0 (one commit for 01dbd78's verification and OW1–OW4). Ideas next: try recipe 40's "Test" on a real OpenWA server; outgoing delivery statuses (poll `direction=outgoing` or `message.ack`); media download into Drive (a separate scope decision).
    OW3 was:
    OW3 was: Was: `templates/modules/WaPanel.gs` written (routes `wa.status|chats|messages|seen|send|check|refresh`, cold-chat confirmation + `OPENWA_NEW_CHATS_PER_DAY` (5) + `OPENWA_SENDS_PER_MINUTE` (6)), registered in `kitModules_()` and kit-graph. Next: its tests in `tests/openwa.test.mjs`, then mockup `mockups/business/whatsapp-panel.html` (copy the helpdesk mockup's structure), NAV, `PAGE_SPECS` (name `WhatsApp`, minRole editor), catalog component. Then, OW4 (skill `gas-whatsapp-openwa` + recipe 40), Z for OW. Ask the user before any commit.
 
@@ -653,5 +653,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-26 | 01dbd78 verified on this machine (369/369, 197/197 URLs); OW1 sources; OW2 `OpenWA.gs` + 16 tests; 385/385; builds clean; not committed |
 | 2026-10-26 | OW3 panel (WaPanel.gs, page WhatsApp, catalog); 391/391; builds clean. OW4 started: recipe 40 + skill gas-whatsapp-openwa written, counts updated; routing/CHANGES/MEMORY next |
 | 2026-10-26 | OW4 + Z done: skill gas-whatsapp-openwa, recipe 40, routing, counts, CHANGES, MEMORY; poll keeps pages on a network error; 393/393, 200/200 URLs; builds clean; waiting for the user about commit/push |
+| 2026-10-26 | OW committed and pushed to main as 1ec69c0 (user said yes) |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.
