@@ -65,7 +65,7 @@ What decides what:
 ## 4. Then
 
 1. `cd ../acme-crm && node --test "tests/*.test.mjs"` — works before you touch Google.
-2. Follow the generated README: `clasp create-script … --rootDir src`, `clasp push`, run `setupDatabase`, deploy, **Settings → Branding**.
+2. Follow the generated README: create the script with `clasp create-script` **in an empty folder next to the project** and copy its `scriptId` into `.clasp.json` (run inside the project, it would replace `src/appsscript.json` — skill `gas-clasp`), `clasp push`, run `setupDatabase`, deploy, **Settings → Branding**.
 3. Extend with the kit's skills: new screens with `gas-ui-ux-builder`, new tables in `src/Schemas.gs`, routes in `src/AppRoutes.gs`.
 
 ## 5. Or: a project prompt for your AI agent

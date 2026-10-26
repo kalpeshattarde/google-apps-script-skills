@@ -13,7 +13,7 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 - **51 UI → Apps Script mappings**, **31 capability references**, **40 libraries/services/alternatives**
 - **36 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
 - **Every kind of app and its build flow** — frontend, server code and skills, step by step: [APP-FLOWS.md](APP-FLOWS.md)
-- **Tested templates** (backend, data, feature modules, integrations, frontend) and **37 recipes**
+- **Tested templates** (backend, data, feature modules, integrations, frontend) and **39 recipes**
 - Facts checked against official documentation ([research/sources.md](research/sources.md)); every claim carries a status label (Documented / Kit convention / Community pattern / Unverified)
 
 > The mockups are static HTML with fake data. They show what to build; they are not working Apps Script integrations. Server code runs only after you add it to an Apps Script project and deploy it.
@@ -66,12 +66,12 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 | Folder / file | Contents |
 |---|---|
 | [SKILL.md](SKILL.md) | Master skill `google-apps-script`: routing table, 11 platform rules, resource map |
-| [skills/](skills/) | 36 skills (see the table below) |
+| [skills/](skills/) | 44 skills (see the table below) |
 | [previews/](previews/) | Visual catalog: search, filters, detail pages with live demos, prompt generator |
 | [mockups/](mockups/) | 31 standalone mockups; shared design system in [mockups/shared/](mockups/shared/) |
 | [templates/](templates/README.md) | `backend/` (Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, Migrations, EventBus, WebhooksOut, DbSharding, SheetsPower, I18n), `data/` (Schemas, AppRoutes), `modules/` (the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts, Helpdesk, HR, Events), `integrations/` (WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports, PdfEngine, DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient, AiTools, AgentApi, MCP bridge), `edge/` (worker.js, sse-relay.js), `frontend/` (Index, App, Sidebar, AppShell, generated UiKit, 26 generated pages) |
-| [recipes/](recipes/README.md) | 38 task recipes with complete code, scopes, tests and failure modes |
-| [tools/](tools/) | `install-skills.mjs` (skills for any AI agent), `create-app.mjs` (new app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `deploy-app.mjs` (clasp deployment wizard), `gas-cli.mjs`, `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, `build-catalog.mjs`, `build-standalone.mjs`, `build-standalone-mockups.mjs`, `screenshot.mjs` |
+| [recipes/](recipes/README.md) | 39 task recipes with complete code, scopes, tests and failure modes |
+| [tools/](tools/) | `install-skills.mjs` (skills for any AI agent), `create-app.mjs` (new app from a blueprint), `sheet-intake.mjs` (an uploaded spreadsheet → column dictionary → app; old data migration), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `deploy-app.mjs` (clasp deployment wizard), `gas-cli.mjs`, `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, `build-catalog.mjs`, `build-standalone.mjs`, `build-standalone-mockups.mjs`, `screenshot.mjs` |
 | [AGENT-SETUP.md](AGENT-SETUP.md), [APP-FLOWS.md](APP-FLOWS.md) | Using the skills in each AI agent; every kind of app with its frontend, code and skill steps |
 | [catalog/](catalog/) | Machine-readable JSON (generated from `catalog/src/*.mjs`) |
 | [reference/](reference/) | The same catalogs as Markdown |
@@ -81,7 +81,7 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 
 ## Install for your AI agent
 
-One command installs all 41 skills (the master `google-apps-script` + 40 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
+One command installs all 45 skills (the master `google-apps-script` + 44 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
 
 ```powershell
 node tools/install-skills.mjs --agent all --dry-run   # show what would change
@@ -93,13 +93,13 @@ Choose agents with `--agent claude,codex,antigravity`; one project only with `--
 
 ### Option A — personal skill (Claude Code)
 
-`node tools/install-skills.mjs --agent claude` links the master skill and the 40 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
+`node tools/install-skills.mjs --agent claude` links the master skill and the 44 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
 
 An older manual install (a junction named `google-apps-script` in `~/.claude/skills` pointing at the kit) still works and is recognised by the installer.
 
 ### Option B — plugin
 
-All 40 skills as `/gas:<skill-name>`.
+All 44 skills as `/gas:<skill-name>`.
 
 The kit contains a plugin manifest at `.claude-plugin/plugin.json` with the name `gas`. Start Claude Code with the kit as a plugin directory:
 
@@ -114,6 +114,8 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | Skill | Use it to |
 |---|---|
 | `gas-app-blueprints` | Start a new, branded app from a blueprint with `tools/create-app.mjs` (pages → modules, tables, scopes) |
+| `gas-sheet-to-app` | Build an app on an uploaded spreadsheet: profile it, define every column, decide with the owner whether the rows are production or dummy data |
+| `gas-data-migration` | Move old sheet data in without losing context: old keys on records, notes, every row archived, dry run with totals, re-runs, rollback |
 | `gas-business-app-architect` | Orchestrate a complete business app plan and coordinate existing/specialized skills |
 | `gas-business-ai-agent` | Build a permission-aware AI assistant with safe, allowlisted business tools |
 | `gas-automated-reporting` | Create scheduled, traceable business reports from deterministic metrics |
@@ -139,10 +141,12 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | `gas-template-forms` | Dynamic Google Forms generated from WhatsApp/email templates with self-healing repairs and submit triggers |
 | `gas-tiered-reminders` | Progressive multi-tier payment, invoice, and renewal reminders with integer-day state machine and webhook reconciliation |
 | `gas-auth-security` | Identity, roles, row-level access, secrets, injection |
+| `gas-security-review` | Review a project (often AI-written) against the OWASP Top 10:2025: plan/build/review modes, Apps Script checklist, findings with fix and test |
 | `gas-performance-quotas` | Slow scripts, timeouts, quota errors |
 | `gas-testing-debugging` | Local tests on fakes, the staging sandbox, browser checks, common errors |
 | `gas-deployment-maintenance` | clasp, versions, deployments, rollback, ownership |
 | `gas-web-app-access` | One deployment for many people: who has access, "Sorry, unable to open the file", `/dev` links, several Google accounts in one browser, copied projects, the app's ids pinned in Script Properties |
+| `gas-clasp` | clasp 3: sign-in, create/clone without overwriting a project, push/pull, logs, run-function, MCP and Claude Code plugin, 2.x names, errors |
 | `gas-workspace-addons` | Build a Card Service add-on/side panel inside Gmail, Calendar, Drive, Docs, Sheets or Slides |
 | `gas-docs-drive-automation` | Generate Docs/Slides, mail-merge, export PDF, organize Drive files and sharing |
 | `gas-gmail-automation` | Send and process email: search threads, labels, drafts, attachments, quota-safe sending |

@@ -30,7 +30,8 @@ export const BACKEND_FILES = [
   'templates/backend/I18n.gs',
   'templates/data/Schemas.gs',
   'templates/data/AppRoutes.gs',
-  'templates/data/SampleRows.gs'
+  'templates/data/SampleRows.gs',
+  'templates/data/LegacyMigration.gs'
 ];
 
 /** Feature modules (templates/modules/*.gs); [] when the folder doesn't exist (e.g. in a copied project). */

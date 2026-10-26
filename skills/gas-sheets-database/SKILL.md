@@ -47,7 +47,7 @@ Customers: {
 Filter/sort in memory after one read (fine to ~tens of thousands of rows); return one page plus `total`. For big sheets: `TextFinder` (`sheet.createTextFinder(q).matchEntireCell(true).findAll()`) to locate keys, or a cached index (`CacheService`, invalidated on write). For dashboards, aggregate on the server and return numbers, not rows.
 
 ## Import / export
-CSV: `Utilities.parseCsv(text)` → map headers → `Db.importRows` (validates each row, reports errors with row numbers, one write). Export: kit `toCsv_` (prefixes risky strings to stop CSV injection) + BOM for Excel.
+CSV: `Utilities.parseCsv(text)` → map headers → `Db.importRows` (validates each row, reports errors with row numbers, one write). Export: kit `toCsv_` (prefixes risky strings to stop CSV injection) + BOM for Excel. Moving a whole old sheet in (old keys kept, unconvertible values noted, every row archived, rollback): `gas-data-migration`.
 
 ## Limits & when to move
 Spreadsheet cell limit 10 million (Apps Script guide, approaching it degrades) / 20 M per support page — plan for far less: sheets with >~50k hot rows, many concurrent writers, or relational queries feel slow. Options: archive old rows to another spreadsheet; BigQuery (advanced service) for analytics; JDBC to Cloud SQL or an external DB; Firestore/Supabase via REST (`Http.gs`). See `research/limitations.md`.

@@ -9,6 +9,8 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 ## Gate 1 — build and static checks
 Run documented build --check commands and static/security scans. Verify no secrets, real customer data, unsafe HTML injection, duplicate globals, broken links, stale generated pages or unreviewed broad OAuth scopes. Confirm modules/pages/routes are registered and generator dependencies are complete.
 
+For a security review with findings (OWASP Top 10:2025, Apps Script checklist), run `gas-security-review` and attach its summary to this gate.
+
 ## Gate 2 — business logic and data
 Run unit/integration tests, randomized/load-order tests and edge-case suite. Test server permission boundaries, cross-user/ownRows access, validation, duplicate requests, conflicts, migrations and rollback safety. Financial/state changes must be idempotent and audit logged.
 

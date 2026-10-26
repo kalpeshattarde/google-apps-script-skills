@@ -30,10 +30,11 @@ Admin pages in every blueprint: Notifications, Users, Settings, Logs. `node tool
    `node tools/create-app.mjs --blueprint <id> --name "<App>" --company "<Co>" --color "#rrggbb" --locale en-US --currency USD --timezone Area/City --out ../<folder> --dry-run`
 3. Write it (same command without `--dry-run`). Never into the kit folder; never `--force` into a folder with someone's work without asking.
 4. `cd <folder> && node --test "tests/*.test.mjs"` — must pass before any Google step.
-5. Walk the user through the generated `README.md`: `clasp create-script … --rootDir src`, `clasp push`, `setupDatabase`, `installTriggers` (if listed), deploy, **Settings → Branding**, Script Properties.
+5. Walk the user through the generated `README.md`: `clasp create-script` in an **empty folder** next to the project, its `scriptId` copied into `.clasp.json` (never inside the project: it would replace `src/appsscript.json` — `gas-clasp`), `clasp push`, `setupDatabase`, `installTriggers` (if listed), deploy, **Settings → Branding**, Script Properties.
 6. Record the deployment id and /exec URL in the app's README.
 
 Own tables or an answers file from the app maker? Run `node tools/create-app.mjs --answers <file.json|prompt.md> --out ../<folder>` (flags win). The new project gets `BRIEF.md`; read it first.
+The tables should match a spreadsheet someone uploaded? Use `gas-sheet-to-app` first: `node tools/sheet-intake.mjs answers <dictionary.json>` writes the answers file from its column dictionary.
 Given a project prompt from the catalog's New project wizard (or `create-app --brief`)? Follow its "Build it, step by step" section. Its plan is worked out from the kit's files, so prefer it to guesses. Before building, ask the user about every part marked _Not given_, and save the prompt in the new project as `BRIEF.md`.
 
 For a customized build, use `--pages` to choose and order pages, `--home` to choose the landing page, `--add` to include optional libraries/integrations, and `--access` / `--execute-as` for deployment settings. The browser app maker additionally supports per-page title/section/minimum role, reusable schema-driven pages for own tables (as a list or as cards: `view`), field validation rules (minimum, maximum and default), links between tables (`type: 'ref'`), sample rows (`samples` → `src/SampleRows.gs`, run `addSampleRows` once), and `ownWrite`. Review the generated plan before writing; added files may introduce permissions or Script Properties.

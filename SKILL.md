@@ -20,6 +20,8 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Design business entities, relationships and safe schema migrations | `skills/gas-business-data-modeling/SKILL.md` | `Schemas.gs`, `Db.gs`, migration recipes |
 | Implement approvals, state transitions and reliable business workflows | `skills/gas-business-workflow-engine/SKILL.md` | `Jobs.gs`, `Triggers.gs`, feature modules |
 | A new app for a common purpose (CRM, bookings, inventory, approvals, client portal) or a general branded app | `skills/gas-app-blueprints/SKILL.md` | `tools/create-app.mjs`, recipe 32 |
+| An app built on an uploaded spreadsheet (.xlsx/.csv): define every column, decide production vs dummy data | `skills/gas-sheet-to-app/SKILL.md` | `tools/sheet-intake.mjs`, recipe 39 |
+| Move old or production sheet data into an app without losing context (old keys, notes, archive, rollback) | `skills/gas-data-migration/SKILL.md` | `templates/data/LegacyMigration.gs`, recipe 39 |
 | Start a new project that fits no blueprint | `skills/gas-project-scaffolding/SKILL.md` | `templates/` |
 | Build a feature from a picture/mockup/"something like X" | `skills/gas-ui-ux-builder/SKILL.md` | `previews/index.html`, `catalog/components.json` |
 | Choose which UI pattern fits a need | `skills/gas-visual-component-selector/SKILL.md` | `reference/components.md` |
@@ -37,10 +39,12 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Pictures: upload a photo and get a link, product photos, avatars, picture fields shown by URL | `skills/gas-image-urls/SKILL.md` | recipe 36 |
 | Add users, roles, login with ID + password, portals for people without Google accounts | `skills/gas-user-accounts/SKILL.md` | recipes 24, 31 |
 | Identity, roles, secrets, XSS/injection, scopes | `skills/gas-auth-security/SKILL.md` | recipe 24 |
+| Security review of a project (often AI-written) against the OWASP Top 10:2025, with findings, fixes and tests | `skills/gas-security-review/SKILL.md` | `owasp-2025-checklist.md`, `tools/security-scan.mjs` |
 | Slow scripts, quota errors, "exceeded maximum execution time" | `skills/gas-performance-quotas/SKILL.md` | `research/limitations.md` |
 | Tests, debugging, error messages | `skills/gas-testing-debugging/SKILL.md` | recipe 20, `tests/` |
 | clasp, deployments, versions, rollback, ownership | `skills/gas-deployment-maintenance/SKILL.md` | recipe 21 |
 | People cannot open the web app ("Sorry, unable to open the file"), one deployment for many people, several Google accounts in one browser, /exec vs /dev links, copied projects | `skills/gas-web-app-access/SKILL.md` | recipe 21, `tools/live-check.mjs` |
+| clasp 3 itself: install and sign-in, create/clone safely, push/pull, logs, run-function, MCP and the Claude Code plugin, 2.x names, errors | `skills/gas-clasp/SKILL.md` | `DOC.clasp`, recipe 21 |
 | Try the app like a real deployment without Google (/exec vs /dev, webhooks and redirects, access rules, Execution API, triggers), or check a live deployment | `skills/gas-deployment-emulator/SKILL.md` | `tools/gas-local.mjs`, `tools/live-check.mjs`, recipe 33 |
 | A side panel/add-on inside Gmail, Calendar, Drive, Docs, Sheets or Slides (Card Service) | `skills/gas-workspace-addons/SKILL.md` | `DOC.addonsOverview`, `DOC.cardService` |
 | Generate Docs/Slides, mail-merge, export PDF, organize Drive files and sharing | `skills/gas-docs-drive-automation/SKILL.md` | recipes 15, 22 |
@@ -85,7 +89,7 @@ Load a row's skill by reading its file. Where the agent has the skills installed
 | `previews/index.html` | Visual component browser (open in a browser) |
 | `dist/gas-kit-standalone.html` | The same browser + all mockups + docs in one offline file (`node tools/build-standalone.mjs`) |
 | `mockups/**` | 31 standalone mockups with mock server and implementation notes |
-| `recipes/` | 37 task recipes |
+| `recipes/` | 39 task recipes |
 | `tools/` | `create-app.mjs` (new branded app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `install-skills.mjs` (these skills for any AI agent), `deploy-app.mjs` (clasp wizard), `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, catalog/bundle builds, screenshots |
 | `APP-FLOWS.md` | Every kind of app the kit builds, with the frontend, code and skill steps for each |
 | `AGENT-SETUP.md` | Installing and calling these skills in Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot |

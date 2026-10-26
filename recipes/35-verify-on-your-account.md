@@ -67,6 +67,18 @@ Files: `templates/diagnostics/ContextProbe.gs` (tests: `tests/diagnostics.test.m
 | Link sharing blocked | In a Workspace domain that disallows "anyone with the link" | The `CONFIG` message appears and the picture stays private |
 | Private pictures on the page | Open the Images page on `/exec` as a viewer | Pictures show (data: URIs in HtmlService) |
 
+### Old data migration — `LegacyMigration.gs` (`gas-data-migration`, recipe 39)
+
+Use a test project and a **made-up** old sheet (e.g. `sheet-intake fake` output imported with File → Import), never real data.
+
+| Check | How | Record |
+|---|---|---|
+| Cell values | `legacyDryRun` on a sheet with real date cells, number cells with currency formats, checkboxes and dates typed as text | Date cells convert as dates without a `dates` format; formatted numbers keep their value; the log's displayed values match the sheet |
+| Time budget | A sheet of ~20,000 rows; `legacyMigrate` | How many rows per run before it stops; does a second run continue to "Done."? |
+| Lock contention | Save a record in the app while `legacyMigrate` runs | `BUSY` or success; nothing created twice after re-running |
+| Rollback | `legacyRollback` after editing one migrated record | Unchanged records gone, the edited one kept and listed |
+| Access to the source | `LEGACY_SOURCE_ID` of a sheet the running account can't open | The `CONFIG` message names the property |
+
 ### Web app basics
 
 Run `node tools/live-check.mjs --url <…/exec>` (recipe 33) against the deployment; it reports redirects, access and the health endpoint without changing anything.

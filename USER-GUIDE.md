@@ -139,6 +139,12 @@ Pick your agent (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot) s
 
 Want a working app, not one screen? `/gas:gas-app-blueprints` (or "build me a CRM / booking / inventory / approvals / client-portal / membership app"). Claude Code runs `node tools/create-app.mjs`, which assembles a clasp-ready project with only the pages, modules, tables and Google permissions that app needs. It will ask for your **app name, company name, brand colour, locale, currency** and **who signs in**, show you a dry-run plan (especially the permissions), then write the folder and run its tests before any Google step. See [skills/gas-app-blueprints/SKILL.md](skills/gas-app-blueprints/SKILL.md).
 
+### Start from the spreadsheet you already use
+
+Give the agent your sheet (.xlsx or CSV, kept outside the project folder) and say "build an app on this sheet" (`gas-sheet-to-app`). It profiles every column and shows you a table: what each column becomes, its type, whether it looks like personal data, and masked examples — never your rows. Then it asks you one question: **are these real records the app must keep, or sample rows?** You go through the columns together (what "A" and "L" mean, which date format you used, which columns nobody uses any more), and it makes the app from that.
+
+Real records move in with `gas-data-migration`: it rehearses on your computer and on dummy rows first, then migrates in Google from a copy of your sheet. Nothing is dropped — every old row is kept in `_LegacyRows`, each record keeps its old number ("Old record"), and values that didn't fit are written into the record's notes. You can run it again safely, and undo it. Steps: [recipe 39](recipes/39-sheet-to-app-and-legacy-migration.md).
+
 ### Plan and orchestrate a complete business app
 
 Need an end-to-end system with custom entities, workflows, dashboards, scheduled reporting, and an AI assistant? Ask `/gas:gas-business-app-architect` (or "architect an app for..."). It orchestrates specialist skills across the full lifecycle:

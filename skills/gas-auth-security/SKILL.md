@@ -49,6 +49,7 @@ Script Properties (Project Settings → Script properties) read via `getSecret_(
 Minimize personal data; share the spreadsheet only with people who need raw access (the app's "Execute as me" doesn't require sharing); log events, not payloads (`Log` redacts token/secret/password/authorization/api key/signature/cookie); `APP.LOG_USER_EMAIL` off by default; retention via `dailyMaintenance` pruning.
 
 ## Security review checklist
+A full review (OWASP Top 10:2025 category by category, findings with attack path, fix and test): `gas-security-review`. The short list:
 - [ ] No secrets in code/HTML/logs (`grep -nEi "(api[_-]?key|token|secret|password|Bearer )\s*[:=]"`)
 - [ ] Every route has a role; row rules in schemas; nothing trusts client identity
 - [ ] Only intended functions public (no `_` missing)

@@ -118,6 +118,22 @@ test('plugin manifest and skills have valid structure', () => {
   }
 });
 
+test('every kit path a skill names in backticks exists', () => {
+  // `templates/data/LegacyMigration.gs`, `tools/sheet-intake.mjs`… — a renamed file must not leave skills pointing nowhere.
+  // "recipes/17" is shorthand for recipe 17; placeholders (<app>, …) and globs are skipped.
+  const missing = [];
+  for (const d of fs.readdirSync(rel('skills')).filter(x => fs.statSync(rel('skills', x)).isDirectory())) {
+    for (const f of fs.readdirSync(rel('skills', d)).filter(x => x.endsWith('.md'))) {
+      for (const m of read(`skills/${d}/${f}`).matchAll(/`((?:templates|tools|tests|recipes|skills|mockups|previews|catalog|research|reference)\/[^`\s]+?)`/g)) {
+        const p = m[1].replace(/[),.:;]+$/, '');
+        if (/[<>{}*…|]/.test(p) || /^recipes\/\d+$/.test(p)) continue;
+        if (!fs.existsSync(rel(p))) missing.push(`skills/${d}/${f}: ${p}`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
 // ------------------------------------------------------------ links
 /** Heading anchors as GitHub renders them (github-slugger rules, duplicates get -1, -2 …). */
 const slugCache = {};

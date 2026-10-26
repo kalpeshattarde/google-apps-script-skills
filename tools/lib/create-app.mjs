@@ -477,9 +477,12 @@ const code = (list) => list.map(p => '`' + p + '`').join(', ');
 function setupSteps(plan) {
   const o = plan.options;
   const steps = [
-    'Install clasp and sign in (`npm install -g @google/clasp`, then `clasp login`). Command names differ between clasp versions: check `clasp --help`.',
-    'Create the Apps Script project bound to a new spreadsheet, with `src` as its root folder, for example\n   `clasp create-script --type sheets --title "' + o.name.replace(/"/g, '') + '" --rootDir src`\n' +
-      '   — or copy `.clasp.json.example` to `.clasp.json` and paste the script id of an existing project.' +
+    'Install clasp 3 (Node.js 22 or later) and sign in: `npm install -g @google/clasp`, then `clasp login`. Turn on the Apps Script API at script.google.com/home/usersettings.',
+    // clasp create-script pulls the new project's appsscript.json and Code.gs into its folder, replacing files of the
+    // same name (clasp 3.4.1 source), so it must not run where src/appsscript.json already is.
+    'Create the Apps Script project bound to a new spreadsheet **in an empty folder next to this one** — `clasp create-script` writes its own `appsscript.json` and `Code.gs` where it runs, which would replace `src/appsscript.json` (time zone, permissions, web app settings):\n' +
+      '   `mkdir ../' + slug(o.name) + '-script`, then `cd ../' + slug(o.name) + '-script`, then `clasp create-script --type sheets --title "' + o.name.replace(/"/g, '') + '"`\n' +
+      '   Copy `.clasp.json.example` to `.clasp.json` here and paste the `scriptId` from `../' + slug(o.name) + '-script/.clasp.json` (then delete that folder). For an existing project, paste its script id instead.' +
       (o.standalone ? '\n   This app is standalone: set the Script Property `SPREADSHEET_ID` to the spreadsheet that holds the data.' : ''),
     '`clasp push`, open the project in the Apps Script editor (script.google.com) and run **setupDatabase** (or **autoSetupAllAtOnce**) once: it creates the sheets, makes you the first admin and auto-fetches and pins the spreadsheet and script IDs in Script Properties (`SPREADSHEET_ID`, `SCRIPT_ID`, `APP_SCRIPT_ID`). Approve the permissions it asks for.'
   ];

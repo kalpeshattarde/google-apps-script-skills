@@ -14,6 +14,7 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 5. Enforce validation on the server. Frontend validation is for usability, not security.
 6. Make schema migrations additive and restartable. Detect existing headers, preserve data, back up before destructive changes, report row-level errors, never silently delete/rename columns.
 7. Imports require size/type checks, formula-injection defense, duplicate detection, preview/dry-run, mapping confirmation and an import summary.
+8. Data that already lives in a spreadsheet: start from it — `gas-sheet-to-app` profiles it into a column dictionary (every column's use, type, meaning, personal data) and `gas-data-migration` moves the rows in with their old keys, notes and an archive of every row (recipe 39).
 8. Audit history records actor, action, record ID, time, request ID and minimal before/after diff; avoid secrets and unnecessary personal information.
 9. Estimate volume/concurrency; use batched I/O, locks around read-modify-write, paging, cache invalidation and archives. Consult `gas-data-scale` when Sheets no longer fits.
 

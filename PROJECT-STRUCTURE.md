@@ -118,7 +118,8 @@ PowerShell, from your Projects folder. Replace `<KIT>` with the kit path, e.g. `
 # 1. Create the Apps Script project (bound to a new spreadsheet) and the folder
 mkdir studio-bookings; cd studio-bookings
 mkdir src, tests
-clasp create-script --type sheets --title "Studio bookings" --rootDir src   # check `clasp --help` for your version's options
+clasp create-script --type sheets --title "Studio bookings" --rootDir src   # clasp 3; while src is still empty: it writes its own
+Remove-Item src\Code.gs                                                    # appsscript.json and Code.gs there (the kit's manifest replaces it below)
 
 # 2. Copy the kit modules you chose (section 3)
 Copy-Item "<KIT>\templates\backend\*"  src\

@@ -138,6 +138,40 @@ Checked 2026-10-24. The Apps Script release notes had nothing after 2026-09-14.
 | Announcement (2026-10-12): OAuth clients calling Google's Workspace MCP servers (Chat, Gmail, Calendar, Docs, Drive, Sheets, Slides; Developer Preview) must have "Use this client for an AI-powered agent" selected in Google Auth Platform; from 2026-11-11 the servers reject other clients, and a client not marked by 2026-11-12 can't be marked later (create a new agentic client). Apps that only call the REST APIs are unaffected | Documented | [Workspace release notes](https://developers.google.com/workspace/release-notes) |
 | Docs, Sheets and Slides MCP servers read and manage comments; `writeControl` on updates; Slides adds `read_slide_page` and thumbnails (2026-10-01, Developer Preview) | Documented | [Workspace release notes](https://developers.google.com/workspace/release-notes) |
 
+### Added 2026-10-26: clasp 3 and OWASP Top 10:2025
+
+Used by the `gas-clasp` and `gas-security-review` skills. Checked 2026-10-26.
+
+| Fact | Status | Source |
+|---|---|---|
+| clasp 3.4.1 (2026-08-28) needs Node.js 22 or later; install `npm install -g @google/clasp`; enable the Apps Script API at script.google.com/home/usersettings; "not an officially supported Google product"; Apache-2.0 | Documented | [google/clasp README](https://github.com/google/clasp) |
+| 3.x command names (`create-script`, `clone-script`, `create-deployment`, `update-deployment`, `create-version`, `list-deployments`, `show-file-status`, `tail-logs`, `run-function`, `start-mcp-server`…) keep the 2.x names as aliases (`create`, `clone`, `deploy`, `redeploy`, `version`, `deployments`, `status`, `logs`, `run`, `mcp`…); `update-deployment <id>` takes `-V/--versionNumber` and `-d/--description` | Kit observation (clasp 3.4.1 `--help` and source, 2026-10-26) | [google/clasp](https://github.com/google/clasp) |
+| Renamed without an alias: `open --web` → `open-web-app`, `open --addon` → `open-container`, `open --creds` → `open-credentials-setup`, `logs --open` → `open-logs`, `apis enable/disable` → `enable-api`/`disable-api`, `deploy -i <id>` → `update-deployment <id>`; `settings` and `logs --setup` are gone; TypeScript is no longer transpiled | Documented | [google/clasp README](https://github.com/google/clasp) ("Migrating from 2.x to 3.x") |
+| `clasp push` "always replaces the whole content of the online project with the files being pushed"; files starting with `.`, without an accepted extension, or matched by `.claspignore` (multimatch patterns, relative to `rootDir`) are skipped; `filePushOrder` in `.clasp.json` pushes listed files first | Documented | [google/clasp README](https://github.com/google/clasp) |
+| `clasp create-script` refuses a folder that already has `.clasp.json`, then pulls the new project's files (`appsscript.json`, `Code.gs`) into `rootDir`, overwriting files of the same name — so run it in an empty folder and copy the `scriptId` into a project that already has its own manifest | Kit observation (clasp 3.4.1 `src/commands/create-script.ts`, `src/core/files.ts`; not run against Google) | [google/clasp](https://github.com/google/clasp) |
+| `clasp login` stores credentials in `.clasprc.json` in the home folder; `--user <name>` keeps several accounts; a custom OAuth client (Desktop app) with `--creds` is recommended where organizations restrict third-party apps; `--adc` (service accounts) is marked experimental / not working | Documented | [google/clasp README](https://github.com/google/clasp) |
+| `clasp tail-logs` prints Cloud Logging entries from `console.log` (not `Logger.log`) and needs the script's Cloud project (`setup-logs`); `clasp run-function` needs the script deployed as an API executable and your own credentials | Documented | [google/clasp README](https://github.com/google/clasp), [run.md](https://github.com/google/clasp/blob/master/docs/run.md) |
+| MCP mode (`clasp mcp`, experimental) offers push, pull, create, clone and list projects — no deployments; clasp can be added to Claude Code as a plugin or an MCP server | Documented (README) and Kit observation (`src/mcp/server.ts`) | [google/clasp](https://github.com/google/clasp) |
+| Google's clasp guide (last updated 2026-09-03) still shows the 2.x names (`clasp create`, `clasp deploy`, `clasp redeploy <id> <version> <description>`) and names Node.js 20 (and 4.7.4 elsewhere on the page) | Documented (outdated; differs from the README) | [clasp guide](https://developers.google.com/apps-script/guides/clasp) |
+| OWASP Top 10:2025: A01 Broken Access Control (SSRF, CWE-918, now listed here), A02 Security Misconfiguration, A03 Software Supply Chain Failures, A04 Cryptographic Failures, A05 Injection, A06 Insecure Design, A07 Authentication Failures, A08 Software or Data Integrity Failures, A09 Security Logging and Alerting Failures, A10 Mishandling of Exceptional Conditions; CC BY 3.0 | Documented | [OWASP Top 10:2025](https://top10.owasp.org/2025/) |
+| The OWASP AI Security Prompts repo (commit 99b1fed, 2025-09-23) has three prompts based on OWASP Top 10:2021, no licence file, and README links to folders that are not in the repo; the kit's `gas-security-review` is original work that credits it | Kit observation | [OWASP AI Security Prompts](https://github.com/Alexanderdunlop/OWASP-AI-Security-Prompts) |
+
+### Added 2026-10-26: old spreadsheet data (sheet intake and legacy migration)
+
+Used by `templates/data/LegacyMigration.gs`, `tools/sheet-intake.mjs`, recipe 39 and the `gas-sheet-to-app` and `gas-data-migration` skills. Checked 2026-10-26.
+
+| Fact | Status | Source |
+|---|---|---|
+| `Range.getValues()`: "The values may be of type `Number`, `Boolean`, `Date`, or `String`, depending on the value of the cell"; empty cells are empty strings | Documented | [Range](https://developers.google.com/apps-script/reference/spreadsheet/range) |
+| `Range.getDisplayValues()`: strings; "takes into account date, time and currency formatting, including formats applied automatically by the spreadsheet's locale setting"; empty cells are empty strings | Documented | [Range](https://developers.google.com/apps-script/reference/spreadsheet/range) |
+| `SpreadsheetApp.openById(id)` opens a spreadsheet by id; "A spreadsheet ID can be extracted from its URL" (`…/spreadsheets/d/<id>/edit…`) | Documented | [SpreadsheetApp](https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet-app) |
+| `Sheet.deleteRows(rowPosition, howMany)` "Deletes a number of rows starting at the given row position" | Documented | [Sheet](https://developers.google.com/apps-script/reference/spreadsheet/sheet) |
+| Sheets imports .xlsx and .csv with File → Import (new spreadsheet, insert sheets, replace or append; a separator choice for text files); the file must not be password-protected | Documented | [Import data sets](https://support.google.com/docs/answer/40608) |
+| File → Make a copy ("Type a name and choose where to save it"); File → Download, then choose a file type | Documented | [Create, view, or download a file](https://support.google.com/docs/answer/49114) |
+| The migration's raw-row cell is capped at 30,000 characters (the REPT help names 32,000; see the cell-limit row above) | Kit convention | `LEGACY_CONFIG.CELL_MAX` |
+| `Utilities.parseDate` follows Java's `SimpleDateFormat`; the kit parses old dates itself (`LegacyMigration.dateParts_`) so impossible dates such as 31/02 are refused and the same code runs on the fakes | Kit convention | [Utilities](https://developers.google.com/apps-script/reference/utilities/utilities) |
+| Whether rows are production or dummy data: signals only (real mail domains, placeholder numbers, row count); the data's owner decides | Kit convention | `tools/lib/sheet-intake.mjs` |
+
 ### Added 2026-10-23: pictures and image URLs
 
 Used by `templates/modules/Images.gs`, `UI.image` / `UI.prepareImage` (UiKit), recipe 36 and the `gas-image-urls` skill. Checked 2026-10-22.
@@ -298,6 +332,8 @@ Used by [skills/gas-web-app-access](../skills/gas-web-app-access/SKILL.md), `tem
 | [DocumentApp](https://developers.google.com/apps-script/reference/document/document-app) | documentApp |
 | [SlidesApp](https://developers.google.com/apps-script/reference/slides/slides-app) | slidesApp |
 | [Docs Editors help: REPT (cell character limit)](https://support.google.com/docs/answer/3094134) | docsCellLimit |
+| [Docs Editors help: import data sets & spreadsheets (.xlsx, .csv)](https://support.google.com/docs/answer/40608) | sheetsImport |
+| [Docs Editors help: create, view, download or copy a file](https://support.google.com/docs/answer/49114) | docsFileCopy |
 
 ### Advanced services, Cloud and add-ons
 
@@ -430,5 +466,7 @@ Used by [skills/gas-web-app-access](../skills/gas-web-app-access/SKILL.md), `tem
 | [WCAG: Target size (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | wcagTargetSize |
 | [OWASP: CSV injection](https://owasp.org/www-community/attacks/CSV_Injection) | csvInjection |
 | [OWASP: Password storage cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) | owaspPasswords |
+| [OWASP Top 10:2025](https://top10.owasp.org/2025/) | owaspTop10 |
+| [OWASP AI Security Prompts (community prompts, GitHub)](https://github.com/Alexanderdunlop/OWASP-AI-Security-Prompts) | owaspAiPrompts |
 | [NIST SP 800-63B-4: Authentication (passwords)](https://pages.nist.gov/800-63-4/sp800-63b.html) | nistPasswords |
 | [RFC 8018: PKCS #5 password-based cryptography (PBKDF2)](https://www.rfc-editor.org/rfc/rfc8018) | rfc8018 |

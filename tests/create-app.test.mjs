@@ -41,6 +41,18 @@ test('the AI copilot page brings AiTools.gs, AiClient.gs, their scope and key â€
   assert.equal(res.error.code, 'CONFIG');
 });
 
+// clasp create-script pulls its own appsscript.json and Code.gs into the folder it runs in (clasp 3.4.1 source), so the
+// README must never have it run inside the project (that would replace the generated manifest: scopes, time zone, web app).
+test('README: the clasp project is created in an empty folder next to the app, never over src/', () => {
+  const plan = planApp({ blueprint: 'starter', name: 'Club "Desk"' });
+  const readme = projectFiles(plan, { date: '2026-10-26' }).find(f => f.to === 'README.md').content;
+  assert.match(readme, /in an empty folder next to this one/);
+  assert.match(readme, /`mkdir \.\.\/club-desk-script`, then `cd \.\.\/club-desk-script`, then `clasp create-script --type sheets --title "Club Desk"`/);
+  assert.match(readme, /paste the `scriptId` from `\.\.\/club-desk-script\/\.clasp\.json`/);
+  assert.doesNotMatch(readme, /create-script[^\n]*--rootDir/, 'create-script must not target src/');
+  assert.equal(JSON.parse(projectFiles(plan).find(f => f.to === '.clasp.json.example').content).rootDir, 'src');
+});
+
 for (const bp of BLUEPRINTS) {
   test(`blueprint ${bp.id}: generated project loads in any order, sets up, and serves every page with its branding`, () => {
     const plan = planApp({ blueprint: bp.id, name: 'Demo ' + bp.id, company: 'Demo Example Ltd', color: '#7c3aed', locale: 'en-US', currency: 'USD', timeZone: 'America/New_York' });

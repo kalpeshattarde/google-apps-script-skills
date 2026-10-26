@@ -49,7 +49,7 @@ my-app/
 ```
 Full layout (separate project folder, `src/` as clasp `rootDir`, `tests/lib`, project `CLAUDE.md`, which modules each app type needs): `PROJECT-STRUCTURE.md` in the kit root. Jobs, Triggers, Webhook and Http are optional — leave them out when the app doesn't use them.
 
-Steps: copy files → edit `APP` in Config.gs → trim `SCHEMAS`/`APP_ROUTES`/`TRIGGER_SPECS` → move page logic from the chosen mockup into `App.html` (replace mock routes with real `api()` routes) → `clasp create-script` / `clasp push`.
+Steps: copy files → edit `APP` in Config.gs → trim `SCHEMAS`/`APP_ROUTES`/`TRIGGER_SPECS` → move page logic from the chosen mockup into `App.html` (replace mock routes with real `api()` routes) → `clasp create-script` in an empty folder, its `scriptId` copied into the project's `.clasp.json` (run in `src/` it would replace your `appsscript.json` — `gas-clasp`) → `clasp push`.
 
 Set Script Properties (Project Settings) for every `getSecret_` key. Run `setupDatabase()` once (you become admin), then `installTriggers()` from the account that should own automations.
 

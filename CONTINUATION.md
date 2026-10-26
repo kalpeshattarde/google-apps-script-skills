@@ -28,12 +28,69 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-25 — second machine. MA1–MA5 done: 341/341 tests, all three `--check` clean. Ready for commit/push. |
-| Tests | `node tests/run-all.mjs` **341/341** (2026-10-25, after MA); `tests/external-links.mjs` 189/189 (2026-10-25). |
-| Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-25). |
-| Other sessions | No active sessions known. Branch `main`. |
+| Last checkpoint | 2026-10-26 — first machine. SM (sheet → app, legacy migration) and OC (skills `gas-clasp`, `gas-security-review`, clasp create-script fix) done and rebased onto the second machine's work (WA, AF, MW, MA): 362/362, 198/198 URLs, `--check` clean. Committing and pushing (user: yes). |
+| Tests | `node tests/run-all.mjs` **362/362** (2026-10-26, after OC, rebased); `tests/external-links.mjs` **198/198** (2026-10-26). |
+| Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-26). |
+| Other sessions | The second machine pushed WA, AF, MW and MA on 2026-10-25 (up to 67b747e); SM/OC were rebased onto it. Branch `main`. |
 
-## Current task (done) — MA: Add multi-account Drive container root cause & 4 definitive fixes across skills (2026-10-25)
+## Current task — OC: skills from two repos the user named (2026-10-26)
+
+User (mid-SM): "https://github.com/Alexanderdunlop/OWASP-AI-Security-Prompts.git https://github.com/google/clasp.git add this skills also". Both cloned read-only into the session scratchpad (outside the kit) and read as reference material.
+
+Found: **OWASP AI Security Prompts** (commit 99b1fed, 2025-09-23) — three prompts (review, in-editor, planning) on OWASP Top 10:**2021**; **no license file** (so no text is copied; the kit's skill is original and credits it); its README lists `owasp-examples/` and `reference/` that are not in the repo. OWASP's current list is **Top 10:2025** (top10.owasp.org, CC BY 3.0): A01 Broken Access Control (SSRF now here), A02 Security Misconfiguration, A03 Software Supply Chain Failures, A04 Cryptographic Failures, A05 Injection, A06 Insecure Design, A07 Authentication Failures, A08 Software or Data Integrity Failures, A09 Security Logging and Alerting Failures, A10 Mishandling of Exceptional Conditions. **clasp** 3.4.1 (commit e9441e5, 2026-08-28, Apache-2.0, "not an officially supported Google product", Node ≥ 22; installed here, `clasp --help` checked): 3.x names with 2.x aliases (`create`, `clone`, `deploy`, `redeploy`, `version(s)`, `deployments`, `undeploy`, `logs`, `run`, `status`, `mcp`); `push` replaces the whole remote project; MCP mode (experimental: push, pull, create, clone, list only); Claude Code plugin. Google's clasp guide (updated 2026-09-03) still shows 2.x names and says Node 20.
+
+| # | Work | Status |
+|---|---|---|
+| OC1 | Sources: `docs.mjs` keys (OWASP Top 10:2025, the prompts repo), `research/sources.md` dated section (clasp facts incl. the guide/README differences, OWASP list, the repo's licence status) | done |
+| OC2 | Skill `gas-clasp` (set-up, own OAuth client / allow-list, project files, `.claspignore`, push semantics, pull, versions/deployments, logs, run-function, MCP and the Claude plugin, CI, 2.x↔3.x names, troubleshooting); fix `.clasp.json` advice in `gas-deployment-maintenance`, 2.x names in `gas-migration`, flags in recipe 21 | done — plus the `create-script` fix: generated README (`setupSteps`) now creates the script in `../<slug>-script` and copies the `scriptId`; regression test in `tests/create-app.test.mjs` (22/22); recipe 32, `gas-app-blueprints`, `gas-project-scaffolding`, `PROJECT-STRUCTURE.md` (create-script before copying kit files is fine; remove the stray `Code.gs`) updated |
+| OC3 | Skill `gas-security-review` (+ `owasp-2025-checklist.md`): OWASP Top 10:2025 mapped to Apps Script and the kit's controls; plan / build / review modes; findings format; `tools/security-scan.mjs`; 2021 → 2025 mapping for people using the prompts | done — every identifier it names checked in the code (`safeEqual_`, `Auth.context`, `RATE_LIMIT`, `setXFrameOptionsMode(DEFAULT)`; Http.gs has no host allowlist, so SSRF = fixed bases + `urlFetchWhitelist`); a section on generic advice that doesn't fit Apps Script |
+| OC4 | Routing (SKILL.md, README, counts 39 + master), cross-links (`gas-auth-security`, `gas-production-readiness`, `gas-deployment-maintenance`), CHANGES, MEMORY; rebuild; full tests; external links; ask before commit/push | done — also `tests/static.test.mjs` checks every kit path named in a skill (mutation-checked); 354/354, 186/186 |
+
+Next step: none in progress — SM + OC are committed as one commit (the changelog, counts, README tables and generated bundles are shared, so two commits would each fail the tests) and pushed after rebasing onto `origin/main` (67b747e). Rebase decisions: the second machine had added its own recipe 38 (AutomateChats), so the sheet-intake recipe is **39**; counts are now 44 skills + master, 39 recipes. Ideas after that: an "Upload a sheet" step in the browser app maker using the same dictionary; checking `LegacyMigration.gs` on a real account (recipe 35); telling the sibling apps repo about the README's clasp step.
+
+Found in OC (bug in the kit's own instructions): `clasp create-script` pulls the new project's files (`Code.gs`, `appsscript.json`) into `rootDir` right after creating it, writing with `O_TRUNC` (clasp 3.4.1 `src/commands/create-script.ts` → `clasp.files.pull()`; same in the installed build). The generated README told people to run `clasp create-script … --rootDir src` inside the generated project, which replaces the generated `src/appsscript.json` (time zone, minimal OAuth scopes, web app access) and adds `src/Code.gs`. Fix (decided): create the script from an empty folder and copy its `scriptId` into the project's `.clasp.json` (from `.clasp.json.example`). Not run against Google (needs a login) — read from the source. Projects already generated (e.g. the sibling apps repo) keep the old README text: tell the user.
+
+OC1 done: keys `owaspTop10`, `owaspAiPrompts`; dated sources section "clasp 3 and OWASP Top 10:2025".
+
+## Previous task (done, not committed) — SM: sheet → app, and legacy data migration without losing context (2026-10-26)
+
+User: "create skill to read uploaded sheet and data and create project from that sheet structure; allow to edit the sheet structure and verify the uploaded data should be treated as real production data or should be replaced with dummy test data; allow to define each column with all details; because sometimes there will be old data, create skills for old data migration without losing the context of the data".
+
+Found while planning: `KitPlanner.tableFromSheet` (paste → proposed table, all-or-nothing types on 50 rows), `create-app --answers`, `records.import` (per-row errors, but no provenance and autonumbers renumbered), `SampleRows.gs` (dummy rows in the app). The `gas-migration` skill is about code (Rhino → V8, clasp), not data. `Validate.record` drops read-only fields on create and `Db` always assigns autonumbers, so a plain import loses old record numbers and can't stamp where a row came from. The fakes' `Utilities.parseDate` knows only three ISO patterns.
+
+Design (decided):
+
+- **Column dictionary** `gas-sheet-dictionary/1` (JSON the person edits; masked examples only, so it can be committed): `source`, `data.treatAs` (`undecided` → `production` | `dummy`, with `decidedBy`/`decidedAt`, plus the tool's `suggestion` and `signals`), `tables[]` with `name`, `sheet`, `headerRow`, `keyColumn`, `legacyField`, `notesField`, page options, and `columns[]` — **every source column exactly once**: `source`, `col`, `use` (`field` | `note` | `archive`), `field` (the app maker's own-table field), `meaning`, `pii`, `migrate` (`steps`, `map`, `unmapped`, `dates`, `decimal`, `onError`, `lookup`), `profile`.
+- **Tool** `tools/sheet-intake.mjs` (+ `tools/lib/sheet-intake.mjs`, `tools/lib/xlsx-read.mjs`, no dependencies): `profile` (CSV/TSV/XLSX, header-row detection, majority-based types with outliers, PII hints, masked examples, real-vs-dummy signals; warns when the file is inside a git work tree and not ignored), `check`, `decide`, `answers` (→ `gas-app-maker/1` for `create-app --answers`), `fake` (dummy rows in the source's shape), `dry-run` (the real engine on the local file, values masked for production), `install` (into a generated project: `src/LegacyMigration.gs`, `src/LegacyPlan.gs`, `MIGRATION.md`, `tests/legacy-migration.test.mjs` on dummy rows).
+- **Engine** `templates/data/LegacyMigration.gs`, run by Apps Script AND by the tool in a VM (one implementation): strict legacy date formats, number/boolean parsing, value maps, steps, lookups by old key; `legacyDryRun()`, `legacyMigrate()` (time-budgeted, re-run to continue, idempotent by the target's `legacyId`), `legacyRollback()` (archives the run's records), `legacyStatus()`. Every original row is kept in an internal `_LegacyRows` sheet (raw display values of all columns, status, issues, new record id) — the same direct-sheet pattern as `_Jobs`/`_Migrations`, so no `Schemas.gs` patching and no app-maker parity change. Source = a copy of the old spreadsheet, id in Script Property `LEGACY_SOURCE_ID`.
+- **Core change (small):** `Validate.record(…, { trusted: true })` and `Db.createMany(…, ctx, { trusted: true })` accept read-only fields and given autonumbers from server code only (routes never pass it); `assignNumbers_` keeps given numbers and continues after them; `assertUnique_` covers autonumber values.
+- **Skills:** `gas-sheet-to-app` (read the upload, decide production vs dummy with the person, dictionary, project) and `gas-data-migration` (keep context: archive, provenance, notes, dry run, reconciliation, rollback); recipe 39.
+
+| # | Work | Status |
+|---|---|---|
+| SM1 | Core trusted writes (Validate, Db.createMany, assignNumbers_) + `templates/data/LegacyMigration.gs` + `tests/legacy-migration.test.mjs` (in `run-all`, and in `BACKEND_FILES` so the load-order test covers it) | done — 8 tests, 18 mutations all caught; given autonumbers are checked for duplicates in `assignNumbers_` (not `assertUnique_`, so updates of hand-edited sheets behave as before); found and fixed: unchanged rejected rows were rewritten every run, so a stopped run could not move past them |
+| SM2 | `tools/lib/xlsx-read.mjs`, `tools/lib/sheet-intake.mjs`, `tools/sheet-intake.mjs` (profile, check, decide, answers, fake, dry-run, install) + `tests/sheet-intake.test.mjs` (CSV, XLSX built in the test, dictionary errors, answers → create-app → the project's own tests incl. the migration test pass) | done — 10 tests, 18 mutations all caught; full flow tried on a made-up members sheet (profile → decide → dry-run → answers → create-app → install → project tests 6/6) |
+| SM3 | Skills `gas-sheet-to-app` (+ `column-dictionary.md`) and `gas-data-migration`; routing in SKILL.md, README table; cross-links (gas-migration, gas-app-blueprints, gas-business-data-modeling); recipe 39; templates/README; sources.md + docs.mjs keys | done — also gas-sheets-database cross-link; 2 doc keys (`sheetsImport`, `docsFileCopy`) and a dated facts section, each fact read on Google's page 2026-10-26; the dictionary example in `column-dictionary.md` is checked by a test; counts 37 skills / 38 recipes |
+| SM4 | AGENTS.md command row, USER-GUIDE, CHANGES, MEMORY, VALIDATION-REPORT; rebuild all three; full tests; ask before commit/push | done — 352/352, 183/183 URLs, `--check` clean; recipe 35 got a real-account check list for the migration. Not committed yet |
+
+Next step: SM3 — write `skills/gas-sheet-to-app/SKILL.md` (+ `column-dictionary.md`) and `skills/gas-data-migration/SKILL.md`, then route them in SKILL.md and README.
+
+Decisions in SM2 (not obvious from the code):
+
+- Examples in the dictionary are shown as they are only for categories, numbers, dates, yes/no and the old key of a column without personal data; any other text is masked (free text such as "Remarks" can hold personal details), long text becomes its length. A column of a "safe" type with personal data (date of birth, salary) is masked too.
+- Types are majority-based: 95% of the values (small columns: all but one in five); the rest are listed as outliers. A column with outliers is never proposed as required (`onError: blank` keeps the row, the old value goes into the notes).
+- Kit table names are taken (`Members` → `Members2`, `Payments` → `Payments2`) with a note to rename; `ID`/`createdAt`… columns become `oldId`/`oldCreatedAt`.
+- `answers`: production → each table gets `legacyId` (read-only, unique, "Old record") and, when a column needs it, `oldNotes`; no sample rows. Dummy → no legacy fields, `samples: 10`. Pages: own tables, then Notifications, Users, Settings, Logs.
+- `install` refuses dummy data, the kit folder, and a project whose SCHEMAS differ from the dictionary (field types and links); its rehearsal test asserts the counts the local dry run gave on the dummy rows.
+- The tool imports `tests/lib/load-gs.mjs` (as `page-preview.mjs` imports the fakes) so it runs LegacyMigration.gs itself.
+
+Decisions in SM1 (not obvious from the code):
+
+- Rollback **deletes** rows (bottom-up, adjacent runs in one `deleteRows`), it does not archive them: `Db.assertUnique_` counts archived rows, so archived copies would block migrating the same rows again. A record changed after the migration (updatedAt ≠ createdAt) or linked from another record stays and is listed.
+- Idempotency key = the target's `legacyField` (read-only, unique): a second run skips rows whose old key is in the table, and writes a missing `_LegacyRows` entry (a run cut between the two writes). A duplicate old key in the source is rejected and archived as "KEY (row N)" so it never overwrites the first row's entry.
+- `onError`: `reject` (row kept only in `_LegacyRows`) or `blank` (field left out → its default, the old value written into `notesField` with the reason). `unmapped`: `keep` or `error`. Dates: own strict parser (`dateParts_`), canonical `yyyy-MM-dd[THH:mm]` handed to `Validate`; date/number/checkbox cells use the Sheets value, text types the displayed text.
+
+## Previous task (done, pushed 67b747e) — MA: Add multi-account Drive container root cause & 4 definitive fixes across skills (2026-10-25)
 
 User: Detailed explanation of multi-account failure root cause (Account 0 vs Account 1 proxy check) and 4 exact fixes (1. Unlocked Container File `ANYONE_WITH_LINK, VIEW`; 2. `?authuser=0` URL parameter; 3. In-Sheet Panel `showModalDialog`; 4. Pure instant `doGet(e)` <50ms) -> "add in skills".
 

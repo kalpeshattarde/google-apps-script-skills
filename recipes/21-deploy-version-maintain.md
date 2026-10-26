@@ -28,7 +28,7 @@ clasp update-deployment <DEPLOYMENT_ID>      # or editor: Manage deployments →
 The `/exec` URL stays the same; webhook providers keep working. **Creating a new deployment changes the URL** — avoid it for webhooks.
 
 ## Rollback
-Manage deployments → Edit → choose the previous version → Deploy (or `clasp update-deployment <ID> --versionNumber <n>`; check `clasp --help` for exact flags in your clasp version).
+Manage deployments → Edit → choose the previous version → Deploy (or `clasp update-deployment <ID> --versionNumber <n>` — clasp 3; the short form is `-V <n>`; more in the `gas-clasp` skill).
 
 ## Execute as / access — decision table
 

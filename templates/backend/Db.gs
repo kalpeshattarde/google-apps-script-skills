@@ -103,14 +103,19 @@ const Db = {
     return this.createMany(name, [input], ctx)[0];
   },
 
-  /** Validates and appends many records with one setValues() call. */
-  createMany: function (name, inputs, ctx) {
+  /**
+   * Validates and appends many records with one setValues() call.
+   * @param {Object=} opts { trusted: true } — server code only (a migration): read-only fields and
+   *   given autonumbers are taken from the inputs (Validate.record). Never pass client input with it.
+   */
+  createMany: function (name, inputs, ctx, opts) {
     if (!inputs || !inputs.length) return [];
     const t = this.table_(name);
     const mode = this.access_(t, 'write', ctx);
     const now = new Date();
+    const trusted = !!(opts && opts.trusted);
     const records = inputs.map(input => {
-      const clean = Validate.record(t.schema, input, { mode: 'create' });
+      const clean = Validate.record(t.schema, input, { mode: 'create', trusted: trusted });
       Object.keys(t.schema.fields).forEach(f => {
         const field = t.schema.fields[f];
         if (field.type === 'id' && !clean[f]) clean[f] = Utilities.getUuid();
@@ -505,6 +510,8 @@ const Db = {
    * given under the lock. Each is one more than the highest of the numbers in the sheet (any row,
    * archived too) and the Script Property AUTONUMBER_<Table>_<field>, the last one given, so a deleted
    * row's number is not given again. A number longer than `digits` just grows (WO-10000).
+   * A record that already has a number (a trusted create: a migration keeping old numbers) keeps it;
+   * it must not be taken, and the next numbers continue after the highest one.
    */
   assignNumbers_: function (t, records) {
     Object.keys(t.schema.fields).filter(f => t.schema.fields[f].type === 'autonumber').forEach(f => {
@@ -514,12 +521,21 @@ const Db = {
       const key = 'AUTONUMBER_' + t.name + '_' + f;
       const props = PropertiesService.getScriptProperties();
       let last = Math.max(0, Math.floor(Number(props.getProperty(key))) || 0);
+      const text = (v) => String(v === null || v === undefined ? '' : v);
+      const numberOf = (s) => (s && s.indexOf(prefix) === 0 && /^\d+$/.test(s.slice(prefix.length)) ? Number(s.slice(prefix.length)) : 0);
+      const taken = {};
       this.rows_(t.name).records.forEach(r => {
-        const s = String(r[f] === null || r[f] === undefined ? '' : r[f]);
-        const n = s && s.indexOf(prefix) === 0 && /^\d+$/.test(s.slice(prefix.length)) ? Number(s.slice(prefix.length)) : 0;
-        if (n > last) last = n;
+        const s = text(r[f]);
+        if (s) taken[s.toLowerCase()] = true;
+        if (numberOf(s) > last) last = numberOf(s);
       });
-      records.forEach(r => { last += 1; r[f] = prefix + String(last).padStart(digits, '0'); });
+      records.filter(r => text(r[f])).forEach(r => {
+        const s = text(r[f]);
+        if (taken[s.toLowerCase()]) throw new AppError('VALIDATION', 'Duplicate value.', { [f]: 'Already exists.' });
+        taken[s.toLowerCase()] = true;
+        if (numberOf(s) > last) last = numberOf(s);
+      });
+      records.filter(r => !text(r[f])).forEach(r => { last += 1; r[f] = prefix + String(last).padStart(digits, '0'); });
       props.setProperty(key, String(last));
     });
   },

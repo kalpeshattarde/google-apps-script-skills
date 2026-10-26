@@ -42,3 +42,4 @@ Task-focused guides. Each has: problem → recommended solution → prerequisite
 | 36 | [Pictures: upload a photo, get a link, show it on any page](36-images-and-photo-urls.md) | modules/Images.gs, UiKit (UI.image, UI.prepareImage) |
 | 37 | [Start Workspace Studio flows from your app (starters)](37-workspace-studio-starters.md) | StudioStarters.gs, templates/studio/starter-manifest-fragment.json |
 | 38 | [Automate Chats WhatsApp messaging & WATI migration](38-automatechats-wati-migration.md) | AutomateChats.gs |
+| 39 | [From an uploaded sheet to an app, and old data in without losing context](39-sheet-to-app-and-legacy-migration.md) | tools/sheet-intake.mjs, data/LegacyMigration.gs |

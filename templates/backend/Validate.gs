@@ -20,20 +20,29 @@ const Validate = {
   /**
    * @param {Object} schema table schema (see templates/data/Schemas.gs)
    * @param {Object} input raw client input
-   * @param {{mode: 'create'|'update'}} options
+   * @param {{mode: 'create'|'update', trusted: (boolean|undefined)}} options `trusted` is for server
+   *   code only (LegacyMigration.gs): read-only fields take their value from the input, and an
+   *   autonumber keeps a given number (an old invoice number). Routes never pass it.
    * @return {Object} cleaned values keyed by field name
    * @throws {AppError} VALIDATION with details { field: message }
    */
   record: function (schema, input, options) {
     const mode = (options && options.mode) || 'create';
+    const trusted = !!(options && options.trusted);
     const src = input && typeof input === 'object' ? input : {};
     const out = {};
     const errors = {};
 
     Object.keys(schema.fields).forEach(function (name) {
       const field = schema.fields[name];
-      if (field.computed || field.auto || field.type === 'id' || field.type === 'autonumber') return;
-      if (field.readOnly) {
+      if (field.computed || field.auto || field.type === 'id') return;
+      if (field.type === 'autonumber') {
+        const given = trusted && mode === 'create' && src[name] !== undefined && src[name] !== null ? String(src[name]).trim() : '';
+        if (given.length > 40) errors[name] = 'Must be at most 40 characters.';
+        else if (given) out[name] = given; // Db gives the others their number
+        return;
+      }
+      if (field.readOnly && !trusted) {
         // Clients can never set read-only fields; on create they get their default.
         if (mode === 'create' && field.default !== undefined) out[name] = defaultValue_(field);
         return;

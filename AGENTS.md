@@ -31,6 +31,7 @@ Node.js 22+. Run from the kit root.
 | `node tools/screenshot.mjs <page.html> <out.png> [width] [height] [light\|dark] [full]` | Screenshot a page with local Chrome/Edge (headless) |
 | `node tools/install-skills.mjs --agent <claude\|codex\|antigravity\|gemini\|cursor\|copilot\|all>` | Install the skills where each agent looks (`--scope project`, `--mode copy`, `--check`, `--uninstall`, `--dry-run`); never inside the kit ([AGENT-SETUP.md](AGENT-SETUP.md)) |
 | `node tools/gas-local.mjs serve --project <app>` | Local deployment emulator for an app project (dashboard `/__gas/`; `deploy`, `deployments`, `run <fn>`) — recipe 33 |
+| `node tools/sheet-intake.mjs profile <file.xlsx\|.csv>` | Column dictionary from an uploaded sheet; then `decide`, `check`, `report`, `answers` (→ `create-app --answers`), `fake`, `dry-run`, `install --project <app>` — recipe 39. Never writes into the kit |
 | `node tools/live-check.mjs --url <…/exec>` | Read-only check of a real deployment from outside (`--post` runs `doPost` for real: ask first) |
 
 Run both builds and the tests before you finish any change that touches their inputs.

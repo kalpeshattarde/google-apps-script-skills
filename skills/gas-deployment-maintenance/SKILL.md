@@ -9,8 +9,9 @@ Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../
 
 ## Tooling
 - `npm install -g @google/clasp` (v3, Node ≥ 22); enable the Apps Script API at script.google.com/home/usersettings; `clasp login`.
-- Start: `clasp clone-script <SCRIPT_ID>` or `clasp create-script --type sheets --title "My App"`.
-- `.clasp.json` (`scriptId`, `rootDir`, optional `filePushOrder`) and `appsscript.json` are committed; `.clasprc.json` (credentials) never is.
+- Start: `clasp clone-script <SCRIPT_ID>` or `clasp create-script --type sheets --title "My App"`, in an empty folder — `create-script` writes its own `appsscript.json` and `Code.gs` where it runs. For a project from `create-app`, create the script next to it and copy only the `scriptId` (`gas-clasp` §2).
+- `appsscript.json` is committed; `.clasp.json` (`scriptId`, `rootDir`) too when one shared script is the target — projects from `create-app` ignore it and commit `.clasp.json.example`; `.clasprc.json` (credentials) never is.
+- clasp itself in detail (sign-in, project files, push semantics, logs, MCP, the 2.x names Google's guide still shows): `gas-clasp`.
 - Commands differ between clasp versions — run `clasp --help` and use the names it prints (v3 renamed several, e.g. `create-version`, `update-deployment`, `list-deployments`).
 - Automated deployment wizard: `node tools/deploy-app.mjs` (or `node tools/gas-cli.mjs deploy`) automates clasp project creation, container binding, `.claspignore` generation, and code pushing.
 
