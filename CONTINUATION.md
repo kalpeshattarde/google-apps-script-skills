@@ -28,12 +28,12 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-26 — first machine. SM (sheet → app, legacy migration) and OC (skills `gas-clasp`, `gas-security-review`, clasp create-script fix) done and rebased onto the second machine's work (WA, AF, MW, MA): 362/362, 198/198 URLs, `--check` clean. Committing and pushing (user: yes). |
+| Last checkpoint | 2026-10-26 — first machine. SM (sheet → app, legacy migration) and OC (skills `gas-clasp`, `gas-security-review`, clasp create-script fix) done and rebased onto the second machine's work (WA, AF, MW, MA): 362/362, 198/198 URLs, `--check` clean. Pushed as 525387a (2026-10-26). |
 | Tests | `node tests/run-all.mjs` **362/362** (2026-10-26, after OC, rebased); `tests/external-links.mjs` **198/198** (2026-10-26). |
 | Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-26). |
 | Other sessions | The second machine pushed WA, AF, MW and MA on 2026-10-25 (up to 67b747e); SM/OC were rebased onto it. Branch `main`. |
 
-## Current task — OC: skills from two repos the user named (2026-10-26)
+## Current task (done, pushed 525387a) — OC: skills from two repos the user named (2026-10-26)
 
 User (mid-SM): "https://github.com/Alexanderdunlop/OWASP-AI-Security-Prompts.git https://github.com/google/clasp.git add this skills also". Both cloned read-only into the session scratchpad (outside the kit) and read as reference material.
 
@@ -46,13 +46,13 @@ Found: **OWASP AI Security Prompts** (commit 99b1fed, 2025-09-23) — three prom
 | OC3 | Skill `gas-security-review` (+ `owasp-2025-checklist.md`): OWASP Top 10:2025 mapped to Apps Script and the kit's controls; plan / build / review modes; findings format; `tools/security-scan.mjs`; 2021 → 2025 mapping for people using the prompts | done — every identifier it names checked in the code (`safeEqual_`, `Auth.context`, `RATE_LIMIT`, `setXFrameOptionsMode(DEFAULT)`; Http.gs has no host allowlist, so SSRF = fixed bases + `urlFetchWhitelist`); a section on generic advice that doesn't fit Apps Script |
 | OC4 | Routing (SKILL.md, README, counts 39 + master), cross-links (`gas-auth-security`, `gas-production-readiness`, `gas-deployment-maintenance`), CHANGES, MEMORY; rebuild; full tests; external links; ask before commit/push | done — also `tests/static.test.mjs` checks every kit path named in a skill (mutation-checked); 354/354, 186/186 |
 
-Next step: none in progress — SM + OC are committed as one commit (the changelog, counts, README tables and generated bundles are shared, so two commits would each fail the tests) and pushed after rebasing onto `origin/main` (67b747e). Rebase decisions: the second machine had added its own recipe 38 (AutomateChats), so the sheet-intake recipe is **39**; counts are now 44 skills + master, 39 recipes. Ideas after that: an "Upload a sheet" step in the browser app maker using the same dictionary; checking `LegacyMigration.gs` on a real account (recipe 35); telling the sibling apps repo about the README's clasp step.
+Next step: none in progress — SM + OC are committed as one commit (the changelog, counts, README tables and generated bundles are shared, so two commits would each fail the tests) and pushed as 525387a after rebasing onto `origin/main` (67b747e). Rebase decisions: the second machine had added its own recipe 38 (AutomateChats), so the sheet-intake recipe is **39**; counts are now 44 skills + master, 39 recipes. Ideas after that: an "Upload a sheet" step in the browser app maker using the same dictionary; checking `LegacyMigration.gs` on a real account (recipe 35); telling the sibling apps repo about the README's clasp step.
 
 Found in OC (bug in the kit's own instructions): `clasp create-script` pulls the new project's files (`Code.gs`, `appsscript.json`) into `rootDir` right after creating it, writing with `O_TRUNC` (clasp 3.4.1 `src/commands/create-script.ts` → `clasp.files.pull()`; same in the installed build). The generated README told people to run `clasp create-script … --rootDir src` inside the generated project, which replaces the generated `src/appsscript.json` (time zone, minimal OAuth scopes, web app access) and adds `src/Code.gs`. Fix (decided): create the script from an empty folder and copy its `scriptId` into the project's `.clasp.json` (from `.clasp.json.example`). Not run against Google (needs a login) — read from the source. Projects already generated (e.g. the sibling apps repo) keep the old README text: tell the user.
 
 OC1 done: keys `owaspTop10`, `owaspAiPrompts`; dated sources section "clasp 3 and OWASP Top 10:2025".
 
-## Previous task (done, not committed) — SM: sheet → app, and legacy data migration without losing context (2026-10-26)
+## Previous task (done, pushed 525387a) — SM: sheet → app, and legacy data migration without losing context (2026-10-26)
 
 User: "create skill to read uploaded sheet and data and create project from that sheet structure; allow to edit the sheet structure and verify the uploaded data should be treated as real production data or should be replaced with dummy test data; allow to define each column with all details; because sometimes there will be old data, create skills for old data migration without losing the context of the data".
 
