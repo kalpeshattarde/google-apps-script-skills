@@ -10,17 +10,19 @@
  *   wa.chats     { search? } → [{ chatId, title, number, unread, contacted, count, last: { body, type, direction, at } }]
  *                    newest first, at most 200
  *   wa.messages  { chatId } → { chatId, title, number, contacted, more, messages: [{ id, direction, body, type,
- *                    status, at, sentBy, name }] } (oldest first, the last 200)
+ *                    status, at, sentBy, name }] } (oldest first, the last 200; status of an outgoing message:
+ *                    sent | delivered | read | failed; sentBy empty = typed on the phone)
  *   wa.seen      { chatId } → { marked }
  *   wa.send      { to, text, key, confirmNew? } → the sent message (key: 8–64 letters, digits or
  *                    dashes, one per message the person writes, so a retry is never sent twice)
  *   wa.check     { phone } → { exists, chatId }
- *   wa.refresh   → { stored, pages, done, busy }
+ *   wa.refresh   → { stored, pages, done, fromPhone, updated, busy }
  *
  * Safe-sending rules (OpenWA README, "Safe-sending guidelines"; research/sources.md):
  *   - A chat is "contacted" when it has written to you (an incoming message is stored). A send to
  *     any other chat is a cold message: it needs { confirmNew: true }, and at most
- *     OPENWA_NEW_CHATS_PER_DAY (Script Property, default 5; 0 = never) such chats get one a day.
+ *     OPENWA_NEW_CHATS_PER_DAY (Script Property, default 5; 0 = never) such chats get one a day —
+ *     counting chats started from the linked phone too (the ban risk is the number's).
  *   - At most OPENWA_SENDS_PER_MINUTE (default 6) sends a minute leave the whole app.
  *   A chat whose messages were all pruned (OPENWA_KEEP_DAYS) or arrived before the first poll
  *   (which reads the last 24 hours) counts as not contacted.
@@ -140,7 +142,7 @@ const WaPanelModule = {
       const cold = this.coldChatsToday_(rows);
       if (cold.indexOf(chatId) === -1 && cold.length >= rules.newPerDay) {
         throw new AppError('RATE_LIMIT', rules.newPerDay
-          ? 'This app has already started ' + cold.length + ' new chats today, its daily limit (OPENWA_NEW_CHATS_PER_DAY). Messages to people who never wrote to you are the main reason WhatsApp bans numbers.'
+          ? 'This number has already started ' + cold.length + ' new chats today (from the app or the phone), the daily limit (OPENWA_NEW_CHATS_PER_DAY). Messages to people who never wrote to you are the main reason WhatsApp bans numbers.'
           : 'Starting new chats is turned off for this app (OPENWA_NEW_CHATS_PER_DAY is 0).');
       }
     }
@@ -150,9 +152,9 @@ const WaPanelModule = {
   },
 
   refresh_: function () {
-    if (!acquireLease_('openwa-poll', 2 * 60 * 1000)) return { stored: 0, pages: 0, done: false, busy: true };
+    if (!acquireLease_('openwa-poll', 2 * 60 * 1000)) return { stored: 0, pages: 0, done: false, fromPhone: 0, updated: 0, busy: true };
     try {
-      return Object.assign(OpenWA.poll({ maxPages: 3, deadline: Date.now() + 20000 }), { busy: false });
+      return Object.assign(OpenWA.poll({ maxPages: 3, statusPages: 1, deadline: Date.now() + 20000 }), { busy: false });
     } finally {
       releaseLease_('openwa-poll');
     }

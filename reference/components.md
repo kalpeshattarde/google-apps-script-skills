@@ -3650,6 +3650,7 @@ Read and answer WhatsApp chats in the app: an OpenWA server you host keeps the s
 
 **Client techniques**
 - Chat list / thread split view
+- Sent, delivered, read or not delivered on each reply; messages typed on the phone
 - One send key per message, so a retry is never sent twice
 - Confirmation dialog for new chats
 
@@ -3661,6 +3662,7 @@ Read and answer WhatsApp chats in the app: an OpenWA server you host keeps the s
 **Make it production-ready**
 - A dedicated number and an operator key scoped to its session
 - Incoming messages polled in arrival order and de-duplicated by WhatsApp message id
+- Delivery statuses followed for 48 hours, only forward
 - An Idempotency-Key on every send; caps on new chats a day and sends a minute
 
 **Limitations**

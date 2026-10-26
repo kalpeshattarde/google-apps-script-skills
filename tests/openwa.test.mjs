@@ -203,7 +203,7 @@ test('poll, first run: the last 24 hours in arrival order, no message-time filte
   const env = fresh();
   env.server.messages = [msg(1, 5), msg(2, 60), msg(3, 23 * 60), msg(4, 25 * 60), msg(5, 3 * 24 * 60)];
   const r = env.run('OpenWA.poll()');
-  assert.deepEqual(JSON.parse(JSON.stringify(r)), { stored: 3, pages: 1, done: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), { stored: 3, pages: 1, done: true, fromPhone: 0, updated: 0 });
   const q = env.server.calls[0].query;
   assert.deepEqual(q, { direction: 'incoming', limit: '100', inlineMedia: 'false' });
   const rows = env.rows();
@@ -239,14 +239,14 @@ test('poll: pages with `after`; a cut-off walk resumes where it stopped and only
   const env = fresh();
   env.server.messages = Array.from({ length: 250 }, (_, i) => msg(i + 1, 5 + i));
   const first = env.run('OpenWA.poll({ maxPages: 1 })');
-  assert.deepEqual(JSON.parse(JSON.stringify(first)), { stored: 100, pages: 1, done: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(first)), { stored: 100, pages: 1, done: false, fromPhone: 0, updated: 0 });
   const saved = JSON.parse(env.state.scriptProps.get('OPENWA_POLL'));
   assert.equal(saved.walk.after, 'row-00100');
   assert.equal(saved.mark, 0, 'the mark moves only when a walk finishes');
   // New messages arrive meanwhile; the walk goes on from its cursor first.
   env.server.messages.push(msg(900, 1));
   const second = env.run('OpenWA.poll()');
-  assert.deepEqual(JSON.parse(JSON.stringify(second)), { stored: 150, pages: 2, done: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(second)), { stored: 150, pages: 2, done: true, fromPhone: 0, updated: 0 });
   assert.equal(env.server.calls[1].query.after, 'row-00100');
   assert.equal(env.server.calls[2].query.after, 'row-00200');
   // The next walk starts from the top and picks up what arrived during the resumed walk.
@@ -266,7 +266,7 @@ test('poll: a network error mid-walk keeps the pages already read and resumes fr
   env.server.fail = null;
   const r = env.run('OpenWA.poll()');
   assert.deepEqual([r.stored, r.done], [50, true]);
-  assert.equal(env.server.calls.at(-1).query.after, 'row-00100');
+  assert.equal(env.server.calls.filter(c => c.query.direction === 'incoming').at(-1).query.after, 'row-00100');
 });
 
 test('poll: a cursor OpenWA no longer knows restarts the walk from the newest message', () => {
@@ -276,7 +276,7 @@ test('poll: a cursor OpenWA no longer knows restarts the walk from the newest me
   env.server.messages = env.server.messages.filter(m => m.id !== 'row-00100'); // the cursor row is gone
   const r = env.run('OpenWA.poll()');
   assert.equal(r.done, true);
-  assert.deepEqual(env.server.calls.slice(1).map(c => c.query.after), ['row-00100', undefined, 'row-00101']);
+  assert.deepEqual(env.server.calls.slice(1).filter(c => c.query.direction === 'incoming').map(c => c.query.after), ['row-00100', undefined, 'row-00101']);
   assert.equal(env.rows().length, 150, 'rows 1–100 from the first page, 101–150 after the restart, none twice');
 });
 
@@ -435,11 +435,11 @@ test('panel send: a per-minute cap for the whole app; a retried key is one Whats
 test('panel refresh: waits for a running poll instead of walking twice; the module installs both triggers', () => {
   const env = panel();
   env.state.scriptProps.set('LEASE_openwa-poll', String(Date.now() + 60000));
-  assert.deepEqual(env.ok('wa.refresh'), { stored: 0, pages: 0, done: false, busy: true });
+  assert.deepEqual(env.ok('wa.refresh'), { stored: 0, pages: 0, done: false, fromPhone: 0, updated: 0, busy: true });
   assert.equal(env.server.calls.length, 0);
   env.state.scriptProps.delete('LEASE_openwa-poll');
   env.server.messages = [msg(1, 5)];
-  assert.deepEqual(env.ok('wa.refresh'), { stored: 1, pages: 1, done: true, busy: false });
+  assert.deepEqual(env.ok('wa.refresh'), { stored: 1, pages: 1, done: true, fromPhone: 0, updated: 0, busy: false });
   const triggers = JSON.parse(JSON.stringify(env.as('owner@example.com').run('Triggers.installAll()')));
   const mine = triggers.filter(t => ['openwaPoll', 'pruneWaMessages'].includes(t.handler)).map(t => t.handler).sort();
   assert.deepEqual(mine, ['openwaPoll', 'pruneWaMessages']);
@@ -464,4 +464,64 @@ test('recipe 40: notifyOrderReady_ sends once per order even when it runs twice,
   assert.equal(env.run("notifyOrderReady_({ id: 'A18', name: 'No phone' })"), null);
   env.server.fail = () => ({ status: 409, body: { statusCode: 409, message: 'x', code: 'IDEMPOTENCY_OUTCOME_UNKNOWN' } });
   assert.equal(env.run(`notifyOrderReady_({ id: 'A19', phone: '+91 00000 12345', name: 'B', number: 'ORD-19' })`), null);
+});
+
+// ---------------------------------------------------------------- outgoing: delivery statuses and the phone
+
+const ME = '910000099999@c.us';
+/** An outgoing message as OpenWA lists it (sent by the app or typed on the linked phone). */
+function out(n, arrivedMinAgo, status, extra = {}) {
+  return msg(n, arrivedMinAgo, arrivedMinAgo, { direction: 'outgoing', status, from: ME, to: CHAT, chatName: 'Example Shop', waMessageId: 'true_' + CHAT + '_OUT' + n, body: 'Out ' + n, ...extra });
+}
+
+test('statuses: a sent reply becomes delivered, then read, and never goes back; failed only replaces sent', () => {
+  const env = fresh();
+  const a = env.run(`OpenWA.sendText('${CHAT}', 'Your parcel left')`);
+  const b = env.run(`OpenWA.sendText('${CHAT}', 'Second note')`);
+  const status = () => Object.fromEntries(env.rows().map(r => [r.waId, r.status]));
+  env.server.messages = [out(1, 2, 'delivered', { waMessageId: a.messageId }), out(2, 1, 'pending', { waMessageId: b.messageId })];
+  assert.deepEqual(JSON.parse(JSON.stringify(env.run('OpenWA.poll()'))), { stored: 0, pages: 1, done: true, fromPhone: 0, updated: 1 });
+  assert.deepEqual(status(), { [a.messageId]: 'delivered', [b.messageId]: 'sent' });
+  env.server.messages[0].status = 'read';
+  env.server.messages[1].status = 'failed';
+  assert.equal(env.run('OpenWA.poll()').updated, 2);
+  assert.deepEqual(status(), { [a.messageId]: 'read', [b.messageId]: 'failed' });
+  env.server.messages[0].status = 'failed'; // a read message cannot fail afterwards
+  assert.equal(env.run('OpenWA.poll()').updated, 0);
+  env.server.messages[0].status = 'delivered'; // a late, out-of-order receipt
+  env.server.messages[1].status = 'read';
+  assert.equal(env.run('OpenWA.poll()').updated, 0);
+  assert.deepEqual(status(), { [a.messageId]: 'read', [b.messageId]: 'failed' });
+  assert.equal(env.rows().length, 2, 'the app\'s own sends are matched, not stored again');
+});
+
+test('the phone: messages typed on the linked phone are stored once, with no sender, and start new chats too', () => {
+  const env = panel();
+  env.server.messages = [
+    out(7, 3, 'read', { chatId: OTHER, to: OTHER, body: 'Typed on the phone' }),
+    out(9, 2, 'pending', { chatId: OTHER, to: OTHER, body: 'Still going out' }),
+    out(8, 49 * 60, 'read', { chatId: OTHER, to: OTHER, body: 'Two days ago' })
+  ];
+  const r = env.ok('wa.refresh');
+  assert.deepEqual([r.fromPhone, r.updated], [2, 0]);
+  assert.equal(env.ok('wa.refresh').fromPhone, 0, 'stored once');
+  const thread = env.ok('wa.messages', { chatId: OTHER });
+  assert.deepEqual(thread.messages.map(m => [m.direction, m.body, m.sentBy, m.status]), [['outgoing', 'Typed on the phone', '', 'read'], ['outgoing', 'Still going out', '', 'sent']]);
+  assert.equal(thread.contacted, false);
+  assert.equal(env.ok('wa.status').newChatsLeft, 4, 'a chat started from the phone counts toward the daily limit');
+});
+
+test('outgoing pass: 48 hours back at most, 5 pages a poll (1 from the page), skipped while an incoming walk is unfinished', () => {
+  const env = fresh();
+  env.server.messages = Array.from({ length: 650 }, (_, i) => out(i + 1, 1 + i)); // all within 48 h
+  const r = env.run('OpenWA.poll()');
+  assert.deepEqual([r.fromPhone, env.server.calls.filter(c => c.query.direction === 'outgoing').length], [500, 5]);
+  const p = panel();
+  p.server.messages = Array.from({ length: 150 }, (_, i) => out(i + 1, 1 + i));
+  p.ok('wa.refresh');
+  assert.equal(p.server.calls.filter(c => c.query.direction === 'outgoing').length, 1);
+  const cut = fresh();
+  cut.server.messages = [...Array.from({ length: 150 }, (_, i) => msg(i + 1, 5 + i)), out(900, 1)];
+  const c = cut.run('OpenWA.poll({ maxPages: 1 })');
+  assert.deepEqual([c.done, c.fromPhone, cut.server.calls.filter(x => x.query.direction === 'outgoing').length], [false, 0, 0]);
 });

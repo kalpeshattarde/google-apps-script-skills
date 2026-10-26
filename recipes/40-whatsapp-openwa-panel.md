@@ -44,6 +44,8 @@ Run `setupDatabase()`, then install the triggers (Automations page, or `Triggers
 
 Webhooks are not used by default: OpenWA does not follow redirects and a web app answers every POST with one, so OpenWA would count each delivery as failed and retry it; and its signature header can't be read in `doPost`. The option is in `OpenWA.gs` (`?source=openwa&key=…`) with de-duplication, if you test it on your deployment.
 
+After each finished walk the poll also re-reads the **outgoing** messages of the last 48 hours (up to 500; 100 from the page's button). A reply's status moves forward as WhatsApp's receipts arrive — sent → delivered → read, or not delivered — and never back. Messages typed on the linked phone are stored too, marked "from the phone", so a thread shows the whole conversation; a new chat started from the phone counts toward the daily new-chat limit, because the ban risk belongs to the number.
+
 ## 4. Sending
 
 From the page, replies go out at once. A number that never wrote to you needs a confirmation, and only `OPENWA_NEW_CHATS_PER_DAY` such chats can be started a day: messages people did not ask for are the main reason numbers get banned.
@@ -89,7 +91,9 @@ function notifyOrderReady_(order) {
 | "reached its sending limit" | OpenWA's send pacing | Wait (`retryAfterSeconds`); send less |
 | A new customer never gets the first message | WhatsApp drops some first messages to new contacts although the API says sent | Ask them to message you first |
 | New messages appear late | Triggers not installed, or another run holds the poll | Install the triggers; "Already checking in the background" means a run is busy |
+| A reply stays "sent" or "delivered" | Not delivered or not opened yet; receipts are followed for 48 hours only | Check on the phone; older messages keep their last status |
+| A reply shows "not delivered" | WhatsApp reported the send as failed | Check the number; for a first message to a new contact see the row above about first messages |
 
-**Limits.** Media is not downloaded: a photo shows as its caption or `[image]`. "Sent" means handed to WhatsApp, not delivered. Group chats show as "Group" plus the end of their id (no group name). A chat shows its last 200 messages; the sheet keeps `OPENWA_KEEP_DAYS` of history. Each poll reads up to 100 messages per request within a 3-minute budget.
+**Limits.** Media is not downloaded: a photo shows as its caption or `[image]`. Replies show sent, delivered, read or not delivered for 48 hours after they go out. Group chats show as "Group" plus the end of their id (no group name). A chat shows its last 200 messages; the sheet keeps `OPENWA_KEEP_DAYS` of history. Each poll reads up to 100 messages per request within a 3-minute budget.
 
 **Security & privacy.** The key is in Script Properties and never in logs or errors. Every panel route needs the editor role. `_WaMessages` holds phone numbers, names and message text: it is an internal table (not reachable through `records.*`), but anyone who can open the spreadsheet can read it — share it with as few people as possible. OpenWA itself says it is not for health, finance or EU/EEA end users under compliance rules.

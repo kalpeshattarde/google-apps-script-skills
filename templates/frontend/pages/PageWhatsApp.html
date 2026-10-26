@@ -25,6 +25,7 @@
   .bubble.out { align-self: flex-end; background: var(--primary-soft); color: var(--primary-soft-ink); border-bottom-right-radius: 2px; }
   .bubble .who { display: block; font-weight: 600; font-size: 12px; margin-bottom: 2px; }
   .bubble .when { display: block; font-size: 11px; opacity: .75; margin-top: 4px; text-align: right; }
+  .bubble.failed .when { color: var(--danger); opacity: 1; font-weight: 600; }
 </style>
 </head>
 <body data-boot="<?= bootJson ?>">
@@ -169,13 +170,15 @@
     if (window.matchMedia('(max-width: 900px)').matches) $('#thread-card').scrollIntoView({ block: 'start' });
   }
 
+  const SENT = { sent: 'sent', delivered: 'delivered', read: 'read', failed: 'not delivered' };
+
   function bubble(m, isGroup) {
     const out = m.direction === 'outgoing';
     const text = m.body || (m.type && m.type !== 'text' ? '[' + m.type + ']' : '');
-    return h('div', { class: 'bubble ' + (out ? 'out' : 'in') },
+    return h('div', { class: 'bubble ' + (out ? 'out' : 'in') + (out && m.status === 'failed' ? ' failed' : '') },
       !out && isGroup && m.name ? h('span', { class: 'who' }, m.name) : null,
       text,
-      h('span', { class: 'when', title: UI.format.dateTime(m.at) }, UI.format.relative(m.at) + (out ? ' · ' + (m.sentBy || 'sent') : '')));
+      h('span', { class: 'when', title: UI.format.dateTime(m.at) }, UI.format.relative(m.at) + (out ? ' · ' + (m.sentBy || 'from the phone') + ' · ' + (SENT[m.status] || 'sent') : '')));
   }
 
   function renderThread(t) {

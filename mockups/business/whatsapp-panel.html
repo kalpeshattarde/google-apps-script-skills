@@ -22,6 +22,7 @@
   .bubble.out { align-self: flex-end; background: var(--primary-soft); color: var(--primary-soft-ink); border-bottom-right-radius: 2px; }
   .bubble .who { display: block; font-weight: 600; font-size: 12px; margin-bottom: 2px; }
   .bubble .when { display: block; font-size: 11px; opacity: .75; margin-top: 4px; text-align: right; }
+  .bubble.failed .when { color: var(--danger); opacity: 1; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -63,11 +64,11 @@
   "summary": "Read and answer WhatsApp chats from an Apps Script web app. A self-hosted OpenWA gateway keeps the WhatsApp session online; Apps Script stores the messages in a sheet, sends replies and enforces safe-sending rules.",
   "contexts": ["Web app for staff (editor role and up)"],
   "services": ["UrlFetchApp (OpenWA REST API, X-API-Key)", "Db (WaMessages)", "LockService (Db.withLock_)", "CacheService (sends per minute)", "Time-driven triggers (openwaPoll every 5 minutes, pruneWaMessages daily)"],
-  "server": ["api('wa.status') → { configured, missing, reachable, problem, status, ready, phone, name, polledAt, newChatsPerDay, newChatsLeft }", "api('wa.chats', { search? }) → chats newest first (title, number, unread, contacted, last message)", "api('wa.messages', { chatId }) → { title, number, contacted, more, messages } (oldest first, last 200)", "api('wa.seen', { chatId }) → { marked }", "api('wa.send', { to, text, key, confirmNew? }) → the sent message; a chat that never wrote needs confirmNew, and a daily cap applies", "api('wa.check', { phone }) → { exists, chatId }", "api('wa.refresh') → { stored, busy }"],
-  "client": ["Connection card: session state, linked number, last check, new chats left today, set-up help when Script Properties are missing", "Chat list with unread counts and search; thread with sent/received bubbles", "Composer: one send key per message, so a retried send is never sent twice; confirmation before a first message to a new chat", "New message: number check first (wa.check)"],
+  "server": ["api('wa.status') → { configured, missing, reachable, problem, status, ready, phone, name, polledAt, newChatsPerDay, newChatsLeft }", "api('wa.chats', { search? }) → chats newest first (title, number, unread, contacted, last message)", "api('wa.messages', { chatId }) → { title, number, contacted, more, messages } (oldest first, last 200)", "api('wa.seen', { chatId }) → { marked }", "api('wa.send', { to, text, key, confirmNew? }) → the sent message; a chat that never wrote needs confirmNew, and a daily cap applies", "api('wa.check', { phone }) → { exists, chatId }", "api('wa.refresh') → { stored, fromPhone, updated, busy }"],
+  "client": ["Connection card: session state, linked number, last check, new chats left today, set-up help when Script Properties are missing", "Chat list with unread counts and search; thread with sent/received bubbles", "Composer: one send key per message, so a retried send is never sent twice; confirmation before a first message to a new chat", "Each reply shows sent, delivered, read or not delivered; messages typed on the linked phone appear too ('from the phone')", "New message: number check first (wa.check)"],
   "files": ["OpenWA.gs (integrations)", "WaPanel.gs (modules)", "Schemas.gs (WaMessages)", "PageWhatsApp.html"],
   "production": ["Run your own OpenWA server (Docker) on https; link a dedicated number in its dashboard; create an operator key scoped to that session", "Script Properties: OPENWA_BASE_URL, OPENWA_API_KEY, OPENWA_SESSION_ID; optional OPENWA_NEW_CHATS_PER_DAY (5), OPENWA_SENDS_PER_MINUTE (6), OPENWA_KEEP_DAYS (90)", "Install the triggers (Automations page or Triggers.installAll) so new messages arrive every 5 minutes", "Media is not downloaded: a photo or file shows as its caption or type"],
-  "limits": ["OpenWA is unofficial (reverse-engineered WhatsApp Web): the number can be restricted or banned; use the official Cloud API (WhatsApp.gs) for regulated or large-scale messaging", "New messages appear within about 5 minutes (trigger) or on 'Check for new messages'", "Messages live in a sheet: pruned after OPENWA_KEEP_DAYS; a chat shows its last 200 messages", "A 'sent' message was handed to WhatsApp; delivery is not confirmed"]
+  "limits": ["OpenWA is unofficial (reverse-engineered WhatsApp Web): the number can be restricted or banned; use the official Cloud API (WhatsApp.gs) for regulated or large-scale messaging", "New messages appear within about 5 minutes (trigger) or on 'Check for new messages'", "Messages live in a sheet: pruned after OPENWA_KEEP_DAYS; a chat shows its last 200 messages", "Delivery and read receipts are followed for 48 hours after a message (every poll re-reads that window, up to 500 messages); 'sent' means handed to WhatsApp"]
 }
 </script>
 <script src="../shared/ui.js"></script>
@@ -90,13 +91,14 @@
     messages.push(Object.assign({ id: 'm' + (++n), chatId: chatId, direction: direction, body: body, type: 'text', status: direction === 'incoming' ? 'received' : 'sent', at: ago(min), sentBy: direction === 'outgoing' ? ME : '', name: '', seenAt: null }, extra || {}));
   };
   add(chatOf(people[0]), 'incoming', 'Hi, is my order ready for pickup?', 42, { name: people[0].name });
-  add(chatOf(people[0]), 'outgoing', 'Yes — it is packed. You can come any time before 7 pm.', 38);
+  add(chatOf(people[0]), 'outgoing', 'Yes — it is packed. You can come any time before 7 pm.', 38, { status: 'read' });
   add(chatOf(people[0]), 'incoming', 'Great, thanks! Coming at 5.', 12, { name: people[0].name });
   add(chatOf(people[1]), 'incoming', 'Can I change my booking to Friday?', 95, { name: people[1].name, seenAt: ago(90) });
-  add(chatOf(people[1]), 'outgoing', 'Done: Friday 11:00. See you then.', 88);
+  add(chatOf(people[1]), 'outgoing', 'Done: Friday 11:00. See you then.', 88, { status: 'delivered' });
+  add(chatOf(people[1]), 'outgoing', 'PS: parking is behind the shop.', 86, { status: 'delivered', sentBy: '' }); // typed on the linked phone
   add(GROUP, 'incoming', 'Stock count for aisle 3 is done.', 30, { name: people[2].name });
   add(GROUP, 'incoming', '', 29, { name: people[2].name, type: 'image' });
-  add(chatOf(people[3]), 'outgoing', 'Hello, this is Example Shop with your delivery update.', 300); // we wrote first; no reply yet
+  add(chatOf(people[3]), 'outgoing', 'Hello, this is Example Shop with your delivery update.', 300, { status: 'failed' }); // we wrote first; never delivered
   const sentKeys = {};
   let arrived = false;
 
@@ -176,10 +178,11 @@
     'wa.refresh': function () {
       if (pick.session === 'unset') throw MockServer.error('CONFIG', 'Missing Script Property "OPENWA_BASE_URL". Add it in Project Settings → Script properties.');
       if (pick.session === 'down') throw MockServer.error('UPSTREAM', 'Could not reach the OpenWA server. Check OPENWA_BASE_URL and that the server is running.');
-      if (arrived) return { stored: 0, pages: 1, done: true, busy: false };
+      if (arrived) return { stored: 0, pages: 1, done: true, fromPhone: 0, updated: 0, busy: false };
       arrived = true;
       add(chatOf(people[1]), 'incoming', 'One more thing: can I bring a friend?', 0, { name: people[1].name });
-      return { stored: 1, pages: 1, done: true, busy: false };
+      messages.forEach(function (m) { if (m.direction === 'outgoing' && m.status === 'delivered') m.status = 'read'; }); // receipts arrive
+      return { stored: 1, pages: 1, done: true, fromPhone: 0, updated: 2, busy: false };
     }
   });
 })();
@@ -294,13 +297,15 @@
     if (window.matchMedia('(max-width: 900px)').matches) $('#thread-card').scrollIntoView({ block: 'start' });
   }
 
+  const SENT = { sent: 'sent', delivered: 'delivered', read: 'read', failed: 'not delivered' };
+
   function bubble(m, isGroup) {
     const out = m.direction === 'outgoing';
     const text = m.body || (m.type && m.type !== 'text' ? '[' + m.type + ']' : '');
-    return h('div', { class: 'bubble ' + (out ? 'out' : 'in') },
+    return h('div', { class: 'bubble ' + (out ? 'out' : 'in') + (out && m.status === 'failed' ? ' failed' : '') },
       !out && isGroup && m.name ? h('span', { class: 'who' }, m.name) : null,
       text,
-      h('span', { class: 'when', title: UI.format.dateTime(m.at) }, UI.format.relative(m.at) + (out ? ' · ' + (m.sentBy || 'sent') : '')));
+      h('span', { class: 'when', title: UI.format.dateTime(m.at) }, UI.format.relative(m.at) + (out ? ' · ' + (m.sentBy || 'from the phone') + ' · ' + (SENT[m.status] || 'sent') : '')));
   }
 
   function renderThread(t) {

@@ -25,6 +25,12 @@
  * instead (a message that arrives late with an old time is still found) and stops a look-back
  * below the newest arrival of the last finished walk. Rows are de-duplicated by WhatsApp message id.
  *
+ * Delivery statuses and messages typed on the phone: after a finished walk the poll re-reads the
+ * outgoing messages of the last 48 hours. OpenWA moves a message's status forward as WhatsApp's
+ * receipts arrive (sent → delivered → read, or failed) and stores messages typed on the linked
+ * phone as outgoing too. A stored row's status only moves forward here as well; an outgoing
+ * message the app did not send is stored with an empty sentBy ("from the phone").
+ *
  * Webhook option (not needed with the poll): OpenWA does not follow redirects, and a web app
  * answers POSTs with one, so OpenWA counts each delivery as failed and retries it; doPost also
  * cannot read the X-OpenWA-Signature header. If you use it anyway, point the webhook at
@@ -42,6 +48,9 @@ const OPENWA_FIRST_RUN_MS = 24 * 60 * 60 * 1000;
 const OPENWA_POLL_BUDGET_MS = 3 * 60 * 1000;   // well inside the 6-minute execution limit
 const OPENWA_MAX_PAGES = 200;
 const OPENWA_TEXT_MAX = 4096;                  // kit limit for text sent and stored
+const OPENWA_STATUS_WINDOW_MS = 48 * 60 * 60 * 1000; // outgoing messages whose receipts are followed
+const OPENWA_STATUS_PAGES = 5;                 // at most 500 outgoing messages re-read per poll
+const OPENWA_STATUS_RANK = { sent: 1, delivered: 2, read: 3 };
 
 const OpenWA = {
   /**
@@ -131,9 +140,13 @@ const OpenWA = {
   /**
    * Reads incoming messages that arrived since the last finished walk into WaMessages.
    * Call it from openwaPoll (which holds a lease) or with a short deadline from a route.
-   * @param {{deadline?:number, maxPages?:number}=} opts stop by this epoch ms or after this many
-   *   pages (default 200); an unfinished walk resumes next time
-   * @return {{stored:number, pages:number, done:boolean}}
+   * After a finished walk (and time left) it also follows the outgoing messages of the last 48
+   * hours: delivery statuses, and messages typed on the phone (syncOutgoing_).
+   * @param {{deadline?:number, maxPages?:number, statusPages?:number}=} opts stop by this epoch ms
+   *   or after this many pages (default 200; outgoing: 5); an unfinished walk resumes next time
+   * @return {{stored:number, pages:number, done:boolean, fromPhone:number, updated:number}}
+   *   stored: new incoming messages; fromPhone: outgoing messages the app did not send;
+   *   updated: delivery statuses that moved forward
    */
   poll: function (opts) {
     if (!this.hasTable_()) throw new AppError('CONFIG', 'The table WaMessages is missing from SCHEMAS (Schemas.gs). Add it and run setupDatabase().');
@@ -174,7 +187,73 @@ const OpenWA = {
     const polledAt = failure ? state.polledAt : Date.now(); // "last checked" means a check that worked
     this.saveState_(done ? { mark: Math.max(state.mark, top), walk: null, polledAt: polledAt } : { mark: state.mark, walk: { after: after, top: top }, polledAt: polledAt });
     if (failure) throw failure;
-    return { stored: stored, pages: pages, done: done };
+    const statusPages = opts && opts.statusPages !== undefined ? opts.statusPages : OPENWA_STATUS_PAGES;
+    const out = done && statusPages > 0 && Date.now() < deadline ? this.syncOutgoing_(deadline, statusPages) : { fromPhone: 0, updated: 0 };
+    return { stored: stored, pages: pages, done: done, fromPhone: out.fromPhone, updated: out.updated };
+  },
+
+  /**
+   * Re-reads recent outgoing messages (newest arrival first, OPENWA_STATUS_WINDOW_MS back): moves
+   * stored statuses forward and stores outgoing messages the app did not send (typed on the phone).
+   * No cursor is kept: each poll reads the window again, so a receipt that arrives late is still seen.
+   * A send the app recorded without a message id ('key:…') may show up a second time, "from the phone".
+   * @return {{fromPhone:number, updated:number}}
+   */
+  syncOutgoing_: function (deadline, maxPages) {
+    const floor = Date.now() - OPENWA_STATUS_WINDOW_MS;
+    const seen = [];
+    let after = null;
+    let pages = 0;
+    while (pages < maxPages && Date.now() < deadline) {
+      const list = (this.request_('get', '/messages', { query: { direction: 'outgoing', limit: OPENWA_PAGE_SIZE, inlineMedia: 'false', after: after || undefined } }).json || {}).messages || [];
+      pages++;
+      let end = false;
+      for (let i = 0; i < list.length; i++) {
+        const arrived = Date.parse(list[i].createdAt);
+        if (!isNaN(arrived) && arrived < floor) { end = true; break; }
+        if (list[i].direction !== 'incoming') seen.push(list[i]);
+      }
+      if (end || list.length < OPENWA_PAGE_SIZE) break;
+      after = String(list[list.length - 1].id);
+    }
+    if (!seen.length) return { fromPhone: 0, updated: 0 };
+    return Db.withLock_(() => {
+      const known = {};
+      Db.all('WaMessages').forEach(r => { known[String(r.waId).toLowerCase()] = r; });
+      const changes = {};
+      const fresh = [];
+      seen.forEach(m => {
+        const row = this.rowFromList_(m);
+        row.direction = 'outgoing';
+        row.status = this.statusOf_(m.status);
+        const rec = known[String(row.waId).toLowerCase()];
+        if (rec) {
+          const next = this.advance_(changes[rec.id] || rec.status, row.status);
+          if (next !== rec.status) changes[rec.id] = next;
+        } else {
+          row.fromId = m.from;
+          row.name = '';
+          row.sentBy = '';
+          fresh.push(row);
+          known[String(row.waId).toLowerCase()] = { id: null, status: row.status };
+        }
+      });
+      const ids = Object.keys(changes);
+      if (ids.length) Db.updateWhere('WaMessages', r => { if (!changes[r.id]) return false; r.status = changes[r.id]; });
+      return { fromPhone: this.store_(fresh), updated: ids.length };
+    });
+  },
+
+  /** OpenWA's message status as the table's: pending counts as sent (handed to the session). */
+  statusOf_: function (s) {
+    return s === 'delivered' || s === 'read' || s === 'failed' ? s : 'sent';
+  },
+
+  /** Statuses only move forward: sent → delivered → read; failed replaces only sent. */
+  advance_: function (current, next) {
+    if (next === 'failed') return current === 'sent' ? 'failed' : current;
+    const a = OPENWA_STATUS_RANK[current], b = OPENWA_STATUS_RANK[next];
+    return a && b && b > a ? next : current;
   },
 
   // ------------------------------------------------------------------ internals
@@ -381,7 +460,7 @@ function openwaPoll() {
     if (!acquireLease_('openwa-poll', 6 * 60 * 1000)) return;
     try {
       const r = OpenWA.poll({ deadline: started + OPENWA_POLL_BUDGET_MS });
-      if (r.stored) Log.info('openwa', 'Stored ' + r.stored + ' incoming messages', { pages: r.pages, done: r.done });
+      if (r.stored || r.fromPhone || r.updated) Log.info('openwa', 'Stored ' + r.stored + ' incoming messages', { pages: r.pages, done: r.done, fromPhone: r.fromPhone, statuses: r.updated });
     } finally {
       releaseLease_('openwa-poll');
     }

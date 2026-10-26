@@ -25,7 +25,7 @@ If they still want OpenWA for cold or bulk messaging, say plainly that it gets n
 | Piece | Runs on | Does |
 |---|---|---|
 | OpenWA (Docker) | A server the person controls, behind https | Keeps the WhatsApp Web session online (linked by QR code), stores messages, offers a REST API with `X-API-Key` |
-| `OpenWA.gs` | Apps Script | `status()`, `sendText()`, `sendMedia()`, `checkNumber()`, `poll()`; triggers `openwaPoll` (every 5 minutes) and `pruneWaMessages` (daily) |
+| `OpenWA.gs` | Apps Script | `status()`, `sendText()`, `sendMedia()`, `checkNumber()`, `poll()` (incoming, then delivery statuses and messages typed on the phone); triggers `openwaPoll` (every 5 minutes) and `pruneWaMessages` (daily) |
 | `WaPanel.gs` | Apps Script | Routes `wa.status`, `wa.chats`, `wa.messages`, `wa.seen`, `wa.send`, `wa.check`, `wa.refresh` — editor role — and the safe-sending rules |
 | Page `WhatsApp` | The web app | Connection card, chats with unread counts, replies, number check before a new chat |
 | `_WaMessages` sheet | The app's spreadsheet | Every message once (key: WhatsApp message id); personal data |
@@ -67,6 +67,8 @@ OpenWA's README: "There is always a non-zero risk of account restriction or ban.
 
 How the poll reads (why not `since`): OpenWA's list is ordered by **arrival in the gateway**, and `after` pages through that order; its `since` filter uses the **message's own time**, so a message that arrives late with an old time (phone offline) would be skipped. The poll walks the arrival order and stops 10 minutes below the newest arrival of the last finished walk; a walk cut by the 3-minute budget resumes from its cursor; a cursor OpenWA no longer knows restarts the walk from the top. The first run reads the last 24 hours. Delete the Script Property `OPENWA_POLL` to start again.
 
+Outgoing: after each finished walk the poll re-reads the outgoing messages of the last 48 hours (5 pages; the page's button 1). OpenWA stores messages typed on the linked phone as outgoing and moves a message's status forward as receipts arrive; the kit does the same — sent → delivered → read, `failed` only from sent, never back — and stores phone-typed messages with an empty `sentBy` ("from the phone"). They count toward `OPENWA_NEW_CHATS_PER_DAY`: the ban risk is the number's, whoever typed.
+
 ## 6. Errors — what each one means
 
 | Kit error | OpenWA answer | Tell the person |
@@ -100,6 +102,7 @@ The API key never appears in errors (`Http.gs` keeps request headers out; tested
 - `_WaMessages` holds numbers, names and message text. It is `internal` (no `records.*` access), but anyone who can open the spreadsheet can read it: share it with as few people as possible.
 - Old messages are deleted daily after `OPENWA_KEEP_DAYS`. A chat whose messages were all deleted counts as new again (it needs the confirmation).
 - Don't log message text or numbers (`Log` lines in the kit carry ids and counts only).
+- Messages typed on the linked phone are stored too (last 48 hours at each poll).
 - Media is not downloaded (`inlineMedia=false`): a photo shows as its caption or `[image]`. Downloading it would put files into Drive — a separate decision with its own scope.
 
 ## 9. Change or extend — checklist
