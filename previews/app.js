@@ -111,23 +111,26 @@
       if (m) { e.preventDefault(); window.parent.postMessage({ type: 'gas-kit-open', path: 'mockups/' + m[1] }, '*'); }
       else if (d) { e.preventDefault(); window.parent.postMessage({ type: 'gas-kit-detail', id: d[1] }, '*'); }
       else if (/previews\/index\.html/.test(href)) { e.preventDefault(); window.parent.postMessage({ type: 'gas-kit-catalog' }, '*'); }
+      else if (/^\?[\w=&%.-]*$/.test(href)) { e.preventDefault(); window.parent.postMessage({ type: 'gas-kit-query', query: href }, '*'); } // MockServer.switches
     }, true);
   }.toString() + ')();</' + 'script>';
   /** Builds a self-contained mockup document from the embedded HTML + shared assets. */
-  function standaloneMockup(path, theme) {
+  function standaloneMockup(path, theme, query) {
     const src = SA.mockups[path];
     if (!src) return '<!doctype html><p style="font-family:sans-serif">Mockup not embedded: ' + UI.escapeHtml(path) + '</p>';
     // Replacement functions (not strings) so "$" in the inlined code is never treated as a pattern.
     return src
       .replace(/<link rel="stylesheet" href="\.\.\/shared\/([\w-]+\.css)">/g, function (all, f) { return SA.shared[f] !== undefined ? '<style>' + SA.shared[f] + '</' + 'style>' : all; })
       .replace(/<script src="\.\.\/shared\/([\w-]+\.js)"><\/script>/g, function (all, f) { return SA.shared[f] !== undefined ? '<script>' + SA.shared[f] + '</' + 'script>' : all; })
-      .replace('<head>', function () { return '<head><script>window.KIT_THEME = ' + JSON.stringify(theme || 'system') + ';</' + 'script>'; })
+      .replace('<head>', function () { return '<head><script>window.KIT_THEME = ' + JSON.stringify(theme || 'system') + '; window.KIT_QUERY = ' + JSON.stringify(query || '') + ';</' + 'script>'; })
       .replace('</body>', function () { return NAV_BRIDGE + '</body>'; });
   }
-  /** Points an iframe at a mockup in the current theme. */
-  function loadFrame(frame, path) {
+  /** Points an iframe at a mockup in the current theme (standalone: with the mockup's ?choices, kept on a theme reload). */
+  function loadFrame(frame, path, query) {
+    const q = query !== undefined ? query : (frame.getAttribute('data-mockup') === path && frame.getAttribute('data-query')) || '';
     frame.setAttribute('data-mockup', path);
-    if (SA) { frame.removeAttribute('src'); frame.srcdoc = standaloneMockup(path, UI.theme.effective()); }
+    frame.setAttribute('data-query', q);
+    if (SA) { frame.removeAttribute('src'); frame.srcdoc = standaloneMockup(path, UI.theme.effective(), q); }
     else frame.src = ROOT + path + '?kit-theme=' + UI.theme.effective();
   }
   /** "Open mockup" control: a file link, or in standalone mode a new tab from a Blob. */
@@ -147,6 +150,7 @@
       if (d.type === 'gas-kit-open' && typeof d.path === 'string' && Object.prototype.hasOwnProperty.call(SA.mockups, d.path)) loadFrame(frame, d.path);
       else if (d.type === 'gas-kit-detail' && Object.prototype.hasOwnProperty.call(byId, d.id)) location.hash = 'c/' + d.id;
       else if (d.type === 'gas-kit-catalog') location.hash = 'components';
+      else if (d.type === 'gas-kit-query' && typeof d.query === 'string' && frame.getAttribute('data-mockup')) loadFrame(frame, frame.getAttribute('data-mockup'), d.query);
     });
   }
 

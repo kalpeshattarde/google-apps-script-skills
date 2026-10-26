@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Page shell & navigation by role — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <h1 id="ps-title">Page</h1>
+      <p>Stands for any page of the app. The shell around it (menu, header, account) is AppShell.html, drawn from what the server sends: the pages this person may open.</p>
+    </div>
+  </div>
+  <div class="grid grid-2">
+    <section class="card" aria-labelledby="ps-who-title">
+      <div class="card-header"><h2 id="ps-who-title">Signed in as</h2></div>
+      <div class="card-body stack-sm" id="ps-who" aria-live="polite"></div>
+    </section>
+    <section class="card" aria-labelledby="ps-pages-title">
+      <div class="card-header"><h2 id="ps-pages-title">The menu for this role</h2></div>
+      <div class="table-wrap">
+        <table class="table table-stack">
+          <caption class="sr-only">Pages of the app and whether this person's menu shows them</caption>
+          <thead><tr><th scope="col">Page</th><th scope="col">Section</th><th scope="col">Lowest role</th><th scope="col">In the menu</th></tr></thead>
+          <tbody id="ps-pages"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Page shell & navigation by role (AppShell.html) — implementation",
+  "catalogId": "role-navigation",
+  "summary": "The shell around every generated page: the menu lists only the pages this person may open (sections, icons, the current page marked), the header has the bell when the app has a Notifications page, and app accounts get an account menu (change password, sign out). With password sign-in, the page waits behind the sign-in screen and the menu is drawn again for the account's role. An account whose role is too low for the page sees \"No access to this page\". This mockup runs AppShell.html's own script; the page inside it is a stand-in.",
+  "contexts": ["Web app pages: every Page*.html and RecordsPage.html include it (<?!= include('AppShell'); ?>) and call KitShell.mount({ active, title })", "Not for sidebars or dialogs (no navigation there)"],
+  "services": ["HtmlService (boot data printed into <body data-boot>)", "google.script.run through gasRun (the sign-in gate holds page calls until signed in)"],
+  "server": ["doGet → pageBoot_(…): { pages: navPages_(ctx) — the KIT_PAGES and PAGES entries whose minRole the person meets, user, auth: { mode }, roles, baseUrl, brand }", "doGet refuses a page above the person's role by name and opens their first page when none is named (Google sign-in)", "api('auth.config') · api('auth.me', {}, token) → { user, pages } · api('auth.login', …) · api('auth.logout') · api('auth.changePassword', …) (modules/Accounts.gs, password sign-in)"],
+  "client": ["KitShell.mount({ active, title }) wraps <main id=\"main\"> in the layout — the same call as the mockups' demo shell, so page logic moves over unchanged", "KitShell.url(name) and KitShell.go(name) for links between pages (the /exec?page=… URL, target _top)", "KitShell.user() — the signed-in person once known, else the boot user", "Collapsed menu remembered per browser (UI.storage); the menu opens as a drawer on phones"],
+  "files": ["templates/frontend/AppShell.html (this mockup's page logic, unchanged)", "UiKit.html (UI.signIn, UI.session, UI.changePassword)", "WebApp.gs (doGet, pageBoot_, navPages_)", "pages/KitPages.gs (KIT_PAGES: title, section, icon, minRole)", "modules/Accounts.gs (password sign-in)"],
+  "production": ["Give every page a minRole in KIT_PAGES; the menu and doGet both follow it", "nav: false keeps a page out of the menu (it still opens by link)", "With app accounts (AUTH_MODE password), the server can't know who opens a page until they sign in: the page shows \"No access\" for a role that is too low, and its calls are refused"],
+  "limits": ["The menu only hides pages; every route checks the role again on the server", "Links open the page in the whole tab (target _top): a web app runs inside Google's frame", "Here, links reload this mockup in its own frame and keep the \"View as\" choice"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script>
+/* ---------------- MOCK ROUTES & BOOT DATA (production: WebApp.gs doGet/pageBoot_/navPages_, modules/Accounts.gs) ---------------- */
+(function () {
+  // Demo-only choice: who opens the page. "App account" = password sign-in (AUTH_MODE password).
+  const pick = MockServer.switches([
+    { name: 'as', label: 'View as', options: [['admin', 'Admin'], ['editor', 'Editor'], ['viewer', 'Viewer'], ['customer', 'Customer'], ['account', 'App account (sign in)']] }
+  ]);
+  const ROLES = ['none', 'customer', 'viewer', 'editor', 'admin'];
+  // The app's pages (KIT_PAGES in production), in menu order.
+  const PAGES = [
+    { name: 'Dashboard', title: 'Dashboard', section: 'Overview', icon: 'home', minRole: 'viewer' },
+    { name: 'Customers', title: 'Customers', section: 'Records', icon: 'users', minRole: 'viewer' },
+    { name: 'Payments', title: 'Payments', section: 'Records', icon: 'card', minRole: 'editor' },
+    { name: 'Notifications', title: 'Notifications', section: 'Records', icon: 'bell', minRole: 'viewer' },
+    { name: 'Portal', title: 'My account', section: 'Portal', icon: 'users', minRole: 'customer' },
+    { name: 'Register', title: 'Register', section: 'Forms', icon: 'file', minRole: 'none' },
+    { name: 'Users', title: 'Users & roles', section: 'Admin', icon: 'users', minRole: 'admin' },
+    { name: 'Settings', title: 'Settings', section: 'Admin', icon: 'settings', minRole: 'admin' }
+  ];
+  window.MOCK_PAGES = PAGES; // for the stand-in page below
+  const may = function (role, p) { return ROLES.indexOf(role) >= ROLES.indexOf(p.minRole || 'none'); };
+  const navPages = function (role) {
+    return PAGES.filter(function (p) { return may(role, p); }).map(function (p) { return { name: p.name, title: p.title, section: p.section, icon: p.icon }; });
+  };
+
+  // App account (fictional): the password is checked in plain text here; the server hashes it (PBKDF2 + pepper).
+  const ACCOUNT = { email: 'demo@example.com', name: 'Demo Staff', role: 'editor', via: 'password' };
+  const PASSWORD = 'blue-river-lantern-42';
+  const sessions = {};
+  const newToken = function () { let t = ''; while (t.length < 64) t += Math.floor(Math.random() * 16).toString(16); return t; };
+  const password = pick.as === 'account';
+  const googleRole = password ? 'none' : pick.as;
+
+  MockServer.routes({
+    'auth.config': function () { return { mode: password ? 'password' : 'google', appName: MockData.brand.appName, allowReset: false }; },
+    'auth.login': function (p) {
+      const login = String(p.login || '').trim().toLowerCase();
+      if ((login !== ACCOUNT.email && login !== 'demo') || p.password !== PASSWORD) {
+        throw MockServer.error('VALIDATION', 'Email or password is incorrect.', { password: 'Email or password is incorrect.' });
+      }
+      const t = newToken();
+      sessions[t] = true;
+      return { token: t, expiresAt: new Date(Date.now() + 12 * 3600000).toISOString(), mustChange: false, user: ACCOUNT, pages: navPages(ACCOUNT.role) };
+    },
+    'auth.me': function (p, flags) { return sessions[flags.token] ? { user: ACCOUNT, pages: navPages(ACCOUNT.role) } : { user: null, pages: navPages('none') }; },
+    'auth.logout': function (p, flags) { delete sessions[flags.token]; return { signedOut: true }; },
+    'auth.changePassword': function (p, flags) {
+      if (!sessions[flags.token]) throw MockServer.error('UNAUTHENTICATED', 'Your session has ended. Sign in again.');
+      if (p.current !== PASSWORD) throw MockServer.error('VALIDATION', 'Your current password is not correct.', { current: 'Not correct.' });
+      if (String(p.password || '').length < 15) throw MockServer.error('VALIDATION', 'Use at least 15 characters.', { password: 'Use at least 15 characters.' });
+      return { changed: true, otherSessionsEnded: 0 };
+    },
+    'session.get': function (p, flags) {
+      if (sessions[flags.token]) return { email: ACCOUNT.email, role: ACCOUNT.role, appName: MockData.brand.appName, timeZone: 'Asia/Kolkata' };
+      return { email: password ? '' : 'asha@example.com', role: googleRole, appName: MockData.brand.appName, timeZone: 'Asia/Kolkata' };
+    }
+  });
+
+  // doGet: the page asked for (?page=), or the person's first page. With Google sign-in it refuses a page above
+  // the role; here it opens their first page instead and says so. With app accounts it can't tell yet.
+  const asked = PAGES.filter(function (p) { return p.name === new URLSearchParams(window.KIT_QUERY || location.search).get('page'); })[0];
+  let page = asked || navPages(password ? ACCOUNT.role : googleRole).map(function (n) { return PAGES.filter(function (p) { return p.name === n.name; })[0]; })[0] || PAGES[0];
+  if (!password && !may(googleRole, page)) {
+    const first = PAGES.filter(function (p) { return may(googleRole, p); })[0] || PAGES[0];
+    document.addEventListener('DOMContentLoaded', function () { UI.toast('The server refuses "' + page.title + '" to a ' + googleRole + ' ("You do not have access to this page"); this mockup opened ' + first.title + ' instead.', { type: 'warning' }); });
+    page = first;
+  }
+  if (password) document.addEventListener('DOMContentLoaded', function () { UI.toast('Demo app account: demo@example.com / ' + PASSWORD + ' (role editor).', { timeout: 0 }); });
+
+  document.body.setAttribute('data-boot', JSON.stringify({
+    page: page.name, minRole: page.minRole, appName: MockData.brand.appName, baseUrl: '', roles: ROLES,
+    auth: { mode: password ? 'password' : 'google' },
+    pages: navPages(googleRole),
+    user: password ? null : { email: 'asha@example.com', role: googleRole }
+  }));
+
+  // Production links open /exec?page=… in the whole tab (target _top). Here they reload this mockup in its
+  // own frame and keep the "View as" choice.
+  document.addEventListener('click', function (e) {
+    const a = e.target && e.target.closest ? e.target.closest('a[href^="?page="]') : null;
+    if (!a) return;
+    const q = new URLSearchParams(a.getAttribute('href'));
+    q.set('as', pick.as);
+    a.setAttribute('href', '?' + q.toString());
+    a.setAttribute('target', '_self');
+  }, true);
+})();
+</script>
+<script>
+/* ---------------- PAGE LOGIC (templates/frontend/AppShell.html, unchanged) ---------------- */
+/*
+ * AppShell.html — production navigation shell for the generated pages in
+ * templates/frontend/pages/ (include it after UiKit). It provides the same
+ * KitShell.mount({ active, title }) call as the mockups' demo shell
+ * (mockups/shared/shell.js), so page logic moves over unchanged; the
+ * navigation comes from the server instead: boot.pages = the pages this
+ * user may open (WebApp.gs navPages_), boot.baseUrl = the web app /exec URL,
+ * boot.brand = company name, logo, colour, locale and currency (Branding.gs).
+ *
+ * Password sign-in (boot.auth.mode 'password' or 'both', modules/Accounts.gs):
+ * the server cannot see the session when it renders a page (no cookies), so
+ * this shell shows the sign-in screen (UI.signIn) and holds every gasRun call
+ * of the page until the user is signed in; then it redraws the navigation for
+ * the user's role. Pages with minRole 'none' (public forms) never ask.
+ *
+ * Links open with target=_top: web app pages run inside a sandboxed iframe,
+ * so a normal link would only navigate the frame.
+ *
+ * Mockup: mockups/navigation/page-shell.html runs this script unchanged on the
+ * mock server (tests/static.test.mjs keeps the two the same).
+ */
+(function (global) {
+  'use strict';
+  const UI = global.UI;
+  // This file is included in <head>, before <body data-boot> exists: read the boot JSON
+  // lazily (first KitShell or gasRun call from page logic, or DOMContentLoaded).
+  let bootCache = null;
+  function boot() {
+    if (!bootCache && document.body) bootCache = UI.boot();
+    return bootCache || {};
+  }
+  let branded = false;
+  /** Colours and number/date formats from boot.brand, applied once the body exists. */
+  function applyBrand() {
+    if (branded || !document.body) return;
+    branded = true;
+    UI.brand.apply(UI.brand.current());
+  }
+  document.addEventListener('DOMContentLoaded', applyBrand);
+
+  function url(name, params) {
+    let query = 'page=' + encodeURIComponent(name);
+    Object.keys(params || {}).forEach(function (k) { query += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); });
+    return (boot().baseUrl || '') + '?' + query;
+  }
+
+  // ------------------------------------------------------------ password sign-in gate
+  let me = null;        // { user, pages } once signed in (auth.login / auth.me)
+  let gate = null;      // Promise page calls wait for
+  let again = null;     // sign-in in progress after a session ended
+  const listeners = []; // redraw nav / user menu after sign-in
+
+  function mode() { return ((boot().auth || {}).mode) || 'google'; }
+  function rank(role) { return (boot().roles || ['none', 'customer', 'viewer', 'editor', 'admin']).indexOf(role || 'none'); }
+  function signedIn(result) {
+    me = { user: result.user, pages: result.pages || [] };
+    listeners.forEach(function (fn) { fn(); });
+    return me;
+  }
+  function showSignIn(message) {
+    applyBrand();
+    return global.gasRun('auth.config').catch(function () { return {}; }).then(function (cfg) {
+      return UI.signIn({ brand: UI.brand.current(), allowReset: cfg.allowReset !== false, message: message || '' });
+    }).then(signedIn);
+  }
+  /** Returns the Promise page calls wait for, or null when this page needs no sign-in. */
+  function ensure() {
+    if (gate) return gate;
+    if (!document.body || mode() === 'google') return null;
+    const b = boot();
+    if ((b.minRole || 'none') === 'none') return null; // public page (forms, registration)
+    if (b.user && b.user.email && rank(b.user.role) > 0) return null; // 'both': a known Google account
+    gate = (UI.session.token() ? global.gasRun('auth.me') : Promise.resolve({ user: null })).then(function (m) {
+      if (m.user && !m.user.mustChange) return signedIn(m);
+      UI.session.clear();
+      return showSignIn('');
+    });
+    return gate;
+  }
+  UI.session.ensure = ensure;
+  UI.session.onExpired = function (err) {
+    if (mode() === 'google') return Promise.reject(err);
+    if (!again) {
+      UI.session.clear();
+      const why = err && err.details && err.details.mustChange ? 'Choose a new password to continue.' : 'Your session has ended. Sign in again.';
+      again = showSignIn(why).then(function (m) { again = null; return m; });
+    }
+    return again;
+  };
+
+  /** Ends the session and clears the page, so the next person at this computer sees nothing of it. */
+  function signOut() {
+    global.gasRun('auth.logout').catch(function () { return null; }).then(function () {
+      UI.session.clear();
+      const h = UI.h;
+      document.body.textContent = '';
+      document.body.appendChild(h('div', { class: 'signin' }, h('div', { class: 'card signin-card stack-sm' },
+        h('div', { class: 'signin-brand' }, UI.brand.logo(UI.brand.current(), 36), h('strong', null, UI.brand.current().appName || '')),
+        h('h1', { class: 'signin-title' }, 'You are signed out'),
+        h('p', { class: 'muted signin-text' }, 'On a shared computer, also close this tab.'),
+        h('a', { class: 'btn btn-primary btn-block', href: url(boot().page || 'Index'), target: '_top' }, 'Sign in again'))));
+    });
+  }
+
+  const KitShell = {
+    /** URL of another page of this app. */
+    url: url,
+
+    /** Navigates the whole tab to another page (call from a click handler: top navigation needs a user gesture). */
+    go: function (name, params) {
+      const a = UI.h('a', { href: url(name, params), target: '_top', style: { display: 'none' } });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    },
+
+    /** The signed-in user ({ email, name, role, via }) once known, else the boot user. */
+    user: function () { return (me && me.user) || boot().user || null; },
+
+    /** Wraps <main id="main"> in the app layout: sidebar navigation + header. Same signature as the mockup shell. */
+    mount: function (opts) {
+      applyBrand();
+      ensure(); // show the sign-in screen right away, even before the page's first server call
+      const o = opts || {};
+      const h = UI.h;
+      const main = document.getElementById('main');
+      if (!main) return null;
+      const app = h('div', { class: 'app' + (UI.storage.get('kit-nav-collapsed', false) ? ' is-collapsed' : '') });
+      const b0 = boot();
+
+      const brandArea = h('div', { class: 'app-brand' });
+      const drawBrand = function () {
+        const b = UI.brand.current();
+        const name = b.appName || b0.appName || document.title;
+        UI.mount(brandArea, UI.brand.logo(Object.assign({}, b, { appName: name })), h('span', { class: 'brand-name' }, name));
+      };
+      drawBrand();
+      document.addEventListener('kit:brand', drawBrand); // Settings → Branding saves apply without a reload
+
+      const links = h('div');
+      const pagesNow = function () { return (me && me.pages) || (Array.isArray(b0.pages) ? b0.pages : []); };
+      const drawNav = function () {
+        const sections = [];
+        pagesNow().forEach(function (p) {
+          const key = p.section || '';
+          let s = sections.filter(function (x) { return x.name === key; })[0];
+          if (!s) { s = { name: key, items: [] }; sections.push(s); }
+          s.items.push(p);
+        });
+        UI.mount(links, sections.map(function (s) {
+          return [s.name ? h('div', { class: 'nav-section' }, s.name) : null, s.items.map(function (p) {
+            const a = h('a', { class: 'nav-link', href: url(p.name), target: '_top', title: p.title }, UI.icon(p.icon || 'list'), h('span', { class: 'nav-label' }, p.title));
+            if (p.name === b0.page) a.setAttribute('aria-current', 'page');
+            return a;
+          })];
+        }));
+      };
+      const nav = h('nav', { class: 'app-sidebar', 'aria-label': 'Main' }, brandArea, links);
+
+      const menuBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon show-md', 'aria-label': 'Open navigation', on: { click: function () { app.classList.toggle('nav-open'); } } }, UI.icon('menu'));
+      const collapseBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon hide-md', 'aria-label': 'Collapse sidebar', 'aria-pressed': String(app.classList.contains('is-collapsed')), on: {
+        click: function () {
+          app.classList.toggle('is-collapsed');
+          collapseBtn.setAttribute('aria-pressed', String(app.classList.contains('is-collapsed')));
+          UI.storage.set('kit-nav-collapsed', app.classList.contains('is-collapsed'));
+        }
+      } }, UI.icon('menu'));
+      const inbox = h('span');
+      const userArea = h('span');
+      const drawHeader = function () {
+        const hasInbox = pagesNow().some(function (p) { return p.name === 'Notifications'; });
+        UI.mount(inbox, hasInbox ? h('a', { class: 'btn btn-ghost btn-icon', href: url('Notifications'), target: '_top', 'aria-label': 'Notifications' }, UI.icon('bell')) : null);
+        const u = KitShell.user();
+        if (!u || !u.email) return UI.mount(userArea, null);
+        const label = (u.name || u.email) + (u.role ? ' · ' + u.role : '');
+        if (u.via !== 'password') return UI.mount(userArea, h('span', { title: label }, UI.avatar(u.name || u.email)));
+        // App account: menu with "Change password" and "Sign out".
+        const btn = h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': 'Account: ' + label, 'aria-haspopup': 'menu', on: { click: function (e) {
+          UI.menu(e.currentTarget, [
+            { label: 'Change password', icon: 'settings', onClick: function () { UI.changePassword(); } },
+            { label: 'Sign out', icon: 'x', onClick: signOut }
+          ]);
+        } } }, UI.avatar(u.name || u.email));
+        UI.mount(userArea, btn);
+      };
+      const header = h('header', { class: 'app-header' }, menuBtn, collapseBtn,
+        h('div', { class: 'truncate', style: { fontWeight: 600 } }, o.title || document.title),
+        h('div', { class: 'spacer' }),
+        o.headerExtra || null, inbox, userArea);
+
+      // After sign-in: navigation for this role, the user menu, and a clear message on pages above the role.
+      const afterSignIn = function () {
+        drawNav();
+        drawHeader();
+        const u = KitShell.user();
+        if (me && u && rank(u.role) < rank(b0.minRole)) {
+          // The page's own code still runs and its calls come back refused (FORBIDDEN): keep its elements,
+          // hidden, so that code finds them. The person sees only this message.
+          const kept = h('div', { hidden: true });
+          while (main.firstChild) kept.appendChild(main.firstChild);
+          UI.mount(main, UI.emptyState('No access to this page', 'Your account (' + u.role + ') cannot open this page. Choose another page from the menu.'), kept);
+        }
+      };
+      listeners.push(afterSignIn);
+      drawNav();
+      drawHeader();
+
+      app.addEventListener('click', function (e) { if (app.classList.contains('nav-open') && !nav.contains(e.target) && e.target !== menuBtn && !menuBtn.contains(e.target)) app.classList.remove('nav-open'); });
+      const content = h('div', { style: { minWidth: 0 } }, header);
+      main.classList.add('app-main');
+      main.setAttribute('tabindex', '-1');
+      main.parentNode.insertBefore(app, main);
+      content.appendChild(main);
+      app.appendChild(h('a', { class: 'skip-link', href: '#main', target: '_self' }, 'Skip to content'));
+      app.appendChild(nav);
+      app.appendChild(content);
+      return app;
+    }
+  };
+  global.KitShell = KitShell;
+})(window);
+</script>
+<script>
+/* ---------------- STAND-IN PAGE (mock only: any page calls KitShell.mount like this) ---------------- */
+(function () {
+  const $ = UI.$, h = UI.h;
+  const boot = UI.boot();
+  const all = window.MOCK_PAGES || [];
+  const page = all.filter(function (p) { return p.name === boot.page; })[0] || { title: boot.page || 'Page' };
+  KitShell.mount({ active: boot.page, title: page.title });
+  UI.mount($('#ps-title'), page.title);
+  document.title = page.title + ' · ' + (boot.appName || '');
+  let seq = 0;
+  function load() {
+    const my = ++seq;
+    UI.mount($('#ps-who'), h('span', { class: 'skeleton', style: { height: '48px' } }));
+    UI.skeletonRows($('#ps-pages'), 4, 4);
+    // Waits behind the sign-in screen with app accounts, like every call of a real page.
+    gasRun('session.get').then(function (s) {
+      if (my !== seq) return;
+      const u = KitShell.user() || {};
+      const roles = boot.roles || [];
+      UI.mount($('#ps-who'),
+        h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, UI.avatar(u.name || s.email || '?'),
+          h('div', { style: { minWidth: 0 } }, h('strong', { class: 'truncate', style: { display: 'block' } }, u.name || s.email || 'Not signed in'),
+            h('span', { class: 'muted small' }, u.via === 'password' ? 'App account (password sign-in)' : 'Google account'))),
+        h('div', { class: 'row-between small' }, h('span', null, 'Role'), UI.badge(s.role, 'primary')),
+        h('p', { class: 'muted small', style: { margin: 0 } }, 'The menu and the header were drawn from this role. Pages above it are not in the menu, and the server refuses them.'));
+      UI.mount($('#ps-pages'), all.map(function (p) {
+        const shown = roles.indexOf(s.role) >= roles.indexOf(p.minRole);
+        return h('tr', null, h('td', { 'data-label': 'Page' }, p.title), h('td', { 'data-label': 'Section' }, p.section),
+          h('td', { 'data-label': 'Lowest role' }, p.minRole), h('td', { 'data-label': 'In the menu' }, UI.badge(shown ? 'Shown' : 'Hidden', shown ? 'success' : 'info')));
+      }));
+    }).catch(function (err) {
+      if (my !== seq) return;
+      UI.mount($('#ps-who'), UI.errorState(err, load));
+      UI.clear($('#ps-pages'));
+    });
+  }
+  load();
+  document.addEventListener('mock:reload', load);
+})();
+</script>
+</body>
+</html>

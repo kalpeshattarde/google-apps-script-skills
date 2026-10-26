@@ -463,7 +463,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 </style>
 <style>
   body { background: var(--bg); }
-  .editor { display: grid; grid-template-rows: auto auto 1fr; height: calc(100vh - 38px); min-height: 520px; border: 1px solid var(--border); background: #fff; color: #202124; font-family: Arial, sans-serif; position: relative; overflow: hidden; }
+  .editor { display: grid; grid-template-rows: auto auto 1fr auto; height: calc(100vh - 38px); min-height: 520px; border: 1px solid var(--border); background: #fff; color: #202124; font-family: Arial, sans-serif; position: relative; overflow: hidden; }
   .editor .titlebar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
   .editor .doc-icon { width: 28px; height: 28px; border-radius: 4px; background: #0f9d58; display: grid; place-items: center; color: #fff; font-weight: 700; }
   .editor .menus { display: flex; gap: 2px; font-size: 14px; flex-wrap: wrap; }
@@ -475,12 +475,16 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   .work.no-sidebar { grid-template-columns: minmax(0, 1fr); }
   .grid-wrap { overflow: auto; border-top: 1px solid #e0e0e0; }
   .sheet { border-collapse: collapse; font-size: 13px; }
-  .sheet th, .sheet td { border: 1px solid #e2e3e3; padding: 3px 6px; white-space: nowrap; height: 22px; min-width: 70px; }
+  .sheet th, .sheet td { border: 1px solid #e2e3e3; padding: 3px 6px; white-space: nowrap; height: 22px; min-width: 70px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
   .sheet thead th { background: #f8f9fa; color: #5f6368; font-weight: normal; position: sticky; top: 0; }
   .sheet tbody th { background: #f8f9fa; color: #5f6368; font-weight: normal; width: 40px; min-width: 40px; text-align: center; }
   .sheet tr.header-row td { font-weight: 700; }
   .sheet tr.sel td { background: #e8f0fe; } .sheet tr.sel th { background: #d3e3fd; }
   .sheet td.active { outline: 2px solid #1a73e8; outline-offset: -2px; }
+  .sheet tr:focus-visible { outline: 2px solid #1a73e8; outline-offset: -2px; }
+  .sheet-tabs { display: flex; gap: 2px; padding: 4px 8px; background: #f8f9fa; border-top: 1px solid #e0e0e0; }
+  .sheet-tabs button { border: 0; background: none; padding: 4px 12px; border-radius: 4px 4px 0 0; font: 13px Arial, sans-serif; color: #444746; cursor: pointer; }
+  .sheet-tabs button[aria-selected="true"] { background: #e8f0fe; color: #0b57d0; font-weight: 700; }
   .sb { border-left: 1px solid #dadce0; display: flex; flex-direction: column; min-height: 0; background: #fff; color: #202124; }
   .sb-title { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font: 16px Arial, sans-serif; border-bottom: 1px solid #e0e0e0; }
   .sb-frame { flex: 1; overflow: auto; padding: 12px; background: var(--bg); color: var(--text); font-family: var(--font); }
@@ -492,10 +496,13 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   .gdialog { background: #fff; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,.3); display: flex; flex-direction: column; max-width: calc(100% - 24px); max-height: calc(100% - 24px); }
   .gdialog .gd-title { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 8px; font: 18px Arial, sans-serif; color: #202124; }
   .gdialog .gd-body { flex: 1; overflow: auto; padding: 8px 20px 20px; background: var(--bg); color: var(--text); }
-  .gtoast { position: absolute; right: 16px; bottom: 16px; z-index: 45; background: #fff; color: #202124; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); padding: 12px 16px; width: 300px; font: 13px Arial, sans-serif; }
+  .gtoast { position: absolute; right: 16px; bottom: 16px; z-index: 45; background: #fff; color: #202124; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); padding: 12px 16px; width: 300px; max-width: calc(100% - 32px); font: 13px Arial, sans-serif; }
   .gtoast strong { display: block; margin-bottom: 2px; }
+  /* Sidebar.html's own rules (its body padding is the frame's padding here) */
   .mini-label { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
-  @media (max-width: 760px) { .work { grid-template-columns: minmax(0, 1fr); } .sb { border-left: 0; border-top: 1px solid #dadce0; min-height: 420px; } .editor { height: auto; } }
+  .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .who > div { min-width: 0; }
+  @media (max-width: 760px) { .work { grid-template-columns: minmax(0, 1fr); } .sb { border-left: 0; border-top: 1px solid #dadce0; min-height: 460px; } .editor { height: auto; } .grid-wrap { max-height: 320px; } }
 </style>
 </head>
 <body>
@@ -511,27 +518,48 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     </div>
     <div class="toolbar" aria-hidden="true"></div>
     <div class="work" id="work">
-      <div class="grid-wrap"><table class="sheet" id="sheet" aria-label="Customers sheet (click a row)"></table></div>
+      <div class="grid-wrap"><table class="sheet" id="sheet" aria-label="Sheet (click a row, or use the arrow keys)"></table></div>
       <aside class="sb" id="sidebar" aria-label="Add-on sidebar">
-        <div class="sb-title"><span>Kit Studio</span><button type="button" class="btn btn-ghost btn-icon btn-sm" id="sb-close" aria-label="Close sidebar (google.script.host.close)">✕</button></div>
-        <div class="sb-frame" id="sb-frame"></div>
+        <div class="sb-title"><span>Kit Studio</span><button type="button" class="btn btn-ghost btn-icon btn-sm" id="sb-close" aria-label="Close sidebar">✕</button></div>
+        <div class="sb-frame" id="sb-frame">
+          <div class="stack" id="sidebar-page">
+    <div>
+      <div class="mini-label">Selected row</div>
+      <p class="muted small" style="margin:2px 0 0">Click a row in a data sheet, then press Refresh.</p>
+    </div>
+    <section class="card card-body stack-sm" id="record" aria-live="polite"></section>
+    <button type="button" class="btn btn-sm btn-block" id="refresh">Refresh selection</button>
+
+    <form class="card card-body stack-sm" id="note-form" novalidate>
+      <label class="mini-label" for="note">Replace notes</label>
+      <textarea class="textarea" id="note" name="notes" rows="3" placeholder="Write a note for this record…"></textarea>
+      <button type="submit" class="btn btn-sm btn-primary" id="save">Save note</button>
+    </form>
+
+    <div class="row">
+      <button type="button" class="btn btn-sm" id="open-dialog">Open full app</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="close">Close</button>
+    </div>
+          </div>
+        </div>
       </aside>
     </div>
+    <div class="sheet-tabs" role="tablist" aria-label="Sheets" id="sheet-tabs"></div>
   </div>
 </main>
 
 <script type="application/json" id="gas-notes">
 {
-  "title": "Sheets sidebar, custom menu & dialog — implementation",
+  "title": "Sheets sidebar, custom menu & dialog (Sidebar.html) — implementation",
   "catalogId": "sheets-sidebar",
-  "summary": "A container-bound add-on experience: onOpen adds a custom menu; the sidebar (fixed ~300 px wide) works on the user's selected row; dialogs have a configurable size; Spreadsheet.toast gives non-blocking feedback.",
-  "contexts": ["Sidebar: Ui.showSidebar(HtmlOutput) — width fixed by Google; setWidth is documented for dialogs only", "Modal / modeless dialog: Ui.showModalDialog(html.setWidth(600).setHeight(420), title)", "Ui.alert / Ui.prompt pause the server script; custom dialogs and sidebars do not"],
-  "services": ["SpreadsheetApp.getUi().createMenu(...).addItem(...).addToUi() inside onOpen (simple trigger: 30 s, no authorization-requiring services)", "SpreadsheetApp.getActiveRange() / getActiveSheet() from google.script.run — reflects the user's current selection", "Spreadsheet.toast(message, title, seconds)", "google.script.host.close() / editor.focus() from the client"],
-  "server": ["function showSidebar() { SpreadsheetApp.getUi().showSidebar(HtmlService.createTemplateFromFile('Sidebar').evaluate().setTitle('Kit Studio')); }", "api('sheet.selection') → { row, record } using getActiveRange().getRow()", "api('payments.remind', { id }) etc. — same Api.gs routes as the web app"],
-  "client": ["Compact single-column layout for 300 px", "Refresh selection on a button or light polling (every 2 s while visible) — the sidebar receives no selection events", "google.script.host.close() for a Close button; editor.focus() to return focus to the grid"],
-  "files": ["WebApp.gs (onOpen, showSidebar, showDialog)", "Sidebar.html", "Dialog.html", "Api.gs"],
-  "production": ["onOpen is a simple trigger: keep it fast and authorization-free (only build the menu)", "Use @OnlyCurrentDoc / spreadsheets.currentonly scope for bound scripts that only touch this file", "Make every menu function safe to run twice"],
-  "limits": ["Sidebars and dialogs need the desktop editor; Sheets mobile apps do not show them", "Selection changes cannot be pushed to the sidebar (onSelectionChange cannot talk to it) — poll or refresh", "Simple onEdit/onOpen cannot send email or call UrlFetchApp — use installable triggers"]
+  "summary": "A container-bound tool: onOpen adds a custom menu; the sidebar (about 300 px wide) shows the record on the row you selected, if that sheet is one of the app's tables and you may read it, and saves a note on it; dialogs have a size you choose; Spreadsheet.toast gives a short message. The panel here runs Sidebar.html's own markup and script; the editor around it is simulated.",
+  "contexts": ["Sidebar: Ui.showSidebar(HtmlOutput) — the width is fixed by Google; setWidth is documented for dialogs only", "Modal / modeless dialog: Ui.showModalDialog(html.setWidth(600).setHeight(420), title)", "Ui.alert / Ui.prompt pause the server script; custom dialogs and sidebars do not"],
+  "services": ["SpreadsheetApp.getUi().createMenu(...).addItem(...).addToUi() inside onOpen (simple trigger: 30 s, no services that need authorization)", "SpreadsheetApp.getActiveRange() from google.script.run — the user's current selection", "Spreadsheet.toast(message, title, seconds)", "google.script.host.close() / google.script.host.editor.focus() from the page"],
+  "server": ["function showSidebar() — renders Sidebar.html with the brand in its boot data (WebApp.gs)", "api('sheet.selection') → { sheet, row, table, record, reason } — reason: no_selection, other_spreadsheet, not_a_table, header_row, empty_row, not_visible or forbidden when there is no record (AppRoutes.gs sheetSelection_)", "api('records.update', { table, id, patch: { notes }, expectedUpdatedAt }) — CONFLICT when the row changed since it was read", "showDialog() — a public menu function; the page may call it with google.script.run"],
+  "client": ["One column for 300 px; no tables", "Refresh on a button: a sidebar gets no selection events", "A sequence number drops an older answer that arrives late", "After saving, google.script.host.editor.focus() hands the keyboard back to the grid"],
+  "files": ["templates/frontend/Sidebar.html (this mockup's panel and page logic, unchanged)", "WebApp.gs (onOpen, showSidebar, showDialog)", "AppRoutes.gs (sheet.selection)", "Api.gs (records.update)"],
+  "production": ["onOpen is a simple trigger: keep it fast and free of authorization (only build the menu)", "Use @OnlyCurrentDoc / spreadsheets.currentonly for bound scripts that only touch this file", "Make every menu function safe to run twice"],
+  "limits": ["Sidebars and dialogs need the desktop editor; the Sheets mobile apps don't show them", "The sidebar can't be told when the selection changes (onSelectionChange can't reach it): refresh on a button or poll", "Simple onEdit/onOpen triggers can't send email or call UrlFetchApp — use installable triggers"]
 }
 </script>
 <script>
@@ -1484,7 +1512,9 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
               });
               return;
             }
-            // Thrown errors, timeouts, auth problems and the 6-minute limit land here.
+            // Thrown errors, timeouts, auth problems and the 6-minute limit land here: the server's log
+            // never sees them, so the page reports them (not for client.error itself: no loop).
+            if (action !== 'client.error' && UI.errors) UI.errors.report({ kind: 'call', message: msg || 'google.script.run failed', action: action, code: 'NETWORK' });
             reject({ code: 'NETWORK', message: withAccountHint(msg || 'Request failed. Check your connection and try again.') });
           })
           .api(action, payload || {}, token);
@@ -1514,11 +1544,11 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       const before = document.activeElement;
       const card = h('div', { class: 'card signin-card' });
       const overlay = h('div', { class: 'signin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'signin-title' }, card);
-      // Mockups only: the "STATIC MOCKUP" bar (mock.js) stays visible and usable above the screen.
-      const devbar = document.querySelector('.devbar');
-      if (devbar) overlay.style.top = devbar.offsetHeight + 'px';
+      // Mockups only: the "STATIC MOCKUP" bar and the mockup's choices under it (mock.js) stay visible and usable above the screen.
+      const bars = Array.prototype.filter.call(document.querySelectorAll('.devbar, .mock-switches'), function (el) { return el.parentNode === document.body; });
+      if (bars.length) overlay.style.top = bars.reduce(function (n, el) { return n + el.offsetHeight; }, 0) + 'px';
       const others = Array.prototype.filter.call(document.body.children, function (el) {
-        return !el.hasAttribute('inert') && el !== devbar && !el.classList.contains('toast-region'); // toasts stay readable and dismissable
+        return !el.hasAttribute('inert') && bars.indexOf(el) === -1 && !el.classList.contains('toast-region'); // toasts stay readable and dismissable
       });
       others.forEach(function (el) { el.setAttribute('inert', ''); });
       document.body.appendChild(overlay);
@@ -1667,6 +1697,57 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     try { return JSON.parse(document.body.getAttribute('data-boot') || '{}'); } catch (e) { return {}; }
   };
 
+  // ------------------------------------------------------------ errors nobody handled
+  // A script error or a rejected promise nobody caught leaves the page half-working without a word.
+  // UI.errors shows the person one calm message instead and sends a short report to the app's log
+  // (route client.error), so the owner hears about it. Errors from scripts of another origin reach
+  // window "error" as "Script error." with no details (browser rule), so they are skipped.
+  const errorState = { sent: 0, seen: {}, told: false };
+  UI.errors = {
+    max: 5, // reports per page load
+    /**
+     * Reports one error: { kind: 'error'|'rejection'|'call'|'resize', message, source?, line?, col?, stack?, action?, code? }.
+     * The same error is reported once. No extra message on screen for a failed server call ('call': the
+     * page shows its own error state) or a layout loop ('resize': nothing failed).
+     */
+    report: function (info) {
+      const i = info || {};
+      const message = String(i.message || '').slice(0, 300);
+      if (!message || message === 'Script error.') return;
+      const key = (i.kind || 'error') + '|' + message + '|' + (i.line || '') + '|' + (i.action || '');
+      if (errorState.seen[key]) return;
+      errorState.seen[key] = true;
+      if (!errorState.told && i.kind !== 'call' && i.kind !== 'resize' && document.body) {
+        errorState.told = true;
+        try {
+          UI.toast('Something went wrong on this page. If it keeps happening, reload it and tell the app\'s admin.', { type: 'danger' });
+        } catch (e) { /* the message itself must never fail again */ }
+      }
+      if (errorState.sent >= UI.errors.max) return;
+      errorState.sent++;
+      const boot = UI.boot();
+      const stack = i.stack ? String(i.stack).split('\n').slice(0, 6).join('\n') : '';
+      callServer('client.error', {
+        kind: i.kind || 'error', message: message, page: boot.page || '', source: String(i.source || '').slice(0, 200),
+        line: i.line || null, col: i.col || null, stack: stack, action: i.action || '', code: i.code || '',
+        userAgent: String((global.navigator && global.navigator.userAgent) || '').slice(0, 200)
+      }).catch(function () { /* reporting is best effort */ });
+    }
+  };
+  global.addEventListener('error', function (e) {
+    if (!e || typeof e.message !== 'string') return; // a picture or script that failed to load, not a script error
+    // "ResizeObserver loop completed with undelivered notifications." means a layout change was put off to the
+    // next frame (MDN ResizeObserver, Observation Errors): nothing failed, so no message on screen — still
+    // reported, because a loop that keeps going makes the page jump.
+    const resize = /^ResizeObserver loop/.test(e.message);
+    UI.errors.report({ kind: resize ? 'resize' : 'error', message: e.message, source: e.filename, line: e.lineno, col: e.colno, stack: e.error && e.error.stack });
+  });
+  global.addEventListener('unhandledrejection', function (e) {
+    const r = e ? e.reason : null;
+    const message = r && typeof r === 'object' ? (r.message || r.code || 'A promise was rejected') : String(r);
+    UI.errors.report({ kind: 'rejection', message: message, code: r && r.code ? String(r.code) : '', stack: r && r.stack });
+  });
+
   /** Progressive enhancement for static markup: search icons on .search wrappers. */
   UI.enhance = function (root) {
     UI.$$('.search', root).forEach(function (s) { if (!s.querySelector('svg')) s.insertBefore(UI.icon('search'), s.firstChild); });
@@ -1742,7 +1823,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   };
 
   // ------------------------------------------------------------ server
-  const settings = { latency: 450, failNext: false, empty: false };
+  // role: who the mock answers records.schema/options for (a page's MOCK block may change it to show a viewer).
+  const settings = { latency: 450, failNext: false, empty: false, role: 'admin' };
   const routes = {};
 
   function containsDate(v, depth) {
@@ -1787,6 +1869,44 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       const e = new Error(message);
       e.code = code; e.details = details || null;
       return e;
+    },
+    /**
+     * Demo-only choices that change what the "server" sends (a layout, the person's role), shown as a
+     * row of links under the dev bar. Each link reloads this mockup with ?name=value and keeps the other
+     * choices (in the single-file bundle, its link bridge passes the query in as window.KIT_QUERY).
+     * defs: [{ name, label, options: [[value, text], …] }]; the first option is the default.
+     * Returns { name: chosen value } — call it from the MOCK block, before the page logic reads boot data.
+     */
+    switches: function (defs) {
+      const query = function () { return new URLSearchParams(global.KIT_QUERY || location.search); };
+      const chosen = {};
+      defs.forEach(function (d) {
+        const v = query().get(d.name);
+        chosen[d.name] = d.options.some(function (o) { return o[0] === v; }) ? v : d.options[0][0];
+      });
+      const bar = document.createElement('div');
+      bar.className = 'mock-switches no-print';
+      bar.setAttribute('role', 'region');
+      bar.setAttribute('aria-label', 'Mockup choices');
+      defs.forEach(function (d) {
+        const group = document.createElement('span');
+        group.appendChild(document.createTextNode(d.label + ': '));
+        d.options.forEach(function (o, i) {
+          if (i) group.appendChild(document.createTextNode(' · '));
+          const q = query();
+          q.set(d.name, o[0]);
+          // A mockup opened from a Blob (bundle's "new tab") can't take a query: show the choice as text.
+          const el = document.createElement(location.protocol === 'blob:' ? 'span' : 'a');
+          if (el.tagName === 'A') { el.href = '?' + q.toString(); el.target = '_self'; }
+          el.textContent = o[1];
+          if (chosen[d.name] === o[0]) el.setAttribute('aria-current', 'true');
+          group.appendChild(el);
+        });
+        bar.appendChild(group);
+      });
+      const place = function () { const dev = document.querySelector('.devbar'); document.body.insertBefore(bar, dev ? dev.nextSibling : document.body.firstChild); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(place, 0); }); else place();
+      return chosen;
     },
     /**
      * Navigates to another mockup (relative href) by clicking a real link, so
@@ -1861,6 +1981,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       if (fd.type === 'email') { v = String(v).trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { errors[f] = 'Enter a valid email address.'; return; } }
       if (fd.type === 'phone') { v = String(v).replace(/\D/g, ''); if (v.length === 10) v = '91' + v; if (v.length < 8 || v.length > 15) { errors[f] = 'Enter a valid phone number with country code.'; return; } }
       if (fd.type === 'enum' && (fd.values || []).indexOf(String(v)) === -1) { errors[f] = 'Choose one of: ' + fd.values.join(', ') + '.'; return; }
+      if (fd.type === 'ref' && tables[fd.ref] && !visible(tables[fd.ref]).some(function (r) { return String(r[tables[fd.ref].def.key]) === String(v); })) { errors[f] = 'Choose an existing ' + fd.ref + ' record.'; return; }
       if (fd.type === 'number' || fd.type === 'money' || fd.type === 'integer') {
         v = Number(v);
         if (!isFinite(v)) { errors[f] = 'Enter a number.'; return; }
@@ -1928,12 +2049,29 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     return { rows: rows.slice((page - 1) * pageSize, page * pageSize), total: total, page: page, pageSize: pageSize, pages: pages };
   }
 
+  /** The field that names a record, chosen as Db.titleField_ does: def.title, else name/title, else the first string field. */
+  function titleField(t) {
+    const f = t.def.fields;
+    const text = Object.keys(f).filter(function (n) { return f[n].type === 'string' && !f[n].hidden; });
+    if (t.def.title && f[t.def.title] && !f[t.def.title].hidden) return t.def.title;
+    return text.filter(function (n) { return n === 'name' || n === 'title'; })[0] || text[0] || t.def.key;
+  }
+  /** Whether MockServer.settings.role may do `op` on the table: def.access, else viewers read, editors write, admins delete. */
+  function may(t, op) {
+    const ranks = ['none', 'customer', 'viewer', 'editor', 'admin'];
+    const needed = (t.def.access || {})[op] || { read: 'viewer', write: 'editor', delete: 'admin' }[op];
+    return ranks.indexOf(settings.role) >= ranks.indexOf(needed);
+  }
+
   MockServer.table = function (name, def) {
     tables[name] = { def: Object.assign({ key: 'id', idPrefix: name.charAt(0).toLowerCase() }, def), rows: (def.rows || []).map(function (r) { return Object.assign({}, r); }) };
     return tables[name];
   };
   MockServer.tableRows = function (name) { return tables[name] ? tables[name].rows : []; };
+  MockServer.clientErrors = []; // what UI.errors reported on this page (tests read it)
   MockServer.routes({
+    // UI.errors (ui.js) reports page errors nobody handled; the real route writes them to the log (Api.gs).
+    'client.error': function (p) { MockServer.clientErrors.push(p); return { logged: true }; },
     'records.list': function (p, flags) {
       const t = tableFor(p);
       if (flags.empty) return { rows: [], total: 0, page: 1, pageSize: (p.query && p.query.pageSize) || 25, pages: 1 };
@@ -1984,6 +2122,47 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       p.ids.forEach(function (id) { const r = t.rows.find(function (x) { return String(x[t.def.key]) === String(id) && !x.archivedAt; }); if (r) { r.archivedAt = nowIso(); n++; } });
       return { removed: n, archived: true };
     },
+    // A table's fields and what this person may do (Db.describe), for pages built from the schema (RecordsPage.html).
+    'records.schema': function (p) {
+      const t = tableFor(p);
+      if (!may(t, 'read')) throw MockServer.error('FORBIDDEN', 'You do not have permission to read ' + p.table + '.');
+      const fields = Object.keys(t.def.fields).filter(function (f) { return !t.def.fields[f].hidden; }).map(function (f) {
+        const d = t.def.fields[f], x = { name: f, type: d.type || 'string' };
+        if (d.required) x.required = true;
+        if (d.unique) x.unique = true;
+        if (d.readOnly || d.auto || d.type === 'id' || d.type === 'autonumber') x.readOnly = true;
+        if (d.values) x.values = d.values.slice();
+        if (typeof d.min === 'number') x.min = d.min;
+        if (typeof d.max === 'number') x.max = d.max;
+        if (d.default !== undefined) x.default = d.default;
+        ['label', 'help', 'example'].forEach(function (k) { if (typeof d[k] === 'string' && d[k]) x[k] = d[k]; });
+        if (d.list) x.list = true;
+        if (d.type === 'ref' && d.ref) x.ref = d.ref;
+        return x;
+      });
+      return { table: p.table, key: t.def.key, title: titleField(t), fields: fields, searchable: (t.def.searchable || []).slice(), scope: 'all',
+        canWrite: may(t, 'write'), canDelete: may(t, 'delete'), archives: t.def.softDelete !== false };
+    },
+    // Records as { id, label } for a picker, or to show links by name (Db.options): { table, ids } or { table, search, limit }.
+    'records.options': function (p) {
+      const t = tableFor(p);
+      if (!may(t, 'read')) throw MockServer.error('FORBIDDEN', 'You do not have permission to read ' + p.table + '.');
+      const title = titleField(t), key = t.def.key;
+      const label = function (r) { const v = r[title]; return v === null || v === undefined || v === '' ? String(r[key]) : String(v); };
+      let list = visible(t), more = false;
+      if (Array.isArray(p.ids)) {
+        const want = {};
+        p.ids.slice(0, 200).forEach(function (id) { want[String(id)] = true; });
+        list = list.filter(function (r) { return want[String(r[key])]; });
+      } else {
+        const term = String(p.search || '').trim().toLowerCase();
+        const limit = Math.max(1, Math.min(200, Math.floor(Number(p.limit)) || 50));
+        list = (term ? list.filter(function (r) { return label(r).toLowerCase().indexOf(term) !== -1; }) : list.slice()).sort(function (a, b) { return label(a).localeCompare(label(b)); });
+        more = list.length > limit;
+        list = list.slice(0, limit);
+      }
+      return { title: title, items: list.map(function (r) { return { id: String(r[key]), label: label(r).slice(0, 120) }; }), more: more };
+    },
     'records.export': function (p) {
       const t = tableFor(p);
       const res = query(t, Object.assign({}, p.query || {}, { page: 1, pageSize: 500 }));
@@ -2001,6 +2180,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     '.devbar button[aria-pressed="true"]{background:#fbbf24;color:#1f1300;border-color:#fbbf24}',
     '.devbar .spacer{flex:1}',
     '.devbar a{color:#9ecbff}',
+    '.mock-switches{display:flex;flex-wrap:wrap;gap:4px 18px;padding:5px 12px;background:#2a303d;color:#c8cdd6;font:12px/1.5 var(--font);border-bottom:1px solid #000}',
+    '.mock-switches a{color:#9ecbff}.mock-switches [aria-current="true"]{color:#fbbf24;font-weight:700;text-decoration:none}',
     '.notes h3{margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3)}',
     '.notes ul{margin:0;padding-left:18px}.notes li{margin:3px 0}.notes code{background:var(--surface-2);padding:1px 4px;border-radius:4px}',
     '@media (max-width:640px){.devbar .opt-label{display:none}}'
@@ -2121,82 +2302,74 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 })(window);
 </script>
 <script>
-/* ---------------- MOCK DATA & ROUTES ---------------- */
-(function () {
-  const r = MockData.rng(12);
-  const people = MockData.people(24, 41).map(function (p, i) { return Object.assign(p, { status: MockData.pick(r, ['Active', 'Lead', 'Overdue']), due: [0, 4999, 12999, 2499][i % 4] }); });
-  window.__sheetRows = people;
-  window.__activeRow = 3;
-  MockServer.routes({
-    'sheet.selection': function () {
-      const i = window.__activeRow - 2;
-      if (i < 0 || i >= people.length) return { row: window.__activeRow, record: null };
-      return { row: window.__activeRow, record: people[i] };
-    },
-    'payments.remind': function (p) { if (!p.id) throw MockServer.error('VALIDATION', 'Select a customer row first.'); return { channel: 'WHATSAPP', status: 'accepted' }; },
-    'records.update': function (p) { const x = people.find(function (y) { return y.id === p.id; }); Object.assign(x, p.patch); return x; }
-  });
-})();
-
-/* ---------------- PAGE LOGIC ---------------- */
+/* ---------------- MOCK ROUTES & EDITOR SIMULATION (production: AppRoutes.gs sheet.selection, Api.gs records.update; Google's editor) ---------------- */
 (function () {
   const $ = UI.$, h = UI.h;
-  const rows = window.__sheetRows;
-  const COLS = ['id', 'name', 'email', 'city', 'status', 'due'];
+  const r = MockData.rng(12);
+  MockServer.table('Customers', {
+    searchable: ['name', 'email', 'city'],
+    fields: { name: { type: 'string', required: true }, email: { type: 'email' }, phone: { type: 'phone' }, city: { type: 'string' },
+      status: { type: 'enum', values: ['Lead', 'Active', 'Paused'] }, notes: { type: 'text', max: 2000 },
+      createdAt: { type: 'datetime', readOnly: true }, updatedAt: { type: 'datetime', readOnly: true } },
+    rows: MockData.people(24, 41).map(function (p, i) {
+      return { id: p.id, name: p.name, email: p.email, phone: p.phone, city: p.city, status: MockData.pick(r, ['Active', 'Lead', 'Paused']),
+        notes: i % 5 === 0 ? 'Prefers WhatsApp.' : '', createdAt: MockData.day(-40 + i), updatedAt: MockData.day(-(i % 9) - 1) };
+    })
+  });
+  const CUSTOMER_COLS = ['id', 'name', 'email', 'phone', 'city', 'status', 'notes'];
+  const EMPTY_ROWS = 3; // blank rows under the data, like a real sheet
+  const sheets = {
+    Customers: { table: 'Customers' },
+    Summary: { table: null, rows: [['City', 'Customers']].concat(MockData.cities.slice(0, 6).map(function (c) { return [c, String(MockServer.tableRows('Customers').filter(function (x) { return x.city === c; }).length)]; })) }
+  };
+  const sel = { sheet: 'Customers', row: 4 };
 
+  MockServer.routes({
+    // The same answer as sheetSelection_ in AppRoutes.gs, from the simulated selection.
+    'sheet.selection': function () {
+      const s = sheets[sel.sheet];
+      const base = { sheet: sel.sheet, row: sel.row, table: s.table, record: null };
+      if (!s.table) return Object.assign(base, { reason: 'not_a_table' });
+      if (sel.row < 2) return Object.assign(base, { reason: 'header_row' });
+      const rec = MockServer.tableRows('Customers')[sel.row - 2];
+      if (!rec) return Object.assign(base, { reason: 'empty_row' });
+      return Object.assign(base, { record: JSON.parse(JSON.stringify(rec)), reason: null });
+    }
+  });
+
+  // ---- the grid (Google's editor in production)
   function renderSheet() {
     const t = $('#sheet');
+    const s = sheets[sel.sheet];
+    const data = s.table ? MockServer.tableRows('Customers').map(function (x) { return CUSTOMER_COLS.map(function (c) { return x[c] === null || x[c] === undefined ? '' : String(x[c]); }); }) : s.rows.slice(1);
+    const header = s.table ? CUSTOMER_COLS : s.rows[0];
+    const lastRow = data.length + 1 + (s.table ? EMPTY_ROWS : 0);
     UI.clear(t);
-    t.appendChild(h('thead', null, h('tr', null, h('th', { 'aria-hidden': 'true' }, ''), COLS.map(function (_, i) { return h('th', null, String.fromCharCode(65 + i)); }))));
-    const tb = h('tbody', null, h('tr', { class: 'header-row' }, h('th', null, '1'), COLS.map(function (c) { return h('td', null, c); })));
-    rows.forEach(function (p, i) {
-      const rowNum = i + 2;
-      const tr = h('tr', { class: rowNum === window.__activeRow ? 'sel' : '', tabindex: '0', 'aria-selected': String(rowNum === window.__activeRow), on: {
-        click: function () { window.__activeRow = rowNum; renderSheet(); },
-        keydown: function (e) { if (e.key === 'ArrowDown' && rowNum < rows.length + 1) { window.__activeRow = rowNum + 1; renderSheet(); tb.querySelector('tr.sel').focus(); } if (e.key === 'ArrowUp' && rowNum > 2) { window.__activeRow = rowNum - 1; renderSheet(); tb.querySelector('tr.sel').focus(); } }
-      } }, h('th', null, String(rowNum)), COLS.map(function (c, k) { return h('td', { class: rowNum === window.__activeRow && k === 1 ? 'active' : '' }, c === 'due' ? (p.due ? '₹' + p.due : '') : p[c]); }));
+    t.appendChild(h('thead', null, h('tr', null, h('th', { 'aria-hidden': 'true' }, ''), header.map(function (_, i) { return h('th', { scope: 'col' }, String.fromCharCode(65 + i)); }))));
+    const tb = h('tbody');
+    for (let rowNum = 1; rowNum <= lastRow; rowNum++) {
+      const cells = rowNum === 1 ? header : (data[rowNum - 2] || header.map(function () { return ''; }));
+      const tr = h('tr', { class: (rowNum === 1 ? 'header-row ' : '') + (rowNum === sel.row ? 'sel' : ''), tabindex: rowNum === sel.row ? '0' : '-1', 'aria-selected': String(rowNum === sel.row), 'data-row': String(rowNum) },
+        h('th', { scope: 'row' }, String(rowNum)), cells.map(function (v, k) { return h('td', { class: rowNum === sel.row && k === 1 ? 'active' : '', title: v }, v); }));
       tb.appendChild(tr);
+    }
+    tb.addEventListener('click', function (e) { const tr = e.target.closest('tr[data-row]'); if (tr) { sel.row = Number(tr.getAttribute('data-row')); renderSheet(); focusRow(); } });
+    tb.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      sel.row = Math.max(1, Math.min(lastRow, sel.row + (e.key === 'ArrowDown' ? 1 : -1)));
+      renderSheet(); focusRow();
     });
     t.appendChild(tb);
   }
-
-  // ---------- sidebar UI (production: Sidebar.html)
-  let last = null;
-  function sidebar() {
-    const frame = $('#sb-frame');
-    const card = h('div', { class: 'card card-body stack-sm', 'aria-live': 'polite' }, h('span', { class: 'skeleton', style: { height: '60px' } }));
-    const refresh = h('button', { type: 'button', class: 'btn btn-sm btn-block' }, UI.icon('refresh'), 'Use selected row');
-    UI.mount(frame, h('div', { class: 'stack' },
-      h('div', null, h('div', { class: 'mini-label' }, 'Selected row'), h('p', { class: 'muted small', style: { margin: '2px 0 0' } }, 'Click a row in the sheet, then refresh. Sidebars get no selection events.')),
-      card, refresh,
-      h('div', { class: 'card card-body stack-sm' }, h('div', { class: 'mini-label' }, 'Quick note'),
-        h('label', { class: 'sr-only', for: 'sb-note' }, 'Note'), h('textarea', { class: 'textarea', id: 'sb-note', rows: 2, placeholder: 'Add a note to this customer…' }),
-        h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'sb-save' }, 'Save note')),
-      h('p', { class: 'muted small' }, 'This panel is 300 px wide like a real Sheets sidebar.')));
-    function load() {
-      gasRun('sheet.selection').then(function (res) {
-        last = res.record;
-        if (!res.record) { UI.mount(card, h('p', { class: 'muted small', style: { margin: 0 } }, 'Row ' + res.row + ' is not a customer row.')); return; }
-        const c = res.record;
-        UI.mount(card, h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, UI.avatar(c.name), h('div', { style: { minWidth: 0 } }, h('strong', { class: 'truncate', style: { display: 'block' } }, c.name), h('span', { class: 'muted small' }, 'Row ' + res.row + ' · ' + c.city))),
-          h('div', { class: 'row-between small' }, h('span', null, 'Status'), UI.badge(c.status, c.status === 'Overdue' ? 'danger' : c.status === 'Active' ? 'success' : 'info')),
-          h('div', { class: 'row-between small' }, h('span', null, 'Amount due'), h('strong', null, c.due ? UI.format.money(c.due) : '—')),
-          c.due ? h('button', { type: 'button', class: 'btn btn-sm btn-block', on: { click: function (e) {
-            UI.busy(e.currentTarget, gasRun('payments.remind', { id: c.id }), 'Sending…').then(function () { gToast('Reminder sent to ' + c.name.split(' ')[0], 'Kit Studio'); }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
-          } } }, UI.icon('bell'), 'Send payment reminder') : null);
-      }).catch(function (err) { UI.mount(card, UI.errorState(err, load)); });
-    }
-    refresh.addEventListener('click', load);
-    $('#sb-save').addEventListener('click', function () {
-      if (!last) return UI.toast('Select a customer row first', { type: 'warning' });
-      const note = $('#sb-note').value.trim();
-      if (!note) return UI.toast('Write a note first', { type: 'warning' });
-      UI.busy($('#sb-save'), gasRun('records.update', { table: 'Customers', id: last.id, patch: { notes: note } }), 'Saving…').then(function () { $('#sb-note').value = ''; gToast('Note saved on row ' + window.__activeRow, 'Kit Studio'); });
-    });
-    load();
+  function focusRow() { const tr = $('#sheet tr.sel'); if (tr) tr.focus(); }
+  function renderTabs() {
+    UI.mount($('#sheet-tabs'), Object.keys(sheets).map(function (name) {
+      return h('button', { type: 'button', role: 'tab', 'aria-selected': String(name === sel.sheet), on: { click: function () { sel.sheet = name; sel.row = 2; renderTabs(); renderSheet(); } } }, name);
+    }));
   }
 
-  // ---------- Spreadsheet.toast & dialogs (simulated)
+  // ---- Spreadsheet.toast, dialogs and the custom menu (simulated)
   function gToast(msg, title) {
     const old = $('.gtoast'); if (old) old.remove();
     const t = h('div', { class: 'gtoast', role: 'status' }, h('strong', null, title || ''), msg);
@@ -2208,30 +2381,131 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       h('div', { class: 'gd-title' }, title, h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Close', on: { click: function () { back.remove(); } } }, '✕')),
       h('div', { class: 'gd-body' }, body)));
     $('#editor').appendChild(back);
-    const f = back.querySelector('button, input'); if (f) f.focus();
+    const f = back.querySelector('button, input, a'); if (f) f.focus();
   }
+  function appDialog() {
+    gDialog('Kit Studio', 600, 420, h('div', { class: 'stack-sm' },
+      h('p', null, 'showDialog() opens the web app (Index.html) in a modal dialog: ', h('code', null, 'showModalDialog(html.setWidth(600).setHeight(420), title)'), '. It does not pause the server script and closes itself with ', h('code', null, 'google.script.host.close()'), '.'),
+      h('p', null, h('a', { href: '../navigation/web-app.html' }, 'Open the web app mockup'), ' to see what it shows.'),
+      h('button', { type: 'button', class: 'btn btn-primary', on: { click: function () { $('.gdialog-back').remove(); } } }, 'Done')));
+  }
+  function openSidebar() { $('#work').classList.remove('no-sidebar'); $('#sidebar').hidden = false; $('#refresh').click(); }
+  function closeSidebar() { $('#sidebar').hidden = true; $('#work').classList.add('no-sidebar'); gToast('google.script.host.close() closed the sidebar', 'Kit Studio'); }
 
-  // ---------- custom menu (production: onOpen)
   $('#custom-menu').addEventListener('click', function (e) {
     const btn = e.currentTarget;
     if ($('.gmenu')) { $('.gmenu').remove(); btn.setAttribute('aria-expanded', 'false'); return; }
     btn.setAttribute('aria-expanded', 'true');
     const rect = btn.getBoundingClientRect(), host = $('#editor').getBoundingClientRect();
     const close = function () { menu.remove(); btn.setAttribute('aria-expanded', 'false'); };
-    const menu = h('div', { class: 'gmenu', role: 'menu', style: { left: (rect.left - host.left) + 'px', top: (rect.bottom - host.top + 4) + 'px' } },
-      h('button', { role: 'menuitem', on: { click: function () { close(); $('#work').classList.remove('no-sidebar'); $('#sidebar').hidden = false; sidebar(); } } }, 'Open app sidebar'),
-      h('button', { role: 'menuitem', on: { click: function () { close(); gDialog('Kit Studio', 600, 420, h('div', { class: 'stack-sm' }, h('p', null, 'A modal dialog created with ', h('code', null, 'showModalDialog(html.setWidth(600).setHeight(420), title)'), '. It does not pause the server script, and it closes itself with ', h('code', null, 'google.script.host.close()'), '.'), h('button', { type: 'button', class: 'btn btn-primary', on: { click: function () { $('.gdialog-back').remove(); gToast('Dialog closed', 'Kit Studio'); } } }, 'Done'))); } } }, 'Open app in dialog'),
+    const menu = h('div', { class: 'gmenu', role: 'menu', style: { left: Math.max(0, Math.min(rect.left - host.left, host.width - 240)) + 'px', top: (rect.bottom - host.top + 4) + 'px' } },
+      h('button', { role: 'menuitem', on: { click: function () { close(); openSidebar(); } } }, 'Open app sidebar'),
+      h('button', { role: 'menuitem', on: { click: function () { close(); appDialog(); } } }, 'Open app in dialog'),
       h('hr'),
-      h('button', { role: 'menuitem', on: { click: function () { close(); gToast('Created 3 sheets and 2 columns', 'setupDatabase()'); } } }, 'Set up database sheets'),
+      h('button', { role: 'menuitem', on: { click: function () { close(); gToast('Created the missing sheets and columns', 'setupDatabase()'); } } }, 'Set up database sheets'),
       h('button', { role: 'menuitem', on: { click: function () { close(); gDialog('Install triggers?', 420, 220, h('div', { class: 'stack-sm' }, h('p', { style: { margin: 0 } }, 'Ui.alert(…, ButtonSet.YES_NO) pauses the script until the user answers.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', on: { click: function () { $('.gdialog-back').remove(); gToast('3 triggers installed', 'installTriggers()'); } } }, 'Yes'), h('button', { type: 'button', class: 'btn', on: { click: function () { $('.gdialog-back').remove(); } } }, 'No')))); } } }, 'Install triggers'));
     $('#editor').appendChild(menu);
     menu.querySelector('button').focus();
     menu.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { close(); btn.focus(); } });
     setTimeout(function () { document.addEventListener('mousedown', function off(ev) { if (!menu.contains(ev.target) && ev.target !== btn) { close(); document.removeEventListener('mousedown', off); } }); }, 0);
   });
-  $('#sb-close').addEventListener('click', function () { $('#sidebar').hidden = true; $('#work').classList.add('no-sidebar'); gToast('google.script.host.close() closed the sidebar', 'Kit Studio'); });
-  document.addEventListener('mock:reload', sidebar);
-  renderSheet(); sidebar();
+  $('#sb-close').addEventListener('click', closeSidebar);
+
+  // ---- google.script in the sidebar's frame: api() goes to MockServer; host.close / editor.focus / showDialog drive the simulation.
+  function runner() {
+    let ok = null, fail = null;
+    const r = {
+      withSuccessHandler: function (f) { ok = f; return r; },
+      withFailureHandler: function (f) { fail = f; return r; },
+      withUserObject: function () { return r; },
+      api: function (action, payload, token) {
+        MockServer.handle(action, payload || {}, token).then(function (env) {
+          if (action === 'records.update' && env.ok) renderSheet(); // the edit shows in the grid
+          if (ok) ok(env);
+        }, function (err) { if (fail) fail(err); });
+      },
+      showDialog: function () { appDialog(); if (ok) ok(null); }
+    };
+    return r;
+  }
+  const script = { host: { close: closeSidebar, setHeight: function () {}, setWidth: function () {}, editor: { focus: focusRow } } };
+  Object.defineProperty(script, 'run', { get: runner });
+  window.google = { script: script };
+
+  document.addEventListener('mock:reload', function () { $('#refresh').click(); });
+  renderTabs();
+  renderSheet();
+})();
+</script>
+<script>
+/* ---------------- PAGE LOGIC (templates/frontend/Sidebar.html, unchanged) ---------------- */
+(function () {
+  'use strict';
+  const $ = UI.$, h = UI.h;
+  UI.brand.apply(UI.brand.current()); // company colour and formats (boot.brand from showSidebar)
+  const REASONS = {
+    no_selection: 'Nothing is selected.',
+    other_spreadsheet: 'This app reads a different spreadsheet (APP.SPREADSHEET_ID).',
+    not_a_table: 'This sheet is not one of the app\'s tables.',
+    header_row: 'That is the header row. Select a data row.',
+    empty_row: 'That row is empty.',
+    not_visible: 'You cannot see that record.',
+    forbidden: 'You do not have access to this table.'
+  };
+  let current = null; // { table, row, record }
+  let seq = 0;         // google.script.run answers can arrive out of order
+
+  function load() {
+    const my = ++seq;
+    UI.mount($('#record'), h('span', { class: 'skeleton', style: { height: '56px' } }));
+    return gasRun('sheet.selection').then(function (sel) {
+      if (my !== seq) return;
+      current = sel;
+      const r = sel.record;
+      if (!r) {
+        UI.mount($('#record'), h('p', { class: 'muted small', style: { margin: 0 } },
+          (sel.sheet ? sel.sheet + (sel.row ? ' · row ' + sel.row : '') + ': ' : '') + (REASONS[sel.reason] || 'No record.')));
+        $('#save').disabled = true;
+        return;
+      }
+      const title = r.name || r.title || r.fullName || r.customerName || r.id;
+      UI.mount($('#record'),
+        h('div', { class: 'who' }, UI.avatar(String(title)), h('div', null, h('strong', { class: 'truncate', style: { display: 'block' } }, String(title)), h('span', { class: 'muted small' }, sel.table + ' · row ' + sel.row))),
+        r.status ? h('div', { class: 'row-between small' }, h('span', null, 'Status'), UI.badge(String(r.status), 'info')) : null,
+        r.email ? h('div', { class: 'row-between small' }, h('span', null, 'Email'), h('span', { class: 'truncate', style: { maxWidth: '170px' } }, r.email)) : null,
+        r.updatedAt ? h('div', { class: 'row-between small' }, h('span', null, 'Updated'), h('span', null, UI.format.relative(r.updatedAt))) : null);
+      $('#save').disabled = !Object.prototype.hasOwnProperty.call(r, 'notes');
+      $('#note').value = r.notes || '';
+    }).catch(function (err) {
+      if (my === seq) UI.mount($('#record'), UI.errorState(err, load));
+    });
+  }
+
+  $('#refresh').addEventListener('click', function (e) { UI.busy(e.currentTarget, load(), 'Refreshing…'); });
+
+  $('#note-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!current || !current.record) return UI.toast('Select a record row first', { type: 'warning' });
+    const r = current.record;
+    UI.busy($('#save'), gasRun('records.update', { table: current.table, id: r.id, patch: { notes: $('#note').value.trim() }, expectedUpdatedAt: r.updatedAt }), 'Saving…')
+      .then(function (saved) {
+        current.record = saved;
+        UI.toast('Saved on row ' + current.row, { type: 'success' });
+        google.script.host.editor.focus(); // hand focus back to the grid
+      })
+      .catch(function (err) {
+        if (err.code === 'CONFLICT') { UI.toast('The row changed since you loaded it. Refreshed.', { type: 'warning' }); load(); }
+        else UI.toast((err.details && err.details.notes) || err.message, { type: 'danger' });
+      });
+  });
+
+  // showDialog is a public server function (menu item); calling it directly is fine.
+  $('#open-dialog').addEventListener('click', function () {
+    google.script.run.withFailureHandler(function (err) { UI.toast(err.message, { type: 'danger' }); }).showDialog();
+  });
+  $('#close').addEventListener('click', function () { google.script.host.close(); });
+
+  load();
 })();
 </script>
 </body>

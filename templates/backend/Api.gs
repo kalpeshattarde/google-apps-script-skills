@@ -88,6 +88,9 @@ const API_ROUTES = {
 
   // Operations
   'logs.recent': { role: 'admin', handler: (p) => Log.recent(p.limit, p.level) },
+  // A page reports a script error nobody handled (UI.errors in the UI kit). Any role, because errors
+  // happen before sign-in too; so it only writes a short, capped log line, and is rate-limited.
+  'client.error': { role: 'none', handler: (p, ctx) => reportClientError_(p, ctx) },
   'triggers.list': { role: 'admin', handler: () => optionalModule_('Triggers').list() },
   'triggers.install': { role: 'admin', handler: () => optionalModule_('Triggers').installAll() }
 };
@@ -172,6 +175,34 @@ function getRoute_(action) {
   if (typeof APP_ROUTES !== 'undefined' && has(APP_ROUTES)) return APP_ROUTES[action];
   const mod = kitModules_().filter(m => has(m.routes))[0];
   return mod ? mod.routes[action] : null;
+}
+
+const CLIENT_ERROR_LIMITS = { PER_PERSON: 20, ANONYMOUS: 100, WINDOW_S: 600 };
+
+/**
+ * Logs one page error (route client.error) as WARN in category "client". Every field is cut to a short
+ * length and control characters are removed, so a page can't write large or misleading log lines;
+ * reports over the limit (per person, or for all anonymous visitors together, per 10 minutes) are
+ * dropped quietly — a broken page must not turn into a flood of log rows.
+ * @return {{logged: boolean}}
+ */
+function reportClientError_(p, ctx) {
+  const text = (v, max) => String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').slice(0, max);
+  const whole = (v) => (Number(v) >= 0 && Number(v) % 1 === 0 && Number(v) < 1e7 ? Number(v) : null);
+  const message = text(p.message, 300).trim();
+  if (!message) throw new AppError('VALIDATION', 'A message is required.', { message: 'Required.' });
+  const cache = CacheService.getScriptCache();
+  const who = ctx && ctx.email ? 'cerr:' + ctx.email.toLowerCase() : 'cerr:anonymous';
+  const count = Number(cache.get(who)) || 0;
+  if (count >= (ctx && ctx.email ? CLIENT_ERROR_LIMITS.PER_PERSON : CLIENT_ERROR_LIMITS.ANONYMOUS)) return { logged: false };
+  cache.put(who, String(count + 1), CLIENT_ERROR_LIMITS.WINDOW_S);
+  const kinds = ['error', 'rejection', 'call', 'resize'];
+  Log.warn('client', 'Page error: ' + message, {
+    kind: kinds.indexOf(p.kind) !== -1 ? p.kind : 'error',
+    page: text(p.page, 60), source: text(p.source, 200), line: whole(p.line), col: whole(p.col),
+    action: text(p.action, 60), code: text(p.code, 30), trace: text(p.stack, 1000), browser: text(p.userAgent, 200)
+  });
+  return { logged: true };
 }
 
 function requireTableName_(name) {

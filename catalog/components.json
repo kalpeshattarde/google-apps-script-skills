@@ -2,7 +2,7 @@
   "description": "UI components and patterns buildable with Google Apps Script, with implementation guidance.",
   "generatedBy": "tools/build-catalog.mjs (edit catalog/src/*.mjs, not this file)",
   "verified": "2026-10-17",
-  "count": 94,
+  "count": 96,
   "items": [
     {
       "id": "app-shell",
@@ -46,11 +46,12 @@
       "files": [
         "WebApp.gs",
         "Index.html",
+        "App.html",
         "UiKit.html"
       ],
       "connect": [
-        "Use templates/frontend/Index.html as the shell.",
-        "Add one partial per view and switch views client-side."
+        "Use templates/frontend/Index.html as the shell; its views live in App.html (VIEWS: one render function per view).",
+        "Add a view to VIEWS and a link to the navigation; views switch client-side."
       ],
       "production": [
         "Keep data loading per view (async after render)",
@@ -65,7 +66,7 @@
       "performance": [
         "Template scriptlets run before HTML is sent — keep them light."
       ],
-      "mockup": "mockups/navigation/app-shell.html",
+      "mockup": "mockups/navigation/web-app.html",
       "mappings": [
         "web-app-page",
         "spa-navigation"
@@ -100,6 +101,7 @@
       "filesInKit": [
         "WebApp.gs",
         "Index.html",
+        "App.html",
         "UiKit.html"
       ]
     },
@@ -463,6 +465,105 @@
       "implementationLabel": "Custom HTML/CSS/JS in HTML Service (this kit)",
       "filesInKit": [
         "WebApp.gs",
+        "UiKit.html"
+      ]
+    },
+    {
+      "id": "role-navigation",
+      "name": "Navigation by role (page shell)",
+      "category": "layout",
+      "thumb": "shell",
+      "complexity": "intermediate",
+      "implementation": "custom",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "limited",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "summary": "The shell around every generated page: a menu of the pages this person may open, a header with the bell and the account menu, and the sign-in screen for app accounts.",
+      "problem": "A menu written by hand shows pages people can't open or misses new ones, and every page needs the same header and sign-in behaviour.",
+      "ux": "Sections with icons and the current page marked; collapsible on desktop, a drawer on phones; an account menu (change password, sign out) for app accounts; \"No access to this page\" when an account's role is too low.",
+      "whenToUse": [
+        "Apps made of separate pages (KIT_PAGES)",
+        "Apps with several roles or with app accounts"
+      ],
+      "whenNotToUse": [
+        "A single-page app (Index.html switches its own views)",
+        "Sidebars and dialogs"
+      ],
+      "services": [
+        "HtmlService"
+      ],
+      "functions": [
+        "doGet(e) → pageBoot_({ page, minRole }, ctx)",
+        "navPages_(ctx)",
+        "api('auth.me' | 'auth.login' | 'auth.logout')"
+      ],
+      "client": [
+        "KitShell.mount({ active, title })",
+        "KitShell.url(name) / KitShell.go(name)",
+        "KitShell.user()",
+        "UI.signIn holds page calls until signed in"
+      ],
+      "files": [
+        "AppShell.html",
+        "WebApp.gs",
+        "KitPages.gs",
+        "modules/Accounts.gs",
+        "UiKit.html"
+      ],
+      "connect": [
+        "Include it after UiKit (<?!= include('AppShell'); ?>) and call KitShell.mount({ active: boot.page, title })",
+        "Give every KIT_PAGES entry a minRole, section and icon"
+      ],
+      "production": [
+        "doGet refuses a page above the role (Google sign-in); with app accounts the shell shows \"No access\" after sign-in"
+      ],
+      "limitations": [
+        "The menu only hides pages; every route checks the role on the server",
+        "Links open in the whole tab (target _top)"
+      ],
+      "security": [
+        "Enforce permissions on the server (Db.access_), not by hiding buttons."
+      ],
+      "performance": [
+        "The menu comes with the page (boot data): no extra call"
+      ],
+      "mockup": "mockups/navigation/page-shell.html",
+      "mappings": [
+        "web-app-page",
+        "user-identity-roles"
+      ],
+      "recipes": [
+        "recipes/24-auth-roles-row-security.md",
+        "recipes/31-password-sign-in.md"
+      ],
+      "docs": [
+        {
+          "title": "Web apps (doGet/doPost, deployments)",
+          "url": "https://developers.google.com/apps-script/guides/web"
+        },
+        {
+          "title": "HTML templates & scriptlets",
+          "url": "https://developers.google.com/apps-script/guides/html/templates"
+        }
+      ],
+      "keywords": [
+        "navigation",
+        "menu",
+        "roles",
+        "shell",
+        "sidebar nav",
+        "sign in",
+        "permissions"
+      ],
+      "categoryLabel": "Layout & navigation",
+      "implementationLabel": "Custom HTML/CSS/JS in HTML Service (this kit)",
+      "filesInKit": [
+        "AppShell.html",
+        "WebApp.gs",
+        "KitPages.gs",
         "UiKit.html"
       ]
     },
@@ -1826,6 +1927,122 @@
       "implementationLabel": "Custom HTML/CSS/JS in HTML Service (this kit)",
       "filesInKit": [
         "Db.gs"
+      ]
+    },
+    {
+      "id": "records-page",
+      "name": "Records page from the schema",
+      "category": "tables",
+      "thumb": "table",
+      "complexity": "intermediate",
+      "implementation": "custom",
+      "contexts": {
+        "sidebar": "no",
+        "dialog": "limited",
+        "webapp": "yes",
+        "external": "yes"
+      },
+      "summary": "One page for any table in Schemas.gs: search, a filter, pages of 25 records as a list or as cards, a form built from the field rules, links to other tables by name, CSV export.",
+      "problem": "Every new table needs a list and a form; one hand-made page per table repeats the same code and falls behind the schema.",
+      "ux": "Toolbar (search, a filter on the first choice field, count), list or cards, a ⋯ menu per record (edit and archive, or view for read-only people), a drawer form with errors next to the fields, pager.",
+      "whenToUse": [
+        "Own tables of a generated app (create-app adds the page)",
+        "Admin screens for simple tables"
+      ],
+      "whenNotToUse": [
+        "Screens with their own workflow (approvals, a board) — build a page from a mockup",
+        "Sheets sidebars (300 px)"
+      ],
+      "services": [
+        "HtmlService",
+        "SpreadsheetApp (via Db.gs)",
+        "LockService (writes)"
+      ],
+      "functions": [
+        "api('records.schema', { table }) → Db.describe",
+        "api('records.list' | 'records.options' | 'records.create' | 'records.update' | 'records.delete' | 'records.export')"
+      ],
+      "client": [
+        "Columns from list: true fields, else the first five",
+        "Form controls by field type",
+        "Link picker that searches on the server",
+        "Sequence guard on every list call"
+      ],
+      "files": [
+        "RecordsPage.html",
+        "AppShell.html",
+        "UiKit.html",
+        "Api.gs",
+        "Db.gs",
+        "Schemas.gs",
+        "KitPages.gs (KIT_PAGES entry)"
+      ],
+      "connect": [
+        "Add a KIT_PAGES entry { file: 'RecordsPage', table: 'WorkOrders', title, section, icon, minRole } — create-app writes it for own tables",
+        "view: 'cards' in that entry shows the records as cards"
+      ],
+      "production": [
+        "Give the table an access block",
+        "Mark list columns (list: true) and the naming field (title)",
+        "Add an archivedAt field to archive instead of deleting"
+      ],
+      "limitations": [
+        "Export: the first 500 matching rows",
+        "Reads the whole table per call, like records.list"
+      ],
+      "security": [
+        "Render data with textContent/UI.h — never build HTML strings from sheet data (stored XSS).",
+        "Enforce permissions on the server (Db.access_), not by hiding buttons.",
+        "Untrusted text is stored with a leading apostrophe when it starts with = + - @ (formula injection)."
+      ],
+      "performance": [
+        "One records.list call per page of rows; one records.options call per linked table"
+      ],
+      "mockup": "mockups/tables/records-page.html",
+      "mappings": [
+        "server-filter-pagination",
+        "save-record",
+        "delete-record",
+        "csv-export"
+      ],
+      "recipes": [
+        "recipes/02-schema-driven-crud.md",
+        "recipes/32-new-app-from-blueprint.md"
+      ],
+      "docs": [
+        {
+          "title": "HTML templates & scriptlets",
+          "url": "https://developers.google.com/apps-script/guides/html/templates"
+        },
+        {
+          "title": "LockService",
+          "url": "https://developers.google.com/apps-script/reference/lock/lock-service"
+        },
+        {
+          "title": "google.script.run reference",
+          "url": "https://developers.google.com/apps-script/guides/html/reference/run"
+        }
+      ],
+      "keywords": [
+        "records page",
+        "schema",
+        "generic page",
+        "own table",
+        "cards",
+        "list",
+        "form",
+        "link field"
+      ],
+      "categoryLabel": "Tables & records",
+      "implementationLabel": "Custom HTML/CSS/JS in HTML Service (this kit)",
+      "filesInKit": [
+        "RecordsPage.html",
+        "AppShell.html",
+        "UiKit.html",
+        "Api.gs",
+        "Db.gs",
+        "Schemas.gs",
+        "KitPages.gs (KIT_PAGES entry)"
       ]
     },
     {

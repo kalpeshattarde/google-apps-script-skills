@@ -138,6 +138,20 @@ Checked 2026-10-24. The Apps Script release notes had nothing after 2026-09-14.
 | Announcement (2026-10-12): OAuth clients calling Google's Workspace MCP servers (Chat, Gmail, Calendar, Docs, Drive, Sheets, Slides; Developer Preview) must have "Use this client for an AI-powered agent" selected in Google Auth Platform; from 2026-11-11 the servers reject other clients, and a client not marked by 2026-11-12 can't be marked later (create a new agentic client). Apps that only call the REST APIs are unaffected | Documented | [Workspace release notes](https://developers.google.com/workspace/release-notes) |
 | Docs, Sheets and Slides MCP servers read and manage comments; `writeControl` on updates; Slides adds `read_slide_page` and thumbnails (2026-10-01, Developer Preview) | Documented | [Workspace release notes](https://developers.google.com/workspace/release-notes) |
 
+### Added 2026-10-26: pages without errors (UI.errors, page-check)
+
+Used by `UI.errors` (`mockups/shared/ui.js`), the route `client.error`, `tools/page-check.mjs` and the `gas-frontend-quality` skill. Checked 2026-10-26.
+
+| Fact | Status | Source |
+|---|---|---|
+| A cross-origin script loaded without CORS gets "limited" error logging through `window.onerror` | Documented | [MDN: crossorigin](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/crossorigin) |
+| Chrome reports such errors as the message "Script error." with no file, line or error object | Kit observation (Chrome, 2026-10-26) | `UI.errors` skips them |
+| The window `error` event is "only generated for script errors thrown synchronously, such as during initial loading or within event handlers"; failed picture loads fire `error` on the element | Documented (MDN, page partly ambiguous) | [MDN: Window error event](https://developer.mozilla.org/en-US/docs/Web/API/Window/error_event) |
+| An uncaught error in `doGet` reaches the browser as Google's error page with HTTP 200 | Community pattern (the emulator does the same) | `tools/lib/gas-local.mjs`; page-check reports it as `render` (no boot data) |
+| page-check: 344 page loads across the 10 blueprints and 152 for an app with every page plus own tables were clean after the fixes of 2026-10-26 (AI Copilot label, customer landing page, sample pictures, UPLOAD_FOLDER_ID message) — **as page-check could see then**: it read exceptions and console errors only, so the ResizeObserver loop below (a "Something went wrong" message on every page with a chart) went unseen. page-check now also reads what the page reports itself | Kit observation (emulator + headless Chrome, not Google) | `tools/page-check.mjs` |
+| When resize observations are deferred to the next paint, the browser fires an `error` event on `Window` with the message "ResizeObserver loop completed with undelivered notifications."; the layout settles unless it keeps firing (people may see it jump); fix an intentional loop by doing the resize work in `requestAnimationFrame` | Documented | [MDN: ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) ("Observation Errors") |
+| Chrome logs no exception or console error for it (the DevTools protocol reports nothing), so only a window `error` listener sees it; the kit's charts drew inside the observer's callback and set it off on every chart page | Kit observation (headless Chrome 155, 2026-10-26) | `mockups/shared/charts.js` now draws in the next frame; `UI.errors` reports it as kind `resize` without a message on screen |
+
 ### Added 2026-10-26: clasp 3 and OWASP Top 10:2025
 
 Used by the `gas-clasp` and `gas-security-review` skills. Checked 2026-10-26.
@@ -458,6 +472,8 @@ Used by [skills/gas-web-app-access](../skills/gas-web-app-access/SKILL.md), `tem
 | [MDN: HTMLCanvasElement.toBlob()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob) | mdnCanvasToBlob |
 | [MDN: HTML Drag and Drop API](https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API) | mdnDnd |
 | [MDN: Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) | mdnVisibility |
+| [MDN: crossorigin attribute (limited window.onerror for cross-origin scripts)](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/crossorigin) | mdnCrossorigin |
+| [MDN: ResizeObserver (observation errors: the "loop completed" error event)](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) | mdnResizeObserver |
 | [ARIA APG: Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) | apgCombobox |
 | [ARIA APG: Modal dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) | apgDialog |
 | [ARIA APG: Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | apgTabs |

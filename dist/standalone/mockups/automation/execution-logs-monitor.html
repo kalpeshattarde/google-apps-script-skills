@@ -1467,7 +1467,9 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
               });
               return;
             }
-            // Thrown errors, timeouts, auth problems and the 6-minute limit land here.
+            // Thrown errors, timeouts, auth problems and the 6-minute limit land here: the server's log
+            // never sees them, so the page reports them (not for client.error itself: no loop).
+            if (action !== 'client.error' && UI.errors) UI.errors.report({ kind: 'call', message: msg || 'google.script.run failed', action: action, code: 'NETWORK' });
             reject({ code: 'NETWORK', message: withAccountHint(msg || 'Request failed. Check your connection and try again.') });
           })
           .api(action, payload || {}, token);
@@ -1497,11 +1499,11 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       const before = document.activeElement;
       const card = h('div', { class: 'card signin-card' });
       const overlay = h('div', { class: 'signin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'signin-title' }, card);
-      // Mockups only: the "STATIC MOCKUP" bar (mock.js) stays visible and usable above the screen.
-      const devbar = document.querySelector('.devbar');
-      if (devbar) overlay.style.top = devbar.offsetHeight + 'px';
+      // Mockups only: the "STATIC MOCKUP" bar and the mockup's choices under it (mock.js) stay visible and usable above the screen.
+      const bars = Array.prototype.filter.call(document.querySelectorAll('.devbar, .mock-switches'), function (el) { return el.parentNode === document.body; });
+      if (bars.length) overlay.style.top = bars.reduce(function (n, el) { return n + el.offsetHeight; }, 0) + 'px';
       const others = Array.prototype.filter.call(document.body.children, function (el) {
-        return !el.hasAttribute('inert') && el !== devbar && !el.classList.contains('toast-region'); // toasts stay readable and dismissable
+        return !el.hasAttribute('inert') && bars.indexOf(el) === -1 && !el.classList.contains('toast-region'); // toasts stay readable and dismissable
       });
       others.forEach(function (el) { el.setAttribute('inert', ''); });
       document.body.appendChild(overlay);
@@ -1649,6 +1651,57 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   UI.boot = function () {
     try { return JSON.parse(document.body.getAttribute('data-boot') || '{}'); } catch (e) { return {}; }
   };
+
+  // ------------------------------------------------------------ errors nobody handled
+  // A script error or a rejected promise nobody caught leaves the page half-working without a word.
+  // UI.errors shows the person one calm message instead and sends a short report to the app's log
+  // (route client.error), so the owner hears about it. Errors from scripts of another origin reach
+  // window "error" as "Script error." with no details (browser rule), so they are skipped.
+  const errorState = { sent: 0, seen: {}, told: false };
+  UI.errors = {
+    max: 5, // reports per page load
+    /**
+     * Reports one error: { kind: 'error'|'rejection'|'call'|'resize', message, source?, line?, col?, stack?, action?, code? }.
+     * The same error is reported once. No extra message on screen for a failed server call ('call': the
+     * page shows its own error state) or a layout loop ('resize': nothing failed).
+     */
+    report: function (info) {
+      const i = info || {};
+      const message = String(i.message || '').slice(0, 300);
+      if (!message || message === 'Script error.') return;
+      const key = (i.kind || 'error') + '|' + message + '|' + (i.line || '') + '|' + (i.action || '');
+      if (errorState.seen[key]) return;
+      errorState.seen[key] = true;
+      if (!errorState.told && i.kind !== 'call' && i.kind !== 'resize' && document.body) {
+        errorState.told = true;
+        try {
+          UI.toast('Something went wrong on this page. If it keeps happening, reload it and tell the app\'s admin.', { type: 'danger' });
+        } catch (e) { /* the message itself must never fail again */ }
+      }
+      if (errorState.sent >= UI.errors.max) return;
+      errorState.sent++;
+      const boot = UI.boot();
+      const stack = i.stack ? String(i.stack).split('\n').slice(0, 6).join('\n') : '';
+      callServer('client.error', {
+        kind: i.kind || 'error', message: message, page: boot.page || '', source: String(i.source || '').slice(0, 200),
+        line: i.line || null, col: i.col || null, stack: stack, action: i.action || '', code: i.code || '',
+        userAgent: String((global.navigator && global.navigator.userAgent) || '').slice(0, 200)
+      }).catch(function () { /* reporting is best effort */ });
+    }
+  };
+  global.addEventListener('error', function (e) {
+    if (!e || typeof e.message !== 'string') return; // a picture or script that failed to load, not a script error
+    // "ResizeObserver loop completed with undelivered notifications." means a layout change was put off to the
+    // next frame (MDN ResizeObserver, Observation Errors): nothing failed, so no message on screen — still
+    // reported, because a loop that keeps going makes the page jump.
+    const resize = /^ResizeObserver loop/.test(e.message);
+    UI.errors.report({ kind: resize ? 'resize' : 'error', message: e.message, source: e.filename, line: e.lineno, col: e.colno, stack: e.error && e.error.stack });
+  });
+  global.addEventListener('unhandledrejection', function (e) {
+    const r = e ? e.reason : null;
+    const message = r && typeof r === 'object' ? (r.message || r.code || 'A promise was rejected') : String(r);
+    UI.errors.report({ kind: 'rejection', message: message, code: r && r.code ? String(r.code) : '', stack: r && r.stack });
+  });
 
   /** Progressive enhancement for static markup: search icons on .search wrappers. */
   UI.enhance = function (root) {
@@ -1838,9 +1891,19 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       draw(w);
     };
     if (global.ResizeObserver) {
-      const ro = new ResizeObserver(function () { run(); });
+      // Draw in the next frame, not inside the observer's callback: drawing changes the element's height,
+      // and a size change while observations are being delivered makes the browser fire "ResizeObserver
+      // loop completed with undelivered notifications" on window (MDN ResizeObserver, Observation Errors).
+      let frame = 0;
+      const next = function () { frame = 0; run(); };
+      const ro = new ResizeObserver(function () {
+        if (!frame) frame = global.requestAnimationFrame ? global.requestAnimationFrame(next) : global.setTimeout(next, 16);
+      });
       ro.observe(el);
-      return { redraw: function () { last = 0; run(); }, destroy: function () { ro.disconnect(); } };
+      return { redraw: function () { last = 0; run(); }, destroy: function () {
+        ro.disconnect();
+        if (frame) { if (global.cancelAnimationFrame) global.cancelAnimationFrame(frame); else global.clearTimeout(frame); frame = 0; }
+      } };
     }
     global.addEventListener('resize', run);
     run();
@@ -2265,7 +2328,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
   };
 
   // ------------------------------------------------------------ server
-  const settings = { latency: 450, failNext: false, empty: false };
+  // role: who the mock answers records.schema/options for (a page's MOCK block may change it to show a viewer).
+  const settings = { latency: 450, failNext: false, empty: false, role: 'admin' };
   const routes = {};
 
   function containsDate(v, depth) {
@@ -2310,6 +2374,44 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       const e = new Error(message);
       e.code = code; e.details = details || null;
       return e;
+    },
+    /**
+     * Demo-only choices that change what the "server" sends (a layout, the person's role), shown as a
+     * row of links under the dev bar. Each link reloads this mockup with ?name=value and keeps the other
+     * choices (in the single-file bundle, its link bridge passes the query in as window.KIT_QUERY).
+     * defs: [{ name, label, options: [[value, text], …] }]; the first option is the default.
+     * Returns { name: chosen value } — call it from the MOCK block, before the page logic reads boot data.
+     */
+    switches: function (defs) {
+      const query = function () { return new URLSearchParams(global.KIT_QUERY || location.search); };
+      const chosen = {};
+      defs.forEach(function (d) {
+        const v = query().get(d.name);
+        chosen[d.name] = d.options.some(function (o) { return o[0] === v; }) ? v : d.options[0][0];
+      });
+      const bar = document.createElement('div');
+      bar.className = 'mock-switches no-print';
+      bar.setAttribute('role', 'region');
+      bar.setAttribute('aria-label', 'Mockup choices');
+      defs.forEach(function (d) {
+        const group = document.createElement('span');
+        group.appendChild(document.createTextNode(d.label + ': '));
+        d.options.forEach(function (o, i) {
+          if (i) group.appendChild(document.createTextNode(' · '));
+          const q = query();
+          q.set(d.name, o[0]);
+          // A mockup opened from a Blob (bundle's "new tab") can't take a query: show the choice as text.
+          const el = document.createElement(location.protocol === 'blob:' ? 'span' : 'a');
+          if (el.tagName === 'A') { el.href = '?' + q.toString(); el.target = '_self'; }
+          el.textContent = o[1];
+          if (chosen[d.name] === o[0]) el.setAttribute('aria-current', 'true');
+          group.appendChild(el);
+        });
+        bar.appendChild(group);
+      });
+      const place = function () { const dev = document.querySelector('.devbar'); document.body.insertBefore(bar, dev ? dev.nextSibling : document.body.firstChild); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(place, 0); }); else place();
+      return chosen;
     },
     /**
      * Navigates to another mockup (relative href) by clicking a real link, so
@@ -2384,6 +2486,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       if (fd.type === 'email') { v = String(v).trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { errors[f] = 'Enter a valid email address.'; return; } }
       if (fd.type === 'phone') { v = String(v).replace(/\D/g, ''); if (v.length === 10) v = '91' + v; if (v.length < 8 || v.length > 15) { errors[f] = 'Enter a valid phone number with country code.'; return; } }
       if (fd.type === 'enum' && (fd.values || []).indexOf(String(v)) === -1) { errors[f] = 'Choose one of: ' + fd.values.join(', ') + '.'; return; }
+      if (fd.type === 'ref' && tables[fd.ref] && !visible(tables[fd.ref]).some(function (r) { return String(r[tables[fd.ref].def.key]) === String(v); })) { errors[f] = 'Choose an existing ' + fd.ref + ' record.'; return; }
       if (fd.type === 'number' || fd.type === 'money' || fd.type === 'integer') {
         v = Number(v);
         if (!isFinite(v)) { errors[f] = 'Enter a number.'; return; }
@@ -2451,12 +2554,29 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     return { rows: rows.slice((page - 1) * pageSize, page * pageSize), total: total, page: page, pageSize: pageSize, pages: pages };
   }
 
+  /** The field that names a record, chosen as Db.titleField_ does: def.title, else name/title, else the first string field. */
+  function titleField(t) {
+    const f = t.def.fields;
+    const text = Object.keys(f).filter(function (n) { return f[n].type === 'string' && !f[n].hidden; });
+    if (t.def.title && f[t.def.title] && !f[t.def.title].hidden) return t.def.title;
+    return text.filter(function (n) { return n === 'name' || n === 'title'; })[0] || text[0] || t.def.key;
+  }
+  /** Whether MockServer.settings.role may do `op` on the table: def.access, else viewers read, editors write, admins delete. */
+  function may(t, op) {
+    const ranks = ['none', 'customer', 'viewer', 'editor', 'admin'];
+    const needed = (t.def.access || {})[op] || { read: 'viewer', write: 'editor', delete: 'admin' }[op];
+    return ranks.indexOf(settings.role) >= ranks.indexOf(needed);
+  }
+
   MockServer.table = function (name, def) {
     tables[name] = { def: Object.assign({ key: 'id', idPrefix: name.charAt(0).toLowerCase() }, def), rows: (def.rows || []).map(function (r) { return Object.assign({}, r); }) };
     return tables[name];
   };
   MockServer.tableRows = function (name) { return tables[name] ? tables[name].rows : []; };
+  MockServer.clientErrors = []; // what UI.errors reported on this page (tests read it)
   MockServer.routes({
+    // UI.errors (ui.js) reports page errors nobody handled; the real route writes them to the log (Api.gs).
+    'client.error': function (p) { MockServer.clientErrors.push(p); return { logged: true }; },
     'records.list': function (p, flags) {
       const t = tableFor(p);
       if (flags.empty) return { rows: [], total: 0, page: 1, pageSize: (p.query && p.query.pageSize) || 25, pages: 1 };
@@ -2507,6 +2627,47 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
       p.ids.forEach(function (id) { const r = t.rows.find(function (x) { return String(x[t.def.key]) === String(id) && !x.archivedAt; }); if (r) { r.archivedAt = nowIso(); n++; } });
       return { removed: n, archived: true };
     },
+    // A table's fields and what this person may do (Db.describe), for pages built from the schema (RecordsPage.html).
+    'records.schema': function (p) {
+      const t = tableFor(p);
+      if (!may(t, 'read')) throw MockServer.error('FORBIDDEN', 'You do not have permission to read ' + p.table + '.');
+      const fields = Object.keys(t.def.fields).filter(function (f) { return !t.def.fields[f].hidden; }).map(function (f) {
+        const d = t.def.fields[f], x = { name: f, type: d.type || 'string' };
+        if (d.required) x.required = true;
+        if (d.unique) x.unique = true;
+        if (d.readOnly || d.auto || d.type === 'id' || d.type === 'autonumber') x.readOnly = true;
+        if (d.values) x.values = d.values.slice();
+        if (typeof d.min === 'number') x.min = d.min;
+        if (typeof d.max === 'number') x.max = d.max;
+        if (d.default !== undefined) x.default = d.default;
+        ['label', 'help', 'example'].forEach(function (k) { if (typeof d[k] === 'string' && d[k]) x[k] = d[k]; });
+        if (d.list) x.list = true;
+        if (d.type === 'ref' && d.ref) x.ref = d.ref;
+        return x;
+      });
+      return { table: p.table, key: t.def.key, title: titleField(t), fields: fields, searchable: (t.def.searchable || []).slice(), scope: 'all',
+        canWrite: may(t, 'write'), canDelete: may(t, 'delete'), archives: t.def.softDelete !== false };
+    },
+    // Records as { id, label } for a picker, or to show links by name (Db.options): { table, ids } or { table, search, limit }.
+    'records.options': function (p) {
+      const t = tableFor(p);
+      if (!may(t, 'read')) throw MockServer.error('FORBIDDEN', 'You do not have permission to read ' + p.table + '.');
+      const title = titleField(t), key = t.def.key;
+      const label = function (r) { const v = r[title]; return v === null || v === undefined || v === '' ? String(r[key]) : String(v); };
+      let list = visible(t), more = false;
+      if (Array.isArray(p.ids)) {
+        const want = {};
+        p.ids.slice(0, 200).forEach(function (id) { want[String(id)] = true; });
+        list = list.filter(function (r) { return want[String(r[key])]; });
+      } else {
+        const term = String(p.search || '').trim().toLowerCase();
+        const limit = Math.max(1, Math.min(200, Math.floor(Number(p.limit)) || 50));
+        list = (term ? list.filter(function (r) { return label(r).toLowerCase().indexOf(term) !== -1; }) : list.slice()).sort(function (a, b) { return label(a).localeCompare(label(b)); });
+        more = list.length > limit;
+        list = list.slice(0, limit);
+      }
+      return { title: title, items: list.map(function (r) { return { id: String(r[key]), label: label(r).slice(0, 120) }; }), more: more };
+    },
     'records.export': function (p) {
       const t = tableFor(p);
       const res = query(t, Object.assign({}, p.query || {}, { page: 1, pageSize: 500 }));
@@ -2524,6 +2685,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     '.devbar button[aria-pressed="true"]{background:#fbbf24;color:#1f1300;border-color:#fbbf24}',
     '.devbar .spacer{flex:1}',
     '.devbar a{color:#9ecbff}',
+    '.mock-switches{display:flex;flex-wrap:wrap;gap:4px 18px;padding:5px 12px;background:#2a303d;color:#c8cdd6;font:12px/1.5 var(--font);border-bottom:1px solid #000}',
+    '.mock-switches a{color:#9ecbff}.mock-switches [aria-current="true"]{color:#fbbf24;font-weight:700;text-decoration:none}',
     '.notes h3{margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3)}',
     '.notes ul{margin:0;padding-left:18px}.notes li{margin:3px 0}.notes code{background:var(--surface-2);padding:1px 4px;border-radius:4px}',
     '@media (max-width:640px){.devbar .opt-label{display:none}}'
@@ -2646,8 +2809,9 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
 <script>
 /* ==========================================================================
    MOCK ONLY — demo navigation that links all mockups as one product.
-   In a real Apps Script app, the shell lives in Index.html
-   (templates/frontend/Index.html) and navigates between views, not files.
+   In a real Apps Script app, the shell is templates/frontend/AppShell.html
+   (generated pages; mockup navigation/page-shell.html) or Index.html, which
+   switches views instead of files (mockup navigation/web-app.html).
 
    Usage: <main id="main">…</main> then KitShell.mount({ active: 'crud-data-table', title: 'Customers' })
    ========================================================================== */
@@ -2662,6 +2826,7 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     { section: 'Records', items: [
       ['crud-data-table', 'Customers (CRUD)', 'tables/crud-data-table.html', 'users'],
       ['advanced-search-filter', 'Advanced search', 'tables/advanced-search-filter.html', 'filter'],
+      ['records-page', 'Records page (schema)', 'tables/records-page.html', 'list'],
       ['inventory-management', 'Inventory', 'business/inventory-management.html', 'box'],
       ['payment-tracker', 'Payments', 'business/payment-tracker.html', 'card']
     ] },
@@ -2695,6 +2860,8 @@ kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-rad
     ] },
     { section: 'Patterns', items: [
       ['app-shell', 'App shell & nav', 'navigation/app-shell.html', 'menu'],
+      ['page-shell', 'Page shell & roles', 'navigation/page-shell.html', 'menu'],
+      ['web-app', 'Web app (Index + App)', 'navigation/web-app.html', 'home'],
       ['sheets-sidebar', 'Sheets sidebar', 'navigation/sheets-sidebar.html', 'sheet'],
       ['customer-portal', 'Customer portal', 'portals/customer-portal.html', 'users'],
       ['design-system', 'Design system', 'design-system/design-system.html', 'eye']

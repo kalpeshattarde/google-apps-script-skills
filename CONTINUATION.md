@@ -28,12 +28,70 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-26 — first machine. SM (sheet → app, legacy migration) and OC (skills `gas-clasp`, `gas-security-review`, clasp create-script fix) done and rebased onto the second machine's work (WA, AF, MW, MA): 362/362, 198/198 URLs, `--check` clean. Pushed as 525387a (2026-10-26). |
-| Tests | `node tests/run-all.mjs` **362/362** (2026-10-26, after OC, rebased); `tests/external-links.mjs` **198/198** (2026-10-26). |
-| Builds | `--check` clean for `build-catalog`, `build-standalone`, and `build-standalone-mockups` (2026-10-26). |
+| Last checkpoint | 2026-10-26, first machine, near the end of the session (the user's usage limit was at 5%). Done: FE (`UI.errors`, the page checker `tools/page-check.mjs`, skill `gas-frontend-quality`), HF (page audit fixes) and TM (mockups that run the hand-written templates' own code, plus two fixes found on the way). **Committed and pushed at the user's request** — the commit after bf3406a on `main`. OW1–OW4 (OpenWA) not started. |
+| Tests | Last full run (2026-10-26, before the README/count edits): **369 tests, 368 pass**. The 1 failure was README.md missing `gas-frontend-quality`; fixed afterwards, and the static doc checks were re-run and pass. **Not run after the last edits: the full `node tests/run-all.mjs` (about 7½ minutes; output arrives in bursts, so it is not stuck) and `node tests/external-links.mjs` (one new URL: MDN ResizeObserver).** |
+| Builds | `--check` clean for `build-catalog`, `build-standalone` and `build-standalone-mockups` after the last edits (2026-10-26). |
 | Other sessions | The second machine pushed WA, AF, MW and MA on 2026-10-25 (up to 67b747e); SM/OC were rebased onto it. Branch `main`. |
 
-## Current task (done, pushed 525387a) — OC: skills from two repos the user named (2026-10-26)
+## Last task (done, not committed) — TM: mockups for the hand-written frontend templates (2026-10-26, inserted during FE + OW)
+
+User: "templates\frontend — build this all frontend mockups in mockups folder". Then: "templates\frontend\pages — are you making mockups for this as well?" Answered: no — the 26 `pages/Page*.html` are generated from mockups (`PAGE_SPECS`), so edit the mockup and rebuild. `UiKit.html` is generated from `mockups/shared/*`.
+
+Decisions:
+- Each new mockup runs the template's **own code**: its PAGE LOGIC block is the template's script, byte for byte. The `RecordsPage` and `Index` mockups also copy the template's style and markup, and the sidebar mockup has the template's `<main>` content.
+- `TEMPLATE_MOCKUPS` + `templateMockupDrift` (`tools/lib/pages.mjs`) list what must match; `tests/static.test.mjs` compares them. They are not generated, because the four files have different shapes.
+- Demo-only choices (records page: list or cards; "view as" a role) come from `MockServer.switches(...)` in the MOCK block. These are `?name=value` links. The single-file bundle's bridge reloads the frame with the query (`window.KIT_QUERY`).
+- `sheets-sidebar.html` keeps its editor simulation; its panel is `Sidebar.html`. A `google.script` stub in the MOCK block drives the simulation. The payment-reminder button is removed (the production sidebar has none), and `templates/README.md` no longer lists the mockup under `Payments.gs`.
+- Components: new `records-page` and `role-navigation`; `app-shell` points to `navigation/web-app.html`.
+
+| # | Work | Status |
+|---|---|---|
+| TM1 | `mock.js`: `records.schema`, `records.options` (as `Db.describe`/`Db.options`; `MockServer.settings.role`), ref check in validation, `MockServer.switches` | done |
+| TM2 | `mockups/tables/records-page.html` (WorkOrders → Customers; list or cards; admin, editor or viewer) | done |
+| TM3 | `mockups/navigation/web-app.html` (Index + App; admin, editor, viewer or no access) | done |
+| TM4 | `mockups/navigation/page-shell.html` (AppShell: menu per role, bell, app-account sign-in, account menu, no access) | done — found and fixed an AppShell bug: "No access to this page" removed the page's elements, so its refused calls threw (`tests/pages.test.mjs`, failed before the fix) |
+| TM5 | `mockups/navigation/sheets-sidebar.html`: panel = Sidebar.html; `sheet.selection` with the real answer and reasons; sheet tabs | done — every state checked in Chrome |
+| TM6 | NAV, catalog, template headers, drift test, README and docs, rebuild, tests, screenshots | done — screenshots at 1366 light / 390 dark looked at. Final full run: see Current state |
+
+Found while building them (fixed):
+- **Every page with a chart showed "Something went wrong on this page."** The charts drew inside their `ResizeObserver` callback, so the browser fired "ResizeObserver loop completed with undelivered notifications." on `window`, and FE1's `UI.errors` treated it as a page error.
+  - Charts now draw in `requestAnimationFrame`. `UI.errors` reports it as kind `resize` with no message on screen.
+  - page-check and the all-mockups test now read the page's own reports. Undoing the fix fails both tests.
+  - Audit app regenerated: 152 loads, no errors.
+
+## Paused task — FE + OW: frontend without errors; an Apps Script panel for OpenWA (2026-10-26)
+
+User: "build frontend skills as i dont want errors in frontends — https://github.com/binjuhor/shadcn-lar.git https://github.com/rmyndharis/OpenWA.git — read repo and apply we can use with google app script based system", then "can we build parallel system with google app script?" (OpenWA). Answered: OpenWA's way (a QR-linked number kept online through WhatsApp Web or a WebSocket) can't run in Apps Script (no browser, no lasting connections, 6-minute runs); its features can. **User chose: "OpenWA engine + Apps Script panel"** (OpenWA on a server they host; Apps Script = control panel and business logic) and, for the frontend, **"Skill + error checker"** (skill, a page checker, runtime error reporting — no new shadcn-style components).
+
+Found (both repos cloned read-only into the session scratchpad):
+- **OpenWA** v0.25.0 (commit 0fb74b2, 2026-10-25, MIT): NestJS gateway on whatsapp-web.js or Baileys (reverse-engineered; README: ban risk, dedicated number, warm-up, no cold blasts, not for regulated use). API key header `X-API-Key`; `POST /api/sessions/{id}/messages/send-text` `{chatId, text}` → `{messageId, timestamp}` with optional `Idempotency-Key` header (also send-image/-document with `url` or `base64`); `GET /api/sessions/{id}` status `created|initializing|qr_ready|authenticating|ready|disconnected|action_required|failed`; `GET /api/sessions/{id}/contacts/check/{number}` → `{exists, whatsappId}`; `GET /api/sessions/{id}/messages?direction=incoming&since=<ms>&after=<id>&limit=` (newest first, keyset `after`). Webhooks: `X-OpenWA-Signature: sha256=<hex>` header + `idempotencyKey`/`deliveryId` in the body; outbound fetches **refuse redirects by default** (a redirect = failed delivery, retried), following needs `WEBHOOK_SSRF_PROTECT=false` + `WEBHOOK_SSRF_REDIRECTS=true` → Apps Script's 302 breaks direct webhooks. Decision: inbound by **polling** from a time-driven trigger (since + look-back + ids already stored); webhook receiver only as an option with de-duplication by `idempotencyKey`.
+- **shadcn-lar** (commit a54896e, MIT per composer.json): Laravel 12 + Inertia + React + Tailwind + shadcn/ui admin (≈40 UI components, error pages, command menu, theme switch). Nothing runs in HtmlService as is; patterns go into the skill as a mapping to the kit's UI kit. Its bundled `.claude/skills` are third-party: not used.
+- Noted for the user (not changed: another session's code): `ui.js` `callServer` relay posts JSON with `Content-Type: application/json` to `/exec` from the page's frame — a cross-origin request that needs a CORS preflight, which `/exec` does not answer (unverified on Google) — so the fallback probably never succeeds; it falls back to the same error.
+
+| # | Work | Status |
+|---|---|---|
+| FE1 | Runtime error reporting: `ui.js` catches `error`/`unhandledrejection` (and failed `gasRun` calls that are not user errors), shows one friendly message, sends a short report to a core route `client.error` (any role; capped size, no stack data from other origins, rate-limited per person) → `Log.warn('client', …)`; mock route in `mock.js`; tests (backend route + browser) | done — `UI.errors` (one toast per page, de-duplicated, ≤ 5 reports, "Script error." skipped, failed `google.script.run` calls reported as `call` without a toast); route `client.error` (≤ 20 per person / 100 anonymous per 10 min, fields cut, control characters removed); 2 tests; 10 mutations caught (1 pattern to redo) |
+| FE2 | `tools/page-check.mjs` (+ `tools/lib/page-check.mjs`): runs every page of an app project in headless Chrome through `gas-local` (real `google.script.run` round trips), as each role asked for, at 1366 px light and 390 px dark: exceptions, console errors, failed calls, error states, overflow, "undefined/NaN/[object Object]" text, unlabeled inputs, nameless buttons; report + exit code; `tests/page-check.test.mjs` (a generated project passes; a broken page is caught) | done — also: render failures (no boot data = doGet failed), set-up warnings for missing Script Properties (`--prop`), the server's own log line for `INTERNAL`, broken id references, untyped buttons in forms, positive tabindex, `--as anonymous`; rules in a pure `problemsOf` (unit-tested); 3 tests; mutation-checked (9 mutants, all caught). Later (TM): also reads what the page reports itself (`client.error` calls), so error events that are no exceptions (a ResizeObserver loop) are seen |
+| HF | User (mid-FE): "templates/frontend — fix all html file". Audited every page with page-check: all 10 blueprints (344 loads), an app with all 26 pages + two own tables (list, cards, link, photo, autonumber) as owner/editor/viewer/customer (152 loads) and anonymous; `Index`/`App` (every route) and `Sidebar` (300 px) via their previews | done — fixed: AI Copilot chat input had no label (mockup); a customer opening the app link got "You do not have access" (doGet now opens their first page; a page asked for by name still says no access); sample rows invented `app-image:sample-N` pictures (each card failed `images.get`) → photos left empty, a required photo skips the table with a reason (+ create-app's generated test); a wrong `UPLOAD_FOLDER_ID` reached pages as "Something went wrong" → `CONFIG` naming the setting. After the fixes: 152/152 and 344-load sweep clean |
+| FE3 | Skill `gas-frontend-quality` (error catalogue for HtmlService pages: cause → prevention → kit control → how page-check catches it; shipping checklist; shadcn/ui patterns → kit equivalents) | done — written; routing/README/counts come in Z; doc key `mdnCrossorigin` + sources section "pages without errors" |
+| OW1 | Sources: OpenWA facts (README, openapi.json, source) with status labels; `docs.mjs` keys | pending |
+| OW2 | `templates/integrations/OpenWA.gs`: config from Script Properties (`OPENWA_BASE_URL`, `OPENWA_API_KEY`, `OPENWA_SESSION_ID`), status, sendText/sendDocument/sendImage with Idempotency-Key, checkNumber, poll incoming (`openwaPoll` trigger: since + look-back, keyset paging, time budget, de-dup by id) into table `WaMessages`; optional webhook source `openwa` (key in URL, de-dup by `idempotencyKey`); tests on fakes | pending |
+| OW3 | Panel: module `templates/modules/WaPanel.gs` (routes `wa.status`, `wa.chats`, `wa.messages`, `wa.send`, `wa.check`), mockup `mockups/messaging/whatsapp-panel.html` → production page; catalog component; screenshots 1366 light / 390 dark | pending |
+| OW4 | Skill `gas-whatsapp-openwa` (server set-up you own, scoped key, ban-risk rules, inbound choice table, troubleshooting by session status) + recipe 40 | pending |
+| Z | Routing, README, counts, AGENTS commands, CHANGES, MEMORY; rebuild all; full tests; external links; ask before commit/push | partly done — for FE/HF/TM: SKILL.md routing, README table and counts (45 skills + master, 96 components, 34 mockups), AGENT-SETUP/CONTEXT/MEMORY counts, AGENTS.md (page-check command, `TEMPLATE_MOCKUPS` rule), CHANGES, MEMORY lessons, cross-links from four skills. Still to do: VALIDATION-REPORT.md "Current verification" (after the full run); the same for OW when it is built |
+
+Next step:
+1. **Verify the commit on the new machine:** `node tests/run-all.mjs` (expect 369/369) and `node tests/external-links.mjs`. Put the result in VALIDATION-REPORT.md: rewrite its first paragraph ("Current verification", 2026-10-26, after FE + HF + TM) with the numbers, and keep the old one as "Before that". Then `node tools/build-standalone.mjs` (both files are in the bundle) and the three `--check`s; commit.
+2. **OW1:** OpenWA facts into `research/sources.md` as a dated section with status labels, and keys in `catalog/src/docs.mjs`, from the facts under "Found" above. Source: https://github.com/rmyndharis/OpenWA, commit 0fb74b2 (v0.25.0, MIT). Re-clone it read-only into a scratch folder outside the kit: the first machine's clone was in its session scratchpad. Rows to write:
+   - unofficial gateway on reverse-engineered clients; non-zero ban risk; dedicated number; warm-up; no cold messages; pacing off by default; opted-in people; keep a fallback; not affiliated with Meta
+   - `X-API-Key`; keys scoped to sessions (`allowedSessions`) and chats (`allowedChats`)
+   - the endpoints, statuses and error codes listed above
+   - webhooks refuse redirects, so Apps Script's 302 fails → poll
+3. Then OW2 (`templates/integrations/OpenWA.gs`), OW3 (the panel), OW4 (skill + recipe 40), and Z for OW, as in the table.
+
+Lessons from FE/HF/TM are in MEMORY.md (lessons learned + tooling lessons, 2026-10-26).
+
+## Previous task (done, pushed 525387a) — OC: skills from two repos the user named (2026-10-26)
 
 User (mid-SM): "https://github.com/Alexanderdunlop/OWASP-AI-Security-Prompts.git https://github.com/google/clasp.git add this skills also". Both cloned read-only into the session scratchpad (outside the kit) and read as reference material.
 

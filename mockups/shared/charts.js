@@ -173,9 +173,19 @@
       draw(w);
     };
     if (global.ResizeObserver) {
-      const ro = new ResizeObserver(function () { run(); });
+      // Draw in the next frame, not inside the observer's callback: drawing changes the element's height,
+      // and a size change while observations are being delivered makes the browser fire "ResizeObserver
+      // loop completed with undelivered notifications" on window (MDN ResizeObserver, Observation Errors).
+      let frame = 0;
+      const next = function () { frame = 0; run(); };
+      const ro = new ResizeObserver(function () {
+        if (!frame) frame = global.requestAnimationFrame ? global.requestAnimationFrame(next) : global.setTimeout(next, 16);
+      });
       ro.observe(el);
-      return { redraw: function () { last = 0; run(); }, destroy: function () { ro.disconnect(); } };
+      return { redraw: function () { last = 0; run(); }, destroy: function () {
+        ro.disconnect();
+        if (frame) { if (global.cancelAnimationFrame) global.cancelAnimationFrame(frame); else global.clearTimeout(frame); frame = 0; }
+      } };
     }
     global.addEventListener('resize', run);
     run();

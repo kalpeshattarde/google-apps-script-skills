@@ -81,11 +81,11 @@ Agents ─► mcp-bridge/server.mjs (stdio MCP) ─► doPost ?source=agent ─�
 
 Built and checked locally:
 
-- Master skill + 44 skills in the Agent Skills format, installable for six agents ([AGENT-SETUP.md](AGENT-SETUP.md)); plugin manifest (`gas`) and a marketplace file.
-- Catalog: 93 components, 51 mappings, 31 capabilities, 40 integrations, 115 doc links; build validation passes and `--check` is deterministic.
-- 30 mockups and 25 generated production pages; visual browser; two standalone builds.
-- Templates: backend, data, modules, integrations, edge relays, frontend; 35 recipes; research docs including the [Google ecosystem review](research/google-ecosystem-review.md); [APP-FLOWS.md](APP-FLOWS.md).
-- Tools: app generator (9 blueprints), skill installer, local deployment emulator, live check, staging sandbox, security scanner, builds.
+- Master skill + 45 skills in the Agent Skills format, installable for six agents ([AGENT-SETUP.md](AGENT-SETUP.md)); plugin manifest (`gas`) and a marketplace file.
+- Catalog: 96 components, 51 mappings, 31 capabilities, 41 integrations, 187 doc links; build validation passes and `--check` is deterministic.
+- 34 mockups (26 of them generate the production pages; 4 run the hand-written templates' own code); visual browser; two standalone builds.
+- Templates: backend, data, modules, integrations, edge relays, frontend; 39 recipes; research docs including the [Google ecosystem review](research/google-ecosystem-review.md); [APP-FLOWS.md](APP-FLOWS.md).
+- Tools: app generator (10 blueprints), skill installer, local deployment emulator, live check, staging sandbox, security scanner, builds.
 - Tests: see [VALIDATION-REPORT.md](VALIDATION-REPORT.md) for the latest full run.
 
 Needs a real Google account to verify (not claimed as tested — the emulator rehearses some of these against documented behaviour, which is not proof): deployments and `/exec` behaviour, triggers firing and quotas, Drive/Calendar/Docs PDF behaviour, provider webhooks and redirect handling, the external CORS pattern, camera/geolocation in HTML Service; the skills inside agents other than Claude Code.

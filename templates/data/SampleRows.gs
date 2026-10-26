@@ -6,7 +6,8 @@
  * run time — choices in turn, numbers within min and max, text within its length, a field's example
  * (or default) where it has a format, links to existing records of the linked table — and are written
  * through Db like any other row, so they pass the same validation. Placeholder data only: example.com
- * emails and +91 00000 phone numbers.
+ * emails and +91 00000 phone numbers. Photos stay empty (no picture exists to point at); a table with a
+ * required photo gets no sample rows.
  *
  * Run addSampleRows() once from the Apps Script editor, as an admin, after setupDatabase(). It fills
  * only tables that have no rows yet (archived ones count), so a second run adds nothing and real data
@@ -92,6 +93,8 @@ function sampleRowsFor_(name, count, ctx) {
   });
   const missing = fields.filter(f => schema.fields[f].type === 'ref' && schema.fields[f].required && !keys[schema.fields[f].ref].length)[0];
   if (missing) return { rows: [], error: 'add a ' + schema.fields[missing].ref + ' record first (' + missing + ' links to one)' };
+  const photo = fields.filter(f => schema.fields[f].type === 'image' && schema.fields[f].required)[0];
+  if (photo) return { rows: [], error: photo + ' needs a real picture, which sample rows can\'t make: add these rows by hand' };
   const used = {};
   const rows = [];
   const titleField = Db.titleField_({ schema: schema, key: schema.key }); // the field that names a record
@@ -162,7 +165,9 @@ function sampleValue_(name, d, i, refKeys) {
     case 'datetime': return day(i) + 'T10:30';
     case 'enum': return d.values && d.values.length ? d.values[(i - 1) % d.values.length] : undefined;
     case 'ref': return refKeys.length ? refKeys[(i - 1) % refKeys.length] : undefined;
-    case 'image': return 'app-image:sample-' + i;
+    // No made-up pictures: a reference to a picture that doesn't exist makes the page ask the server for it
+    // on every card and show a broken image. A photo is left empty (a required one skips the table, above).
+    case 'image': return undefined;
     default: return undefined;
   }
 }

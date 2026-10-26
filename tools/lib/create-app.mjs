@@ -648,10 +648,12 @@ function sampleRowsTest(plan) {
   const own = plan.options.tables.filter(t => t.samples);
   if (!own.length) return '';
   const few = (f) => f.required && f.unique && !f.readOnly && (['enum', 'boolean', 'ref'].includes(f.type) || f.pattern || (NUMBER_TYPES.includes(f.type) && f.max !== undefined));
-  const rows = own.map(t => [t.name, t.samples, !t.fields.some(few)]);
+  // A required photo: sample rows can't make a picture, so addSampleRows skips the table and says why.
+  const photo = (t) => t.fields.some(f => f.type === 'image' && f.required && !f.readOnly);
+  const rows = own.map(t => [t.name, t.samples, !t.fields.some(few), photo(t)]);
   // Linked tables addSampleRows doesn't fill get one row to point at (in a real app: a record someone added).
   const seed = [...new Set(own.flatMap(t => t.fields.filter(f => f.ref && !f.readOnly && f.ref !== t.name && !own.some(x => x.name === f.ref)).map(f => f.ref)))];
-  return `const SAMPLES = ${JSON.stringify(rows)}; // [table, rows asked for, all of them expected]
+  return `const SAMPLES = ${JSON.stringify(rows)}; // [table, rows asked for, all of them expected, has a required photo]
 const SAMPLE_SEED = ${JSON.stringify(seed)};
 
 test('sample rows: addSampleRows fills the empty tables with valid rows, once', () => {
@@ -661,7 +663,8 @@ test('sample rows: addSampleRows fills the empty tables with valid rows, once', 
     run('(function (name) { var t = Db.table_(name); t.sheet.appendRow(t.headers.map(function (h) { return h === t.key ? "sample-" + name : ""; })); Db.invalidate_(name); })(' + JSON.stringify(target) + ')');
   }
   const res = JSON.parse(JSON.stringify(run('addSampleRows()')));
-  for (const [table, n, all] of SAMPLES) {
+  for (const [table, n, all, photo] of SAMPLES) {
+    if (photo) { assert.match(res.skipped[table] || '', /needs a real picture/, table + ': sample rows make up no pictures'); continue; }
     if (all) assert.equal(res.added[table], n, table + ': ' + res.skipped[table]);
     else assert.ok(res.added[table] >= 1, table + ': ' + res.skipped[table]);
     assert.equal(run('Db.all(' + JSON.stringify(table) + ').length'), res.added[table], table);

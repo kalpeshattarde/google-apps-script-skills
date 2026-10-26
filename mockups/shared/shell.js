@@ -1,7 +1,8 @@
 /* ==========================================================================
    MOCK ONLY — demo navigation that links all mockups as one product.
-   In a real Apps Script app, the shell lives in Index.html
-   (templates/frontend/Index.html) and navigates between views, not files.
+   In a real Apps Script app, the shell is templates/frontend/AppShell.html
+   (generated pages; mockup navigation/page-shell.html) or Index.html, which
+   switches views instead of files (mockup navigation/web-app.html).
 
    Usage: <main id="main">…</main> then KitShell.mount({ active: 'crud-data-table', title: 'Customers' })
    ========================================================================== */
@@ -16,6 +17,7 @@
     { section: 'Records', items: [
       ['crud-data-table', 'Customers (CRUD)', 'tables/crud-data-table.html', 'users'],
       ['advanced-search-filter', 'Advanced search', 'tables/advanced-search-filter.html', 'filter'],
+      ['records-page', 'Records page (schema)', 'tables/records-page.html', 'list'],
       ['inventory-management', 'Inventory', 'business/inventory-management.html', 'box'],
       ['payment-tracker', 'Payments', 'business/payment-tracker.html', 'card']
     ] },
@@ -49,6 +51,8 @@
     ] },
     { section: 'Patterns', items: [
       ['app-shell', 'App shell & nav', 'navigation/app-shell.html', 'menu'],
+      ['page-shell', 'Page shell & roles', 'navigation/page-shell.html', 'menu'],
+      ['web-app', 'Web app (Index + App)', 'navigation/web-app.html', 'home'],
       ['sheets-sidebar', 'Sheets sidebar', 'navigation/sheets-sidebar.html', 'sheet'],
       ['customer-portal', 'Customer portal', 'portals/customer-portal.html', 'users'],
       ['design-system', 'Design system', 'design-system/design-system.html', 'eye']

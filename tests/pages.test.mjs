@@ -403,6 +403,59 @@ test('password sign-in: the Users page waits for sign-in, forces a new password,
   await p.close();
 });
 
+// With app accounts the server can't see who opens a page, so it renders any page; after sign-in the shell
+// says "No access" when the account's role is too low. The page's own code still runs: its calls come back
+// refused and must find their elements, or the person gets "Something went wrong" on top.
+test('password sign-in: an account below the page\'s role sees "No access to this page" and no page error', opts, async () => {
+  const penv = loadGs(ALL, { activeUser: () => 'nobody@example.com' });
+  penv.run(`setupDatabase(); Db.create('Users', { email: 'staff@example.com', role: 'viewer', name: 'Staff Example' }); Auth.invalidate();`);
+  penv.state.scriptProps.set('AUTH_PBKDF2_ITERATIONS', '1000');
+  const temp = penv.run(`AccountsModule.adminSetPassword_({ email: 'staff@example.com' }).tempPassword`);
+  penv.state.scriptProps.set('AUTH_MODE', 'password');
+
+  const calls = [];
+  const p = await browser.newPage({ width: 390, height: 844, mobile: true });
+  await p.expose('__gasCall', async ({ args }) => {
+    const res = JSON.parse(JSON.stringify(penv.run(`api(${JSON.stringify(args[0])}, ${JSON.stringify(args[1] || {})}, ${JSON.stringify(typeof args[2] === 'string' ? args[2] : '')})`)));
+    calls.push({ action: args[0], res });
+    return res;
+  });
+  await p.addScript(RUNNER_STUB);
+  const baseUrl = 'https://script.google.com/macros/s/TEST/exec';
+  penv.run(`var __page = doGet({ parameter: { page: 'Users' } })`);
+  const boot = JSON.parse(penv.state.lastTemplate.bootJson);
+  boot.baseUrl = baseUrl;
+  let html = fs.readFileSync(path.join(ROOT, 'templates/frontend/pages/PageUsers.html'), 'utf8');
+  html = html.replace("<?!= include('UiKit'); ?>", () => UI_KIT).replace("<?!= include('AppShell'); ?>", () => APP_SHELL)
+    .replace(/<\?=\s*baseUrl\s*\?>/g, () => baseUrl).replace(/<\?=\s*bootJson\s*\?>/g, () => escapeAttr(JSON.stringify(boot)));
+  const file = path.join(tmpDir, 'PageUsers-viewer.html');
+  fs.writeFileSync(file, html, 'utf8');
+  await p.goto(fileUrl(file), 300);
+
+  const fill = (id, v) => p.eval(`(() => { const i = document.getElementById(${JSON.stringify(id)}); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  const submit = () => p.eval(`(() => { document.querySelector('.signin form').requestSubmit(); return true; })()`);
+  await p.waitFor(`!!document.querySelector('.signin #si-login')`, 4000);
+  await fill('si-login', 'staff@example.com');
+  await fill('si-password', temp);
+  await submit();
+  await p.waitFor(`!!document.getElementById('si-confirm')`, 4000);
+  await fill('si-password', 'granite-sparrow-3390');
+  await fill('si-confirm', 'granite-sparrow-3390');
+  await submit();
+  await p.waitFor(`!document.querySelector('.signin')`, 4000);
+  await p.waitFor(`/No access to this page/.test(document.getElementById('main').textContent)`, 4000);
+  await p.wait(1200); // the page's own calls come back refused
+  const refused = calls.filter(c => !String(c.action).startsWith('auth.') && c.action !== 'client.error');
+  assert.ok(refused.length && refused.every(c => c.res.error && c.res.error.code === 'FORBIDDEN'), 'the page\'s calls are refused by the server: ' + JSON.stringify(refused.map(c => [c.action, c.res.ok])));
+  assert.deepEqual(p.errors, [], 'no script error when the refusals come back');
+  assert.deepEqual(calls.filter(c => c.action === 'client.error').map(c => c.res), [], 'nothing for UI.errors to report');
+  assert.equal(await p.eval(`document.querySelectorAll('.toast-danger').length`), 0, 'no "Something went wrong" on top of the message');
+  const shown = await p.eval(`document.getElementById('main').innerText`);
+  assert.match(shown, /No access to this page/);
+  assert.doesNotMatch(shown, /Users & roles/, 'the page itself stays hidden behind the message');
+  await p.close();
+});
+
 // The page generator refuses what breaks inside the HtmlService frame (<base target="_top">) and
 // drops demo-only markup.
 test('page generator: drops MOCKUP ONLY markup; refuses # placeholders, in-page links without target _self, and reloads', () => {

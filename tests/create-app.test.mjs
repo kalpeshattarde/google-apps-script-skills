@@ -302,14 +302,16 @@ test('sample rows reach the generated app: src/SampleRows.gs with the counts, a 
       { name: 'priority', type: 'enum', values: ['Low', 'High'], required: true }, { name: 'hours', type: 'number', min: 0, max: 8 }, { name: 'due', type: 'date' }, { name: 'contact', type: 'email' },
       { name: 'notes', type: 'text', min: 40, max: 60 }, { name: 'parentId', type: 'ref', ref: 'WorkOrders' }] },
     { name: 'Sites', samples: 3, fields: [{ name: 'name', type: 'string', required: true }, { name: 'zone', type: 'enum', values: ['North', 'South'], required: true, unique: true }] },
-    { name: 'Vans', fields: [{ name: 'plate', type: 'string' }] }] });
+    { name: 'Vans', fields: [{ name: 'plate', type: 'string' }] },
+    { name: 'Receipts', samples: 2, fields: [{ name: 'label', type: 'string', required: true }, { name: 'scan', type: 'image', required: true }] }] });
   writeApp(plan, dir);
   const code = fs.readFileSync(path.join(dir, 'src/SampleRows.gs'), 'utf8');
-  assert.match(code, /^const SAMPLE_ROWS = \{\n  WorkOrders: 6,\n  Sites: 3\n\};$/m, 'only the tables with sample rows');
+  assert.match(code, /^const SAMPLE_ROWS = \{\n  WorkOrders: 6,\n  Sites: 3,\n  Receipts: 2\n\};$/m, 'only the tables with sample rows');
   assert.ok(code.includes('function addSampleRows()'));
-  assert.match(fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), /run \*\*addSampleRows\*\* once \(`src\/SampleRows\.gs`\): WorkOrders 6, Sites 3\./);
+  assert.match(fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), /run \*\*addSampleRows\*\* once \(`src\/SampleRows\.gs`\): WorkOrders 6, Sites 3, Receipts 2\./);
   const test = fs.readFileSync(path.join(dir, 'tests/app.test.mjs'), 'utf8');
-  assert.match(test, /const SAMPLES = \[\["WorkOrders",6,true\],\["Sites",3,false\]\];/, 'Sites has 2 choices for a unique required field');
+  assert.match(test, /const SAMPLES = \[\["WorkOrders",6,true,false\],\["Sites",3,false,false\],\["Receipts",2,true,true\]\];/,
+    'Sites has 2 choices for a unique required field; Receipts needs a real picture (sample rows make none)');
   assert.match(test, /const SAMPLE_SEED = \["Products"\];/);
   assert.match(test, /"src\/SampleRows\.gs"/);
   const env = Object.assign({}, process.env);

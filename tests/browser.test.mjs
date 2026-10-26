@@ -53,7 +53,10 @@ test(`all ${MOCKUPS.length} mockups load without errors or horizontal overflow (
       await p.goto(url(m), 1100);
       const o = await overflow(p);
       const bar = await p.eval(`/STATIC MOCKUP/.test(document.body.textContent)`);
+      // What UI.errors reported (client.error): also errors the browser raises as events, e.g. a ResizeObserver loop.
+      const reported = await p.eval(`window.MockServer ? MockServer.clientErrors.map(function (r) { return r.kind + ': ' + r.message; }) : []`);
       if (p.errors.length) problems.push(`${m} @${w}: ${p.errors.join(' | ')}`);
+      if (reported.length) problems.push(`${m} @${w}: the page reported ${reported.join(' | ')}`);
       if (o > 0) problems.push(`${m} @${w}: horizontal overflow ${o}px`);
       if (!bar) problems.push(`${m} @${w}: missing the STATIC MOCKUP dev bar`);
     }
@@ -172,6 +175,11 @@ test('standalone bundle works from a single file', opts, async () => {
   // A navigation link inside the mockup is routed by the parent (no file needed)
   await p.eval(`(() => { const d = document.querySelector('#panel-detail iframe').contentDocument; [...d.querySelectorAll('a.nav-link')].find(a => /kanban/.test(a.getAttribute('href'))).click(); return true; })()`);
   await p.waitFor(`document.querySelector('#panel-detail iframe').getAttribute('data-mockup') === 'mockups/kanban/kanban-board.html'`, 4000);
+  // A mockup's choices (MockServer.switches: ?view=, ?as=) reload its frame; the parent passes the query in.
+  await p.eval(`location.hash = 'c/records-page'`);
+  await p.waitFor(`(() => { const f = document.querySelector('#panel-detail iframe'); return f && f.getAttribute('data-mockup') === 'mockups/tables/records-page.html' && f.contentDocument && f.contentDocument.querySelectorAll('#rp-body tr').length > 3; })()`, 8000);
+  await p.eval(`(() => { const d = document.querySelector('#panel-detail iframe').contentDocument; [...d.querySelectorAll('.mock-switches a')].find(a => a.textContent === 'Cards').click(); return true; })()`);
+  await p.waitFor(`(() => { const f = document.querySelector('#panel-detail iframe'); return f.getAttribute('data-query') === '?view=cards' && f.contentDocument && f.contentDocument.querySelectorAll('#rp-cards .rp-item-title').length > 3; })()`, 8000);
   await p.eval(`location.hash = 'doc/recipes/09-locks-concurrency.md'`);
   await p.waitFor(`document.querySelectorAll('.pv-md pre').length > 0 && document.querySelectorAll('.pv-doc-nav .nav-link').length > 20`, 3000);
   assert.equal(await p.eval(`document.querySelectorAll('.pv-md script, .pv-md iframe').length`), 0, 'markdown is rendered as text, never as markup');
@@ -214,6 +222,69 @@ const CUSTOMERS = `MockServer.table('Customers', {
     // Hostile sheet data: must render as text, never as markup.
     { id: 'c3', name: '<img src=x onerror="window.__pwned=1">Eve', email: 'eve@example.com', phone: '', city: '<b>bold</b>', status: 'Lead', notes: '', createdAt: '2026-10-03T10:00:00.000Z', updatedAt: '2026-10-03T10:00:00.000Z' }
   ] });`;
+
+test('UI.errors: an unhandled page error shows one calm message and is reported once; rejections and failed calls too; at most 5 per page', opts, async () => {
+  const file = path.join(tmp, 'errors.html');
+  fs.writeFileSync(file, `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${fileUrl(rel('mockups/shared/ui.css'))}"></head>
+<body data-boot='{"page":"Demo"}'><main id="main"><button id="boom" type="button">Break</button></main>
+<script src="${fileUrl(rel('mockups/shared/ui.js'))}"></script><script src="${fileUrl(rel('mockups/shared/mock.js'))}"></script>
+<script>MockServer.settings.latency = 0; document.getElementById('boom').addEventListener('click', function () { var missing = null; missing.textContent = 'x'; });</script></body></html>`);
+  const p = await page();
+  await p.goto(fileUrl(file), 300);
+  const reports = () => p.eval('JSON.parse(JSON.stringify(MockServer.clientErrors))');
+  await p.eval(`document.getElementById('boom').click()`);
+  await p.waitFor('MockServer.clientErrors.length === 1', 3000);
+  let r = await reports();
+  assert.equal(r[0].kind, 'error');
+  assert.equal(r[0].page, 'Demo');
+  assert.match(r[0].message, /Cannot set properties of null/);
+  assert.ok(r[0].line > 0 && /errors\.html/.test(r[0].source));
+  assert.equal(await p.eval(`document.querySelectorAll('.toast-danger').length`), 1, 'one message for the person');
+  await p.eval(`document.getElementById('boom').click()`);
+  await p.wait(200);
+  assert.equal((await reports()).length, 1, 'the same error is reported once');
+
+  await p.eval(`(Promise.reject(new Error('lost promise')), true)`);
+  await p.eval(`(gasRun('no.such.action'), true)`); // nobody catches its rejection
+  await p.waitFor('MockServer.clientErrors.length === 3', 3000);
+  r = await reports();
+  assert.deepEqual(r.slice(1).map(x => [x.kind, x.message, x.code]).sort(), [['rejection', 'Unknown action "no.such.action" (no mock route).', 'NOT_FOUND'], ['rejection', 'lost promise', '']]);
+  assert.equal(await p.eval(`document.querySelectorAll('.toast-danger').length`), 1, 'still one message');
+
+  // google.script.run's failure handler (6-minute limit, auth, multi-account): the page handles the error,
+  // the report says which call failed; client.error itself goes through the same runner.
+  await p.eval(`(function () {
+    const runner = { withSuccessHandler: function (fn) { runner.ok = fn; return runner; }, withFailureHandler: function (fn) { runner.fail = fn; return runner; },
+      api: function (action, payload) { const ok = runner.ok, fail = runner.fail;
+        setTimeout(function () { if (action === 'client.error') { MockServer.clientErrors.push(payload); ok({ ok: true, data: { logged: true } }); } else fail(new Error('Exceeded maximum execution time')); }, 0); } };
+    window.google = { script: { run: runner } };
+    gasRun('records.list', { table: 'Customers' }).catch(function () {});
+    return true;
+  })()`);
+  await p.waitFor('MockServer.clientErrors.length === 4', 3000);
+  r = await reports();
+  assert.deepEqual([r[3].kind, r[3].action, r[3].code, r[3].message], ['call', 'records.list', 'NETWORK', 'Exceeded maximum execution time']);
+  assert.equal(await p.eval(`document.querySelectorAll('.toast-danger').length`), 1, 'a failed call shows the page\'s own error, no extra message');
+
+  await p.eval(`(window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' })), true)`);
+  await p.wait(300);
+  assert.equal((await reports()).length, 4, '"Script error." (a script of another origin: no details) is not reported');
+  for (let i = 0; i < 6; i++) await p.eval(`(setTimeout(function () { throw new Error('distinct ${i}'); }), true)`);
+  await p.wait(600);
+  r = await reports();
+  assert.equal(r.length, 5, 'at most 5 reports per page load; "Script error." (another origin) is skipped');
+
+  // A ResizeObserver loop notice is an error event too (MDN: the layout settles a frame later): reported, no message.
+  await p.goto(fileUrl(file), 300);
+  await p.eval(`(window.dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' })), true)`);
+  await p.waitFor('MockServer.clientErrors.length === 1', 3000);
+  assert.equal((await reports())[0].kind, 'resize');
+  assert.equal(await p.eval(`document.querySelectorAll('.toast-danger').length`), 0, 'nothing failed: no message for the person');
+  await p.eval(`document.getElementById('boom').click()`);
+  await p.waitFor('MockServer.clientErrors.length === 2', 3000);
+  assert.equal(await p.eval(`document.querySelectorAll('.toast-danger').length`), 1, 'a real error after it still gets the message');
+  await p.close();
+});
 
 test('templates/frontend Index + App render and work against the mock server', opts, async () => {
   const setup = CUSTOMERS + `

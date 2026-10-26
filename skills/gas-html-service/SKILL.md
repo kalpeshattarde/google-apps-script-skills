@@ -84,6 +84,8 @@ function openToolkitPanel() {
 - Return the evaluated HTML output immediately. Let the client frontend fetch dynamic data asynchronously via `gasRun()` after initial paint.
 
 ## Common failures
+The full catalogue of page errors (cause → prevention → how it is caught), the page checker and page errors in the app's log: skill `gas-frontend-quality`.
+
 | Symptom | Cause | Fix |
 |---|---|---|
 | "Sorry, unable to open the file at present / at this time" | Multi-account browser redirect (`/macros/u/1/`) failing Drive ACL container check against Account 0 | Set container Sheet/folder to `ANYONE_WITH_LINK, VIEW`, append `?authuser=0`, or launch as In-Sheet Panel (`showModalDialog`) |

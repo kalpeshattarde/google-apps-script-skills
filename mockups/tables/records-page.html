@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Records page from the schema — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .rp-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .rp-toolbar .search { flex: 1 1 220px; max-width: 360px; }
+  .rp-toolbar .select { width: auto; max-width: 100%; }
+  .rp-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rp-form .check { margin-top: 4px; }
+  .rp-find { margin-bottom: 6px; }
+  /* Card layout (KIT_PAGES entry view: 'cards'): one column on phones, as many as fit above. */
+  .rp-cards { list-style: none; margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .rp-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .rp-item-head { display: flex; align-items: flex-start; gap: 8px; }
+  .rp-item-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
+  .rp-item-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+  .rp-item-meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: var(--fs-sm); }
+  .rp-item-meta dt { color: var(--text-2); }
+  .rp-item-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .rp-item-meta .rp-cell { max-width: 100%; }
+  .rp-cards-msg { grid-column: 1 / -1; }
+  @media (max-width: 520px) { .rp-cards { padding: 12px; grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <h1 id="rp-title">Records</h1>
+      <p class="muted" id="rp-sub"></p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="rp-export" hidden><span class="icon-slot"></span>Export CSV</button>
+      <button type="button" class="btn btn-primary" id="rp-new" hidden><span class="icon-slot"></span>New</button>
+    </div>
+  </div>
+  <div id="rp-error" hidden></div>
+  <section class="card" id="rp-card">
+    <div class="rp-toolbar">
+      <label class="search"><input class="input" type="search" id="rp-search" placeholder="Search…" autocomplete="off" aria-label="Search"></label>
+      <span id="rp-filter-slot"></span>
+      <span style="flex:1"></span>
+      <span class="muted small" id="rp-count" aria-live="polite"></span>
+    </div>
+    <div class="table-wrap" id="rp-table">
+      <table class="table table-stack">
+        <caption class="sr-only" id="rp-caption">Records</caption>
+        <thead id="rp-head"></thead>
+        <tbody id="rp-body"></tbody>
+      </table>
+    </div>
+    <ul class="rp-cards" id="rp-cards" hidden aria-label="Records"></ul>
+    <div class="card-footer">
+      <nav class="pagination" aria-label="Pages">
+        <span class="page-info" id="rp-info"></span>
+        <button type="button" class="btn btn-sm" id="rp-prev">Previous</button>
+        <button type="button" class="btn btn-sm" id="rp-next">Next</button>
+      </nav>
+    </div>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Records page from the schema (RecordsPage.html) — implementation",
+  "catalogId": "records-page",
+  "summary": "One page for any table in SCHEMAS. It has search, a filter on the first choice field, pages of 25 records shown as a list or as cards, a form built from the field rules (add, edit, archive), links to other tables shown and picked by name, and CSV export. The page reads its fields from records.schema, so a change to Schemas.gs changes the page. This mockup runs RecordsPage.html's own markup, style and script on the mock server.",
+  "contexts": ["Web app page: a KIT_PAGES entry { file: 'RecordsPage', table: 'WorkOrders', title, section, icon, minRole } — doGet passes table and view in the boot data", "view: 'cards' in that entry shows the records as cards", "Not for a Sheets sidebar (300 px): Sidebar.html works on one selected row instead"],
+  "services": ["HtmlService (createTemplateFromFile('RecordsPage'), include('UiKit'), include('AppShell'))", "SpreadsheetApp through Db.gs (one sheet per table)", "LockService (Db.withLock_ around every write)"],
+  "server": ["api('records.schema', { table }) → { table, key, title, fields[], searchable, scope, canWrite, canDelete, archives } (Db.describe: hidden fields left out, server-set ones read-only)", "api('records.list', { table, query: { search, filters, sort, page, pageSize } }) → { rows, total, page, pages }", "api('records.options', { table, ids } or { table, search, limit }) → { title, items: [{ id, label }], more } (Db.options)", "api('records.create', { table, record }) · api('records.update', { table, id, patch, expectedUpdatedAt }) · api('records.delete', { table, id })", "api('records.export', { table, query }) → { filename, csv, truncated } (viewer and up; first 500 rows)"],
+  "client": ["Columns: the fields marked list: true, else the first five that read well in a table", "Cards: the title field as heading, choice and yes/no fields as badges, up to four label–value lines", "Form controls by field type: select (choices), checkbox (yes/no), date and datetime-local inputs, number with a step (money, integer), textarea (text), a link picker that searches on the server when a table has more records than fit", "VALIDATION details next to each field; CONFLICT (someone else saved first) reloads the list", "A sequence number drops answers to older calls; link columns are looked up once per table per page"],
+  "files": ["templates/frontend/RecordsPage.html (markup, style and script — the same as this mockup's)", "UiKit.html", "AppShell.html", "Api.gs (records.* routes)", "Db.gs (describe, options, query)", "Schemas.gs (your table)", "KIT_PAGES entry (create-app writes it)"],
+  "production": ["Give the table an access block in Schemas.gs ({ read: 'viewer', write: 'editor', delete: 'admin' }; ownRows for customers)", "Mark list columns with list: true and the naming field with title", "Add an archivedAt field to archive instead of deleting rows", "Try the page as each role: node tools/page-check.mjs --project <app> --as editor,viewer"],
+  "limits": ["Export: the first 500 matching rows", "Photo (image) fields upload to Drive with images.upload; this mockup's table has none", "Roles only change what is shown here (\"View as\"); the server checks them on every route"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES & BOOT DATA (production: Api.gs records.* + Db.gs; doGet's boot data) ---------------- */
+(function () {
+  // Demo-only choices: what the KIT_PAGES entry says (list or cards) and who is looking.
+  const pick = MockServer.switches([
+    { name: 'view', label: 'Layout (KIT_PAGES view)', options: [['list', 'List'], ['cards', 'Cards']] },
+    { name: 'as', label: 'View as', options: [['admin', 'Admin'], ['editor', 'Editor'], ['viewer', 'Viewer']] }
+  ]);
+  MockServer.settings.role = pick.as;
+
+  const r = MockData.rng(31);
+  const customers = MockData.people(18, 5);
+  MockServer.table('Customers', {
+    title: 'name', searchable: ['name', 'email', 'city'],
+    fields: { name: { type: 'string', required: true }, email: { type: 'email' }, phone: { type: 'phone' }, city: { type: 'string' } },
+    rows: customers.map(function (c) { return { id: c.id, name: c.name, email: c.email, phone: c.phone, city: c.city }; })
+  });
+  const JOBS = ['AC service', 'Leak repair', 'Annual inspection', 'Wiring check', 'Filter replacement', 'Pump repair', 'Water heater fix', 'Window seal', 'Smoke alarm test', 'Boiler tune-up', 'Drain cleaning', 'Fan installation'];
+  const STATUS = ['Open', 'Scheduled', 'In progress', 'Done'];
+  MockServer.table('WorkOrders', {
+    idPrefix: 'wo-', title: 'title', searchable: ['title', 'notes'],
+    fields: {
+      title: { type: 'string', required: true, max: 120, label: 'Job', list: true, example: 'AC service' },
+      customerId: { type: 'ref', ref: 'Customers', required: true, list: true },
+      status: { type: 'enum', values: STATUS, default: 'Open', required: true, list: true },
+      dueDate: { type: 'date', label: 'Due', list: true },
+      amount: { type: 'money', min: 0, list: true },
+      onSite: { type: 'boolean', label: 'On site', list: true },
+      notes: { type: 'text', max: 2000, help: 'Seen by staff only.' },
+      createdAt: { type: 'datetime', readOnly: true },
+      updatedAt: { type: 'datetime', readOnly: true }
+    },
+    rows: Array.from({ length: 32 }, function (_, i) {
+      return { id: 'wo-' + (101 + i), title: JOBS[i % JOBS.length], customerId: customers[(i * 7) % customers.length].id,
+        status: STATUS[(i * 5 + 1) % STATUS.length], dueDate: MockData.day((i % 11) - 4).slice(0, 10), amount: MockData.int(r, 8, 60) * 100,
+        onSite: i % 3 !== 0, notes: i % 5 === 0 ? 'Bring the long ladder.' : '', createdAt: MockData.day(-i, 9), updatedAt: MockData.day(-i, 9) };
+    })
+  });
+
+  // Production: doGet → pageBoot_({ page, table, view, minRole }, ctx) printed into <body data-boot>.
+  document.body.setAttribute('data-boot', JSON.stringify({
+    page: 'records-page', table: 'WorkOrders', view: pick.view, minRole: 'viewer', appName: MockData.brand.appName,
+    pages: [{ name: 'records-page', title: 'Work orders', section: 'Records', icon: 'list' }],
+    user: { email: 'asha@example.com', role: pick.as }
+  }));
+  // "Empty data" in the dev bar: search again so the page asks the server for its rows.
+  document.addEventListener('mock:reload', function () { const s = document.getElementById('rp-search'); if (s) s.dispatchEvent(new Event('input')); });
+})();
+</script>
+<script>
+/* ---------------- PAGE LOGIC (templates/frontend/RecordsPage.html, unchanged) ---------------- */
+(function () {
+  'use strict';
+  const $ = UI.$, h = UI.h;
+  const boot = UI.boot();
+  const TABLE = String(boot.table || '');
+  const entry = (boot.pages || []).filter(function (p) { return p.name === boot.page; })[0] || {};
+  const TITLE = entry.title || TABLE || 'Records';
+  const VIEW = boot.view === 'cards' ? 'cards' : 'list'; // the KIT_PAGES entry's layout: { …, view: 'cards' }
+  KitShell.mount({ active: boot.page, title: TITLE });
+  const RANK = { none: 0, customer: 1, viewer: 2, editor: 3, admin: 4 };
+  const SHOWN = ['autonumber', 'image', 'string', 'email', 'phone', 'url', 'enum', 'ref', 'number', 'integer', 'money', 'boolean', 'date', 'datetime'];
+  const state = { search: '', filter: '', page: 1, pageSize: 25, total: 0, pages: 1, rows: [] };
+  const names = {}; // table → { id: name } for link (ref) fields, from records.options; null = no name, the id shows
+  let schema = null, seq = 0, loaded = false;
+
+  UI.mount($('#rp-title'), TITLE);
+  document.title = TITLE + ' · ' + (UI.brand.current().appName || '');
+  $('#rp-export .icon-slot').replaceWith(UI.icon('download'));
+  $('#rp-new .icon-slot').replaceWith(UI.icon('plus'));
+
+  const editable = function () { return schema.fields.filter(function (f) { return !f.readOnly && f.type !== 'json'; }); };
+  const fieldByName = function (n) { return schema.fields.filter(function (f) { return f.name === n; })[0]; };
+  /** The field's label from the schema, else from its name: fullName → Full name, a link customerId → Customer. */
+  function label(f) {
+    if (f.label) return f.label;
+    const name = f.type === 'ref' ? String(f.name).replace(/(.)Id$/, '$1') : String(f.name);
+    const s = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  /** A value as text or a small element, by field type. */
+  function show(f, v) {
+    if (v === null || v === undefined || v === '') return '—';
+    switch (f.type) {
+      case 'money': return h('span', { class: 'num' }, UI.format.money(v));
+      case 'number': case 'integer': return h('span', { class: 'num' }, UI.format.number(v));
+      case 'boolean': return UI.badge(v === true || v === 'true' ? 'Yes' : 'No', v === true || v === 'true' ? 'success' : 'info');
+      case 'date': return UI.format.date(v);
+      case 'datetime': return UI.format.dateTime(v);
+      case 'enum': return UI.badge(String(v), 'info');
+      case 'image': return UI.image(String(v), { width: 36, height: 36, alt: label(f), label: label(f) });
+      case 'ref': { const n = nameOf(f.ref, String(v)); return h('span', { class: 'rp-cell', title: n }, n); }
+      case 'url': return /^https:\/\//i.test(String(v)) ? h('a', { href: String(v), target: '_blank', rel: 'noopener noreferrer' }, String(v)) : String(v);
+      default: return h('span', { class: 'rp-cell', title: String(v) }, String(v));
+    }
+  }
+
+  /** A linked record's name, once lookup() has it; else its id. */
+  function nameOf(table, id) { return (names[table] && names[table][id]) || id; }
+
+  /**
+   * Names for ids of another table (records.options with ids), cached. An id the server doesn't
+   * return (archived, or not this person's to see) keeps showing as the id. Never rejects.
+   */
+  function lookup(table, ids) {
+    const known = names[table] || (names[table] = {});
+    const want = ids.filter(function (id, i) { return id && ids.indexOf(id) === i && !Object.prototype.hasOwnProperty.call(known, id); });
+    if (!want.length) return Promise.resolve(known);
+    return gasRun('records.options', { table: table, ids: want.slice(0, 200) }).then(function (res) {
+      want.forEach(function (id) { known[id] = null; });
+      (res.items || []).forEach(function (it) { known[it.id] = it.label; });
+      return known;
+    }).catch(function (err) {
+      if (err.code === 'FORBIDDEN') want.forEach(function (id) { known[id] = null; }); // no read access there: don't ask again
+      return known;
+    });
+  }
+
+  /** Names for the link columns of these rows, one call per linked table. */
+  function namesFor(rows) {
+    const byTable = {};
+    columns().forEach(function (f) {
+      if (f.type !== 'ref' || !f.ref) return;
+      const ids = byTable[f.ref] || (byTable[f.ref] = []);
+      rows.forEach(function (r) { if (r[f.name]) ids.push(String(r[f.name])); });
+    });
+    return Promise.all(Object.keys(byTable).map(function (t) { return lookup(t, byTable[t]); }));
+  }
+
+  /** The fields marked as list columns in the schema; without any, the first five that read well in a table. */
+  const columns = function () {
+    const chosen = schema.fields.filter(function (f) { return f.list; });
+    if (chosen.length) return chosen;
+    return schema.fields.filter(function (f) { return SHOWN.indexOf(f.type) !== -1 && f.name !== schema.key && !/^(createdAt|updatedAt|archivedAt)$/.test(f.name); }).slice(0, 5);
+  };
+
+  function renderHead() {
+    UI.mount($('#rp-head'), h('tr', null, columns().map(function (f) { return h('th', { scope: 'col' }, label(f)); }),
+      h('th', { scope: 'col', class: 'col-actions' }, h('span', { class: 'sr-only' }, 'Actions'))));
+    UI.mount($('#rp-caption'), TITLE);
+  }
+
+  /** A message in place of the rows (empty, error): a full-width table cell, or the whole card grid. */
+  function block(el) {
+    if (VIEW === 'cards') UI.mount($('#rp-cards'), h('li', { class: 'rp-cards-msg' }, el));
+    else UI.mount($('#rp-body'), h('tr', null, h('td', { colspan: (schema ? columns().length : 3) + 1 }, el)));
+  }
+
+  /** Placeholders while the first page loads. */
+  function skeleton() {
+    if (VIEW !== 'cards') return UI.skeletonRows($('#rp-body'), 5, schema ? Math.max(2, columns().length + 1) : 4);
+    UI.mount($('#rp-cards'), [0, 1, 2, 3, 4, 5].map(function (i) {
+      return h('li', { class: 'rp-item', 'aria-hidden': 'true' }, h('span', { class: 'skeleton', style: { width: (50 + i * 7 % 40) + '%', height: '18px' } }),
+        h('span', { class: 'skeleton', style: { width: '70%' } }), h('span', { class: 'skeleton', style: { width: '45%' } }));
+    }));
+  }
+
+  /** The ⋯ menu of a record: Edit and Archive/Delete as the person may, else View. */
+  function rowMenu(row) {
+    const menu = h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': 'Actions for ' + rowName(row), 'aria-haspopup': 'menu' }, '⋯');
+    menu.addEventListener('click', function () {
+      const items = [];
+      if (schema.canWrite) items.push({ label: 'Edit', icon: 'edit', onClick: function () { openForm(row); } });
+      if (schema.canDelete) items.push({ label: schema.archives ? 'Archive' : 'Delete', icon: 'trash', danger: true, onClick: function () { remove(row); } });
+      if (!items.length) items.push({ label: 'View', icon: 'eye', onClick: function () { openForm(row, true); } });
+      UI.menu(menu, items);
+    });
+    return menu;
+  }
+
+  /**
+   * A record as a card: its name (the table's title field) as the heading, choices and yes/no list
+   * fields as badges, and up to four other list fields as label–value lines.
+   */
+  function card(row) {
+    const cols = columns();
+    const tf = fieldByName(schema.title) || cols[0];
+    const imgField = schema.fields.filter(function (f) { return f.type === 'image' && !f.hidden; })[0];
+    const thumb = imgField && row[imgField.name] ? UI.image(row[imgField.name], { width: 44, height: 44, alt: rowName(row), label: rowName(row) }) : null;
+    const badges = cols.filter(function (f) { return f !== tf && (f.type === 'enum' || f.type === 'boolean'); }).slice(0, 3);
+    const meta = cols.filter(function (f) { return f !== tf && badges.indexOf(f) === -1 && f.type !== 'image'; }).slice(0, 4);
+    const badge = function (f) {
+      const v = row[f.name];
+      if (f.type === 'boolean') return v === true || v === 'true' ? UI.badge(label(f), 'success') : null; // "Yes" alone says nothing on a card
+      return v === null || v === undefined || v === '' ? null : UI.badge(String(v), 'info');
+    };
+    const shown = badges.map(badge).filter(Boolean);
+    return h('li', { class: 'rp-item' },
+      h('div', { class: 'rp-item-head' }, thumb, h('h3', { class: 'rp-item-title' }, rowName(row)), rowMenu(row)),
+      shown.length ? h('div', { class: 'rp-item-badges' }, shown) : null,
+      meta.length ? h('dl', { class: 'rp-item-meta' }, meta.map(function (f) { return [h('dt', null, label(f)), h('dd', null, show(f, row[f.name]))]; })) : null);
+  }
+
+  function renderRows() {
+    const cols = columns();
+    if (!state.rows.length) {
+      const filtered = state.search || state.filter;
+      block(UI.emptyState(filtered ? 'No matching records' : 'Nothing here yet',
+        filtered ? 'Try another search or clear the filter.' : (schema.canWrite ? 'Add the first one with "New".' : 'Records appear here once they are added.'),
+        filtered ? { label: 'Clear search', onClick: function () { $('#rp-search').value = ''; state.search = ''; state.filter = ''; const fs = $('#rp-filter'); if (fs) fs.value = ''; state.page = 1; load(); } } : null));
+    } else if (VIEW === 'cards') {
+      UI.mount($('#rp-cards'), state.rows.map(card));
+    } else {
+      UI.mount($('#rp-body'), state.rows.map(function (row) {
+        return h('tr', null, cols.map(function (f) { return h('td', { 'data-label': label(f) }, show(f, row[f.name])); }),
+          h('td', { class: 'col-actions', 'data-label': '' }, rowMenu(row)));
+      }));
+    }
+    const start = state.total ? (state.page - 1) * state.pageSize + 1 : 0;
+    UI.mount($('#rp-info'), start + '–' + Math.min(state.total, state.page * state.pageSize) + ' of ' + state.total);
+    UI.mount($('#rp-count'), state.total + (state.total === 1 ? ' record' : ' records'));
+    $('#rp-prev').disabled = state.page <= 1;
+    $('#rp-next').disabled = state.page >= state.pages;
+  }
+
+  /** What a record is called: its title field (records.schema `title`), else its first column. */
+  function rowName(row) {
+    const f = fieldByName(schema.title) || columns()[0];
+    if (!f || !row[f.name]) return 'record';
+    return f.type === 'ref' ? nameOf(f.ref, String(row[f.name])) : String(row[f.name]);
+  }
+
+  /** ISO → the value an <input> of this type shows (local time). */
+  function inputValue(f, v) {
+    if (v === null || v === undefined) return '';
+    if (f.type !== 'date' && f.type !== 'datetime') return String(v);
+    const ymd = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null;
+    const d = ymd ? null : new Date(v);
+    if (ymd) return f.type === 'date' ? ymd : ymd + 'T00:00';
+    if (isNaN(d.getTime())) return '';
+    const p = function (n) { return ('0' + n).slice(-2); };
+    const day = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    return f.type === 'date' ? day : day + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function control(f, v, readOnly) {
+    const id = 'rp-f-' + f.name;
+    const help = f.help ? h('div', { class: 'help', id: id + '-help' }, f.help) : null;
+    const common = { id: id, name: f.name, disabled: readOnly || null, required: f.required || null, 'aria-describedby': help ? id + '-help' : null };
+    let el;
+    if (f.type === 'ref') return refControl(f, v, common, help, readOnly);
+    if (f.type === 'image') return imageControl(f, v, common, help, readOnly);
+    if (f.type === 'boolean') {
+      el = h('input', Object.assign({ type: 'checkbox', checked: v === true || v === 'true' }, common));
+      return h('div', { class: 'field' }, h('label', { class: 'check' }, el, h('span', null, label(f))), help);
+    }
+    if (f.type === 'enum') {
+      el = h('select', Object.assign({ class: 'select' }, common), f.required ? null : h('option', { value: '' }, '—'),
+        f.values.map(function (x) { return h('option', { value: x, selected: String(v) === x }, x); }));
+    } else if (f.type === 'text') {
+      el = h('textarea', Object.assign({ class: 'textarea', rows: 3, maxlength: f.max || null, placeholder: f.example || null }, common));
+      el.value = v === null || v === undefined ? '' : String(v);
+    } else {
+      const type = { email: 'email', phone: 'tel', url: 'url', number: 'number', integer: 'number', money: 'number', date: 'date', datetime: 'datetime-local' }[f.type] || 'text';
+      const isNum = type === 'number';
+      el = h('input', Object.assign({ class: 'input', type: type, step: isNum ? (f.type === 'integer' ? '1' : f.type === 'money' ? '0.01' : 'any') : null,
+        min: isNum && f.min !== undefined ? String(f.min) : null, max: isNum && f.max !== undefined ? String(f.max) : null,
+        maxlength: !isNum && f.max ? String(f.max) : null, inputmode: f.type === 'integer' ? 'numeric' : f.type === 'money' || f.type === 'number' ? 'decimal' : null, autocomplete: 'off',
+        placeholder: f.example || null }, common));
+      el.value = inputValue(f, v);
+    }
+    return h('div', { class: 'field' + (f.type === 'text' ? ' span-2' : '') },
+      h('label', { class: 'label', for: id }, label(f), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), el, help);
+  }
+
+  /**
+   * An image field: shows the photo with UI.image, and lets editors choose and upload one with
+   * UI.pickImage/UI.prepareImage → images.upload to store in Drive as an app-image reference.
+   */
+  function imageControl(f, v, common, help, readOnly) {
+    const id = common.id;
+    let val = v === null || v === undefined ? '' : String(v);
+    const input = h('input', { type: 'hidden', id: id, name: f.name, value: val });
+    const preview = h('div', { class: 'rp-img-preview' }, UI.image(val, { width: 56, height: 56, alt: label(f), label: label(f) }));
+    const status = h('div', { class: 'help', id: id + '-status', hidden: true });
+    const say = function () { UI.mount.apply(null, [status].concat([].slice.call(arguments))); status.hidden = !status.textContent; };
+    const buttons = [];
+    if (!readOnly) {
+      const uploadBtn = h('button', { type: 'button', class: 'btn btn-sm' }, UI.icon('upload'), ' Choose photo');
+      uploadBtn.addEventListener('click', function () {
+        UI.pickImage({ maxSide: 1600, maxBytes: 900 * 1024 }).then(function (pic) {
+          if (!pic) return;
+          const call = gasRun('images.upload', { name: pic.name, mimeType: pic.mimeType, base64: pic.base64, width: pic.width, height: pic.height });
+          UI.busy(uploadBtn, call, 'Uploading…').then(function (res) {
+            val = res.ref || ('app-image:' + res.id);
+            input.value = val;
+            UI.mount(preview, UI.image(val, { width: 56, height: 56, alt: label(f), label: label(f) }));
+            say('Photo uploaded (' + UI.format.bytes(pic.bytes) + ')');
+          }).catch(function (err) {
+            say('Upload failed: ' + err.message);
+          });
+        }).catch(function (err) {
+          say('Invalid picture: ' + err.message);
+        });
+      });
+      buttons.push(uploadBtn);
+      const clearBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', title: 'Clear photo' }, 'Clear');
+      clearBtn.addEventListener('click', function () {
+        val = '';
+        input.value = '';
+        UI.mount(preview, UI.image('', { width: 56, height: 56, alt: label(f), label: label(f) }));
+        say('');
+      });
+      buttons.push(clearBtn);
+    }
+    const tools = h('div', { class: 'row row-sm', style: { alignItems: 'center', marginTop: '4px' } }, preview, h('div', { class: 'stack-sm' }, h('div', { class: 'row row-sm' }, buttons), status));
+    return h('div', { class: 'field span-2' },
+      h('label', { class: 'label', for: id }, label(f), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), input, tools, help);
+  }
+
+  /**
+   * A link field: the other table's records by name (records.options) in a select, with a search box
+   * when there are more than fit. The current link stays selectable while the list loads, is filtered
+   * or fails, so saving never drops it by accident. The server checks the record exists.
+   */
+  function refControl(f, v, common, help, readOnly) {
+    const id = common.id;
+    let chosen = v === null || v === undefined ? '' : String(v);
+    const status = h('div', { class: 'help', id: id + '-status', hidden: true });
+    const sel = h('select', Object.assign({ class: 'select' }, common, { disabled: true,
+      'aria-describedby': (help ? id + '-help ' : '') + id + '-status' }), h('option', { value: chosen }, chosen ? 'Loading…' : '—'));
+    const find = h('input', { class: 'input rp-find', type: 'search', id: id + '-find', hidden: true, autocomplete: 'off', 'aria-controls': id,
+      placeholder: 'Search ' + f.ref + '…', 'aria-label': 'Search ' + label(f).toLowerCase() });
+    let my = 0;
+    const say = function () { UI.mount.apply(null, [status].concat([].slice.call(arguments))); status.hidden = !status.textContent; };
+    function fill(items) {
+      UI.clear(sel);
+      sel.appendChild(h('option', { value: '' }, '—'));
+      if (chosen && !items.some(function (it) { return it.id === chosen; })) sel.appendChild(h('option', { value: chosen }, nameOf(f.ref, chosen)));
+      items.forEach(function (it) { sel.appendChild(h('option', { value: it.id }, it.label)); });
+      sel.value = chosen;
+    }
+    function load() {
+      const n = ++my; // a slow answer for an older search must not replace a newer one
+      const search = find.value.trim();
+      Promise.all([gasRun('records.options', { table: f.ref, search: search, limit: 100 }), lookup(f.ref, [chosen])]).then(function (r) {
+        if (n !== my) return;
+        const res = r[0], items = res.items || [];
+        fill(items);
+        sel.disabled = false;
+        if (res.more) find.hidden = false; // many records: the search box narrows them on the server
+        say(!items.length ? (search ? 'No ' + f.ref + ' record matches "' + search + '".' : 'No ' + f.ref + ' records yet — add one on its page first.')
+          : res.more ? 'Showing the first ' + items.length + '. Search to find others.' : '');
+      }).catch(function (err) {
+        if (n !== my) return;
+        fill([]);
+        sel.disabled = false;
+        const retry = h('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, 'Retry');
+        retry.addEventListener('click', load);
+        say('Couldn\'t load the list: ' + err.message + ' ', retry);
+      });
+    }
+    if (readOnly) {
+      lookup(f.ref, [chosen]).then(function () { fill([]); });
+    } else {
+      sel.addEventListener('change', function () { chosen = sel.value; });
+      find.addEventListener('input', UI.debounce(load, 300));
+      find.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); load(); } }); // Enter searches; it doesn't save the form
+      load();
+    }
+    return h('div', { class: 'field' },
+      h('label', { class: 'label', for: id }, label(f), f.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : null), find, sel, help, status);
+  }
+
+  function openForm(row, viewOnly) {
+    const isNew = !row;
+    const values = row || {};
+    const ro = viewOnly || !schema.canWrite;
+    const fields = isNew ? editable() : schema.fields.filter(function (f) { return f.type !== 'json' && f.name !== schema.key && f.name !== 'archivedAt'; });
+    const form = h('form', { class: 'form-grid rp-form', novalidate: true }, fields.map(function (f) {
+      const v = isNew ? f.default : values[f.name];
+      return control(f, v, ro || f.readOnly);
+    }));
+    const save = h('button', { type: 'submit', class: 'btn btn-primary' }, isNew ? 'Create' : 'Save changes');
+    const close = h('button', { type: 'button', class: 'btn' }, ro ? 'Close' : 'Cancel');
+    const d = UI.drawer({ title: (isNew ? 'New · ' : (ro ? '' : 'Edit · ')) + (isNew ? TITLE : rowName(row)), body: form, footer: ro ? [close] : [close, save], width: 560 });
+    close.addEventListener('click', d.close);
+    const submit = function (e) {
+      if (e) e.preventDefault();
+      if (ro || save.disabled) return;
+      UI.clearFieldErrors(form);
+      const data = UI.formData(form);
+      const call = isNew ? gasRun('records.create', { table: TABLE, record: data })
+        : gasRun('records.update', { table: TABLE, id: row[schema.key], patch: data, expectedUpdatedAt: row.updatedAt });
+      UI.busy(save, call, 'Saving…').then(function () {
+        d.close();
+        UI.toast(isNew ? 'Added' : 'Saved', { type: 'success' });
+        load();
+      }).catch(function (err) {
+        if (err.code === 'VALIDATION' && err.details) UI.showFieldErrors(form, err.details);
+        else if (err.code === 'CONFLICT') { d.close(); UI.toast('Someone else changed this record. The list now shows the latest version.', { type: 'warning' }); load(); }
+        else UI.toast(err.message, { type: 'danger' });
+      });
+    };
+    save.addEventListener('click', submit);
+    form.addEventListener('submit', submit);
+  }
+
+  function remove(row) {
+    UI.confirm({ title: (schema.archives ? 'Archive ' : 'Delete ') + rowName(row) + '?',
+      message: schema.archives ? 'It is hidden from lists (archivedAt is set); an admin can restore it in the sheet.' : 'The row is deleted from the sheet.',
+      confirmText: schema.archives ? 'Archive' : 'Delete', danger: true }).then(function (yes) {
+      if (!yes) return;
+      gasRun('records.delete', { table: TABLE, id: row[schema.key] }).then(function () {
+        UI.toast(schema.archives ? 'Archived' : 'Deleted', { type: 'success' });
+        load();
+      }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+    });
+  }
+
+  function load() {
+    const my = ++seq; // google.script.run answers can arrive out of order
+    if (!loaded) skeleton();
+    else $('#rp-card').classList.add('is-refreshing');
+    const enumField = filterField();
+    const filters = enumField && state.filter ? (function () { const o = {}; o[enumField.name] = state.filter; return o; })() : {};
+    const sort = fieldByName('createdAt') ? { field: 'createdAt', dir: 'desc' } : null;
+    gasRun('records.list', { table: TABLE, query: { search: state.search, filters: filters, sort: sort, page: state.page, pageSize: state.pageSize } }).then(function (res) {
+      if (my !== seq) return;
+      return namesFor(res.rows || []).then(function () { // link columns show names, not ids
+        if (my !== seq) return;
+        loaded = true;
+        state.rows = res.rows || []; state.total = res.total || 0; state.pages = res.pages || 1; state.page = res.page || 1;
+        renderRows();
+      });
+    }).catch(function (err) {
+      if (my !== seq) return;
+      block(UI.errorState(err, load));
+    }).finally(function () { $('#rp-card').classList.remove('is-refreshing'); });
+  }
+
+  /** The first choice field becomes a filter. */
+  function filterField() { return schema ? schema.fields.filter(function (f) { return f.type === 'enum'; })[0] || null : null; }
+
+  function start() {
+    if (!TABLE) {
+      UI.mount($('#rp-error'), UI.emptyState('No table for this page', 'Its KIT_PAGES entry needs a table, e.g. { file: \'RecordsPage\', table: \'WorkOrders\' }.'));
+      $('#rp-error').hidden = false; $('#rp-card').hidden = true;
+      return;
+    }
+    $('#rp-table').hidden = VIEW === 'cards'; $('#rp-cards').hidden = VIEW !== 'cards';
+    skeleton();
+    gasRun('records.schema', { table: TABLE }).then(function (s) {
+      schema = s;
+      $('#rp-error').hidden = true; $('#rp-card').hidden = false;
+      UI.mount($('#rp-sub'), 'Records in the ' + TABLE + ' sheet' + (s.scope === 'own' ? ' — only the ones that are yours.' : '.'));
+      $('#rp-new').hidden = !s.canWrite;
+      const me = KitShell.user() || boot.user || {};
+      $('#rp-export').hidden = (RANK[me.role] || 0) < RANK.viewer; // records.export needs viewer
+      const ef = filterField();
+      if (ef) {
+        const sel = h('select', { class: 'select', id: 'rp-filter', 'aria-label': 'Filter by ' + label(ef) }, h('option', { value: '' }, 'All ' + label(ef).toLowerCase()),
+          ef.values.map(function (v) { return h('option', { value: v }, v); }));
+        sel.addEventListener('change', function () { state.filter = sel.value; state.page = 1; load(); });
+        UI.mount($('#rp-filter-slot'), sel);
+      }
+      renderHead();
+      load();
+    }).catch(function (err) {
+      $('#rp-card').hidden = true;
+      UI.mount($('#rp-error'), UI.errorState(err, start)); // no frame reload: retry the call
+      $('#rp-error').hidden = false;
+    });
+  }
+
+  $('#rp-search').addEventListener('input', UI.debounce(function () { state.search = $('#rp-search').value.trim(); state.page = 1; load(); }, 300));
+  $('#rp-prev').addEventListener('click', function () { if (state.page > 1) { state.page--; load(); } });
+  $('#rp-next').addEventListener('click', function () { if (state.page < state.pages) { state.page++; load(); } });
+  $('#rp-new').addEventListener('click', function () { openForm(null); });
+  $('#rp-export').addEventListener('click', function () {
+    UI.busy($('#rp-export'), gasRun('records.export', { table: TABLE, query: { search: state.search } }), 'Exporting…').then(function (res) {
+      UI.download(res.filename, res.csv);
+      if (res.truncated) UI.toast('Exported the first 500 rows.', { type: 'warning' });
+    }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+  });
+  start();
+})();
+</script>
+</body>
+</html>

@@ -32,10 +32,10 @@ add({
   whenToUse: ['Web apps with 3+ screens', 'Admin panels and portals'], whenNotToUse: ['Sidebars (300 px) — use a single column', 'One-screen tools'],
   services: ['HtmlService', 'google.script.history (web apps)'], functions: ['doGet(e)', 'include(filename)', 'renderPage_(file, title, boot)'],
   client: ['CSS grid layout', 'Collapsible nav persisted in localStorage', 'Focus management on route change', 'Skip link'],
-  files: ['WebApp.gs', 'Index.html', 'UiKit.html'], connect: ['Use templates/frontend/Index.html as the shell.', 'Add one partial per view and switch views client-side.'],
+  files: ['WebApp.gs', 'Index.html', 'App.html', 'UiKit.html'], connect: ['Use templates/frontend/Index.html as the shell; its views live in App.html (VIEWS: one render function per view).', 'Add a view to VIEWS and a link to the navigation; views switch client-side.'],
   production: ['Keep data loading per view (async after render)', 'Read deep links from e.parameter in doGet'],
   limitations: ['Sidebars and dialogs have no address bar; history APIs are for web apps only.'], security: [SEC_SERVER], performance: ['Template scriptlets run before HTML is sent — keep them light.'],
-  mockup: 'mockups/navigation/app-shell.html', mappings: ['web-app-page', 'spa-navigation'], recipes: ['recipes/05-templated-web-app.md'],
+  mockup: 'mockups/navigation/web-app.html', mappings: ['web-app-page', 'spa-navigation'], recipes: ['recipes/05-templated-web-app.md'],
   docs: [DOC.webApps, DOC.historyApi, DOC.htmlBest], keywords: ['layout', 'navigation', 'sidebar nav', 'header', 'drawer', 'responsive']
 });
 add({
@@ -87,6 +87,22 @@ add({
   files: ['WebApp.gs', 'UiKit.html'], connect: ['Set the viewport meta tag via addMetaTag — meta tags inside HTML files are ignored.'], production: [],
   limitations: ['Editor sidebars/dialogs are not available in the Sheets mobile apps.'], security: [], performance: [],
   mockup: 'mockups/navigation/app-shell.html', mappings: ['web-app-page'], recipes: ['recipes/05-templated-web-app.md'], docs: [DOC.webApps], keywords: ['mobile', 'hamburger', 'responsive', 'viewport']
+});
+add({
+  id: 'role-navigation', name: 'Navigation by role (page shell)', category: 'layout', thumb: 'shell', complexity: 'intermediate', implementation: 'custom', contexts: WEB,
+  summary: 'The shell around every generated page: a menu of the pages this person may open, a header with the bell and the account menu, and the sign-in screen for app accounts.',
+  problem: 'A menu written by hand shows pages people can\'t open or misses new ones, and every page needs the same header and sign-in behaviour.',
+  ux: 'Sections with icons and the current page marked; collapsible on desktop, a drawer on phones; an account menu (change password, sign out) for app accounts; "No access to this page" when an account\'s role is too low.',
+  whenToUse: ['Apps made of separate pages (KIT_PAGES)', 'Apps with several roles or with app accounts'], whenNotToUse: ['A single-page app (Index.html switches its own views)', 'Sidebars and dialogs'],
+  services: ['HtmlService'], functions: ['doGet(e) → pageBoot_({ page, minRole }, ctx)', 'navPages_(ctx)', "api('auth.me' | 'auth.login' | 'auth.logout')"],
+  client: ['KitShell.mount({ active, title })', 'KitShell.url(name) / KitShell.go(name)', 'KitShell.user()', 'UI.signIn holds page calls until signed in'],
+  files: ['AppShell.html', 'WebApp.gs', 'KitPages.gs', 'modules/Accounts.gs', 'UiKit.html'],
+  connect: ["Include it after UiKit (<?!= include('AppShell'); ?>) and call KitShell.mount({ active: boot.page, title })", 'Give every KIT_PAGES entry a minRole, section and icon'],
+  production: ['doGet refuses a page above the role (Google sign-in); with app accounts the shell shows "No access" after sign-in'],
+  limitations: ['The menu only hides pages; every route checks the role on the server', 'Links open in the whole tab (target _top)'],
+  security: [SEC_SERVER], performance: ['The menu comes with the page (boot data): no extra call'],
+  mockup: 'mockups/navigation/page-shell.html', mappings: ['web-app-page', 'user-identity-roles'], recipes: ['recipes/24-auth-roles-row-security.md', 'recipes/31-password-sign-in.md'],
+  docs: [DOC.webApps, DOC.htmlTemplates], keywords: ['navigation', 'menu', 'roles', 'shell', 'sidebar nav', 'sign in', 'permissions']
 });
 add({
   id: 'cards-grid-layout', name: 'Cards, panels & split layouts', category: 'layout', thumb: 'kpi', complexity: 'basic', implementation: 'custom', contexts: ALL,
@@ -237,6 +253,22 @@ add({
   services: DATA, functions: ['Db.query(table, { page, pageSize })'], client: ['Request counter to drop stale responses'], files: ['Db.gs'], connect: CONNECT_TABLE,
   production: ['Pre-aggregate for dashboards'], limitations: ['Full scan per call'], security: [SEC_SERVER], performance: ['Fine to tens of thousands of rows'],
   mockup: 'mockups/tables/advanced-search-filter.html', mappings: ['server-filter-pagination', 'large-data'], recipes: ['recipes/03-server-side-pagination-filtering.md'], docs: [DOC.sheetsGuide], keywords: ['pagination', 'large', 'performance']
+});
+add({
+  id: 'records-page', name: 'Records page from the schema', category: 'tables', thumb: 'table', complexity: 'intermediate', implementation: 'custom', contexts: WEB,
+  summary: 'One page for any table in Schemas.gs: search, a filter, pages of 25 records as a list or as cards, a form built from the field rules, links to other tables by name, CSV export.',
+  problem: 'Every new table needs a list and a form; one hand-made page per table repeats the same code and falls behind the schema.',
+  ux: 'Toolbar (search, a filter on the first choice field, count), list or cards, a ⋯ menu per record (edit and archive, or view for read-only people), a drawer form with errors next to the fields, pager.',
+  whenToUse: ['Own tables of a generated app (create-app adds the page)', 'Admin screens for simple tables'], whenNotToUse: ['Screens with their own workflow (approvals, a board) — build a page from a mockup', 'Sheets sidebars (300 px)'],
+  services: DATA, functions: ["api('records.schema', { table }) → Db.describe", "api('records.list' | 'records.options' | 'records.create' | 'records.update' | 'records.delete' | 'records.export')"],
+  client: ['Columns from list: true fields, else the first five', 'Form controls by field type', 'Link picker that searches on the server', 'Sequence guard on every list call'],
+  files: ['RecordsPage.html', 'AppShell.html', 'UiKit.html', 'Api.gs', 'Db.gs', 'Schemas.gs', 'KitPages.gs (KIT_PAGES entry)'],
+  connect: ["Add a KIT_PAGES entry { file: 'RecordsPage', table: 'WorkOrders', title, section, icon, minRole } — create-app writes it for own tables", "view: 'cards' in that entry shows the records as cards"],
+  production: ['Give the table an access block', 'Mark list columns (list: true) and the naming field (title)', 'Add an archivedAt field to archive instead of deleting'],
+  limitations: ['Export: the first 500 matching rows', 'Reads the whole table per call, like records.list'],
+  security: [SEC_RENDER, SEC_SERVER, SEC_FORMULA], performance: ['One records.list call per page of rows; one records.options call per linked table'],
+  mockup: 'mockups/tables/records-page.html', mappings: ['server-filter-pagination', 'save-record', 'delete-record', 'csv-export'],
+  recipes: ['recipes/02-schema-driven-crud.md', 'recipes/32-new-app-from-blueprint.md'], docs: [DOC.htmlTemplates, DOC.lock, DOC.scriptRun], keywords: ['records page', 'schema', 'generic page', 'own table', 'cards', 'list', 'form', 'link field']
 });
 
 // ============================================================ C. Forms & data entry

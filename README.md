@@ -66,9 +66,9 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 | Folder / file | Contents |
 |---|---|
 | [SKILL.md](SKILL.md) | Master skill `google-apps-script`: routing table, 11 platform rules, resource map |
-| [skills/](skills/) | 44 skills (see the table below) |
+| [skills/](skills/) | 45 skills (see the table below) |
 | [previews/](previews/) | Visual catalog: search, filters, detail pages with live demos, prompt generator |
-| [mockups/](mockups/) | 31 standalone mockups; shared design system in [mockups/shared/](mockups/shared/) |
+| [mockups/](mockups/) | 34 standalone mockups; shared design system in [mockups/shared/](mockups/shared/) |
 | [templates/](templates/README.md) | `backend/` (Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, Migrations, EventBus, WebhooksOut, DbSharding, SheetsPower, I18n), `data/` (Schemas, AppRoutes), `modules/` (the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts, Helpdesk, HR, Events), `integrations/` (WhatsApp, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports, PdfEngine, DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient, AiTools, AgentApi, MCP bridge), `edge/` (worker.js, sse-relay.js), `frontend/` (Index, App, Sidebar, AppShell, generated UiKit, 26 generated pages) |
 | [recipes/](recipes/README.md) | 39 task recipes with complete code, scopes, tests and failure modes |
 | [tools/](tools/) | `install-skills.mjs` (skills for any AI agent), `create-app.mjs` (new app from a blueprint), `sheet-intake.mjs` (an uploaded spreadsheet → column dictionary → app; old data migration), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `deploy-app.mjs` (clasp deployment wizard), `gas-cli.mjs`, `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, `build-catalog.mjs`, `build-standalone.mjs`, `build-standalone-mockups.mjs`, `screenshot.mjs` |
@@ -81,7 +81,7 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 
 ## Install for your AI agent
 
-One command installs all 45 skills (the master `google-apps-script` + 44 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
+One command installs all 46 skills (the master `google-apps-script` + 45 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
 
 ```powershell
 node tools/install-skills.mjs --agent all --dry-run   # show what would change
@@ -93,13 +93,13 @@ Choose agents with `--agent claude,codex,antigravity`; one project only with `--
 
 ### Option A — personal skill (Claude Code)
 
-`node tools/install-skills.mjs --agent claude` links the master skill and the 44 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
+`node tools/install-skills.mjs --agent claude` links the master skill and the 45 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
 
 An older manual install (a junction named `google-apps-script` in `~/.claude/skills` pointing at the kit) still works and is recognised by the installer.
 
 ### Option B — plugin
 
-All 44 skills as `/gas:<skill-name>`.
+All 45 skills as `/gas:<skill-name>`.
 
 The kit contains a plugin manifest at `.claude-plugin/plugin.json` with the name `gas`. Start Claude Code with the kit as a plugin directory:
 
@@ -131,6 +131,7 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | `gas-ui-ux-builder` | Build a feature from a mockup or component (visual-first workflow) |
 | `gas-visual-component-selector` | Find the right UI pattern and check it works where you need it |
 | `gas-html-service` | Sidebars, dialogs, web app pages, templates, `google.script.run` |
+| `gas-frontend-quality` | Pages without errors: the HtmlService error catalogue, `tools/page-check.mjs` (every page of an app as each role, 1366 and 390 px) and page errors reported to the app's log |
 | `gas-sheets-database` | Sheets as a database: schemas, CRUD, pagination, imports, locks |
 | `gas-forms-workflows` | Google Forms, HTML forms, registrations, approvals, uploads |
 | `gas-dashboard-builder` | KPIs, charts, filters, aggregation and caching |

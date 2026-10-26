@@ -107,7 +107,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/spreadsheets.currentonly (bound) or .../auth/spreadsheets (openById)`
 - **Performance & quotas:** Each call re-reads the table: fine to tens of thousands of rows. Guard against stale responses with a request counter.
 - **Limitations:** No indexes; every query is a full scan. Substring search only.
-- **Components:** [crud-data-table](components.md#crud-data-table), [searchable-sortable-table](components.md#searchable-sortable-table), [pagination-row-selection](components.md#pagination-row-selection), [advanced-filter-builder](components.md#advanced-filter-builder), [server-side-pagination](components.md#server-side-pagination), [drill-down-detail](components.md#drill-down-detail), [mini-crm](components.md#mini-crm), [task-project-management](components.md#task-project-management)
+- **Components:** [crud-data-table](components.md#crud-data-table), [searchable-sortable-table](components.md#searchable-sortable-table), [pagination-row-selection](components.md#pagination-row-selection), [advanced-filter-builder](components.md#advanced-filter-builder), [server-side-pagination](components.md#server-side-pagination), [records-page](components.md#records-page), [drill-down-detail](components.md#drill-down-detail), [mini-crm](components.md#mini-crm), [task-project-management](components.md#task-project-management)
 - **Recipes:** [03-server-side-pagination-filtering.md](../recipes/03-server-side-pagination-filtering.md)
 - **Docs:** [Range](https://developers.google.com/apps-script/reference/spreadsheet/range) · [Extending Google Sheets](https://developers.google.com/apps-script/guides/sheets) · [JDBC (Cloud SQL, MySQL…)](https://developers.google.com/apps-script/guides/jdbc) · [BigQuery advanced service](https://developers.google.com/apps-script/advanced/bigquery)
 
@@ -143,7 +143,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/spreadsheets.currentonly (bound) or .../auth/spreadsheets (openById)`
 - **Performance & quotas:** Hold the lock for milliseconds; flush before release (documented).
 - **Limitations:** Locks coordinate scripts, not people typing in the sheet. tryLock is a no-op when already held — release only from the outermost section (Db.withLock_ is re-entrant).
-- **Components:** [crud-data-table](components.md#crud-data-table), [mini-crm](components.md#mini-crm), [inventory-orders](components.md#inventory-orders)
+- **Components:** [crud-data-table](components.md#crud-data-table), [records-page](components.md#records-page), [mini-crm](components.md#mini-crm), [inventory-orders](components.md#inventory-orders)
 - **Recipes:** [09-locks-concurrency.md](../recipes/09-locks-concurrency.md)
 - **Docs:** [LockService](https://developers.google.com/apps-script/reference/lock/lock-service) · [Range](https://developers.google.com/apps-script/reference/spreadsheet/range)
 
@@ -179,7 +179,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/spreadsheets.currentonly (bound) or .../auth/spreadsheets (openById)`
 - **Performance & quotas:** Soft delete = one small write.
 - **Limitations:** Hard deletes are not undoable from the app.
-- **Components:** [crud-data-table](components.md#crud-data-table), [confirm-dialog](components.md#confirm-dialog)
+- **Components:** [crud-data-table](components.md#crud-data-table), [records-page](components.md#records-page), [confirm-dialog](components.md#confirm-dialog)
 - **Recipes:** [02-schema-driven-crud.md](../recipes/02-schema-driven-crud.md)
 - **Docs:** [Sheet](https://developers.google.com/apps-script/reference/spreadsheet/sheet)
 
@@ -233,7 +233,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/spreadsheets.currentonly (bound) or .../auth/spreadsheets (openById)`
 - **Performance & quotas:** Capped at 500 rows per call in this kit.
 - **Limitations:** Downloads work in HTML Service (sandbox allows downloads). Excel needs a UTF-8 BOM for non-ASCII text (UI.download adds it).
-- **Components:** [crud-data-table](components.md#crud-data-table), [csv-import-export](components.md#csv-import-export), [dashboard-export-refresh](components.md#dashboard-export-refresh), [report-builder](components.md#report-builder)
+- **Components:** [crud-data-table](components.md#crud-data-table), [csv-import-export](components.md#csv-import-export), [records-page](components.md#records-page), [dashboard-export-refresh](components.md#dashboard-export-refresh), [report-builder](components.md#report-builder)
 - **Recipes:** [22-file-uploads-csv-import.md](../recipes/22-file-uploads-csv-import.md)
 - **Docs:** [HTML Service restrictions (IFRAME sandbox)](https://developers.google.com/apps-script/guides/html/restrictions) · [OWASP: CSV injection](https://owasp.org/www-community/attacks/CSV_Injection)
 
@@ -305,7 +305,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `Depends on the services you call`
 - **Performance & quotas:** Template code runs before any HTML is sent: keep it light, load data async.
 - **Limitations:** Meta tags in HTML files are ignored (use addMetaTag). Every code change needs a new deployment version to reach /exec. Parameters c and sid are reserved.
-- **Components:** [app-shell](components.md#app-shell), [mobile-navigation](components.md#mobile-navigation), [responsive-breakpoints](components.md#responsive-breakpoints)
+- **Components:** [app-shell](components.md#app-shell), [mobile-navigation](components.md#mobile-navigation), [role-navigation](components.md#role-navigation), [responsive-breakpoints](components.md#responsive-breakpoints)
 - **Recipes:** [05-templated-web-app.md](../recipes/05-templated-web-app.md), [21-deploy-version-maintain.md](../recipes/21-deploy-version-maintain.md)
 - **Docs:** [Web apps (doGet/doPost, deployments)](https://developers.google.com/apps-script/guides/web) · [HTML templates & scriptlets](https://developers.google.com/apps-script/guides/html/templates) · [HTML Service best practices](https://developers.google.com/apps-script/guides/html/best-practices)
 
@@ -593,7 +593,7 @@ Files marked ✓ exist in `templates/`; others are suggested names.
 - **Scopes:** `https://www.googleapis.com/auth/userinfo.email`
 - **Performance & quotas:** Role lookup cached in CacheService.
 - **Limitations:** Email is blank in simple triggers, custom functions and "Execute as me" web apps for most visitors outside your Workspace domain.
-- **Components:** [customer-portal](components.md#customer-portal), [employee-attendance](components.md#employee-attendance), [approval-workflow](components.md#approval-workflow), [hr-portal](components.md#hr-portal), [user-roles-permissions](components.md#user-roles-permissions), [custom-auth-login](components.md#custom-auth-login)
+- **Components:** [role-navigation](components.md#role-navigation), [customer-portal](components.md#customer-portal), [employee-attendance](components.md#employee-attendance), [approval-workflow](components.md#approval-workflow), [hr-portal](components.md#hr-portal), [user-roles-permissions](components.md#user-roles-permissions), [custom-auth-login](components.md#custom-auth-login)
 - **Recipes:** [24-auth-roles-row-security.md](../recipes/24-auth-roles-row-security.md)
 - **Docs:** [Session (identity, time zone)](https://developers.google.com/apps-script/reference/base/session) · [Web apps (doGet/doPost, deployments)](https://developers.google.com/apps-script/guides/web)
 

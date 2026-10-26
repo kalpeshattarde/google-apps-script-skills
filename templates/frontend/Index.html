@@ -2,8 +2,10 @@
 <!--
   Index.html — web app page (doGet → renderPage_('Index', …)) and the
   in-Sheets dialog (showDialog). Server templates only: this file contains
-  scriptlets, so it renders inside Apps Script, not from disk. To iterate on
-  UI locally, use the matching mockups (mockups/**) with the mock server.
+  scriptlets, so it renders inside Apps Script, not from disk. Its mockup,
+  mockups/navigation/web-app.html, runs this markup and style with App.html's
+  script on the mock server: try changes there, keep both the same
+  (tests/static.test.mjs compares them).
 
   - The force-printing include('UiKit') scriptlet in <head> inlines the
     generated design system + gasRun + charts (UiKit.html). Force-printing is

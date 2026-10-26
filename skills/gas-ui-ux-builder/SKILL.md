@@ -29,6 +29,7 @@ Add/adjust `SCHEMAS` entries (fields, access, ownRows, searchable), run `setupDa
 ## 6. Test
 - Server logic: Node tests on fakes (`tests/lib/load-gs.mjs`).
 - UI: open the page with the mock server first (fast iteration), then the `/dev` deployment. Check 1366 px and 390 px, dark mode, keyboard only, failure paths (the mockups' "Fail next call" shows what each error should look like).
+- Every page of the app, as each role: `node tools/page-check.mjs --project <app> --as owner,editor,viewer` (skill `gas-frontend-quality`) — fix every error before you push.
 
 ## 7. Deploy
 New version on the existing deployment; Script Properties; triggers from the service account; rollback note.

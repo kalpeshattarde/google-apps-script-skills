@@ -173,6 +173,7 @@
         "pagination-row-selection",
         "advanced-filter-builder",
         "server-side-pagination",
+        "records-page",
         "drill-down-detail",
         "mini-crm",
         "task-project-management"
@@ -290,6 +291,7 @@
       ],
       "components": [
         "crud-data-table",
+        "records-page",
         "mini-crm",
         "inventory-orders"
       ],
@@ -383,6 +385,7 @@
       ],
       "components": [
         "crud-data-table",
+        "records-page",
         "confirm-dialog"
       ],
       "filesInKit": [
@@ -536,6 +539,7 @@
       "components": [
         "crud-data-table",
         "csv-import-export",
+        "records-page",
         "dashboard-export-refresh",
         "report-builder"
       ],
@@ -749,6 +753,7 @@
       "components": [
         "app-shell",
         "mobile-navigation",
+        "role-navigation",
         "responsive-breakpoints"
       ],
       "filesInKit": [
@@ -1627,6 +1632,7 @@
         "recipes/24-auth-roles-row-security.md"
       ],
       "components": [
+        "role-navigation",
         "customer-portal",
         "employee-attendance",
         "approval-workflow",

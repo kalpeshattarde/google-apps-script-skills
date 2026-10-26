@@ -32,6 +32,7 @@ Node.js 22+. Run from the kit root.
 | `node tools/install-skills.mjs --agent <claude\|codex\|antigravity\|gemini\|cursor\|copilot\|all>` | Install the skills where each agent looks (`--scope project`, `--mode copy`, `--check`, `--uninstall`, `--dry-run`); never inside the kit ([AGENT-SETUP.md](AGENT-SETUP.md)) |
 | `node tools/gas-local.mjs serve --project <app>` | Local deployment emulator for an app project (dashboard `/__gas/`; `deploy`, `deployments`, `run <fn>`) — recipe 33 |
 | `node tools/sheet-intake.mjs profile <file.xlsx\|.csv>` | Column dictionary from an uploaded sheet; then `decide`, `check`, `report`, `answers` (→ `create-app --answers`), `fake`, `dry-run`, `install --project <app>` — recipe 39. Never writes into the kit |
+| `node tools/page-check.mjs --project <app> [--as owner,editor,viewer]` | Opens every page of an app project through the local emulator in headless Chrome, as each role, at 1366 px light and 390 px dark: script errors, failed calls, error boxes, sideways scroll, broken text (exit 1), accessibility and set-up warnings — skill `gas-frontend-quality` |
 | `node tools/live-check.mjs --url <…/exec>` | Read-only check of a real deployment from outside (`--post` runs `doPost` for real: ask first) |
 
 Run both builds and the tests before you finish any change that touches their inputs.
@@ -84,6 +85,8 @@ Follow an existing mockup's structure exactly:
 8. Demo-only markup (a gallery of toasts, a fake banner) goes between `<!-- MOCKUP ONLY … -->` and `<!-- /MOCKUP ONLY -->`, and its script in the MOCK block: production pages leave both out.
 
 Mockups listed in `PAGE_SPECS` become production pages, which run in the HtmlService frame with `<base target="_top">`. The generator refuses `href="#"` placeholders, in-page links (`#id`) without `target="_self"`, and `location.reload()` (re-render or retry the call instead). Links to other pages use the mockup's file path, which the generator turns into the full `/exec?page=` URL; a `?page=…` link that arrives as data must go through `KitShell.url` (production shell only — see the Notifications page), never into `href` as it is. Copy with `UI.copy`, tabs with `UI.tabs`.
+
+Mockups listed in `TEMPLATE_MOCKUPS` (`tools/lib/pages.mjs`) run a hand-written template's own code (`Index.html` + `App.html`, `RecordsPage.html`, `AppShell.html`, `Sidebar.html`): their PAGE LOGIC is the template's script byte for byte, plus its style and markup where listed. Change both files together — `tests/static.test.mjs` fails while they differ. Demo-only choices that change what the "server" sends (a layout, a role) come from `MockServer.switches(...)` in the MOCK block.
 
 Add the page to `NAV` in `mockups/shared/shell.js` and reference it from a component's `mockup` field.
 

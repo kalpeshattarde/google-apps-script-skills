@@ -6,6 +6,28 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Pages without errors: `UI.errors`, the page checker and skill `gas-frontend-quality`** (user: "build frontend skills as I don't want errors in frontends"). 2026-10-26.
+  - `UI.errors` (`ui.js` → `UiKit.html`): an error or rejected promise nobody handled shows the person one calm message per page and sends a short report to the new route `client.error`, which writes a WARN line in category `client` to `_Logs`. Failed `google.script.run` calls are reported without a message (the page shows its own). Limits: each error once, 5 per page load, 20 per person and 100 for anonymous visitors per 10 minutes. "Script error." (another origin, no details) is skipped.
+  - **`tools/page-check.mjs`** (logic `tools/lib/page-check.mjs`): opens every page of an app project through the local emulator in headless Chrome, as each role asked for (`--as owner,editor,viewer,customer,anonymous`), at 1366 px light and 390 px dark.
+    - Errors (exit 1): render failures, script errors, failed calls (with the server's own log line for `INTERNAL`), error boxes, sideways scroll, "undefined"/"NaN"/"[object Object]" on screen, and errors the page reported itself.
+    - Warnings: missing Script Properties (`--prop NAME=value` for the run), unlabeled inputs, nameless buttons, images without alt, broken id references, untyped buttons in forms, ResizeObserver loops.
+    - `tests/page-check.test.mjs`: a generated app is clean; planted bugs are reported as what they are.
+  - Skill `gas-frontend-quality`: the error catalogue for HtmlService pages (cause → prevention → how it is caught), the shipping procedure, reading the report, the log, and shadcn/ui patterns mapped to the UI kit. Cross-links from `gas-ui-ux-builder`, `gas-html-service`, `gas-testing-debugging` and `gas-production-readiness`.
+- **Mockups for the hand-written frontend templates** (user: "templates/frontend — build all frontend mockups in the mockups folder"). 2026-10-26.
+  - The 26 `templates/frontend/pages/Page*.html` were already generated from mockups (`PAGE_SPECS`). Each of the four hand-written files now has a mockup that runs **its own code** on the mock server:
+    - `Index.html` + `App.html` → `mockups/navigation/web-app.html` (dashboard, customers, background jobs; view as admin, editor, viewer or no access)
+    - `RecordsPage.html` → `mockups/tables/records-page.html` (work orders linked to customers; list or cards; admin, editor or viewer)
+    - `AppShell.html` → `mockups/navigation/page-shell.html` (the menu per role from a simulated `navPages_`, the bell, app-account sign-in with the account menu, "No access to this page")
+    - `Sidebar.html` → `mockups/navigation/sheets-sidebar.html`. Its panel is now the real sidebar (header row, empty row, a sheet that is no table, a saved note that shows in the grid, the dialog, Close). Its payment-reminder button is gone, because the production sidebar has none.
+  - **Kept the same by a test**: `TEMPLATE_MOCKUPS` and `templateMockupDrift` in `tools/lib/pages.mjs`. `tests/static.test.mjs` fails if a mockup's PAGE LOGIC differs from the template's script, or their style or markup differ (MOCKUP ONLY blocks aside). It also checks that a change on one side only is noticed.
+  - `mock.js`:
+    - Generic routes `records.schema` and `records.options`, with the same answers as `Db.describe` and `Db.options`.
+    - Link fields must name an existing record, as on the server.
+    - `MockServer.switches(...)` for demo-only choices (layout, role) as `?name=value` links under the dev bar.
+  - In the single-file bundle, the link bridge passes those links to the parent, which reloads the frame with the query; it survives a theme change. `UI.signIn` keeps the choices usable above the sign-in screen, like the dev bar.
+  - Catalog: components `records-page` and `role-navigation`; `app-shell` now points to the web-app mockup and names `App.html`. 96 components, 34 mockups.
+  - `templates/README.md`: where each hand-written file's mockup is, and 26 production pages (it said 25).
+
 - **Skills `gas-clasp` and `gas-security-review`** (from the two repos the user named; both read 2026-10-26). 2026-10-26.
   - `gas-clasp`: clasp 3.4.1 checked against its README, source and `clasp --help` — set-up (Node 22, Apps Script API, own OAuth client, several accounts), creating a script without overwriting a project's manifest, `.clasp.json`/`.claspignore`, `push` replaces the whole online project, versions and `update-deployment` on one `/exec` URL, Cloud logs, `run-function`, MCP mode (experimental: push, pull, create, clone, list) and the Claude Code plugin, CI limits (`--adc` not working yet), the 2.x names Google's guide still shows (aliases in 3.x), errors.
   - `gas-security-review` (+ `owasp-2025-checklist.md`): plan / build / review modes after the community OWASP AI Security Prompts, rewritten for **OWASP Top 10:2025** (the prompts use 2021; SSRF is now under A01, new A03 supply chain and A10 exceptional conditions) and for Apps Script: entry points (every public function is reachable with `google.script.run`), the kit's controls per category, findings with attack path, fix and test, and the generic advice that doesn't apply here (header signatures in `doPost`, CSRF tokens, `npm audit`). The prompts repo has no licence, so no text was copied.
@@ -179,6 +201,22 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Fixed
 
+- **Pages audited with the page checker (HF; user: "templates/frontend — fix all html file")**, 2026-10-26.
+  - Audit: all 10 blueprints and an app with every page plus own tables, as owner, editor, viewer and customer.
+  - Fixed:
+    - The AI Copilot chat input had no label.
+    - A customer opening the app link got "You do not have access". `doGet` now opens their first page; a page asked for by name is still refused.
+    - Sample rows invented pictures, so every card failed `images.get`. Photos are now left empty, and a table with a required photo gets no sample rows, with the reason.
+    - A wrong `UPLOAD_FOLDER_ID` reached pages as "Something went wrong". It is now a `CONFIG` error that names the setting.
+- **"Something went wrong on this page" on every page with a chart** (found while building the mockups above). 2026-10-26.
+  - Cause: the charts drew inside their `ResizeObserver` callback, so the browser fired "ResizeObserver loop completed with undelivered notifications." on `window` (MDN, ResizeObserver, Observation Errors), and `UI.errors` treated it as a page error.
+  - Charts now draw in the next animation frame. `UI.errors` reports such a loop as kind `resize` without a message on screen, and `client.error` keeps that kind.
+  - Chrome logs no exception or console error for it, so the earlier audit missed it. The page checker now also reads what the page reports itself, and the all-mockups browser test fails on any page report.
+  - Undoing the chart fix fails both tests (checked). A newly generated audit app is clean: 152 page loads, no errors.
+- **App accounts on a page above their role got a script error under "No access to this page"** (password sign-in). 2026-10-26.
+  - `AppShell.html` removed the page's elements, so the page's code threw when its refused calls came back.
+  - The shell now keeps them, hidden, under the message.
+  - New test in `tests/pages.test.mjs`: it failed before the fix and passes after.
 - **`clasp create-script` would overwrite a generated project's manifest** (2026-10-26). clasp 3 pulls the new project's `appsscript.json` and `Code.gs` into the folder it runs in (clasp 3.4.1 source), and the README that `create-app` writes said to run `clasp create-script … --rootDir src` inside the project — replacing the generated time zone, minimal OAuth scopes and web app settings. The README now creates the script in an empty folder next to the project and copies only its `scriptId` into `.clasp.json` (test in `tests/create-app.test.mjs`); recipe 32, `gas-app-blueprints`, `gas-project-scaffolding`, `gas-deployment-maintenance` and `PROJECT-STRUCTURE.md` say the same. Projects generated earlier keep the old README step — follow `gas-clasp` §2 instead. `gas-deployment-maintenance` no longer says `.clasp.json` is always committed (generated projects commit `.clasp.json.example`).
 
 ### Changed

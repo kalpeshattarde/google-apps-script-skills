@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT } from './lib/load-gs.mjs';
+import { TEMPLATE_MOCKUPS, templateMockupDrift } from '../tools/lib/pages.mjs';
 
 const rel = (...p) => path.join(ROOT, ...p);
 const read = p => fs.readFileSync(rel(p), 'utf8');
@@ -26,6 +27,23 @@ const node = (...args) => spawnSync(process.execPath, args, { cwd: ROOT, encodin
 test('catalog outputs are up to date and references resolve (build-catalog --check)', () => {
   const r = node('tools/build-catalog.mjs', '--check');
   assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+// The hand-written templates are not generated from their mockups: the mockups run the templates' own code,
+// and this keeps the two the same.
+test('hand-written templates and their mockups run the same code (TEMPLATE_MOCKUPS)', () => {
+  const problems = TEMPLATE_MOCKUPS.flatMap(spec => templateMockupDrift(spec, read));
+  assert.deepEqual(problems, [], problems.join('\n'));
+  assert.deepEqual(TEMPLATE_MOCKUPS.map(s => s.template).sort(), ['AppShell.html', 'Index.html', 'RecordsPage.html', 'Sidebar.html'], 'every hand-written page file has its mockup');
+  // A change on one side only is noticed, for each part that is compared.
+  const changed = (file, from, to) => (p) => (p === file ? read(p).replace(from, () => to) : read(p));
+  const drift = (template, file, from, to) => templateMockupDrift(TEMPLATE_MOCKUPS.find(s => s.template === template), changed(file, from, to)).join('\n');
+  assert.match(drift('RecordsPage.html', 'templates/frontend/RecordsPage.html', 'const SHOWN = [', 'const SHOWN = [\'x\', '), /PAGE LOGIC block is not the template's script/);
+  assert.match(drift('Index.html', 'templates/frontend/App.html', "title: 'Background jobs'", "title: 'Jobs'"), /PAGE LOGIC block is not the template's script/);
+  assert.match(drift('RecordsPage.html', 'templates/frontend/RecordsPage.html', '.rp-find { margin-bottom: 6px; }', '.rp-find { margin-bottom: 8px; }'), /<style> is not one of the mockup's/);
+  assert.match(drift('Index.html', 'mockups/navigation/web-app.html', '>Customers</span></a>', '>Clients</span></a>'), /body markup differs/);
+  assert.match(drift('Sidebar.html', 'templates/frontend/Sidebar.html', 'Refresh selection</button>', 'Refresh</button>'), /content of the template's <main> is not in the mockup/);
+  assert.equal(drift('Index.html', 'mockups/navigation/web-app.html', '<body>', '<body>\n<!-- MOCKUP ONLY: demo -->\n<p>demo</p>\n<!-- /MOCKUP ONLY -->'), '', 'MOCKUP ONLY blocks are left out of the comparison');
 });
 
 test('standalone bundle is up to date (build-standalone --check)', () => {

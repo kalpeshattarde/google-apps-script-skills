@@ -26,6 +26,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Build a feature from a picture/mockup/"something like X" | `skills/gas-ui-ux-builder/SKILL.md` | `previews/index.html`, `catalog/components.json` |
 | Choose which UI pattern fits a need | `skills/gas-visual-component-selector/SKILL.md` | `reference/components.md` |
 | Sidebars, dialogs, web app pages, templates, google.script.run | `skills/gas-html-service/SKILL.md` | recipes 04–06 |
+| A page shows errors; check every page before a release (each role, phone width); page errors in the app's log | `skills/gas-frontend-quality/SKILL.md` | `tools/page-check.mjs`, `UI.errors` |
 | Sheets as a database, CRUD, schemas, imports | `skills/gas-sheets-database/SKILL.md` | recipes 01–03, 09, 22 |
 | Google Forms, HTML forms, approvals, registrations | `skills/gas-forms-workflows/SKILL.md` | recipe 27 |
 | KPIs, charts, analytics | `skills/gas-dashboard-builder/SKILL.md` | recipe 23 |

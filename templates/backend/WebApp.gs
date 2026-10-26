@@ -36,14 +36,22 @@ function doGet(e) {
   // The active spreadsheet of a web app is the script's own container, so ids pinned here are right.
   pinAppIds_();
   const home = pageSpec_(APP.HOME_PAGE) ? APP.HOME_PAGE : 'Index';
-  const name = pageSpec_(params.page) ? params.page : home;
-  const page = pageSpec_(name);
+  const requested = pageSpec_(params.page) ? params.page : '';
   const ctx = Auth.context();
   // With password sign-in the server cannot see the session here (no cookies: the token lives in
   // the page), so a not-yet-signed-in visitor gets the page with its sign-in screen. The HTML holds
   // no data; every route still checks the role.
   const signInOnPage = authMode_() !== 'google' && ctx.role === 'none';
-  if (!signInOnPage && !Auth.atLeast(ctx.role, page.minRole || 'none')) {
+  const mayOpen = (spec) => signInOnPage || Auth.atLeast(ctx.role, (spec && spec.minRole) || 'none');
+  let name = requested || home;
+  // The app's link opens the home page. Someone below its role (a customer, when the home page is for
+  // staff) gets the first page they may open instead of a dead end; a page asked for by name is not swapped.
+  if (!requested && !mayOpen(pageSpec_(name))) {
+    const first = navPages_(ctx)[0];
+    if (first) name = first.name;
+  }
+  const page = pageSpec_(name);
+  if (!mayOpen(page)) {
     return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">You do not have access to this page.</p>').setTitle(appName_());
   }
   // A page over one table (RecordsPage.html for an own table) learns which one, and its layout, from its registry entry.

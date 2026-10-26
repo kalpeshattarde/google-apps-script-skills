@@ -37,6 +37,8 @@ To see the app *as a deployment* — `/exec` vs `/dev`, webhooks through Google'
 ## 2. UI checks (mockups / your HTML)
 Pages using the kit run outside Apps Script with `MockServer`. `tests/lib/cdp.mjs` drives local Chrome/Edge headless: load page, collect console errors, check horizontal overflow at 390 px, toggle dark mode, click through flows, screenshot (`node tools/screenshot.mjs <file.html> <out.png> 390 844 dark`).
 
+For an app project, `node tools/page-check.mjs --project <app> --as owner,editor,viewer` opens every page through the local emulator as each role, at 1366 px light and 390 px dark, and reports what a person would hit (script errors, failed calls, error boxes, sideways scroll, broken text) — skill `gas-frontend-quality`.
+
 ## 3. In Apps Script
 - **Smoke test function** (`smokeTest()` in recipe 20): creates a test record, reads it back, calls key routes with a test ctx, cleans up; run from the editor after each deploy.
 - **Test deployment**: Deploy → Test deployments → `/dev` URL runs HEAD code (editors only).

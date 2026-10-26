@@ -110,6 +110,10 @@ test('Drive uploads: type allowlist, extension match, magic bytes, size, folder-
   state.driveFiles.set('other', { id: 'other', name: 'x.pdf', mime: 'application/pdf', bytes: [], parents: ['elsewhere'], trashed: false, created: new Date() });
   assert.equal(run(`api('files.trash', { id: 'other' })`).error.code, 'FORBIDDEN', 'cannot trash files outside the upload folder');
   assert.equal(run(`api('files.trash', { id: '${good.data.id}' })`).ok, true);
+  // A wrong folder id names the setting to fix, instead of reaching the page as "Something went wrong".
+  setProp('UPLOAD_FOLDER_ID', 'no-such-folder');
+  const wrong = JSON.parse(JSON.stringify(run(`api('files.list', {})`)));
+  assert.deepEqual(wrong.error && [wrong.error.code, wrong.error.message], ['CONFIG', 'UPLOAD_FOLDER_ID does not point to a Drive folder this app can open.']);
 });
 
 test('records.import validates rows independently and reports duplicates', () => {

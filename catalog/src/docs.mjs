@@ -178,6 +178,8 @@ export const DOC = {
   mdnCanvasToBlob: { title: 'MDN: HTMLCanvasElement.toBlob()', url: 'https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob' },
   mdnDnd: { title: 'MDN: HTML Drag and Drop API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API' },
   mdnVisibility: { title: 'MDN: Page Visibility API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API' },
+  mdnCrossorigin: { title: 'MDN: crossorigin attribute (limited window.onerror for cross-origin scripts)', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/crossorigin' },
+  mdnResizeObserver: { title: 'MDN: ResizeObserver (observation errors: the "loop completed" error event)', url: 'https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver' },
   apgCombobox: { title: 'ARIA APG: Combobox', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/combobox/' },
   apgDialog: { title: 'ARIA APG: Modal dialog', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/' },
   apgTabs: { title: 'ARIA APG: Tabs', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/tabs/' },

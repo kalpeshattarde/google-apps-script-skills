@@ -40,6 +40,63 @@ export const PAGE_SPECS = [
 /** Demo-only mockups that intentionally have no page (see templates/README.md). */
 export const NOT_PAGES = ['admin/sign-in.html', 'charts/chart-gallery.html', 'design-system/design-system.html', 'navigation/app-shell.html', 'navigation/sheets-sidebar.html'];
 
+/**
+ * Hand-written templates in templates/frontend/ and the mockup that runs their own code on the mock server
+ * (they are not generated: their shapes differ from a page). `same` lists what must match, checked by
+ * templateMockupDrift in tests/static.test.mjs: 'logic' = the PAGE LOGIC block is the template's script
+ * (`script`: the file that holds it, if not the template); 'style' = the template's <style> is one of the
+ * mockup's; 'markup' = the mockup's body markup without MOCKUP ONLY blocks is the template's; 'main' = the
+ * content of the template's <main> appears in the mockup (a panel inside a simulated editor).
+ */
+export const TEMPLATE_MOCKUPS = [
+  { mockup: 'tables/records-page.html', template: 'RecordsPage.html', same: ['style', 'markup', 'logic'] },
+  { mockup: 'navigation/web-app.html', template: 'Index.html', script: 'App.html', same: ['style', 'markup', 'logic'] },
+  { mockup: 'navigation/page-shell.html', template: 'AppShell.html', same: ['logic'] },
+  { mockup: 'navigation/sheets-sidebar.html', template: 'Sidebar.html', same: ['main', 'logic'] }
+];
+
+const squash = (s) => s.replace(/\s+/g, ' ').trim();
+const MOCKUP_ONLY = /[ \t]*<!-- MOCKUP ONLY\b[\s\S]*?<!-- \/MOCKUP ONLY -->[ \t]*\n?/g;
+
+/** A template's <style> content, body markup (up to its script or include), <main> content and inline script. */
+export function templateParts(html, scriptHtml) {
+  const style = (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
+  const body = /<body\b(?:[^>"]|"[^"]*")*>/.exec(html); // data-boot="<?= bootJson ?>" holds a ">"
+  const bodyStart = body ? body.index + body[0].length : -1;
+  const ends = ['<script', '<?!='].map(t => html.indexOf(t, bodyStart)).filter(i => i >= 0);
+  const markup = !body || !ends.length ? '' : html.slice(bodyStart, Math.min(...ends));
+  const main = (markup.match(/<main\b[^>]*>([\s\S]*)<\/main>/) || [])[1] || '';
+  const logic = ((scriptHtml || html).match(/<script>([\s\S]*)<\/script>/) || [])[1] || '';
+  return { style: style.trim(), markup: markup.trim(), main: main.trim(), logic: logic.trim() };
+}
+
+/** A mockup's <style> blocks, body markup before its first script (MOCKUP ONLY blocks removed) and PAGE LOGIC code. */
+export function mockupParts(html) {
+  const head = html.slice(0, html.indexOf('</head>'));
+  const styles = [...head.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1].trim());
+  const bodyStart = html.indexOf('>', html.indexOf('<body')) + 1;
+  const markup = html.slice(bodyStart, html.indexOf('<script', bodyStart)).replace(MOCKUP_ONLY, '').trim();
+  const marker = html.search(/\/\* -{5,} PAGE LOGIC[^\n]*\*\/\r?\n/);
+  const logic = marker < 0 ? '' : html.slice(html.indexOf('\n', marker) + 1, html.indexOf('</script>', marker)).trim();
+  return { styles, markup, logic };
+}
+
+/**
+ * What differs between a hand-written template and its mockup (one of TEMPLATE_MOCKUPS); [] when they match.
+ * @param {function(string):string} read reads a file relative to the kit root
+ */
+export function templateMockupDrift(spec, read) {
+  const t = templateParts(read('templates/frontend/' + spec.template), spec.script ? read('templates/frontend/' + spec.script) : null);
+  const m = mockupParts(read('mockups/' + spec.mockup));
+  const where = 'mockups/' + spec.mockup + ' vs templates/frontend/' + (spec.script || spec.template) + ': ';
+  const out = [];
+  if (spec.same.includes('logic') && (!t.logic || m.logic !== t.logic)) out.push(where + 'the PAGE LOGIC block is not the template\'s script');
+  if (spec.same.includes('style') && (!t.style || !m.styles.includes(t.style))) out.push(where + 'the template\'s <style> is not one of the mockup\'s');
+  if (spec.same.includes('markup') && (!t.markup || squash(m.markup) !== squash(t.markup))) out.push(where + 'the body markup differs (MOCKUP ONLY blocks aside)');
+  if (spec.same.includes('main') && (!t.main || !squash(m.markup).includes(squash(t.main)))) out.push(where + 'the content of the template\'s <main> is not in the mockup');
+  return out;
+}
+
 const fileName = (spec) => 'Page' + spec.name;
 
 /**

@@ -71,6 +71,21 @@ test('doGet: project PAGES then KIT_PAGES, role checks, boot data for the shell,
   user = 'view@example.com';
   assert.deepEqual(JSON.parse(page({ page: 'Payments' }).t.bootJson).pages.map(p => p.name), ['Index', 'Payments'], 'nav shows only pages the role may open');
   assert.match(page({ page: 'Users' }).out.getContent(), /do not have access/);
+
+  // The app's link (no page) for someone below the home page's role: their first page, not a dead end.
+  run(`PAGES.Index.minRole = 'viewer'; KIT_PAGES.Portal = { file: 'PagePortal', title: 'Customer portal', section: 'Portal', icon: 'users', minRole: 'customer' };
+    Db.create('Users', { email: 'cust@example.com', role: 'customer' }); Auth.invalidate();`);
+  state.htmlFiles.add('PagePortal');
+  user = 'cust@example.com';
+  r = page({});
+  assert.equal(r.t.name, 'PagePortal', 'a customer opening the link gets the portal');
+  assert.equal(JSON.parse(r.t.bootJson).page, 'Portal');
+  assert.equal(page({ page: 'Nope' }).t.name, 'PagePortal', 'an unknown page name falls back the same way');
+  assert.match(page({ page: 'Payments' }).out.getContent(), /do not have access/, 'a page asked for by name is not swapped');
+  user = 'view@example.com';
+  assert.equal(page({}).t.name, 'Index', 'people who may open the home page still get it');
+  user = 'stranger@example.com';
+  assert.match(page({}).out.getContent(), /do not have access/, 'no page at all: still no access');
 });
 
 test('links between tables: a ref field must name an existing record; records.options lists records by name for pickers', () => {
@@ -153,8 +168,8 @@ test('autonumber: WO-0001, WO-0002… given on create, import and sample rows; n
   assert.deepEqual(JSON.parse(JSON.stringify(fresh.run(`Db.all('Jobs').map(function (r) { return r.number + ' ' + r.title; }).sort()`))), ['WO-0001 Job 1', 'WO-0002 Job 2'], 'sample rows get numbers too');
 });
 
-// An `image` field: holds app-image:<id> or https:// URL, rejects other strings; sample rows get a reference.
-test('image field: app-image reference or https URL validated, bad input refused, sample rows get references', () => {
+// An `image` field: holds app-image:<id> or https:// URL, rejects other strings; sample rows leave it empty.
+test('image field: app-image reference or https URL validated, bad input refused, sample rows make up no pictures', () => {
   const { run } = loadGs(BACKEND_FILES, { activeUser: () => 'owner@example.com' });
   run(`SCHEMAS.Equipment = { key: 'id', fields: { id: { type: 'id' }, name: { type: 'string', required: true },
       photo: { type: 'image' }, receipt: { type: 'image', required: true } } }; setupDatabase();`);
@@ -178,11 +193,17 @@ test('image field: app-image reference or https URL validated, bad input refused
   const updated = ok(api('records.update', { table: 'Equipment', id: created.id, patch: { photo: '' } }));
   assert.equal(updated.photo, '');
 
+  // Sample rows make up no pictures: a reference to a picture that doesn't exist would make the page ask for it
+  // on every card and show a broken image. Optional photos stay empty; a required one skips the table, saying why.
   const fresh = loadGs(BACKEND_FILES, { activeUser: () => 'owner@example.com' });
   fresh.run(`SCHEMAS.Equipment = { key: 'id', fields: { id: { type: 'id' }, name: { type: 'string', required: true }, photo: { type: 'image' } } };
-    setupDatabase(); SAMPLE_ROWS.Equipment = 2; addSampleRows();`);
+    SCHEMAS.Receipts = { key: 'id', fields: { id: { type: 'id' }, label: { type: 'string', required: true }, scan: { type: 'image', required: true } } };
+    setupDatabase(); SAMPLE_ROWS.Equipment = 2; SAMPLE_ROWS.Receipts = 2;`);
+  const res = JSON.parse(JSON.stringify(fresh.run('addSampleRows()')));
+  assert.deepEqual(res.added, { Equipment: 2 });
+  assert.equal(res.skipped.Receipts, 'scan needs a real picture, which sample rows can\'t make: add these rows by hand');
   const samples = JSON.parse(JSON.stringify(fresh.run(`Db.all('Equipment').map(r => r.photo)`)));
-  assert.deepEqual(samples, ['app-image:sample-1', 'app-image:sample-2']);
+  assert.deepEqual(samples, ['', '']);
 });
 
 // SampleRows.gs: rows built from the field rules at run time, written through Db (so they pass
@@ -968,6 +989,37 @@ test('Log redacts secrets and caps the sheet', () => {
   const sheet = state.spreadsheet.getSheetByName('_Logs');
   run(`for (let i = 0; i < 5600; i++) Log.buffer_.push([new Date(), 'INFO', 'x', 'm' + i, '', '']); Log.flush();`);
   assert.ok(sheet.getLastRow() - 1 <= 5000 + 500, 'pruned to the cap');
+});
+
+test('client.error: page errors reach the log short and clean, with a limit per person and for anonymous visitors', () => {
+  let user = 'owner@example.com';
+  const { run, state } = fresh({ activeUser: () => user });
+  const res = ok(run(`api('client.error', { kind: 'rejection', message: 'Cannot read properties of null (reading \\'x\\')\\u0007', page: 'Customers', source: 'userCodeAppPanel', line: 12, col: 3,
+    stack: 'TypeError: boom\\n    at render (userCodeAppPanel:12:3)', action: 'records.list', code: 'NETWORK', userAgent: 'Chrome', extra: 'dropped' })`));
+  assert.deepEqual(JSON.parse(JSON.stringify(res)), { logged: true });
+  const last = state.spreadsheet.getSheetByName('_Logs').toObjects().pop();
+  assert.equal(last.level, 'WARN');
+  assert.equal(last.category, 'client');
+  assert.equal(last.message, "Page error: Cannot read properties of null (reading 'x')", 'control characters removed');
+  const d = JSON.parse(last.details);
+  assert.deepEqual([d.kind, d.page, d.line, d.col, d.action, d.code], ['rejection', 'Customers', 12, 3, 'records.list', 'NETWORK']);
+  assert.match(d.trace, /at render/);
+  assert.ok(!('extra' in d), 'only known fields');
+  const long = ok(run(`api('client.error', { message: '${'x'.repeat(5000)}', kind: 'weird', line: -4 })`));
+  assert.equal(long.logged, true);
+  const longRow = state.spreadsheet.getSheetByName('_Logs').toObjects().pop();
+  assert.equal(longRow.message.length, 'Page error: '.length + 300, 'message cut to 300');
+  assert.equal(JSON.parse(longRow.details).kind, 'error');
+  assert.equal(JSON.parse(longRow.details).line, null);
+  ok(run(`api('client.error', { message: 'ResizeObserver loop completed with undelivered notifications.', kind: 'resize' })`));
+  assert.equal(JSON.parse(state.spreadsheet.getSheetByName('_Logs').toObjects().pop().details).kind, 'resize', 'a layout loop keeps its kind');
+  assert.equal(run(`api('client.error', {})`).error.code, 'VALIDATION');
+  // Per person: 20 per 10 minutes, then dropped quietly; anonymous visitors share one budget of 100.
+  for (let i = 4; i <= 20; i++) assert.equal(ok(run(`api('client.error', { message: 'e${i}' })`)).logged, true);
+  assert.equal(ok(run(`api('client.error', { message: 'one too many' })`)).logged, false);
+  user = '';
+  for (let i = 1; i <= 100; i++) ok(run(`api('client.error', { message: 'anon ${i}' })`));
+  assert.equal(ok(run(`api('client.error', { message: 'anon 101' })`)).logged, false);
 });
 
 // ------------------------------------------------------------ Migrations

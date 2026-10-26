@@ -1,6 +1,6 @@
 # Component catalog
 
-Generated from `catalog/src/components.mjs` (verified 2026-10-17). 94 components. Open the visual browser at [previews/index.html](../previews/index.html).
+Generated from `catalog/src/components.mjs` (verified 2026-10-17). 96 components. Open the visual browser at [previews/index.html](../previews/index.html).
 
 Implementation types: **native** = Native Apps Script / Google Workspace feature; **custom** = Custom HTML/CSS/JS in HTML Service (this kit); **library** = Needs an external JavaScript library; **backend** = Needs a separate backend or service; **unsupported** = Not supported in Apps Script.
 
@@ -8,12 +8,13 @@ Implementation types: **native** = Native Apps Script / Google Workspace feature
 
 | Component | Implementation | Contexts | Mockup |
 |---|---|---|---|
-| [Responsive application shell](#app-shell) | custom | sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes** | [open](../mockups/navigation/app-shell.html) |
+| [Responsive application shell](#app-shell) | custom | sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes** | [open](../mockups/navigation/web-app.html) |
 | [Collapsible side navigation](#collapsible-side-nav) | custom | sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes** | [open](../mockups/navigation/app-shell.html) |
 | [Tabs & sub-navigation](#tabs-subnav) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/portals/customer-portal.html) |
 | [Breadcrumbs](#breadcrumbs) | custom | sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes** | [open](../mockups/navigation/app-shell.html) |
 | [Single-page routing with history](#spa-hash-router) | custom | sidebar: **limited** · dialog: **limited** · webapp: **yes** · external: **yes** | [open](../mockups/navigation/app-shell.html) |
 | [Mobile navigation drawer](#mobile-navigation) | custom | sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes** | [open](../mockups/navigation/app-shell.html) |
+| [Navigation by role (page shell)](#role-navigation) | custom | sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes** | [open](../mockups/navigation/page-shell.html) |
 | [Cards, panels & split layouts](#cards-grid-layout) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/dashboards/dashboard-kpi.html) |
 | [Loading, empty & error states](#ui-states) | custom | sidebar: **yes** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/navigation/app-shell.html) |
 | [Sheets/Docs sidebar tool](#sheets-sidebar) | native | sidebar: **yes** · dialog: **yes** · webapp: **no** · external: **no** | [open](../mockups/navigation/sheets-sidebar.html) |
@@ -52,11 +53,11 @@ Sidebar navigation, sticky header and content area that collapses to a drawer on
 - Focus management on route change
 - Skip link
 
-**Files:** `WebApp.gs`, `Index.html`, `UiKit.html`
+**Files:** `WebApp.gs`, `Index.html`, `App.html`, `UiKit.html`
 
 **Connect to data**
-- Use templates/frontend/Index.html as the shell.
-- Add one partial per view and switch views client-side.
+- Use templates/frontend/Index.html as the shell; its views live in App.html (VIEWS: one render function per view).
+- Add a view to VIEWS and a link to the navigation; views switch client-side.
 
 **Make it production-ready**
 - Keep data loading per view (async after render)
@@ -71,7 +72,7 @@ Sidebar navigation, sticky header and content area that collapses to a drawer on
 **Performance**
 - Template scriptlets run before HTML is sent — keep them light.
 
-**Mockup:** [mockups/navigation/app-shell.html](../mockups/navigation/app-shell.html)
+**Mockup:** [mockups/navigation/web-app.html](../mockups/navigation/web-app.html)
 
 **Mappings:** [web-app-page](ui-mapping.md#web-app-page), [spa-navigation](ui-mapping.md#spa-navigation)
 
@@ -342,6 +343,66 @@ Hamburger button opens the nav as an overlay drawer on phones.
 **Recipes:** [05-templated-web-app.md](../recipes/05-templated-web-app.md)
 
 **Docs:** [Web apps (doGet/doPost, deployments)](https://developers.google.com/apps-script/guides/web)
+
+---
+
+### <a id="role-navigation"></a>Navigation by role (page shell)
+
+The shell around every generated page: a menu of the pages this person may open, a header with the bell and the account menu, and the sign-in screen for app accounts.
+
+**Problem:** A menu written by hand shows pages people can't open or misses new ones, and every page needs the same header and sign-in behaviour.
+
+**UX:** Sections with icons and the current page marked; collapsible on desktop, a drawer on phones; an account menu (change password, sign out) for app accounts; "No access to this page" when an account's role is too low.
+
+**Implementation:** Custom HTML/CSS/JS in HTML Service (this kit) · **Complexity:** intermediate · sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes**
+
+**Use when**
+- Apps made of separate pages (KIT_PAGES)
+- Apps with several roles or with app accounts
+
+**Avoid when**
+- A single-page app (Index.html switches its own views)
+- Sidebars and dialogs
+
+**Apps Script services:** HtmlService
+
+**Server functions**
+- `doGet(e) → pageBoot_({ page, minRole }, ctx)`
+- `navPages_(ctx)`
+- `api('auth.me' | 'auth.login' | 'auth.logout')`
+
+**Client techniques**
+- KitShell.mount({ active, title })
+- KitShell.url(name) / KitShell.go(name)
+- KitShell.user()
+- UI.signIn holds page calls until signed in
+
+**Files:** `AppShell.html`, `WebApp.gs`, `KitPages.gs`, `modules/Accounts.gs`, `UiKit.html`
+
+**Connect to data**
+- Include it after UiKit (<?!= include('AppShell'); ?>) and call KitShell.mount({ active: boot.page, title })
+- Give every KIT_PAGES entry a minRole, section and icon
+
+**Make it production-ready**
+- doGet refuses a page above the role (Google sign-in); with app accounts the shell shows "No access" after sign-in
+
+**Limitations**
+- The menu only hides pages; every route checks the role on the server
+- Links open in the whole tab (target _top)
+
+**Security**
+- Enforce permissions on the server (Db.access_), not by hiding buttons.
+
+**Performance**
+- The menu comes with the page (boot data): no extra call
+
+**Mockup:** [mockups/navigation/page-shell.html](../mockups/navigation/page-shell.html)
+
+**Mappings:** [web-app-page](ui-mapping.md#web-app-page), [user-identity-roles](ui-mapping.md#user-identity-roles)
+
+**Recipes:** [24-auth-roles-row-security.md](../recipes/24-auth-roles-row-security.md), [31-password-sign-in.md](../recipes/31-password-sign-in.md)
+
+**Docs:** [Web apps (doGet/doPost, deployments)](https://developers.google.com/apps-script/guides/web) · [HTML templates & scriptlets](https://developers.google.com/apps-script/guides/html/templates)
 
 ---
 
@@ -688,6 +749,7 @@ Built-in Sheets dialogs and the bottom-right toast — no HTML.
 | [CSV import & export](#csv-import-export) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/forms/file-upload-manager.html) |
 | [Print layout](#print-layout) | custom | sidebar: **no** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/business/payment-tracker.html) |
 | [Server-side pagination for large data](#server-side-pagination) | custom | sidebar: **limited** · dialog: **yes** · webapp: **yes** · external: **yes** | [open](../mockups/tables/advanced-search-filter.html) |
+| [Records page from the schema](#records-page) | custom | sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes** | [open](../mockups/tables/records-page.html) |
 
 ### <a id="crud-data-table"></a>CRUD data table
 
@@ -1295,6 +1357,69 @@ Only one page of results crosses the wire; totals and pages come from the server
 **Recipes:** [03-server-side-pagination-filtering.md](../recipes/03-server-side-pagination-filtering.md)
 
 **Docs:** [Extending Google Sheets](https://developers.google.com/apps-script/guides/sheets)
+
+---
+
+### <a id="records-page"></a>Records page from the schema
+
+One page for any table in Schemas.gs: search, a filter, pages of 25 records as a list or as cards, a form built from the field rules, links to other tables by name, CSV export.
+
+**Problem:** Every new table needs a list and a form; one hand-made page per table repeats the same code and falls behind the schema.
+
+**UX:** Toolbar (search, a filter on the first choice field, count), list or cards, a ⋯ menu per record (edit and archive, or view for read-only people), a drawer form with errors next to the fields, pager.
+
+**Implementation:** Custom HTML/CSS/JS in HTML Service (this kit) · **Complexity:** intermediate · sidebar: **no** · dialog: **limited** · webapp: **yes** · external: **yes**
+
+**Use when**
+- Own tables of a generated app (create-app adds the page)
+- Admin screens for simple tables
+
+**Avoid when**
+- Screens with their own workflow (approvals, a board) — build a page from a mockup
+- Sheets sidebars (300 px)
+
+**Apps Script services:** HtmlService, SpreadsheetApp (via Db.gs), LockService (writes)
+
+**Server functions**
+- `api('records.schema', { table }) → Db.describe`
+- `api('records.list' | 'records.options' | 'records.create' | 'records.update' | 'records.delete' | 'records.export')`
+
+**Client techniques**
+- Columns from list: true fields, else the first five
+- Form controls by field type
+- Link picker that searches on the server
+- Sequence guard on every list call
+
+**Files:** `RecordsPage.html`, `AppShell.html`, `UiKit.html`, `Api.gs`, `Db.gs`, `Schemas.gs`, `KitPages.gs (KIT_PAGES entry)`
+
+**Connect to data**
+- Add a KIT_PAGES entry { file: 'RecordsPage', table: 'WorkOrders', title, section, icon, minRole } — create-app writes it for own tables
+- view: 'cards' in that entry shows the records as cards
+
+**Make it production-ready**
+- Give the table an access block
+- Mark list columns (list: true) and the naming field (title)
+- Add an archivedAt field to archive instead of deleting
+
+**Limitations**
+- Export: the first 500 matching rows
+- Reads the whole table per call, like records.list
+
+**Security**
+- Render data with textContent/UI.h — never build HTML strings from sheet data (stored XSS).
+- Enforce permissions on the server (Db.access_), not by hiding buttons.
+- Untrusted text is stored with a leading apostrophe when it starts with = + - @ (formula injection).
+
+**Performance**
+- One records.list call per page of rows; one records.options call per linked table
+
+**Mockup:** [mockups/tables/records-page.html](../mockups/tables/records-page.html)
+
+**Mappings:** [server-filter-pagination](ui-mapping.md#server-filter-pagination), [save-record](ui-mapping.md#save-record), [delete-record](ui-mapping.md#delete-record), [csv-export](ui-mapping.md#csv-export)
+
+**Recipes:** [02-schema-driven-crud.md](../recipes/02-schema-driven-crud.md), [32-new-app-from-blueprint.md](../recipes/32-new-app-from-blueprint.md)
+
+**Docs:** [HTML templates & scriptlets](https://developers.google.com/apps-script/guides/html/templates) · [LockService](https://developers.google.com/apps-script/reference/lock/lock-service) · [google.script.run reference](https://developers.google.com/apps-script/guides/html/reference/run)
 
 ---
 

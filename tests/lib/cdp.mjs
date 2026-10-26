@@ -118,6 +118,8 @@ export async function launch({ port = 9300 + Math.floor(Math.random() * 500) } =
       await s('Log.enable');
       const page = {
         errors, consoleMessages,
+        /** Any DevTools protocol command for this page, e.g. send('Network.setExtraHTTPHeaders', { headers }). */
+        send: s,
         /** Runs `source` in every new document before the page's own scripts. */
         async addScript(source) {
           await s('Page.addScriptToEvaluateOnNewDocument', { source });

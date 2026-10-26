@@ -16,6 +16,9 @@
  *
  * Links open with target=_top: web app pages run inside a sandboxed iframe,
  * so a normal link would only navigate the frame.
+ *
+ * Mockup: mockups/navigation/page-shell.html runs this script unchanged on the
+ * mock server (tests/static.test.mjs keeps the two the same).
  */
 (function (global) {
   'use strict';
@@ -192,7 +195,11 @@
         drawHeader();
         const u = KitShell.user();
         if (me && u && rank(u.role) < rank(b0.minRole)) {
-          UI.mount(main, UI.emptyState('No access to this page', 'Your account (' + u.role + ') cannot open this page. Choose another page from the menu.'));
+          // The page's own code still runs and its calls come back refused (FORBIDDEN): keep its elements,
+          // hidden, so that code finds them. The person sees only this message.
+          const kept = h('div', { hidden: true });
+          while (main.firstChild) kept.appendChild(main.firstChild);
+          UI.mount(main, UI.emptyState('No access to this page', 'Your account (' + u.role + ') cannot open this page. Choose another page from the menu.'), kept);
         }
       };
       listeners.push(afterSignIn);

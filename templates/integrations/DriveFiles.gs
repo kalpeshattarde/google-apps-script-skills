@@ -70,7 +70,9 @@ const DriveFiles = {
   },
 
   folder_: function () {
-    return DriveApp.getFolderById(getSecret_('UPLOAD_FOLDER_ID'));
+    // A wrong or unshared id fails inside DriveApp with a message that names no setting; say which one.
+    const id = getSecret_('UPLOAD_FOLDER_ID');
+    try { return DriveApp.getFolderById(id); } catch (e) { throw new AppError('CONFIG', 'UPLOAD_FOLDER_ID does not point to a Drive folder this app can open.'); }
   },
 
   toClient_: function (f) {

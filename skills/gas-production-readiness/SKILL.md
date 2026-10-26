@@ -11,6 +11,8 @@ Run documented build --check commands and static/security scans. Verify no secre
 
 For a security review with findings (OWASP Top 10:2025, Apps Script checklist), run `gas-security-review` and attach its summary to this gate.
 
+For the pages: `node tools/page-check.mjs --project <app> --as <every role that uses it>` (skill `gas-frontend-quality`) must report no errors; attach its last line to this gate.
+
 ## Gate 2 — business logic and data
 Run unit/integration tests, randomized/load-order tests and edge-case suite. Test server permission boundaries, cross-user/ownRows access, validation, duplicate requests, conflicts, migrations and rollback safety. Financial/state changes must be idempotent and audit logged.
 

@@ -947,7 +947,9 @@
               });
               return;
             }
-            // Thrown errors, timeouts, auth problems and the 6-minute limit land here.
+            // Thrown errors, timeouts, auth problems and the 6-minute limit land here: the server's log
+            // never sees them, so the page reports them (not for client.error itself: no loop).
+            if (action !== 'client.error' && UI.errors) UI.errors.report({ kind: 'call', message: msg || 'google.script.run failed', action: action, code: 'NETWORK' });
             reject({ code: 'NETWORK', message: withAccountHint(msg || 'Request failed. Check your connection and try again.') });
           })
           .api(action, payload || {}, token);
@@ -977,11 +979,11 @@
       const before = document.activeElement;
       const card = h('div', { class: 'card signin-card' });
       const overlay = h('div', { class: 'signin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'signin-title' }, card);
-      // Mockups only: the "STATIC MOCKUP" bar (mock.js) stays visible and usable above the screen.
-      const devbar = document.querySelector('.devbar');
-      if (devbar) overlay.style.top = devbar.offsetHeight + 'px';
+      // Mockups only: the "STATIC MOCKUP" bar and the mockup's choices under it (mock.js) stay visible and usable above the screen.
+      const bars = Array.prototype.filter.call(document.querySelectorAll('.devbar, .mock-switches'), function (el) { return el.parentNode === document.body; });
+      if (bars.length) overlay.style.top = bars.reduce(function (n, el) { return n + el.offsetHeight; }, 0) + 'px';
       const others = Array.prototype.filter.call(document.body.children, function (el) {
-        return !el.hasAttribute('inert') && el !== devbar && !el.classList.contains('toast-region'); // toasts stay readable and dismissable
+        return !el.hasAttribute('inert') && bars.indexOf(el) === -1 && !el.classList.contains('toast-region'); // toasts stay readable and dismissable
       });
       others.forEach(function (el) { el.setAttribute('inert', ''); });
       document.body.appendChild(overlay);
@@ -1129,6 +1131,57 @@
   UI.boot = function () {
     try { return JSON.parse(document.body.getAttribute('data-boot') || '{}'); } catch (e) { return {}; }
   };
+
+  // ------------------------------------------------------------ errors nobody handled
+  // A script error or a rejected promise nobody caught leaves the page half-working without a word.
+  // UI.errors shows the person one calm message instead and sends a short report to the app's log
+  // (route client.error), so the owner hears about it. Errors from scripts of another origin reach
+  // window "error" as "Script error." with no details (browser rule), so they are skipped.
+  const errorState = { sent: 0, seen: {}, told: false };
+  UI.errors = {
+    max: 5, // reports per page load
+    /**
+     * Reports one error: { kind: 'error'|'rejection'|'call'|'resize', message, source?, line?, col?, stack?, action?, code? }.
+     * The same error is reported once. No extra message on screen for a failed server call ('call': the
+     * page shows its own error state) or a layout loop ('resize': nothing failed).
+     */
+    report: function (info) {
+      const i = info || {};
+      const message = String(i.message || '').slice(0, 300);
+      if (!message || message === 'Script error.') return;
+      const key = (i.kind || 'error') + '|' + message + '|' + (i.line || '') + '|' + (i.action || '');
+      if (errorState.seen[key]) return;
+      errorState.seen[key] = true;
+      if (!errorState.told && i.kind !== 'call' && i.kind !== 'resize' && document.body) {
+        errorState.told = true;
+        try {
+          UI.toast('Something went wrong on this page. If it keeps happening, reload it and tell the app\'s admin.', { type: 'danger' });
+        } catch (e) { /* the message itself must never fail again */ }
+      }
+      if (errorState.sent >= UI.errors.max) return;
+      errorState.sent++;
+      const boot = UI.boot();
+      const stack = i.stack ? String(i.stack).split('\n').slice(0, 6).join('\n') : '';
+      callServer('client.error', {
+        kind: i.kind || 'error', message: message, page: boot.page || '', source: String(i.source || '').slice(0, 200),
+        line: i.line || null, col: i.col || null, stack: stack, action: i.action || '', code: i.code || '',
+        userAgent: String((global.navigator && global.navigator.userAgent) || '').slice(0, 200)
+      }).catch(function () { /* reporting is best effort */ });
+    }
+  };
+  global.addEventListener('error', function (e) {
+    if (!e || typeof e.message !== 'string') return; // a picture or script that failed to load, not a script error
+    // "ResizeObserver loop completed with undelivered notifications." means a layout change was put off to the
+    // next frame (MDN ResizeObserver, Observation Errors): nothing failed, so no message on screen — still
+    // reported, because a loop that keeps going makes the page jump.
+    const resize = /^ResizeObserver loop/.test(e.message);
+    UI.errors.report({ kind: resize ? 'resize' : 'error', message: e.message, source: e.filename, line: e.lineno, col: e.colno, stack: e.error && e.error.stack });
+  });
+  global.addEventListener('unhandledrejection', function (e) {
+    const r = e ? e.reason : null;
+    const message = r && typeof r === 'object' ? (r.message || r.code || 'A promise was rejected') : String(r);
+    UI.errors.report({ kind: 'rejection', message: message, code: r && r.code ? String(r.code) : '', stack: r && r.stack });
+  });
 
   /** Progressive enhancement for static markup: search icons on .search wrappers. */
   UI.enhance = function (root) {
