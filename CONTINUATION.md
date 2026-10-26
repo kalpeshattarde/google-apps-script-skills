@@ -28,7 +28,7 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-27. OW pushed (1ec69c0, checkpoint eb0662a). **OW5 done** (delivery statuses, phone-typed messages), not committed — ask the user before committing. |
+| Last checkpoint | 2026-10-27. **OW5 pushed** as 5a43fb1 on `main` (user said yes). Nothing in progress. Ideas: recipe 40's "Test" on a real OpenWA server; media download into Drive (a separate scope decision). |
 | Tests | **396/396** (2026-10-27, after OW5). External links 200/200 on 2026-10-26 (OW5 added none). |
 | Builds | `--check` clean for all three after the last edits (2026-10-26); rebuild `build-standalone` after editing any embedded Markdown (this file included). |
 | Other sessions | The second machine pushed WA, AF, MW and MA on 2026-10-25 (up to 67b747e); SM/OC were rebased onto it. Branch `main`. |
@@ -656,5 +656,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-26 | OW4 + Z done: skill gas-whatsapp-openwa, recipe 40, routing, counts, CHANGES, MEMORY; poll keeps pages on a network error; 393/393, 200/200 URLs; builds clean; waiting for the user about commit/push |
 | 2026-10-26 | OW committed and pushed to main as 1ec69c0 (user said yes) |
 | 2026-10-27 | OW5 done: outgoing statuses + phone-typed messages; 27 OpenWA tests, 44 mutations; 396/396; builds clean; not committed |
+| 2026-10-27 | OW5 committed and pushed to main as 5a43fb1 (user said yes) |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.
