@@ -2,6 +2,8 @@
 
 Task-focused guides. Each has: problem → recommended solution → prerequisites → complete code with file names → scopes/config → example → testing → common failures → performance & security. Shared modules are complete and tested in `templates/` (recipes show how to use them, not copies of them).
 
+> **Not sure which recipe or skill to choose?** See the comprehensive [Skill and Recipe Guide](../SKILL-AND-RECIPE-GUIDE.md) and the `gas-skill-recipe-guide` skill for archetype decision trees and problem diagnostics.
+
 | # | Recipe | Main files |
 |---|---|---|
 | 01 | [Read and write sheet data efficiently](01-read-write-sheet-data.md) | Db.gs |

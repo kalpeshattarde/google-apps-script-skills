@@ -12,6 +12,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | The user wants to… | Load | Then use |
 |---|---|---|
 | Work on an existing Apps Script project (fix, extend, review) | `skills/gas-project-audit/SKILL.md` | `skills/gas-project-audit/audit-checklist.md` |
+| Decide which skill or recipe to use for any app, template, feature or runtime obstacle | `skills/gas-skill-recipe-guide/SKILL.md` | `SKILL-AND-RECIPE-GUIDE.md`, decision matrix |
 | Plan a complete business application across modules and specialist skills | `skills/gas-business-app-architect/SKILL.md` | blueprint generator + specialist skills |
 | Add a governed AI assistant or business tool-using agent | `skills/gas-business-ai-agent/SKILL.md` | `AiClient.gs`, `AiTools.gs`, `AgentApi.gs`, recipe 25 |
 | Generate and deliver scheduled business reports | `skills/gas-automated-reporting/SKILL.md` | `Analytics.gs`, `PdfEngine.gs`, `Jobs.gs`, reporting recipes |
@@ -92,7 +93,8 @@ Load a row's skill by reading its file. Where the agent has the skills installed
 | `previews/index.html` | Visual component browser (open in a browser) |
 | `dist/gas-kit-standalone.html` | The same browser + all mockups + docs in one offline file (`node tools/build-standalone.mjs`) |
 | `mockups/**` | 31 standalone mockups with mock server and implementation notes |
-| `recipes/` | 39 task recipes |
+| `recipes/` | 40 task recipes |
+| `SKILL-AND-RECIPE-GUIDE.md` | Decision matrix and stage-by-stage guide: when to use which skill or recipe |
 | `tools/` | `create-app.mjs` (new branded app from a blueprint), `gas-local.mjs` (local deployment emulator), `live-check.mjs` (check a real deployment), `install-skills.mjs` (these skills for any AI agent), `deploy-app.mjs` (clasp wizard), `sandbox.mjs` (staging and fault-injection CLI), `security-scan.mjs`, catalog/bundle builds, screenshots |
 | `APP-FLOWS.md` | Every kind of app the kit builds, with the frontend, code and skill steps for each |
 | `AGENT-SETUP.md` | Installing and calling these skills in Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Copilot |

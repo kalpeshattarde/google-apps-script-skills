@@ -6,6 +6,16 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Skill and Recipe Selection Guide (`gas-skill-recipe-guide` + `SKILL-AND-RECIPE-GUIDE.md`)** (user: "create skill and recipe guide md to know when to use which skill or recipe while making app or template"). 2026-10-27.
+  - Master guide `SKILL-AND-RECIPE-GUIDE.md`:
+    - 8-stage lifecycle decision matrix (Planning, Data Modeling, UI, Workflows, Integrations, Auth, Quality, Deployment).
+    - Archetype selector for 5 core app types (Sharable 1-Click Copy Templates, Enterprise Web Apps, Container-Bound Sheet Tools, Client Portals, Headless Automation Engines).
+    - Feature-to-skill and recipe lookup table (AI Copilot, WhatsApp Cloud & OpenWA, Tiered Reminders, PDF Reports, Image URLs, Legacy Sheet Migration, Workspace Add-ons).
+    - Runtime problem & obstacle diagnostics map (multi-account 404 clash, 6-min execution timeouts, quota limits, formula injection, concurrency race conditions).
+    - Complete master cross-reference mapping all 48 specialized skills to companion recipes, templates, tools, and mockups.
+    - Reverse directory mapping all 40 recipes to primary driving skills.
+  - Dedicated agent skill in `skills/gas-skill-recipe-guide/SKILL.md` (Agent Skills format, portable kit-root line, < 500 lines).
+
 - **Sharable Business App Templates with 1-click `/copy` links, self-bootstrapping schemas, and embedded visual setup guides** (user: "create skill to create google app script templates projects that can be sharable... for more better understanding read day 1 invoice tracker project"). 2026-10-27.
   - Skill `gas-sharable-app-templates` and companion reference guide `sharable-template-guide.md` in `skills/gas-sharable-app-templates/`.
   - Architecture: Container-bound Google Spreadsheet distribution model ensuring atomic cloning of both sheet data structure and underlying Apps Script backend when users click `https://docs.google.com/spreadsheets/d/<ID>/copy`.

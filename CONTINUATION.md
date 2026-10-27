@@ -28,25 +28,25 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-27. ST task complete: Sharable App Templates system & skill (`gas-sharable-app-templates` + `sharable-app-templates/` directory). |
-| Tests | **402/402** (2026-10-27, after ST). External links 200/200 on 2026-10-26. |
-| Builds | `--check` clean for all three after the ST edits (2026-10-27). |
+| Last checkpoint | 2026-10-27. SG task complete: Skill & Recipe Selection Guide (`gas-skill-recipe-guide` + `SKILL-AND-RECIPE-GUIDE.md`). |
+| Tests | **402/402** (2026-10-27, after ST/SG). External links 200/200 on 2026-10-26. |
+| Builds | `--check` clean for all three after the SG edits (2026-10-27). |
 | Other sessions | Branch `main`. |
 
-## Current task — ST: Sharable App Templates & Skill (`gas-sharable-app-templates`) (2026-10-27)
+## Current task — SG: Skill & Recipe Selection Guide (`gas-skill-recipe-guide` + `SKILL-AND-RECIPE-GUIDE.md`) (2026-10-27)
 
-User request: Read `D:\Wellness Vibe Automation\akceleratehq-30days-30apps` and create skill to create google app script templates projects that can be sharable. Create separate folder for that to create multiple business app templates sharable with 1-click copy links and guide files, drawing on day 1 invoice tracker project.
+User request: "create skill and recipe guide md to know when to use which skill or recipe while making app or template"
 
 | # | Work | Status |
 |---|---|---|
-| ST1 | Skill: `skills/gas-sharable-app-templates/SKILL.md` (conforms to Agent Skills standard, <= 400 char description, portable kit-root line) + companion `sharable-template-guide.md` covering container-bound architecture, 1-Click Master Auto-Setup, dynamic ID discovery, anti-conflict session handling, embedded `usersetup.html` visual guides, and clasp `/copy` link distribution | done |
-| ST2 | Core modules in `sharable-app-templates/core/`: `AppBootstrapper.gs` (dynamic ID resolution, copy reset, tab/schema auto-provisioning) and `SessionGuard.gs` (multi-account link generator, canonical URLs, modal launcher) | done |
-| ST3 | Reusable boilerplate in `sharable-app-templates/boilerplate/`: `Code.gs` (clean self-bootstrapping backend, doGet/doPost, onOpen menu), `Index.html` (responsive UI for web app & sheet modal dialog), `usersetup.html` (all-in-one in-app visual guide & deployment manual), `appsscript.json`, `.clasp.json.example`, `README.md` | done |
-| ST4 | Day 1 Invoice Tracker reference template in `sharable-app-templates/examples/day-01-invoice-tracker/`: complete working model with `Code.gs`, `Index.html`, `usersetup.html`, `appsscript.json`, `README.md`, and unit tests | done |
-| ST5 | Generator & distribution tools in `sharable-app-templates/tools/`: `create-sharable-app.mjs` (scaffolds new shareable business app templates with 1 command) and `share-link.mjs` (manages `/copy` links) | done |
-| ST6 | Integration & tests: Route in `SKILL.md`, list in `README.md`, unit tests in `tests/sharable-templates.test.mjs`, rebuild standalones and verify all tests | done |
+| SG1 | Master guide `SKILL-AND-RECIPE-GUIDE.md`: Decision tree by app archetype (Web App, Sharable 1-Click Copy Template, Internal Sheet Tool, Portal, Automation Worker), lifecycle stages, feature-to-skill/recipe map, error diagnostics, and 48-skill to 40-recipe cross-reference | done |
+| SG2 | Skill: `skills/gas-skill-recipe-guide/SKILL.md` (Agent Skills standard, <= 400 char description, portable kit-root line, < 500 lines) with fast routing heuristics and step-by-step selection procedures | done |
+| SG3 | Integration: Add route to `SKILL.md`, add to `README.md` skills table, update skill counts (48 specialized + master = 49), link from `recipes/README.md` | done |
+| SG4 | Verification & builds: Rebuild catalogs, standalones, run full test suite (`node tests/run-all.mjs`), update CHANGES.md, checkpoint CONTINUATION.md, commit and push | done |
 
 Next step: Ready for user requests or next business application template.
+
+## Last task (done and pushed to main) — ST: Sharable App Templates & Skill (`gas-sharable-app-templates`) (2026-10-27)
 
 ## Last task (done, not committed) — TM: mockups for the hand-written frontend templates (2026-10-26, inserted during FE + OW)
 
