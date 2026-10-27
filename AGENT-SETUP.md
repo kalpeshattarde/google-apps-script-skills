@@ -1,6 +1,6 @@
 # Use the kit from any AI agent
 
-How to make the kit's 52 skills (the `google-apps-script` master skill plus 51 `gas-*` skills) available in **Claude Code, OpenAI Codex, Google Antigravity, Gemini CLI, Cursor and GitHub Copilot** — or in any other tool that reads Markdown. For what the skills do, see [README.md](README.md#the-skills); for how to brief an assistant, [PROMPT-GUIDE.md](PROMPT-GUIDE.md).
+How to make the kit's 55 skills (the `google-apps-script` master skill plus 54 `gas-*` skills) available in **Claude Code, OpenAI Codex, Google Antigravity, Gemini CLI, Cursor and GitHub Copilot** — or in any other tool that reads Markdown. For what the skills do, see [README.md](README.md#the-skills); for how to brief an assistant, [PROMPT-GUIDE.md](PROMPT-GUIDE.md).
 
 The skills follow the open [Agent Skills](https://agentskills.io/specification) format (a folder with a `SKILL.md` that has a `name` and a `description`), which all six agents read. Folder locations below were checked against each vendor's documentation on **2026-10-21**; they change, so the sources are listed at the end and in [research/sources.md](research/sources.md#ai-agents-and-skills).
 

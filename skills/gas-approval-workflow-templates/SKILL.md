@@ -159,3 +159,4 @@ function checkOverdueApprovals() {
 
 1. **Web App Portal (`Index.html`)**: Rich dashboard showing active requests, status filters (Pending / Approved / Rejected), search, and employee leave balance meters.
 2. **In-Sheet Approval Sidebar / Modal**: For team admins working inside Google Sheets, provide **🚀 Approvals > Review Pending Requests** using `SpreadsheetApp.getUi().showSidebar()` or `showModalDialog()` for rapid spreadsheet-native reviews.
+

@@ -11,7 +11,7 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 - **Company branding** (name, logo, colours, address, tax id, locale, currency) changed by admins in the app — no code changes
 - **Users and sign-in**: Google accounts by default, optional app accounts with login ID + password for people without Google accounts
 - **51 UI → Apps Script mappings**, **31 capability references**, **40 libraries/services/alternatives**
-- **51 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
+- **54 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
 - **Every kind of app and its build flow** — frontend, server code and skills, step by step: [APP-FLOWS.md](APP-FLOWS.md)
 - **Tested templates** (backend, data, feature modules, integrations, frontend) and **40 recipes**
 - Facts checked against official documentation ([research/sources.md](research/sources.md)); every claim carries a status label (Documented / Kit convention / Community pattern / Unverified)
@@ -95,13 +95,13 @@ Choose agents with `--agent claude,codex,antigravity`; one project only with `--
 
 ### Option A — personal skill (Claude Code)
 
-`node tools/install-skills.mjs --agent claude` links the master skill and the 51 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
+`node tools/install-skills.mjs --agent claude` links the master skill and the 54 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
 
 An older manual install (a junction named `google-apps-script` in `~/.claude/skills` pointing at the kit) still works and is recognised by the installer.
 
 ### Option B — plugin
 
-All 51 skills as `/gas:<skill-name>`.
+All 54 skills as `/gas:<skill-name>`.
 
 The kit contains a plugin manifest at `.claude-plugin/plugin.json` with the name `gas`. Start Claude Code with the kit as a plugin directory:
 
@@ -121,6 +121,9 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | `gas-offline-sync-templates` | Build offline-first app templates: local browser storage mutation queues, connection status pills (Synced / Syncing / Not synced), 30s retry loops, and LockService batch flush |
 | `gas-approval-workflow-templates` | Multi-step business approval workflow templates: state machine transitions, one-click email approvals with tamper-proof HMAC tokens, audit history logging, and escalation triggers |
 | `gas-business-expense-templates` | Financial expense tracking and tax ledger templates: GST 2.0 multi-slab calculation, CGST/SGST vs IGST deduction from GSTINs, Input Tax Credit (ITC) eligibility analyzer, and vendor memory |
+| `gas-doc-merge-templates` | Document and certificate generation templates merging Sheet rows into Google Docs and Slides with dynamic placeholders, batch PDF export, and Drive archiving |
+| `gas-booking-calendar-templates` | Self-service appointment scheduling and calendar sync templates with live slot calculation via CalendarApp, buffer times, and Google Meet integration |
+| `gas-sales-crm-templates` | Sales CRM and visual pipeline templates with lead intake deduplication, multi-stage deal flow boards, weighted revenue forecasting, and follow-up alerts |
 | `gas-sheet-to-app` | Build an app on an uploaded spreadsheet: profile it, define every column, decide with the owner whether the rows are production or dummy data |
 | `gas-data-migration` | Move old sheet data in without losing context: old keys on records, notes, every row archived, dry run with totals, re-runs, rollback |
 | `gas-business-app-architect` | Orchestrate a complete business app plan and coordinate existing/specialized skills |

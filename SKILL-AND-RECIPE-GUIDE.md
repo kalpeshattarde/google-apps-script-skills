@@ -12,7 +12,7 @@
 
 ## Executive Overview
 
-This kit provides **51 specialized skills** and **40 task recipes**. Choosing the exact right combination prevents over-engineering, avoids Apps Script runtime pitfalls (such as the 6-minute execution limit or multi-account 404 clashes), and ensures enterprise-grade reliability.
+This kit provides **54 specialized skills** and **40 task recipes**. Choosing the exact right combination prevents over-engineering, avoids Apps Script runtime pitfalls (such as the 6-minute execution limit or multi-account 404 clashes), and ensures enterprise-grade reliability.
 
 ### The Core Rule of Thumb
 
@@ -70,6 +70,9 @@ Sharable Template   Enterprise Web App              Internal Sheet Tool Customer
   - For offline use: `skills/gas-offline-sync-templates/SKILL.md` (Local queue + background sync)
   - For approvals: `skills/gas-approval-workflow-templates/SKILL.md` (One-click HMAC email links)
   - For expense tracking: `skills/gas-business-expense-templates/SKILL.md` (GST 2.0 & ITC ledger)
+  - For contracts & certificates: `skills/gas-doc-merge-templates/SKILL.md` (Docs & Slides template merge)
+  - For bookings & reservations: `skills/gas-booking-calendar-templates/SKILL.md` (CalendarApp slot engine)
+  - For sales & CRM pipelines: `skills/gas-sales-crm-templates/SKILL.md` (Deal stages & revenue forecasting)
 - **Essential Recipes:**
   - [Recipe 04: Menus, sidebars and dialogs](recipes/04-menus-sidebars-dialogs.md) (In-sheet app launcher)
   - [Recipe 05: Templated web app](recipes/05-templated-web-app.md) (Dual modal/standalone rendering)
@@ -182,7 +185,7 @@ SYMPTOM DETECTED ➔ LOOKUP SYMPTOM BELOW ➔ LOAD TARGET SKILL ➔ APPLY RECIPE
 
 ## 5. Skills-to-Recipes Master Cross-Reference
 
-Complete mapping of all **51 specialized skills** to their direct companion recipes and kit assets:
+Complete mapping of all **54 specialized skills** to their direct companion recipes and kit assets:
 
 | # | Skill Name | Primary Recipe(s) | Main Template Files | Tools & Mockups |
 |---|---|---|---|---|
@@ -237,6 +240,9 @@ Complete mapping of all **51 specialized skills** to their direct companion reci
 | 49 | `gas-offline-sync-templates` | [Recipe 06](recipes/06-client-server-calls.md), [09](recipes/09-locks-concurrency.md) | Dual-storage offline mutation queues and background batch sync | `OfflineQueue.html` |
 | 50 | `gas-approval-workflow-templates` | [Recipe 09](recipes/09-locks-concurrency.md), [16](recipes/16-email-whatsapp-messaging.md) | Multi-step approval state machines and HMAC email action links | `ApprovalEngine.gs` |
 | 51 | `gas-business-expense-templates` | [Recipe 02](recipes/02-schema-driven-crud.md), [09](recipes/09-locks-concurrency.md) | Expense tracking, GST 2.0 multi-slab math, ITC analyzer | `day-02-expense-tracker/` |
+| 52 | `gas-doc-merge-templates` | [Recipe 15](recipes/15-pdf-reports.md), [16](recipes/16-email-whatsapp-messaging.md) | Docs & Slides placeholder merge, PDF conversion, Drive archiving | `DocMergeEngine.gs` |
+| 53 | `gas-booking-calendar-templates` | [Recipe 09](recipes/09-locks-concurrency.md), [16](recipes/16-email-whatsapp-messaging.md) | CalendarApp availability slots, Meet links, and reminder triggers | `CalendarBookingEngine.gs` |
+| 54 | `gas-sales-crm-templates` | [Recipe 02](recipes/02-schema-driven-crud.md), [09](recipes/09-locks-concurrency.md), [11](recipes/11-trigger-management.md) | Pipeline stage boards, weighted revenue forecasting, follow-up alerts | Contacts / Deals / Interactions |
 
 ---
 

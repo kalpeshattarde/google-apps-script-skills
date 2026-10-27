@@ -190,3 +190,4 @@ function checkBrowserDataMigration() {
 ```
 
 Always include a manual **"Download offline backup (.json)"** button under settings so users can export their un-synced data at any time.
+

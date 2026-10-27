@@ -28,22 +28,22 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-27. TR task complete: Template-Related Specialist Skills & Reference Implementations (`gas-offline-sync-templates`, `gas-approval-workflow-templates`, `gas-business-expense-templates`). |
-| Tests | **404/404** (2026-10-27, after ST/SG/TR). Static tests 14/14, sharable tests 8/8 clean. |
+| Last checkpoint | 2026-10-27. TR2 task complete: Additional Template-Related Specialist Skills (`gas-doc-merge-templates`, `gas-booking-calendar-templates`, `gas-sales-crm-templates`). |
+| Tests | **406/406** (2026-10-27, after ST/SG/TR/TR2). Static tests 14/14, sharable tests 10/10 clean. |
 | Builds | `--check` clean for all three (2026-10-27). |
 | Other sessions | Branch `main`. |
 
-## Current task — TR: Template-Related Specialist Skills & Reference Implementations (2026-10-27)
+## Current task — TR2: Additional Template-Related Specialist Skills (2026-10-27)
 
-User request: "can you add more templated related skills / read md of this projectss to decide what you can add more in skill" (referencing `D:\Wellness Vibe Automation\akceleratehq-30days-30apps`)
+User request: "can you add more templated related skills / read md of this projectss :- 'D:\Wellness Vibe Automation\akceleratehq-30days-30apps' to decide what you can add more in skill"
 
 | # | Work | Status |
 |---|---|---|
-| TR1 | Skill `skills/gas-offline-sync-templates/SKILL.md`: Dual-storage offline-first architecture, local storage mutation queues, background 30s sync retry loops, connection status indicators (Synced / Syncing / Not synced), conflict resolution, and LockService batch flush + companion client `OfflineQueue.html` | done |
-| TR2 | Skill `skills/gas-approval-workflow-templates/SKILL.md`: Multi-step approval state machine, tamper-proof HMAC email approval tokens, audit log history, balance/quota deduction, escalation triggers, and dual web/in-sheet approval interfaces + companion `ApprovalEngine.gs` | done |
-| TR3 | Skill `skills/gas-business-expense-templates/SKILL.md`: Business expense & tax ledger architecture, GST 2.0 multi-slab computation (0/5/18/40%), CGST/SGST vs IGST deduction from GSTIN, Section 17(5) ITC blocked rules, vendor memory, monthly budget consumption meters, and CSV imports + companion Day 02 Expense Tracker example | done |
-| TR4 | Discovery & Documentation: Update `SKILL.md` routing table, `README.md` skills table and totals (51 specialized + master = 52 total), `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md` | done |
-| TR5 | Rebuilds, Tests & Checkpoint: Run `build-catalog`, `build-standalone`, `build-standalone-mockups` with `--check`, run `node --test tests/static.test.mjs`, test suites, update `CHANGES.md`, commit and push | done |
+| TR2.1 | Skill `skills/gas-doc-merge-templates/SKILL.md`: Document & Certificate merge templates (Google Docs & Slides {{Placeholders}}, batch PDF generation, Drive archiving, email dispatch) + companion `DocMergeEngine.gs` | done |
+| TR2.2 | Skill `skills/gas-booking-calendar-templates/SKILL.md`: Appointment booking and calendar synchronization templates (CalendarApp availability calculation, slot buffers, Google Meet generation, reminder triggers) + companion `CalendarBookingEngine.gs` | done |
+| TR2.3 | Skill `skills/gas-sales-crm-templates/SKILL.md`: Sales CRM and pipeline templates (lead intake with deduplication, multi-stage visual deal boards, weighted revenue forecasting, interaction timelines, follow-up alerts) | done |
+| TR2.4 | Discovery & Documentation: Update `SKILL.md` routing table, `README.md` skills table and totals (54 specialized + master = 55 total), `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md` | done |
+| TR2.5 | Rebuilds, Tests & Checkpoint: Run `build-catalog`, `build-standalone`, `build-standalone-mockups` with `--check`, run `node --test tests/static.test.mjs`, update tests, update `CHANGES.md`, commit and push | done |
 
 Next step: Ready for user requests or additional template/application development.
 

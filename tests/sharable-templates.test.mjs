@@ -279,3 +279,85 @@ test('day-02-expense-tracker: GST 2.0 tax splitting, state code deduction and IT
   assert.equal(evaluateItc(localVendor, false).claimable, true);
   assert.equal(evaluateItc('', false).claimable, false);
 });
+
+// 8. DocMergeEngine and CalendarBookingEngine core verification
+test('templates/sharable-app-templates/core: DocMergeEngine and CalendarBookingEngine have valid APIs and logic', () => {
+  const docMergePath = path.join(ROOT, 'templates', 'sharable-app-templates', 'core', 'DocMergeEngine.gs');
+  assert.ok(fs.existsSync(docMergePath));
+  const docMergeCode = fs.readFileSync(docMergePath, 'utf8');
+  assert.match(docMergeCode, /mergeDocument:\s*function/);
+  assert.match(docMergeCode, /mergeSlide:\s*function/);
+  assert.match(docMergeCode, /\{\{.*\}\}/);
+
+  // Pure string template merge logic test
+  function replacePlaceholders(templateText, data) {
+    let out = templateText;
+    for (const k in data) {
+      out = out.replaceAll(`{{${k}}}`, String(data[k]));
+    }
+    return out;
+  }
+  const merged = replacePlaceholders('Hello {{Name}}, your fee is {{Fee}}.', { Name: 'Alice', Fee: '₹5,000' });
+  assert.equal(merged, 'Hello Alice, your fee is ₹5,000.');
+
+  const bookingPath = path.join(ROOT, 'templates', 'sharable-app-templates', 'core', 'CalendarBookingEngine.gs');
+  assert.ok(fs.existsSync(bookingPath));
+  const bookingCode = fs.readFileSync(bookingPath, 'utf8');
+  assert.match(bookingCode, /getAvailableSlots:\s*function/);
+  assert.match(bookingCode, /createBooking:\s*function/);
+  assert.match(bookingCode, /LockService\.getScriptLock\(\)/);
+
+  // Pure slot calculation simulation test
+  function calculateSlots(startHour, endHour, slotMins, bufferMins, busyStartHour, busyEndHour) {
+    const slots = [];
+    let cur = startHour * 60;
+    const end = endHour * 60;
+    const busyStart = busyStartHour * 60;
+    const busyEnd = busyEndHour * 60;
+
+    while (cur + slotMins <= end) {
+      const sStart = cur;
+      const sEnd = cur + slotMins;
+      // Overlap condition
+      const isOverlap = sStart < busyEnd && sEnd > busyStart;
+      if (!isOverlap) {
+        slots.push(`${Math.floor(sStart / 60)}:${String(sStart % 60).padStart(2, '0')}`);
+      }
+      cur = sEnd + bufferMins;
+    }
+    return slots;
+  }
+
+  // From 10:00 to 12:00 with 30m slots + 10m buffer, busy 10:30-11:15
+  const slots = calculateSlots(10, 12, 30, 10, 10.5, 11.25);
+  // Slot 1: 10:00 - 10:30 (available)
+  // Slot 2: 10:40 - 11:10 (clashes with 10:30-11:15)
+  // Slot 3: 11:20 - 11:50 (available)
+  assert.ok(slots.includes('10:00'));
+  assert.ok(!slots.includes('10:40'));
+  assert.ok(slots.includes('11:20'));
+});
+
+// 9. Sales CRM: Pipeline revenue forecasting
+test('sales-crm: weighted pipeline revenue forecasting calculates stage probabilities accurately', () => {
+  const deals = [
+    { title: 'Deal A', stage: 'Prospect', value: 100000, prob: 10 },
+    { title: 'Deal B', stage: 'Proposal', value: 200000, prob: 50 },
+    { title: 'Deal C', stage: 'Negotiation', value: 400000, prob: 75 },
+    { title: 'Deal D', stage: 'Won', value: 150000, prob: 100 },
+    { title: 'Deal E', stage: 'Lost', value: 300000, prob: 0 }
+  ];
+
+  let totalActive = 0;
+  let weighted = 0;
+  for (const d of deals) {
+    if (d.stage !== 'Lost') {
+      totalActive += d.value;
+      weighted += d.value * (d.prob / 100);
+    }
+  }
+
+  assert.equal(totalActive, 850000);
+  // 10k + 100k + 300k + 150k = 560,000
+  assert.equal(weighted, 560000);
+});

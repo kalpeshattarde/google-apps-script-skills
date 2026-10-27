@@ -6,6 +6,17 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Additional Template-Related Specialist Skills (`gas-doc-merge-templates`, `gas-booking-calendar-templates`, `gas-sales-crm-templates`)** (user: "can you add more templated related skills / read md of this projectss :- 'D:\Wellness Vibe Automation\akceleratehq-30days-30apps' to decide what you can add more in skill"). 2026-10-27.
+  - Three new Agent Skills format skills (portable kit-root line, <500 lines, strictly validated frontmatter):
+    - `skills/gas-doc-merge-templates/SKILL.md`: Document and certificate generation templates merging Sheet rows into Google Docs (contracts, NDAs, SOWs) and Google Slides (certificates, badges) with dynamic `{{Placeholders}}`, batch PDF conversion, Drive folder organization, and direct Gmail delivery.
+    - `skills/gas-booking-calendar-templates/SKILL.md`: Self-service appointment scheduling and calendar sync templates: live slot calculation via `CalendarApp` without double bookings, meeting buffers, Google Meet generation, confirmation emails with calendar attachments, cancellation tokens, and automated 24h/1h reminder triggers.
+    - `skills/gas-sales-crm-templates/SKILL.md`: Sales CRM and visual pipeline templates: lead intake with honeypot spam protection and deduplication, relational `Contacts` $\leftrightarrow$ `Deals` $\leftrightarrow$ `Interactions` schema, weighted revenue forecasting, deal stage progression (`Prospect` to `Won`/`Lost`), and stagnant deal follow-up alerts.
+  - Reusable template core modules in `templates/sharable-app-templates/core/` and `sharable-app-templates/core/`:
+    - `DocMergeEngine.gs`: Google Docs & Slides template cloner and dynamic placeholder replacer (`mergeDocument`, `mergeSlide`).
+    - `CalendarBookingEngine.gs`: Real-time calendar slot availability calculator and appointment scheduler (`getAvailableSlots`, `createBooking`).
+  - Test suite expansion in `tests/sharable-templates.test.mjs` (10/10 tests passing): verified DocMergeEngine placeholder substitutions, CalendarBookingEngine slot calculation and buffer clash detection, and Sales CRM weighted pipeline math.
+  - Kit discovery & counts updated: 54 specialized skills + 1 master skill = 55 total across `SKILL.md`, `README.md`, `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md`. All 14 static checks clean.
+
 - **Template-Related Specialist Skills & Reference Implementations (`gas-offline-sync-templates`, `gas-approval-workflow-templates`, `gas-business-expense-templates`)** (user: "can you add more templated related skills / read md of this projectss to decide what you can add more in skill"). 2026-10-27.
   - Three new Agent Skills format skills (portable kit-root line, <500 lines, strictly validated frontmatter):
     - `skills/gas-offline-sync-templates/SKILL.md`: Dual-storage offline-first architecture, local browser storage mutation queues, connection status pills (Synced / Syncing / Not synced), 30-second background retry loops, conflict resolution via client-generated UUIDs, and safe batch flush to Google Sheets under `LockService`.
