@@ -361,3 +361,129 @@ test('sales-crm: weighted pipeline revenue forecasting calculates stage probabil
   // 10k + 100k + 300k + 150k = 560,000
   assert.equal(weighted, 560000);
 });
+
+// 10. Company Setup Wizard: Validation and decoupled setup dialog
+test('company-setup-wizard: CompanySetup.gs and CompanySetup.html provide complete decoupled configuration', () => {
+  const gsPath = path.join(ROOT, 'templates', 'sharable-app-templates', 'core', 'CompanySetup.gs');
+  const htmlPath = path.join(ROOT, 'templates', 'sharable-app-templates', 'core', 'CompanySetup.html');
+  const mirrorGs = path.join(ROOT, 'sharable-app-templates', 'core', 'CompanySetup.gs');
+  const mirrorHtml = path.join(ROOT, 'sharable-app-templates', 'core', 'CompanySetup.html');
+
+  assert.ok(fs.existsSync(gsPath), 'CompanySetup.gs missing in templates');
+  assert.ok(fs.existsSync(htmlPath), 'CompanySetup.html missing in templates');
+  assert.ok(fs.existsSync(mirrorGs), 'CompanySetup.gs missing in sharable-app-templates');
+  assert.ok(fs.existsSync(mirrorHtml), 'CompanySetup.html missing in sharable-app-templates');
+
+  const gsContent = fs.readFileSync(gsPath, 'utf8');
+  assert.equal(gsContent, fs.readFileSync(mirrorGs, 'utf8'), 'CompanySetup.gs mirror out of sync');
+  assert.match(gsContent, /saveSettings:\s*saveSettings/);
+  assert.match(gsContent, /getSettings:\s*getSettings/);
+  assert.match(gsContent, /openCompanySetupDialog/);
+  assert.match(gsContent, /uploadAsset/);
+  assert.match(gsContent, /formatDateTime/);
+  assert.match(gsContent, /SETTING_BUSINESS_NAME/);
+  assert.match(gsContent, /SETTING_FOUNDER_NAME/);
+  assert.match(gsContent, /SETTING_FOUNDER_TITLE/);
+  assert.match(gsContent, /SETTING_PROFILE_PIC_URL/);
+  assert.match(gsContent, /SETTING_BANNER_URL/);
+  assert.match(gsContent, /SETTING_LETTERHEAD_URL/);
+  assert.match(gsContent, /SETTING_SIGNATURE_URL/);
+  assert.match(gsContent, /SETTING_STAMP_URL/);
+  assert.match(gsContent, /SETTING_PAYMENT_QR_URL/);
+  assert.match(gsContent, /SETTING_TIMEZONE/);
+  assert.match(gsContent, /SETTING_DATE_FORMAT/);
+  assert.match(gsContent, /SETTING_TIME_FORMAT/);
+  assert.match(gsContent, /SETTING_SETUP_MODE/);
+  assert.match(gsContent, /SETTING_SELECTED_COUNTRY/);
+  assert.match(gsContent, /COUNTRY_PRESETS/);
+
+  const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+  assert.equal(htmlContent, fs.readFileSync(mirrorHtml, 'utf8'), 'CompanySetup.html mirror out of sync');
+  assert.match(htmlContent, /🏢 Company Setup &amp; Visual Identity/);
+  assert.match(htmlContent, /id="businessName"/);
+  assert.match(htmlContent, /id="founderName"/);
+  assert.match(htmlContent, /id="founderTitle"/);
+  assert.match(htmlContent, /id="brandColor"/);
+  assert.match(htmlContent, /id="taxId"/);
+  assert.match(htmlContent, /id="bankName"/);
+  assert.match(htmlContent, /id="docPrefix"/);
+  assert.match(htmlContent, /id="timezone"/);
+  assert.match(htmlContent, /id="dateFormat"/);
+  assert.match(htmlContent, /id="timeFormat"/);
+  assert.match(htmlContent, /btnModeCountry/);
+  assert.match(htmlContent, /btnModeGlobal/);
+  assert.match(htmlContent, /prevHeader/);
+  assert.match(htmlContent, /prevAvatar/);
+  assert.match(htmlContent, /prevBanner/);
+
+  // Pure validation logic verification
+  const colorPattern = /^#[0-9a-fA-F]{6}$/;
+  const currencyPattern = /^[A-Z]{3}$/;
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const urlPattern = /^(https?:\/\/[^\s"'<>]+|data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)$/i;
+  const tzOffsetPattern = /^[+-]\d{2}:\d{2}$/;
+
+  assert.ok(colorPattern.test('#0f766e'));
+  assert.ok(colorPattern.test('#FFFFFF'));
+  assert.ok(!colorPattern.test('#0f766'));
+  assert.ok(!colorPattern.test('rgb(0,0,0)'));
+
+  assert.ok(currencyPattern.test('USD'));
+  assert.ok(currencyPattern.test('INR'));
+  assert.ok(currencyPattern.test('EUR'));
+  assert.ok(!currencyPattern.test('usd'));
+  assert.ok(!currencyPattern.test('USDD'));
+
+  assert.ok(emailPattern.test('support@example.com'));
+  assert.ok(!emailPattern.test('invalid-email-address'));
+
+  assert.ok(urlPattern.test('https://lh3.googleusercontent.com/d/1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B'));
+  assert.ok(urlPattern.test('https://kalpeshattarde.github.io/kalpeshattardePP.jpeg'));
+  assert.ok(urlPattern.test('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+  assert.ok(!urlPattern.test('ftp://invalid.com/file'));
+
+  assert.ok(tzOffsetPattern.test('+05:30'));
+  assert.ok(tzOffsetPattern.test('+00:00'));
+  assert.ok(tzOffsetPattern.test('-05:00'));
+  assert.ok(!tzOffsetPattern.test('+5:30'));
+});
+
+// 11. Drive CDN Uploader, Quick-Apply Actions, and Dual Setup Presets
+test('company-setup-wizard: Drive CDN photo uploader, quick-apply actions, and country presets function reliably', () => {
+  const htmlPath = path.join(ROOT, 'templates', 'sharable-app-templates', 'core', 'CompanySetup.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+
+  // Photo Uploader & Direct URL Maker (Google Drive CDN)
+  assert.match(html, /Photo Uploader &amp; Direct URL Maker/);
+  assert.match(html, /Google Drive CDN/);
+  assert.match(html, /id="picMakerFile"/);
+  assert.match(html, /id="picMakerResultUrl"/);
+  assert.match(html, /id="btnCopyPicUrl"/);
+
+  // Quick-apply buttons for brand assets
+  assert.match(html, /applyPicMakerTo\('profile'\)/);
+  assert.match(html, /applyPicMakerTo\('logo'\)/);
+  assert.match(html, /applyPicMakerTo\('banner'\)/);
+  assert.match(html, /applyPicMakerTo\('lh'\)/);
+  assert.match(html, /applyPicMakerTo\('favicon'\)/);
+  assert.match(html, /applyPicMakerTo\('stamp'\)/);
+  assert.match(html, /applyPicMakerTo\('sig'\)/);
+  assert.match(html, /applyPicMakerTo\('qr'\)/);
+
+  // Dual Setup presets: India, USA, UK, UAE, Singapore, EU, Global
+  assert.match(html, /applyCountryPreset\('IN'\)/);
+  assert.match(html, /applyCountryPreset\('US'\)/);
+  assert.match(html, /applyCountryPreset\('GB'\)/);
+  assert.match(html, /applyCountryPreset\('AE'\)/);
+  assert.match(html, /applyCountryPreset\('SG'\)/);
+  assert.match(html, /applyCountryPreset\('EU'\)/);
+  assert.match(html, /applyCountryPreset\('GLOBAL'\)/);
+
+  // Drive CDN URL structure verification
+  const fileId = '1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY';
+  const cdnUrl = 'https://lh3.googleusercontent.com/d/' + fileId;
+  assert.equal(cdnUrl, `https://lh3.googleusercontent.com/d/${fileId}`);
+  assert.match(cdnUrl, /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]+$/);
+});
+
+

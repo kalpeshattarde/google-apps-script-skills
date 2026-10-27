@@ -28,6 +28,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Document and certificate generation templates merging Sheet rows into Google Docs and Slides with batch PDF export | `skills/gas-doc-merge-templates/SKILL.md` | `DocMergeEngine.gs`, recipes 15, 16 |
 | Self-service appointment scheduling and calendar sync templates with live slot calculation and Meet links | `skills/gas-booking-calendar-templates/SKILL.md` | `CalendarBookingEngine.gs`, recipes 09, 16 |
 | Sales CRM and visual pipeline templates with lead deduplication, stage forecasting, and follow-up alerts | `skills/gas-sales-crm-templates/SKILL.md` | recipes 02, 09, 11 |
+| Decouple administrative company profile setup from the everyday app frontend with an isolated in-sheet modal configuration dialog | `skills/gas-company-setup-wizard/SKILL.md` | `CompanySetup.gs`, `CompanySetup.html`, recipe 30 |
 | An app built on an uploaded spreadsheet (.xlsx/.csv): define every column, decide production vs dummy data | `skills/gas-sheet-to-app/SKILL.md` | `tools/sheet-intake.mjs`, recipe 39 |
 | Move old or production sheet data into an app without losing context (old keys, notes, archive, rollback) | `skills/gas-data-migration/SKILL.md` | `templates/data/LegacyMigration.gs`, recipe 39 |
 | Start a new project that fits no blueprint | `skills/gas-project-scaffolding/SKILL.md` | `templates/` |

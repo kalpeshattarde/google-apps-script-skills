@@ -11,7 +11,7 @@ You pick a screen you want from a visual browser (or a whole app type), the kit 
 - **Company branding** (name, logo, colours, address, tax id, locale, currency) changed by admins in the app — no code changes
 - **Users and sign-in**: Google accounts by default, optional app accounts with login ID + password for people without Google accounts
 - **51 UI → Apps Script mappings**, **31 capability references**, **40 libraries/services/alternatives**
-- **54 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
+- **55 specialized skills** + a master skill that routes to them — standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
 - **Every kind of app and its build flow** — frontend, server code and skills, step by step: [APP-FLOWS.md](APP-FLOWS.md)
 - **Tested templates** (backend, data, feature modules, integrations, frontend) and **40 recipes**
 - Facts checked against official documentation ([research/sources.md](research/sources.md)); every claim carries a status label (Documented / Kit convention / Community pattern / Unverified)
@@ -124,6 +124,7 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | `gas-doc-merge-templates` | Document and certificate generation templates merging Sheet rows into Google Docs and Slides with dynamic placeholders, batch PDF export, and Drive archiving |
 | `gas-booking-calendar-templates` | Self-service appointment scheduling and calendar sync templates with live slot calculation via CalendarApp, buffer times, and Google Meet integration |
 | `gas-sales-crm-templates` | Sales CRM and visual pipeline templates with lead intake deduplication, multi-stage deal flow boards, weighted revenue forecasting, and follow-up alerts |
+| `gas-company-setup-wizard` | Decouple administrative company profile setup from the everyday app frontend with an isolated in-sheet modal configuration dialog (legal name, tax IDs, banking, brand tokens) |
 | `gas-sheet-to-app` | Build an app on an uploaded spreadsheet: profile it, define every column, decide with the owner whether the rows are production or dummy data |
 | `gas-data-migration` | Move old sheet data in without losing context: old keys on records, notes, every row archived, dry run with totals, re-runs, rollback |
 | `gas-business-app-architect` | Orchestrate a complete business app plan and coordinate existing/specialized skills |

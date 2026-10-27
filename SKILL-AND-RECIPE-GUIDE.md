@@ -73,6 +73,7 @@ Sharable Template   Enterprise Web App              Internal Sheet Tool Customer
   - For contracts & certificates: `skills/gas-doc-merge-templates/SKILL.md` (Docs & Slides template merge)
   - For bookings & reservations: `skills/gas-booking-calendar-templates/SKILL.md` (CalendarApp slot engine)
   - For sales & CRM pipelines: `skills/gas-sales-crm-templates/SKILL.md` (Deal stages & revenue forecasting)
+  - For company setup & branding: `skills/gas-company-setup-wizard/SKILL.md` (Decoupled in-sheet modal setup)
 - **Essential Recipes:**
   - [Recipe 04: Menus, sidebars and dialogs](recipes/04-menus-sidebars-dialogs.md) (In-sheet app launcher)
   - [Recipe 05: Templated web app](recipes/05-templated-web-app.md) (Dual modal/standalone rendering)
@@ -243,6 +244,7 @@ Complete mapping of all **54 specialized skills** to their direct companion reci
 | 52 | `gas-doc-merge-templates` | [Recipe 15](recipes/15-pdf-reports.md), [16](recipes/16-email-whatsapp-messaging.md) | Docs & Slides placeholder merge, PDF conversion, Drive archiving | `DocMergeEngine.gs` |
 | 53 | `gas-booking-calendar-templates` | [Recipe 09](recipes/09-locks-concurrency.md), [16](recipes/16-email-whatsapp-messaging.md) | CalendarApp availability slots, Meet links, and reminder triggers | `CalendarBookingEngine.gs` |
 | 54 | `gas-sales-crm-templates` | [Recipe 02](recipes/02-schema-driven-crud.md), [09](recipes/09-locks-concurrency.md), [11](recipes/11-trigger-management.md) | Pipeline stage boards, weighted revenue forecasting, follow-up alerts | Contacts / Deals / Interactions |
+| 55 | `gas-company-setup-wizard` | [Recipe 04](recipes/04-menus-sidebars-dialogs.md), [30](recipes/30-company-branding.md) | Decoupled in-sheet modal setup dialog for company identity, tax ID, banking, and brand tokens | `CompanySetup.gs`, `CompanySetup.html` |
 
 ---
 

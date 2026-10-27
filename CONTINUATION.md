@@ -28,24 +28,25 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-27. TR2 task complete: Additional Template-Related Specialist Skills (`gas-doc-merge-templates`, `gas-booking-calendar-templates`, `gas-sales-crm-templates`). |
-| Tests | **406/406** (2026-10-27, after ST/SG/TR/TR2). Static tests 14/14, sharable tests 10/10 clean. |
+| Last checkpoint | 2026-10-27. Completed CSW task: Company Setup Wizard Skill & Configuration Dialog (`gas-company-setup-wizard`) with Google Drive CDN photo maker, dual setup presets (Global & Selected Country), owner/founder details, regional time/date formatting, and decoupled frontend branding. |
+| Tests | **418/418** (2026-10-27, after ST/SG/TR/TR2/CSW). Static tests 14/14, sharable tests 12/12 clean. |
 | Builds | `--check` clean for all three (2026-10-27). |
 | Other sessions | Branch `main`. |
 
-## Current task — TR2: Additional Template-Related Specialist Skills (2026-10-27)
+## Current task (done) — CSW: Company Setup Wizard Skill & Configuration Dialog (`gas-company-setup-wizard`) (2026-10-27)
 
-User request: "can you add more templated related skills / read md of this projectss :- 'D:\Wellness Vibe Automation\akceleratehq-30days-30apps' to decide what you can add more in skill"
+User requests:
+- "see add setup creation skill where user can add his company details not the actuall app frontent so app will be clean"
+- "also allow to upload the url or pictures like favicon , logo , banner , letterhead , profile pitcure, owner details , business details, time:-like +5:30 kolkata, date format, see where we can store the uploded conent in drive or any where other, give two separate setup global and selected contry"
 
 | # | Work | Status |
 |---|---|---|
-| TR2.1 | Skill `skills/gas-doc-merge-templates/SKILL.md`: Document & Certificate merge templates (Google Docs & Slides {{Placeholders}}, batch PDF generation, Drive archiving, email dispatch) + companion `DocMergeEngine.gs` | done |
-| TR2.2 | Skill `skills/gas-booking-calendar-templates/SKILL.md`: Appointment booking and calendar synchronization templates (CalendarApp availability calculation, slot buffers, Google Meet generation, reminder triggers) + companion `CalendarBookingEngine.gs` | done |
-| TR2.3 | Skill `skills/gas-sales-crm-templates/SKILL.md`: Sales CRM and pipeline templates (lead intake with deduplication, multi-stage visual deal boards, weighted revenue forecasting, interaction timelines, follow-up alerts) | done |
-| TR2.4 | Discovery & Documentation: Update `SKILL.md` routing table, `README.md` skills table and totals (54 specialized + master = 55 total), `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md` | done |
-| TR2.5 | Rebuilds, Tests & Checkpoint: Run `build-catalog`, `build-standalone`, `build-standalone-mockups` with `--check`, run `node --test tests/static.test.mjs`, update tests, update `CHANGES.md`, commit and push | done |
+| CSW1 | Core setup modules in `templates/sharable-app-templates/core/` and `sharable-app-templates/core/`: `CompanySetup.gs` (modal opener, load/save settings, Script Properties persistence, Drive CDN `uploadAsset` engine storing in `[AppName] - Brand Assets` folder with public view and yielding `https://lh3.googleusercontent.com/d/{id}`, `formatDateTime` helper) and `CompanySetup.html` (tabbed modal dialog collecting owner/founder profile, business identity, Drive CDN photo maker with quick-apply buttons, dual setup modes for Global & Selected Country, regional timezone & date format, tax/legal, banking/UPI, invoice prefix) | done |
+| CSW2 | Skill `skills/gas-company-setup-wizard/SKILL.md`: Architecture of isolated setup dialogs, decoupling setup from the daily app frontend, in-sheet modal dialog configuration, Script Properties `SETTING_*` mapping, Drive CDN URL mechanics, dual Global & Country presets, and brand injection | done |
+| CSW3 | Integration: Update `SKILL.md` routing table, `README.md` skills table and totals (55 specialized + master = 56 total), `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md` | done |
+| CSW4 | Verification: Added test cases to `tests/sharable-templates.test.mjs` (12/12 passing), ran all 3 builds with `--check`, ran `node --test tests/static.test.mjs` (14/14 passing), updated `CHANGES.md` | done |
 
-Next step: Ready for user requests or additional template/application development.
+Next step: Review git status, verify all builds and tests, and commit/push to origin/main.
 
 ## Last task (done and pushed to main) — ST: Sharable App Templates & Skill (`gas-sharable-app-templates`) (2026-10-27)
 
