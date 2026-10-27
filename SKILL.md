@@ -20,6 +20,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Design business entities, relationships and safe schema migrations | `skills/gas-business-data-modeling/SKILL.md` | `Schemas.gs`, `Db.gs`, migration recipes |
 | Implement approvals, state transitions and reliable business workflows | `skills/gas-business-workflow-engine/SKILL.md` | `Jobs.gs`, `Triggers.gs`, feature modules |
 | A new app for a common purpose (CRM, bookings, inventory, approvals, client portal) or a general branded app | `skills/gas-app-blueprints/SKILL.md` | `tools/create-app.mjs`, recipe 32 |
+| Create shareable business app templates with 1-click "Make a copy" links and guide files | `skills/gas-sharable-app-templates/SKILL.md` | template generator, copy links, `usersetup.html` |
 | An app built on an uploaded spreadsheet (.xlsx/.csv): define every column, decide production vs dummy data | `skills/gas-sheet-to-app/SKILL.md` | `tools/sheet-intake.mjs`, recipe 39 |
 | Move old or production sheet data into an app without losing context (old keys, notes, archive, rollback) | `skills/gas-data-migration/SKILL.md` | `templates/data/LegacyMigration.gs`, recipe 39 |
 | Start a new project that fits no blueprint | `skills/gas-project-scaffolding/SKILL.md` | `templates/` |

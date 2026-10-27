@@ -28,10 +28,25 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-27. **OW5 pushed** as 5a43fb1 on `main` (user said yes). Nothing in progress. Ideas: recipe 40's "Test" on a real OpenWA server; media download into Drive (a separate scope decision). |
-| Tests | **396/396** (2026-10-27, after OW5). External links 200/200 on 2026-10-26 (OW5 added none). |
-| Builds | `--check` clean for all three after the last edits (2026-10-26); rebuild `build-standalone` after editing any embedded Markdown (this file included). |
-| Other sessions | The second machine pushed WA, AF, MW and MA on 2026-10-25 (up to 67b747e); SM/OC were rebased onto it. Branch `main`. |
+| Last checkpoint | 2026-10-27. ST task complete: Sharable App Templates system & skill (`gas-sharable-app-templates` + `sharable-app-templates/` directory). |
+| Tests | **402/402** (2026-10-27, after ST). External links 200/200 on 2026-10-26. |
+| Builds | `--check` clean for all three after the ST edits (2026-10-27). |
+| Other sessions | Branch `main`. |
+
+## Current task — ST: Sharable App Templates & Skill (`gas-sharable-app-templates`) (2026-10-27)
+
+User request: Read `D:\Wellness Vibe Automation\akceleratehq-30days-30apps` and create skill to create google app script templates projects that can be sharable. Create separate folder for that to create multiple business app templates sharable with 1-click copy links and guide files, drawing on day 1 invoice tracker project.
+
+| # | Work | Status |
+|---|---|---|
+| ST1 | Skill: `skills/gas-sharable-app-templates/SKILL.md` (conforms to Agent Skills standard, <= 400 char description, portable kit-root line) + companion `sharable-template-guide.md` covering container-bound architecture, 1-Click Master Auto-Setup, dynamic ID discovery, anti-conflict session handling, embedded `usersetup.html` visual guides, and clasp `/copy` link distribution | done |
+| ST2 | Core modules in `sharable-app-templates/core/`: `AppBootstrapper.gs` (dynamic ID resolution, copy reset, tab/schema auto-provisioning) and `SessionGuard.gs` (multi-account link generator, canonical URLs, modal launcher) | done |
+| ST3 | Reusable boilerplate in `sharable-app-templates/boilerplate/`: `Code.gs` (clean self-bootstrapping backend, doGet/doPost, onOpen menu), `Index.html` (responsive UI for web app & sheet modal dialog), `usersetup.html` (all-in-one in-app visual guide & deployment manual), `appsscript.json`, `.clasp.json.example`, `README.md` | done |
+| ST4 | Day 1 Invoice Tracker reference template in `sharable-app-templates/examples/day-01-invoice-tracker/`: complete working model with `Code.gs`, `Index.html`, `usersetup.html`, `appsscript.json`, `README.md`, and unit tests | done |
+| ST5 | Generator & distribution tools in `sharable-app-templates/tools/`: `create-sharable-app.mjs` (scaffolds new shareable business app templates with 1 command) and `share-link.mjs` (manages `/copy` links) | done |
+| ST6 | Integration & tests: Route in `SKILL.md`, list in `README.md`, unit tests in `tests/sharable-templates.test.mjs`, rebuild standalones and verify all tests | done |
+
+Next step: Ready for user requests or next business application template.
 
 ## Last task (done, not committed) — TM: mockups for the hand-written frontend templates (2026-10-26, inserted during FE + OW)
 

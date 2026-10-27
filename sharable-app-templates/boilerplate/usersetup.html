@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>User Setup, Deployment &amp; Operations Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface2: #f1f5f9;
+  --surface3: #e2e8f0;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --green: #059669;
+  --green-bg: #ecfdf5;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --blue: #2563eb;
+  --blue-bg: #eff6ff;
+  --red: #dc2626;
+  --red-bg: #fef2f2;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 28px rgba(0,0,0,0.12);
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #131c31;
+  --surface2: #1e293b;
+  --surface3: #334155;
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --line: #22334e;
+  --green: #34d399;
+  --green-bg: rgba(5, 150, 105, 0.16);
+  --amber: #fbbf24;
+  --amber-bg: rgba(217, 119, 6, 0.16);
+  --blue: #60a5fa;
+  --blue-bg: rgba(37, 99, 235, 0.16);
+  --red: #f87171;
+  --red-bg: rgba(220, 38, 38, 0.16);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  backdrop-filter: blur(10px);
+}
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 16px;
+}
+.brand-title { font-size: 15px; font-weight: 800; }
+.brand-subtitle { font-size: 11px; font-weight: 600; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.search-box input {
+  padding: 7px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+  width: 220px;
+  transition: all 0.2s;
+}
+.search-box input:focus { border-color: var(--primary); background: var(--surface); width: 260px; }
+
+.btn {
+  padding: 7px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.btn:hover { background: var(--surface3); }
+
+/* Layout */
+.layout {
+  display: flex;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 61px;
+  height: calc(100vh - 61px);
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  padding: 24px 16px;
+  background: var(--surface);
+}
+.sidebar-heading {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0.8px;
+  padding: 12px 10px 4px;
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+.nav-link:hover { color: var(--ink); background: var(--surface2); }
+.nav-link.active { color: var(--primary); background: rgba(79,70,229,0.08); font-weight: 600; }
+
+/* Main Content */
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 36px 48px 100px;
+}
+.hero {
+  background: linear-gradient(135deg, rgba(79,70,229,0.08) 0%, rgba(0,194,255,0.06) 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  margin-bottom: 36px;
+}
+.hero-title { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+.hero-desc { font-size: 15px; color: var(--muted); max-width: 800px; }
+
+.section {
+  margin-bottom: 48px;
+  scroll-margin-top: 80px;
+}
+.section-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.step-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.step-number {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  margin-right: 8px;
+}
+.step-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; }
+
+.code-box {
+  background: #0f172a;
+  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  margin: 10px 0;
+}
+
+.callout {
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--primary);
+  background: rgba(79,70,229,0.06);
+  margin: 14px 0;
+  font-size: 13px;
+}
+.callout-warning { border-left-color: var(--amber); background: var(--amber-bg); color: var(--ink); }
+.callout-success { border-left-color: var(--green); background: var(--green-bg); color: var(--ink); }
+
+/* Checklist */
+.checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  margin-bottom: 8px;
+}
+.checklist-item input { margin-top: 4px; }
+.checklist-label { font-size: 13px; font-weight: 500; }
+.checklist-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .content { padding: 24px 18px 80px; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-group">
+    <div class="brand-logo">📖</div>
+    <div>
+      <div class="brand-title">Operations &amp; Setup Manual</div>
+      <div class="brand-subtitle">Business Application Template</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <div class="search-box">
+      <input type="text" id="manualSearch" placeholder="Search guide...">
+    </div>
+    <button class="btn" id="themeToggleBtn" type="button">🌓 Theme</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-heading">Setup Guides</div>
+    <a href="#setup-overview" class="nav-link active">🏗️ Architecture Overview</a>
+    <a href="#browser-deploy" class="nav-link">⚡ Method A: Browser Setup</a>
+    <a href="#clasp-deploy" class="nav-link">💻 Method B: Clasp CLI Setup</a>
+    <a href="#oauth-permissions" class="nav-link">🔒 OAuth &amp; Permissions</a>
+    <a href="#session-defense" class="nav-link">🛡️ Multi-Account Defense</a>
+    
+    <div class="sidebar-heading">Verification</div>
+    <a href="#health-checklist" class="nav-link">🔍 Pre-Flight Checklist</a>
+    <a href="#troubleshooting" class="nav-link">❓ Troubleshooting FAQ</a>
+  </nav>
+
+  <main class="content">
+    <div class="hero">
+      <div class="hero-title">Business App Deployment &amp; Setup Manual</div>
+      <div class="hero-desc">
+        Welcome to your new business application template. This guide walks you through copying, auto-provisioning, deploying as a secure web app, and running without multi-account cookie conflicts.
+      </div>
+    </div>
+
+    <!-- Section 1: Architecture Overview -->
+    <section class="section" id="setup-overview">
+      <div class="section-title">🏗️ Architecture Overview</div>
+      <p style="margin-bottom: 14px; font-size: 14px; color: var(--muted);">
+        This application uses the <strong>Container-Bound Apps Script</strong> architecture. The code lives attached directly to your Google Sheet, which means:
+      </p>
+      <div class="step-card">
+        <div class="step-title">1. Atomic Copying</div>
+        <p style="font-size: 13px; color: var(--muted);">When anyone clicks "Make a copy", Google clones both the Sheet tabs and the underlying Apps Script backend together into their own private Google Drive.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-title">2. Complete Data Isolation</div>
+        <p style="font-size: 13px; color: var(--muted);">Your data stays in your personal Google Sheet. Nothing is shared with the original template author or other users.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-title">3. Dynamic Self-Bootstrapping</div>
+        <p style="font-size: 13px; color: var(--muted);">The code automatically detects when it is a fresh copy (by comparing Script IDs), purges stale template references, and auto-provisions all sheets, column widths, and styles upon running <strong>⚡ 1-Click Master Auto-Setup</strong>.</p>
+      </div>
+    </section>
+
+    <!-- Section 2: Browser Setup -->
+    <section class="section" id="browser-deploy">
+      <div class="section-title">⚡ Method A: Browser Setup (No Code Required)</div>
+      
+      <div class="step-card">
+        <div class="step-title"><span class="step-number">1</span> Make a Copy of the Template</div>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">
+          Open the provided <code>/copy</code> link while signed in to the Google account that should own the app, and click <strong>Make a copy</strong>.
+        </p>
+      </div>
+
+      <div class="step-card">
+        <div class="step-title"><span class="step-number">2</span> Run ⚡ 1-Click Master Auto-Setup</div>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">
+          In your newly copied Google Sheet, wait 5 seconds for the custom toolbar menu to appear, then click:
+        </p>
+        <div class="code-box">🚀 Application Menu → ⚡ 1-Click Master Auto-Setup</div>
+        <p style="font-size: 13px; color: var(--muted);">
+          Allow access when Google asks. This automatically creates the required tabs (<code>Records</code>, <code>Settings</code>, <code>AuditLog</code>), sets column widths, and formats table headers.
+        </p>
+      </div>
+
+      <div class="step-card">
+        <div class="step-title"><span class="step-number">3</span> Deploy as a Web App</div>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">
+          To enable full-screen browser tab access:
+        </p>
+        <ol style="margin-left: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px;">
+          <li>In your Google Sheet, go to <strong>Extensions → Apps Script</strong>.</li>
+          <li>In the Apps Script editor, click <strong>Deploy → New deployment</strong>.</li>
+          <li>Click the gear icon next to "Select type" and select <strong>Web app</strong>.</li>
+          <li>Set <em>Execute as</em>: <strong>Me</strong>.</li>
+          <li>Set <em>Who has access</em>: <strong>Only myself</strong> (or <em>Anyone with a Google account</em> if sharing with team).</li>
+          <li>Click <strong>Deploy</strong> and copy the <em>Web app URL</em>. Open it once to register the link!</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Section 3: Clasp CLI Setup -->
+    <section class="section" id="clasp-deploy">
+      <div class="section-title">💻 Method B: Clasp CLI Setup (For Developers)</div>
+      <p style="margin-bottom: 12px; font-size: 13px; color: var(--muted);">
+        Deploy directly from your terminal using Google's official command-line tool:
+      </p>
+      <div class="code-box"># 1. Install &amp; login to clasp
+npm install -g @google/clasp
+clasp login
+
+# 2. Create container-bound project inside a new Sheet
+clasp create --type sheets --title "My Business App" --rootDir .
+
+# 3. Push source files
+clasp push
+
+# 4. Deploy web app
+clasp deploy --description "Production Release v1.0.0"</div>
+    </section>
+
+    <!-- Section 4: OAuth & Permissions -->
+    <section class="section" id="oauth-permissions">
+      <div class="section-title">🔒 OAuth &amp; Permissions Walkthrough</div>
+      <div class="callout callout-warning">
+        <strong>⚠️ "Google hasn't verified this app" is normal for your own script copy!</strong>
+        <p style="margin-top: 6px;">Because you just made your own copy of the script, Google hasn't reviewed it as a public third-party app. To authorize your own code to run on your own sheet:</p>
+      </div>
+      <div class="step-card">
+        <ol style="margin-left: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 8px;">
+          <li>When the authorization popup appears, select your Google account.</li>
+          <li>Click <strong>"Advanced"</strong> (in small text at bottom-left).</li>
+          <li>Click <strong>"Go to Business Operations Hub (unsafe)"</strong>.</li>
+          <li>Review the permissions (Spreadsheets and Drive access) and click <strong>Allow</strong>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Section 5: Multi-Account Session Defense -->
+    <section class="section" id="session-defense">
+      <div class="section-title">🛡️ Multi-Account Session Conflict Defense</div>
+      <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
+        Google shows the infamous <em>"Sorry, unable to open the file at present"</em> error when multiple Google accounts are signed into the same browser window.
+      </p>
+      <div class="step-card">
+        <div class="step-title">Solution 1: Open Inside the Sheet (Zero Session Conflict)</div>
+        <p style="font-size: 13px; color: var(--muted);">
+          Instead of opening a new tab, use the Sheet menu: <strong>🚀 Menu → Open App (panel)</strong>. This opens the full application in a large modal window directly inside your Google Sheet, which never clashes with other accounts.
+        </p>
+      </div>
+      <div class="step-card">
+        <div class="step-title">Solution 2: Separate Chrome Profiles</div>
+        <p style="font-size: 13px; color: var(--muted);">
+          Create a dedicated Chrome browser profile (Chrome → profile icon → Add) for each Google account. This provides permanent isolation and prevents cookies from interfering.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 6: Pre-Flight Checklist -->
+    <section class="section" id="health-checklist">
+      <div class="section-title">🔍 Pre-Flight Health Checklist</div>
+      <div class="checklist-item">
+        <input type="checkbox" id="chk1">
+        <div>
+          <div class="checklist-label">Container Sheet Bound</div>
+          <div class="checklist-desc">Script is running inside a Google Sheet (not standalone).</div>
+        </div>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="chk2">
+        <div>
+          <div class="checklist-label">⚡ 1-Click Master Auto-Setup Executed</div>
+          <div class="checklist-desc">Sheets <code>Records</code>, <code>Settings</code>, and <code>AuditLog</code> exist with styled headers.</div>
+        </div>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="chk3">
+        <div>
+          <div class="checklist-label">OAuth Permissions Granted</div>
+          <div class="checklist-desc">Allowed access on your own Google account.</div>
+        </div>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="chk4">
+        <div>
+          <div class="checklist-label">Web App Deployed (Optional for Web Tab)</div>
+          <div class="checklist-desc">Deployed via Extensions → Apps Script → Deploy → New deployment.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: Troubleshooting FAQ -->
+    <section class="section" id="troubleshooting">
+      <div class="section-title">❓ Troubleshooting &amp; FAQ</div>
+      <div class="step-card">
+        <div class="step-title">Q: How do I update the template without changing the copy link?</div>
+        <p style="font-size: 13px; color: var(--muted);">
+          In your development terminal, simply run <code>clasp push</code>. The code will update inside the master template spreadsheet. Because the Spreadsheet ID remains identical, your published <code>/copy</code> link stays the same forever!
+        </p>
+      </div>
+      <div class="step-card">
+        <div class="step-title">Q: Why did my spreadsheet menu not appear?</div>
+        <p style="font-size: 13px; color: var(--muted);">
+          Google Sheets takes 3–5 seconds to load custom menus after opening a sheet. If it does not appear, reload the page.
+        </p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var search = document.getElementById('manualSearch');
+  var themeBtn = document.getElementById('themeToggleBtn');
+
+  // Theme toggle
+  themeBtn.addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme') || 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+  });
+
+  // Search filter
+  search.addEventListener('input', function () {
+    var q = search.value.toLowerCase().trim();
+    var cards = document.querySelectorAll('.step-card, .checklist-item');
+    cards.forEach(function (c) {
+      var text = c.textContent.toLowerCase();
+      c.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
+    });
+  });
+
+  // Nav link highlight
+  var links = document.querySelectorAll('.sidebar .nav-link');
+  links.forEach(function (l) {
+    l.addEventListener('click', function () {
+      links.forEach(function (x) { x.classList.remove('active'); });
+      l.classList.add('active');
+    });
+  });
+})();
+</script>
+</body>
+</html>
+

@@ -6,6 +6,24 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Sharable Business App Templates with 1-click `/copy` links, self-bootstrapping schemas, and embedded visual setup guides** (user: "create skill to create google app script templates projects that can be sharable... for more better understanding read day 1 invoice tracker project"). 2026-10-27.
+  - Skill `gas-sharable-app-templates` and companion reference guide `sharable-template-guide.md` in `skills/gas-sharable-app-templates/`.
+  - Architecture: Container-bound Google Spreadsheet distribution model ensuring atomic cloning of both sheet data structure and underlying Apps Script backend when users click `https://docs.google.com/spreadsheets/d/<ID>/copy`.
+  - Dynamic ID discovery and automated copy-detection reset: `PropertiesService` stores `SCRIPT_ID`; if `ScriptApp.getScriptId()` differs, stale IDs and properties from the author are purged automatically.
+  - Core helper modules in `sharable-app-templates/core/`:
+    - `AppBootstrapper.gs`: Dynamic ID resolution (`bootConfig_`), copy detection, idempotent tab provisioning with column formatting (`provisionAppSheets_`).
+    - `SessionGuard.gs`: Multi-account conflict defense, URL sanitizing (`sanitizeCanonicalUrl_`), in-sheet modal dialog launcher (`launchInSheetModal_`), and canonical web app links.
+  - Reusable starter boilerplate in `sharable-app-templates/boilerplate/`:
+    - `Code.gs`: Self-bootstrapping backend with `doGet`, `doPost` RPC fallback, `onOpen` menu, CRUD with `LockService`.
+    - `Index.html`: Responsive UI working both as a standalone web app and in-sheet modal dialog.
+    - `usersetup.html`: All-in-one in-app visual deployment guide, operations manual, and pre-flight checklist.
+    - `appsscript.json`, `.clasp.json.example`, `.claspignore`, `README.md`.
+  - Day 1 Reference Template in `sharable-app-templates/examples/day-01-invoice-tracker/`: Complete freelance billing studio with Indian GST intra/inter-state calculations, LUT export zero-rating, TDS deductions, sequential `INV-YYYY-XXXX` numbering, client directory, and audit logging.
+  - Generator & distribution CLI tools in `sharable-app-templates/tools/`:
+    - `create-sharable-app.mjs`: CLI tool to scaffold new shareable business app templates in 1 command.
+    - `share-link.mjs`: CLI utility to format canonical `/copy` URLs and inject template IDs into documentation.
+  - Comprehensive unit test suite in `tests/sharable-templates.test.mjs` (6 tests).
+
 - **WhatsApp through a self-hosted OpenWA gateway, with an Apps Script panel** (user: "can we build parallel system with google app script?" for OpenWA; chose "OpenWA engine + Apps Script panel"). 2026-10-26.
   - OpenWA (v0.25.0, MIT) keeps the WhatsApp Web session online on a server the person runs; Apps Script cannot (no browser, no lasting connections, 6-minute runs). Facts read from its README, `openapi.json`, API specification and source, with status labels: `research/sources.md` ("OpenWA"); doc keys `openwa`, `openwaApi`, `openwaRisk`.
   - `templates/integrations/OpenWA.gs`: session state, `sendText`/`sendMedia` with an `Idempotency-Key` (a retried send is replayed, never sent twice), `checkNumber` (a lookup WhatsApp didn't answer is an error, never "no"), OpenWA's error answers mapped to the kit's codes, https only.
