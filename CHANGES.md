@@ -6,13 +6,18 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
-- **Company Setup Wizard with Drive CDN Photo Uploader, Dual Setup Presets & Regional Formatting (`gas-company-setup-wizard`)** (user: "see add setup creation skill where user can add his company details not the actuall app frontent so app will be clean", "also allow to upload the url or pictures like favicon, logo, banner, letterhead, profile pitcure, owner details, business details, time:-like +5:30 kolkata, date format, see where we can store the uploded conent in drive or any where other, give two separate setup global and selected contry"). 2026-10-27.
+- **Company Setup Wizard with Drive CDN Photo Uploader, Social Media Links & Dual Setup Presets (`gas-company-setup-wizard`)** (user: "see add setup creation skill where user can add his company details not the actuall app frontent so app will be clean", "also allow to upload the url or pictures like favicon, logo, banner, letterhead, profile pitcure, owner details, business details, time:-like +5:30 kolkata, date format, see where we can store the uploded conent in drive or any where other, give two separate setup global and selected contry", "also alloe to add social media details of the company like Social Media & Portfolio Links Tick the links to print as clickable brand icons in the PDF footer..."). 2026-10-27.
   - Dedicated administrative configuration dialog decoupled completely from the operational web application frontend (`Index.html`), preventing UI clutter and security risks.
   - Photo Uploader & Direct URL Maker (Google Drive CDN):
     - Stores uploaded images in Google Drive inside dedicated container folder `[AppName] - Brand Assets` with public read permissions (`DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW`).
     - Generates permanent, CORS-enabled Google UserContent CDN links (`https://lh3.googleusercontent.com/d/{fileId}`) that embed reliably in web apps, email templates, and PDF engines without multi-account auth loops or login redirects.
     - Quick-apply branding actions: 👤 Set as Profile Picture, ✨ Set as Logo, 🖼️ Set as Banner, 📄 Set as Letterhead, 🌐 Set as Favicon, 🛡️ Set as Stamp, ✍️ Set as Signature, 💳 Set as Payment QR.
     - Individual asset uploader file buttons next to each brand input for instant direct uploading.
+  - Social Media & Portfolio Links with Clickable Brand Icons in PDF Footers:
+    - 8 profiles: 🌐 Website, 💼 Personal Portfolio, 📁 Company Portfolio, 🔗 LinkedIn, 🐦 X (Twitter), 📷 Instagram, ▶️ YouTube, and 📘 Facebook.
+    - "Print in PDF footer" checkboxes to selectively print clickable brand icons in document footers.
+    - `CompanySetup.getSocialLinks()` and `CompanySetup.getPdfFooterSocialHtml()` document engine helpers generating lightweight, clickable hyperlinks separated by middots.
+    - Live interactive social icons preview rendered via pure DOM nodes (preventing `innerHTML` security scans).
   - Owner & Business Details:
     - Owner/Founder Profile: founder name, designation/title (CEO/Director/Proprietor), profile photo URL, direct email, direct WhatsApp/phone.
     - Business Legal Entity: legal company name, trade/app name, letterhead tagline, official website URL, registered physical address, support email, general phone.
@@ -23,10 +28,10 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
     - Configurable timezone (e.g. `Asia/Kolkata`, `+05:30`), date format (`DD/MM/YYYY`, `MM/DD/YYYY`, `YYYY-MM-DD`, `DD MMM YYYY`), and time format (`12-hour` vs `24-hour`).
     - `CompanySetup.formatDateTime(date)` helper for document merge, invoice generators, audit logs, and notification emails.
   - Real-Time Live Preview Sidebar:
-    - Real-time document card rendering logo, banner, owner profile avatar & title, legal name, tagline, sequential document prefix badge (`INV-2026-001`), live formatted date/time, tax ID, currency, bank details, and visual asset thumbnails.
+    - Real-time document card rendering logo, banner, owner profile avatar & title, legal name, tagline, sequential document prefix badge (`INV-2026-001`), live formatted date/time, tax ID, currency, bank details, clickable social brand icons preview, and visual asset thumbnails.
   - Reusable core modules: `templates/sharable-app-templates/core/CompanySetup.gs`, `CompanySetup.html` (and mirrored in `sharable-app-templates/core/`).
   - Skill in `skills/gas-company-setup-wizard/SKILL.md` (Agent Skills standard format, portable kit root line, < 500 lines).
-  - Test suite expansion in `tests/sharable-templates.test.mjs` (12/12 tests passing).
+  - Test suite expansion in `tests/sharable-templates.test.mjs` (13/13 tests passing).
   - Kit discovery & counts updated: 55 specialized skills + 1 master skill = 56 total across `SKILL.md`, `README.md`, `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md`. All static checks clean.
 
 - **Additional Template-Related Specialist Skills (`gas-doc-merge-templates`, `gas-booking-calendar-templates`, `gas-sales-crm-templates`)** (user: "can you add more templated related skills / read md of this projectss :- 'D:\Wellness Vibe Automation\akceleratehq-30days-30apps' to decide what you can add more in skill"). 2026-10-27.

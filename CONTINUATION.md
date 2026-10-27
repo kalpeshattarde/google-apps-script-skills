@@ -28,8 +28,8 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-27. Completed CSW task: Company Setup Wizard Skill & Configuration Dialog (`gas-company-setup-wizard`) with Google Drive CDN photo maker, dual setup presets (Global & Selected Country), owner/founder details, regional time/date formatting, and decoupled frontend branding. |
-| Tests | **418/418** (2026-10-27, after ST/SG/TR/TR2/CSW). Static tests 14/14, sharable tests 12/12 clean. |
+| Last checkpoint | 2026-10-27. Completed CSW task: Company Setup Wizard Skill & Configuration Dialog (`gas-company-setup-wizard`) with Google Drive CDN photo maker, social media links & clickable PDF footer brand icons, dual setup presets (Global & Selected Country), owner/founder details, regional time/date formatting, and decoupled frontend branding. |
+| Tests | **419/419** (2026-10-27, after ST/SG/TR/TR2/CSW). Static tests 14/14, sharable tests 13/13 clean. |
 | Builds | `--check` clean for all three (2026-10-27). |
 | Other sessions | Branch `main`. |
 
@@ -38,13 +38,15 @@ When you stop, tell me what was done, test results, and what is next.
 User requests:
 - "see add setup creation skill where user can add his company details not the actuall app frontent so app will be clean"
 - "also allow to upload the url or pictures like favicon , logo , banner , letterhead , profile pitcure, owner details , business details, time:-like +5:30 kolkata, date format, see where we can store the uploded conent in drive or any where other, give two separate setup global and selected contry"
+- "also alloe to add social media details of the company like Social Media & Portfolio Links Tick the links to print as clickable brand icons in the PDF footer..."
+- "this company setup is global"
 
 | # | Work | Status |
 |---|---|---|
-| CSW1 | Core setup modules in `templates/sharable-app-templates/core/` and `sharable-app-templates/core/`: `CompanySetup.gs` (modal opener, load/save settings, Script Properties persistence, Drive CDN `uploadAsset` engine storing in `[AppName] - Brand Assets` folder with public view and yielding `https://lh3.googleusercontent.com/d/{id}`, `formatDateTime` helper) and `CompanySetup.html` (tabbed modal dialog collecting owner/founder profile, business identity, Drive CDN photo maker with quick-apply buttons, dual setup modes for Global & Selected Country, regional timezone & date format, tax/legal, banking/UPI, invoice prefix) | done |
-| CSW2 | Skill `skills/gas-company-setup-wizard/SKILL.md`: Architecture of isolated setup dialogs, decoupling setup from the daily app frontend, in-sheet modal dialog configuration, Script Properties `SETTING_*` mapping, Drive CDN URL mechanics, dual Global & Country presets, and brand injection | done |
+| CSW1 | Core setup modules in `templates/sharable-app-templates/core/` and `sharable-app-templates/core/`: `CompanySetup.gs` (modal opener, load/save settings, Script Properties persistence, Drive CDN `uploadAsset` engine storing in `[AppName] - Brand Assets` folder with public view and yielding `https://lh3.googleusercontent.com/d/{id}`, `formatDateTime` helper, social media profiles with `getSocialLinks()` & `getPdfFooterSocialHtml()`) and `CompanySetup.html` (tabbed modal dialog collecting owner/founder profile, business identity, social media & portfolio links with "Print in PDF footer" checkboxes, Drive CDN photo maker with quick-apply buttons, dual setup modes defaulted to Global / Multi-Currency profile, regional timezone & date format, tax/legal, banking/UPI, invoice prefix, live social preview) | done |
+| CSW2 | Skill `skills/gas-company-setup-wizard/SKILL.md`: Architecture of isolated setup dialogs, decoupling setup from the daily app frontend, in-sheet modal dialog configuration, Script Properties `SETTING_*` mapping, Drive CDN URL mechanics, dual Global & Country presets (Global default), social media profiles, clickable PDF footer icons, and brand injection | done |
 | CSW3 | Integration: Update `SKILL.md` routing table, `README.md` skills table and totals (55 specialized + master = 56 total), `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md` | done |
-| CSW4 | Verification: Added test cases to `tests/sharable-templates.test.mjs` (12/12 passing), ran all 3 builds with `--check`, ran `node --test tests/static.test.mjs` (14/14 passing), updated `CHANGES.md` | done |
+| CSW4 | Verification: Added test cases to `tests/sharable-templates.test.mjs` (13/13 passing), ran all 3 builds with `--check`, ran `node --test tests/static.test.mjs` (14/14 passing), updated `CHANGES.md` | done |
 
 Next step: Review git status, verify all builds and tests, and commit/push to origin/main.
 

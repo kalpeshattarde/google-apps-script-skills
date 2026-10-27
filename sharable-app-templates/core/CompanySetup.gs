@@ -15,16 +15,21 @@
  * 2. Owner & Business Identity Details:
  *    - Owner/Founder: personal name, designation/title, profile picture, personal email, phone.
  *    - Business: legal entity name, trade/app title, tagline, website URL, corporate address.
- * 3. Two Separate Setup Modes (Global & Selected Country Presets):
+ * 3. Social Media & Portfolio Links:
+ *    - Website, Personal Portfolio, Company Portfolio, LinkedIn, X (Twitter),
+ *      Instagram, YouTube, and Facebook URLs.
+ *    - "Print in PDF footer" checkboxes to print clickable brand icons in PDF footers.
+ *    - getSocialLinks() & getPdfFooterSocialHtml() helpers for document engines.
+ * 4. Two Separate Setup Modes (Global & Selected Country Presets):
  *    - Global / International: ISO standard currencies, universal tax IDs, IBAN/SWIFT, UTC.
  *    - Selected Country: Pre-configured localization for India (INR ₹, GSTIN/PAN, IFSC, UPI QR,
  *      +5:30 Asia/Kolkata, DD/MM/YYYY), US (USD $, EIN, Routing, MM/DD/YYYY), UK (GBP £, VAT,
  *      Sort Code, DD/MM/YYYY), UAE (AED, TRN, IBAN), Singapore (SGD, UEN, PayNow), EU (EUR €,
  *      VAT VIES, BIC).
- * 4. Regional Timezone & Date Formatting:
+ * 5. Regional Timezone & Date Formatting:
  *    - Configurable timezone (e.g. +5:30 Asia/Kolkata), date format (DD/MM/YYYY, MM/DD/YYYY,
  *      YYYY-MM-DD), and time format (12-hour / 24-hour) with formatDateTime() helper.
- * 5. Dual Persistence:
+ * 6. Dual Persistence:
  *    Persists into PropertiesService.getScriptProperties() with SETTING_* keys,
  *    syncs to the 'Settings' sheet tab, and invalidates Branding.gs cache.
  */
@@ -167,8 +172,8 @@ var CompanySetup = (function () {
   };
 
   var DEFAULTS = {
-    setupMode: 'COUNTRY', // 'GLOBAL' or 'COUNTRY'
-    selectedCountry: 'IN', // 'IN', 'US', 'GB', 'AE', 'SG', 'EU', 'GLOBAL'
+    setupMode: 'GLOBAL', // 'GLOBAL' or 'COUNTRY'
+    selectedCountry: 'GLOBAL', // 'IN', 'US', 'GB', 'AE', 'SG', 'EU', 'GLOBAL'
     appName: 'AKcelerateHQ',
     businessName: 'AKcelerateHQ',
     founderName: 'Kalpesh Attarde',
@@ -177,6 +182,21 @@ var CompanySetup = (function () {
     founderPhone: '',
     tagline: 'CRM · AUTOMATION · DASHBOARDS',
     websiteUrl: 'https://akceleratehq.com',
+    printWebsite: true,
+    personalPortfolioUrl: '',
+    printPersonalPortfolio: false,
+    companyPortfolioUrl: '',
+    printCompanyPortfolio: false,
+    linkedinUrl: '',
+    printLinkedin: true,
+    twitterUrl: '',
+    printTwitter: false,
+    instagramUrl: '',
+    printInstagram: false,
+    youtubeUrl: '',
+    printYoutube: false,
+    facebookUrl: '',
+    printFacebook: false,
     profilePicUrl: '',
     faviconUrl: '',
     logoUrl: '',
@@ -190,13 +210,13 @@ var CompanySetup = (function () {
     registrationNo: '',
     supportEmail: '',
     phone: '',
-    currency: 'INR',
-    currencySymbol: '₹',
-    locale: 'en-IN',
-    timezone: 'Asia/Kolkata',
-    timezoneOffset: '+05:30',
-    dateFormat: 'DD/MM/YYYY',
-    timeFormat: '12-hour',
+    currency: 'USD',
+    currencySymbol: '$',
+    locale: 'en-US',
+    timezone: 'UTC',
+    timezoneOffset: '+00:00',
+    dateFormat: 'YYYY-MM-DD',
+    timeFormat: '24-hour',
     brandColor: '#0f766e',
     bankName: '',
     accountHolder: '',
@@ -227,6 +247,21 @@ var CompanySetup = (function () {
       founderPhone: props.SETTING_FOUNDER_PHONE || '',
       tagline: props.SETTING_TAGLINE || DEFAULTS.tagline,
       websiteUrl: (PATTERNS.url.test(props.SETTING_WEBSITE_URL) ? props.SETTING_WEBSITE_URL : DEFAULTS.websiteUrl),
+      printWebsite: props.SETTING_PRINT_WEBSITE !== 'false',
+      personalPortfolioUrl: (PATTERNS.url.test(props.SETTING_PERSONAL_PORTFOLIO_URL) ? props.SETTING_PERSONAL_PORTFOLIO_URL : ''),
+      printPersonalPortfolio: props.SETTING_PRINT_PERSONAL_PORTFOLIO === 'true',
+      companyPortfolioUrl: (PATTERNS.url.test(props.SETTING_COMPANY_PORTFOLIO_URL) ? props.SETTING_COMPANY_PORTFOLIO_URL : ''),
+      printCompanyPortfolio: props.SETTING_PRINT_COMPANY_PORTFOLIO === 'true',
+      linkedinUrl: (PATTERNS.url.test(props.SETTING_LINKEDIN_URL) ? props.SETTING_LINKEDIN_URL : ''),
+      printLinkedin: props.SETTING_PRINT_LINKEDIN !== 'false',
+      twitterUrl: (PATTERNS.url.test(props.SETTING_TWITTER_URL) ? props.SETTING_TWITTER_URL : ''),
+      printTwitter: props.SETTING_PRINT_TWITTER === 'true',
+      instagramUrl: (PATTERNS.url.test(props.SETTING_INSTAGRAM_URL) ? props.SETTING_INSTAGRAM_URL : ''),
+      printInstagram: props.SETTING_PRINT_INSTAGRAM === 'true',
+      youtubeUrl: (PATTERNS.url.test(props.SETTING_YOUTUBE_URL) ? props.SETTING_YOUTUBE_URL : ''),
+      printYoutube: props.SETTING_PRINT_YOUTUBE === 'true',
+      facebookUrl: (PATTERNS.url.test(props.SETTING_FACEBOOK_URL) ? props.SETTING_FACEBOOK_URL : ''),
+      printFacebook: props.SETTING_PRINT_FACEBOOK === 'true',
       profilePicUrl: (PATTERNS.url.test(props.SETTING_PROFILE_PIC_URL) ? props.SETTING_PROFILE_PIC_URL : ''),
       faviconUrl: (PATTERNS.url.test(props.SETTING_FAVICON_URL) ? props.SETTING_FAVICON_URL : ''),
       logoUrl: (PATTERNS.url.test(props.SETTING_LOGO_URL) ? props.SETTING_LOGO_URL : (brandFallback.LOGO_URL || '')),
@@ -256,6 +291,40 @@ var CompanySetup = (function () {
       docPrefix: (PATTERNS.prefix.test(props.SETTING_DOC_PREFIX) ? props.SETTING_DOC_PREFIX : DEFAULTS.docPrefix),
       paymentTerms: props.SETTING_PAYMENT_TERMS || DEFAULTS.paymentTerms
     };
+  }
+
+  /**
+   * Returns list of configured social media and portfolio profiles.
+   * @returns {Array<Object>} List of { id, label, url, print, icon }
+   */
+  function getSocialLinks() {
+    var s = getSettings();
+    return [
+      { id: 'website', label: 'Website', url: s.websiteUrl, print: s.printWebsite, icon: '🌐' },
+      { id: 'personalPortfolio', label: 'Personal Portfolio', url: s.personalPortfolioUrl, print: s.printPersonalPortfolio, icon: '💼' },
+      { id: 'companyPortfolio', label: 'Company Portfolio', url: s.companyPortfolioUrl, print: s.printCompanyPortfolio, icon: '📁' },
+      { id: 'linkedin', label: 'LinkedIn', url: s.linkedinUrl, print: s.printLinkedin, icon: '🔗' },
+      { id: 'twitter', label: 'X (Twitter)', url: s.twitterUrl, print: s.printTwitter, icon: '🐦' },
+      { id: 'instagram', label: 'Instagram', url: s.instagramUrl, print: s.printInstagram, icon: '📷' },
+      { id: 'youtube', label: 'YouTube', url: s.youtubeUrl, print: s.printYoutube, icon: '▶️' },
+      { id: 'facebook', label: 'Facebook', url: s.facebookUrl, print: s.printFacebook, icon: '📘' }
+    ];
+  }
+
+  /**
+   * Generates printable HTML string with clickable brand icons for PDF footers.
+   * @returns {string} Safe HTML string.
+   */
+  function getPdfFooterSocialHtml() {
+    var links = getSocialLinks();
+    var parts = [];
+    for (var i = 0; i < links.length; i++) {
+      var item = links[i];
+      if (item.print && item.url) {
+        parts.push('<a href="' + item.url + '" target="_blank" style="text-decoration:none;color:inherit;margin:0 4px;" title="' + item.label + '">' + item.icon + ' ' + item.label + '</a>');
+      }
+    }
+    return parts.join(' &bull; ');
   }
 
   /**
@@ -419,9 +488,32 @@ var CompanySetup = (function () {
       return (s && PATTERNS.url.test(s)) ? s : '';
     };
 
+    // 3. Social Media & Portfolio Links
     clean.SETTING_WEBSITE_URL = sanitizeUrl(input.websiteUrl);
+    clean.SETTING_PRINT_WEBSITE = (input.printWebsite === true || input.printWebsite === 'true') ? 'true' : 'false';
 
-    // 3. Owner / Founder Details
+    clean.SETTING_PERSONAL_PORTFOLIO_URL = sanitizeUrl(input.personalPortfolioUrl);
+    clean.SETTING_PRINT_PERSONAL_PORTFOLIO = (input.printPersonalPortfolio === true || input.printPersonalPortfolio === 'true') ? 'true' : 'false';
+
+    clean.SETTING_COMPANY_PORTFOLIO_URL = sanitizeUrl(input.companyPortfolioUrl);
+    clean.SETTING_PRINT_COMPANY_PORTFOLIO = (input.printCompanyPortfolio === true || input.printCompanyPortfolio === 'true') ? 'true' : 'false';
+
+    clean.SETTING_LINKEDIN_URL = sanitizeUrl(input.linkedinUrl);
+    clean.SETTING_PRINT_LINKEDIN = (input.printLinkedin === true || input.printLinkedin === 'true') ? 'true' : 'false';
+
+    clean.SETTING_TWITTER_URL = sanitizeUrl(input.twitterUrl);
+    clean.SETTING_PRINT_TWITTER = (input.printTwitter === true || input.printTwitter === 'true') ? 'true' : 'false';
+
+    clean.SETTING_INSTAGRAM_URL = sanitizeUrl(input.instagramUrl);
+    clean.SETTING_PRINT_INSTAGRAM = (input.printInstagram === true || input.printInstagram === 'true') ? 'true' : 'false';
+
+    clean.SETTING_YOUTUBE_URL = sanitizeUrl(input.youtubeUrl);
+    clean.SETTING_PRINT_YOUTUBE = (input.printYoutube === true || input.printYoutube === 'true') ? 'true' : 'false';
+
+    clean.SETTING_FACEBOOK_URL = sanitizeUrl(input.facebookUrl);
+    clean.SETTING_PRINT_FACEBOOK = (input.printFacebook === true || input.printFacebook === 'true') ? 'true' : 'false';
+
+    // 4. Owner / Founder Details
     clean.SETTING_FOUNDER_NAME = String(input.founderName || '').trim();
     clean.SETTING_FOUNDER_TITLE = String(input.founderTitle || '').trim();
     clean.SETTING_FOUNDER_PHONE = String(input.founderPhone || '').trim();
@@ -432,7 +524,7 @@ var CompanySetup = (function () {
     }
     clean.SETTING_FOUNDER_EMAIL = fEmail;
 
-    // 4. Visual Brand Assets (CDN Hosted or Direct URL)
+    // 5. Visual Brand Assets (CDN Hosted or Direct URL)
     clean.SETTING_PROFILE_PIC_URL = sanitizeUrl(input.profilePicUrl);
     clean.SETTING_FAVICON_URL = sanitizeUrl(input.faviconUrl);
     clean.SETTING_LOGO_URL = sanitizeUrl(input.logoUrl);
@@ -448,7 +540,7 @@ var CompanySetup = (function () {
     }
     clean.SETTING_BRAND_COLOR = color;
 
-    // 5. Contact & Legal Details
+    // 6. Contact & Legal Details
     clean.SETTING_COMPANY_ADDRESS = String(input.companyAddress || '').trim();
     clean.SETTING_TAX_ID = String(input.taxId || '').trim();
     clean.SETTING_REGISTRATION_NO = String(input.registrationNo || '').trim();
@@ -460,7 +552,7 @@ var CompanySetup = (function () {
     }
     clean.SETTING_SUPPORT_EMAIL = email;
 
-    // 6. Currency, Locale, Timezone & Date Formatting
+    // 7. Currency, Locale, Timezone & Date Formatting
     var curr = String(input.currency || 'USD').trim().toUpperCase();
     if (!PATTERNS.currency.test(curr)) {
       throw new Error('Currency code must be a 3-letter ISO code (e.g., USD, EUR, INR, GBP).');
@@ -479,14 +571,14 @@ var CompanySetup = (function () {
     clean.SETTING_DATE_FORMAT = String(input.dateFormat || 'DD/MM/YYYY').trim();
     clean.SETTING_TIME_FORMAT = (input.timeFormat === '24-hour') ? '24-hour' : '12-hour';
 
-    // 7. Banking & Payment Details
+    // 8. Banking & Payment Details
     clean.SETTING_BANK_NAME = String(input.bankName || '').trim();
     clean.SETTING_ACCOUNT_HOLDER = String(input.accountHolder || '').trim();
     clean.SETTING_BANK_ACCOUNT = String(input.accountNumber || '').trim();
     clean.SETTING_BANK_IFSC = String(input.bankIfsc || '').trim().toUpperCase();
     clean.SETTING_UPI_ID = String(input.upiId || '').trim();
 
-    // 8. Invoicing & Document Prefix
+    // 9. Invoicing & Document Prefix
     var prefix = String(input.docPrefix || 'INV-').trim().toUpperCase();
     if (!PATTERNS.prefix.test(prefix)) {
       throw new Error('Document prefix must be 1-10 alphanumeric characters (e.g., INV-, ORD-).');
@@ -513,7 +605,7 @@ var CompanySetup = (function () {
 
     return {
       success: true,
-      message: 'Company configuration saved successfully. Application branding has been updated.',
+      message: 'Company configuration saved successfully. Application branding and social media profiles updated.',
       settings: getSettings()
     };
   }
@@ -558,6 +650,8 @@ var CompanySetup = (function () {
 
   return {
     getSettings: getSettings,
+    getSocialLinks: getSocialLinks,
+    getPdfFooterSocialHtml: getPdfFooterSocialHtml,
     getCountryPresets: getCountryPresets,
     uploadAsset: uploadAsset,
     formatDateTime: formatDateTime,
@@ -576,8 +670,8 @@ var CompanySetup = (function () {
 function openCompanySetupDialog() {
   var ui = SpreadsheetApp.getUi();
   var html = HtmlService.createHtmlOutputFromFile('CompanySetup')
-    .setWidth(820)
-    .setHeight(680)
+    .setWidth(840)
+    .setHeight(700)
     .setTitle('🏢 Company Setup & Visual Identity');
   ui.showModalDialog(html, '🏢 Company Setup & Visual Identity');
 }
@@ -596,6 +690,22 @@ function loadCompanySettings() {
  */
 function getCompanyCountryPresets() {
   return CompanySetup.getCountryPresets();
+}
+
+/**
+ * Client-facing call to retrieve social links dictionary.
+ * @returns {Array<Object>}
+ */
+function getCompanySocialLinks() {
+  return CompanySetup.getSocialLinks();
+}
+
+/**
+ * Returns formatted HTML string of clickable social icons for PDF footers.
+ * @returns {string}
+ */
+function getPrintableSocialFooterHtml() {
+  return CompanySetup.getPdfFooterSocialHtml();
 }
 
 /**

@@ -1,6 +1,6 @@
 ---
 name: gas-company-setup-wizard
-description: Decouples administrative company setup from the operational frontend. Guides building in-sheet dialogs for founder/owner profiles, Drive CDN photo uploading, regional timezones, date formats, dual global/country presets, and tax/banking tokens.
+description: Decouples administrative company setup from the operational frontend. Guides building in-sheet dialogs for founder/owner profiles, Drive CDN photo uploading, social media links & clickable PDF footer icons, dual presets, and tax/banking tokens.
 ---
 
 Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` from this file.
@@ -130,8 +130,8 @@ All business applications standardise on these `SETTING_*` keys:
 
 | Property Key | Type / Pattern | Default | Description |
 |---|---|---|---|
-| `SETTING_SETUP_MODE` | `'GLOBAL'` \| `'COUNTRY'` | `'COUNTRY'` | Active configuration profile mode |
-| `SETTING_SELECTED_COUNTRY` | `string` (e.g. `'IN'`, `'US'`) | `'IN'` | Active country preset identifier |
+| `SETTING_SETUP_MODE` | `'GLOBAL'` \| `'COUNTRY'` | `'GLOBAL'` | Active configuration profile mode |
+| `SETTING_SELECTED_COUNTRY` | `string` (e.g. `'GLOBAL'`, `'IN'`, `'US'`) | `'GLOBAL'` | Active country preset identifier |
 | `SETTING_BUSINESS_NAME` | `string` (min 2 chars) | `APP.BRAND.COMPANY_NAME` | Official legal business name for invoices & tax docs |
 | `SETTING_APP_NAME` | `string` | `APP.NAME` | Customer-facing trade / application title |
 | `SETTING_FOUNDER_NAME` | `string` | `'Kalpesh Attarde'` | Personal name of founder or authorised signatory |
@@ -140,6 +140,21 @@ All business applications standardise on these `SETTING_*` keys:
 | `SETTING_FOUNDER_PHONE` | `string` | `""` | Direct contact telephone / WhatsApp |
 | `SETTING_TAGLINE` | `string` | `'CRM · AUTOMATION · DASHBOARDS'` | Corporate tagline printed on letterheads |
 | `SETTING_WEBSITE_URL` | `url` pattern | `'https://akceleratehq.com'` | Corporate website URL |
+| `SETTING_PRINT_WEBSITE` | `'true'` \| `'false'` | `'true'` | Print website icon in PDF footer |
+| `SETTING_PERSONAL_PORTFOLIO_URL` | `url` pattern | `""` | Founder personal portfolio URL |
+| `SETTING_PRINT_PERSONAL_PORTFOLIO` | `'true'` \| `'false'` | `'false'` | Print personal portfolio icon in PDF footer |
+| `SETTING_COMPANY_PORTFOLIO_URL` | `url` pattern | `""` | Company work / portfolio URL |
+| `SETTING_PRINT_COMPANY_PORTFOLIO` | `'true'` \| `'false'` | `'false'` | Print company portfolio icon in PDF footer |
+| `SETTING_LINKEDIN_URL` | `url` pattern | `""` | LinkedIn profile or company URL |
+| `SETTING_PRINT_LINKEDIN` | `'true'` \| `'false'` | `'true'` | Print LinkedIn icon in PDF footer |
+| `SETTING_TWITTER_URL` | `url` pattern | `""` | X / Twitter profile URL |
+| `SETTING_PRINT_TWITTER` | `'true'` \| `'false'` | `'false'` | Print X icon in PDF footer |
+| `SETTING_INSTAGRAM_URL` | `url` pattern | `""` | Instagram profile URL |
+| `SETTING_PRINT_INSTAGRAM` | `'true'` \| `'false'` | `'false'` | Print Instagram icon in PDF footer |
+| `SETTING_YOUTUBE_URL` | `url` pattern | `""` | YouTube channel URL |
+| `SETTING_PRINT_YOUTUBE` | `'true'` \| `'false'` | `'false'` | Print YouTube icon in PDF footer |
+| `SETTING_FACEBOOK_URL` | `url` pattern | `""` | Facebook page URL |
+| `SETTING_PRINT_FACEBOOK` | `'true'` \| `'false'` | `'false'` | Print Facebook icon in PDF footer |
 | `SETTING_PROFILE_PIC_URL` | `url` pattern (Drive CDN) | `""` | Founder photo / avatar URL |
 | `SETTING_FAVICON_URL` | `url` pattern (.ico/.png) | `""` | Application favicon icon URL |
 | `SETTING_LOGO_URL` | `url` pattern (Drive CDN) | `""` | Official company logo URL |
@@ -154,13 +169,13 @@ All business applications standardise on these `SETTING_*` keys:
 | `SETTING_REGISTRATION_NO` | `string` | `""` | Corporate registration, CIN, or MSME number |
 | `SETTING_SUPPORT_EMAIL` | `email` pattern | `APP.BRAND.SUPPORT_EMAIL` | Support & billing inquiry email |
 | `SETTING_PHONE` | `string` | `""` | Official corporate phone number |
-| `SETTING_CURRENCY` | `^[A-Z]{3}$` (ISO 4217) | `'INR'` / `'USD'` | Accounting currency code |
-| `SETTING_CURRENCY_SYMBOL` | `string` | `'₹'` / `'$'` | Currency symbol printed on documents |
-| `SETTING_LOCALE` | BCP 47 locale tag | `'en-IN'` / `'en-US'` | Regional formatting for dates and numbers |
-| `SETTING_TIMEZONE` | IANA timezone ID | `'Asia/Kolkata'` | Application timezone (e.g. +5:30 Kolkata) |
-| `SETTING_TIMEZONE_OFFSET` | `^[+-]\d{2}:\d{2}$` | `'+05:30'` | UTC offset string |
-| `SETTING_DATE_FORMAT` | Date format string | `'DD/MM/YYYY'` | Date format (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD) |
-| `SETTING_TIME_FORMAT` | `'12-hour'` \| `'24-hour'` | `'12-hour'` | Time format (12-hour vs 24-hour) |
+| `SETTING_CURRENCY` | `^[A-Z]{3}$` (ISO 4217) | `'USD'` / `'INR'` | Accounting currency code |
+| `SETTING_CURRENCY_SYMBOL` | `string` | `'$'` / `'₹'` | Currency symbol printed on documents |
+| `SETTING_LOCALE` | BCP 47 locale tag | `'en-US'` / `'en-IN'` | Regional formatting for dates and numbers |
+| `SETTING_TIMEZONE` | IANA timezone ID | `'UTC'` | Application timezone (e.g. UTC, +5:30 Asia/Kolkata) |
+| `SETTING_TIMEZONE_OFFSET` | `^[+-]\d{2}:\d{2}$` | `'+00:00'` | UTC offset string |
+| `SETTING_DATE_FORMAT` | Date format string | `'YYYY-MM-DD'` | Date format (YYYY-MM-DD, DD/MM/YYYY, MM/DD/YYYY) |
+| `SETTING_TIME_FORMAT` | `'12-hour'` \| `'24-hour'` | `'24-hour'` | Time format (24-hour vs 12-hour) |
 | `SETTING_BANK_NAME` | `string` | `""` | Bank name for remittances |
 | `SETTING_ACCOUNT_HOLDER` | `string` | `""` | Beneficiary account name |
 | `SETTING_BANK_ACCOUNT` | `string` | `""` | Bank account number or IBAN |
@@ -227,6 +242,9 @@ function generateInvoiceData(invoiceRecord, clientRecord) {
     Terms: config.paymentTerms,
     FormattedDate: CompanySetup.formatDateTime(invoiceRecord.date),
 
+    // Clickable brand social icons for PDF footers
+    SocialFooterHtml: CompanySetup.getPdfFooterSocialHtml(),
+
     // Client details
     ClientName: clientRecord.name,
     ClientAddress: clientRecord.address
@@ -234,7 +252,21 @@ function generateInvoiceData(invoiceRecord, clientRecord) {
 }
 ```
 
-### 4. Keep the Operational Web App Clean
+### 4. Social Media & Clickable PDF Footer Icons
+
+Business owners configure social and portfolio URLs with explicit "Print in PDF footer" checkboxes. The setup wizard generates lightweight, clickable hyperlinks that render crisply across PDF viewers:
+
+```javascript
+// Retrieve active links list:
+var links = CompanySetup.getSocialLinks();
+// Returns: [ { id: 'website', label: 'Website', url: 'https://...', print: true, icon: '🌐' }, ... ]
+
+// Generate formatted HTML string for PDF/document footers:
+var footerHtml = CompanySetup.getPdfFooterSocialHtml();
+// Output: '<a href="..." target="_blank">🌐 Website</a> &bull; <a href="..." target="_blank">🔗 LinkedIn</a>'
+```
+
+### 5. Keep the Operational Web App Clean
 
 In the main web app (`Index.html`), omit all configuration inputs. The frontend simply fetches brand tokens during startup:
 

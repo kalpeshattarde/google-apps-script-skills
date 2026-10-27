@@ -277,6 +277,47 @@
       gap: 6px;
     }
 
+    /* Social Link Item */
+    .social-link-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      transition: border-color 0.15s ease;
+    }
+    .social-link-item:hover {
+      border-color: var(--primary);
+    }
+    .social-link-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .social-link-label {
+      font-weight: 600;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 0;
+    }
+    .social-checkbox-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      margin-bottom: 0;
+      font-weight: 500;
+    }
+    .social-checkbox-label input[type="checkbox"] {
+      cursor: pointer;
+      margin: 0;
+    }
+
     /* Form Fields */
     .form-group {
       margin-bottom: 12px;
@@ -463,6 +504,21 @@
       object-fit: contain;
       display: none;
     }
+    .brand-preview-social {
+      margin-top: 6px;
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .preview-social-icons {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
 
     /* Alerts */
     .alert {
@@ -569,14 +625,14 @@
   <header class="setup-header">
     <div>
       <div class="setup-title">🏢 Company Setup &amp; Visual Identity</div>
-      <div class="setup-subtitle">Administrative branding, Drive CDN assets, owner &amp; regional settings. The operational app frontend stays clean.</div>
+      <div class="setup-subtitle">Administrative branding, Drive CDN assets, owner, social links &amp; regional settings. The operational app frontend stays clean.</div>
     </div>
     <div class="profile-switcher" role="radiogroup" aria-label="Setup Mode">
+      <button type="button" class="profile-switch-btn active" id="btnModeGlobal" onclick="setSetupMode('GLOBAL')">
+        🌍 Global / Multi-Currency
+      </button>
       <button type="button" class="profile-switch-btn" id="btnModeCountry" onclick="setSetupMode('COUNTRY')">
         🎯 Selected Country
-      </button>
-      <button type="button" class="profile-switch-btn" id="btnModeGlobal" onclick="setSetupMode('GLOBAL')">
-        🌍 Global / Multi-Currency
       </button>
     </div>
   </header>
@@ -587,6 +643,9 @@
     <nav class="tabs-nav" role="tablist">
       <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-identity">
         🖼️ Identity &amp; Assets
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-social">
+        🌐 Social &amp; Links
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-region">
         🌍 Region &amp; Date/Time
@@ -728,23 +787,17 @@
             <input type="text" id="tagline" value="CRM · AUTOMATION · DASHBOARDS" placeholder="CRM · AUTOMATION · DASHBOARDS">
           </div>
           <div class="form-col">
-            <label for="websiteUrl">Official Website URL</label>
-            <input type="url" id="websiteUrl" value="https://akceleratehq.com" placeholder="https://akceleratehq.com">
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-col">
             <label for="brandColor">Brand Accent Color</label>
             <div class="color-input-wrapper">
               <input type="color" id="brandColorPicker" value="#0f766e">
               <input type="text" id="brandColor" value="#0f766e" pattern="^#[0-9a-fA-F]{6}$">
             </div>
           </div>
-          <div class="form-col">
-            <label for="supportEmail">Support &amp; Billing Email</label>
-            <input type="email" id="supportEmail" placeholder="billing@acme.com">
-          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="supportEmail">Support &amp; Billing Email</label>
+          <input type="email" id="supportEmail" placeholder="billing@acme.com">
         </div>
 
         <!-- 🎨 Visual Brand Assets (CDN Hosted or Direct URL) -->
@@ -826,7 +879,120 @@
         </div>
       </section>
 
-      <!-- Tab 2: Region, Timezone & Date Formatting -->
+      <!-- Tab 2: Social Media & Portfolio Links -->
+      <section id="tab-social" class="tab-panel" role="tabpanel">
+        <div class="section-lbl" style="margin-top:0;">
+          <span>🌐 Social Media &amp; Portfolio Links</span>
+          <span style="font-size:11px;color:var(--ink-muted);font-weight:normal;">Tick the links to print as clickable brand icons in the PDF footer</span>
+        </div>
+        <p class="hint" style="margin-bottom:12px;">Tick the checkbox next to any social profile or portfolio you want to print as clickable brand icons in your invoice, quotation, or proposal PDF footers.</p>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="websiteUrl">
+              <span class="social-icon">🌐</span> Website URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printWebsite" checked>
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="websiteUrl" placeholder="https://akceleratehq.com" value="https://akceleratehq.com">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="personalPortfolioUrl">
+              <span class="social-icon">💼</span> Personal Portfolio URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printPersonalPortfolio">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="personalPortfolioUrl" placeholder="https://yourportfolio.com">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="companyPortfolioUrl">
+              <span class="social-icon">📁</span> Company Portfolio URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printCompanyPortfolio">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="companyPortfolioUrl" placeholder="https://work.yourwebsite.com">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="linkedinUrl">
+              <span class="social-icon">🔗</span> LinkedIn URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printLinkedin" checked>
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="linkedinUrl" placeholder="https://linkedin.com/in/username">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="twitterUrl">
+              <span class="social-icon">🐦</span> X (Twitter) URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printTwitter">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="twitterUrl" placeholder="https://x.com/username">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="instagramUrl">
+              <span class="social-icon">📷</span> Instagram URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printInstagram">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="instagramUrl" placeholder="https://instagram.com/username">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="youtubeUrl">
+              <span class="social-icon">▶️</span> YouTube Channel URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printYoutube">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="youtubeUrl" placeholder="https://youtube.com/@channel">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="facebookUrl">
+              <span class="social-icon">📘</span> Facebook URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printFacebook">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="facebookUrl" placeholder="https://facebook.com/yourpage">
+        </div>
+      </section>
+
+      <!-- Tab 3: Region, Timezone & Date Formatting -->
       <section id="tab-region" class="tab-panel" role="tabpanel">
         
         <!-- Country Quick-Presets Bar -->
@@ -850,20 +1016,20 @@
           <div class="form-col">
             <label for="selectedCountry">Active Country Preset</label>
             <select id="selectedCountry" onchange="applyCountryPreset(this.value)">
+              <option value="GLOBAL" selected>Global / Multi-Currency 🌍 (USD, UTC, YYYY-MM-DD)</option>
               <option value="IN">India 🇮🇳 (INR ₹, GSTIN, +5:30 Kolkata, DD/MM/YYYY)</option>
               <option value="US">United States 🇺🇸 (USD $, EIN, -05:00 Eastern, MM/DD/YYYY)</option>
               <option value="GB">United Kingdom 🇬🇧 (GBP £, VAT, +00:00 London, DD/MM/YYYY)</option>
               <option value="AE">United Arab Emirates 🇦🇪 (AED, TRN, +04:00 Dubai, DD/MM/YYYY)</option>
               <option value="SG">Singapore 🇸🇬 (SGD S$, UEN, +08:00 Singapore, DD/MM/YYYY)</option>
               <option value="EU">European Union 🇪🇺 (EUR €, EU VAT, +01:00 Paris, DD/MM/YYYY)</option>
-              <option value="GLOBAL">Global / Multi-Currency 🌍 (USD, UTC, YYYY-MM-DD)</option>
             </select>
           </div>
           <div class="form-col">
             <label for="setupMode">Setup Scope Profile</label>
             <select id="setupMode" onchange="setSetupMode(this.value)">
+              <option value="GLOBAL" selected>Global / International Multi-Currency Profile</option>
               <option value="COUNTRY">Target Selected Country Profile</option>
-              <option value="GLOBAL">Global / International Multi-Currency Profile</option>
             </select>
           </div>
         </div>
@@ -877,8 +1043,8 @@
           <div class="form-col">
             <label for="timezone">Application Timezone *</label>
             <select id="timezone" onchange="updateTimezoneOffset()">
+              <option value="UTC" selected>UTC (+00:00 — Universal Time Coordinated)</option>
               <option value="Asia/Kolkata">Asia/Kolkata (+05:30 IST — Mumbai, Delhi, Kolkata)</option>
-              <option value="UTC">UTC (+00:00 — Universal Time Coordinated)</option>
               <option value="America/New_York">America/New_York (-05:00 EST / Eastern Time)</option>
               <option value="America/Chicago">America/Chicago (-06:00 CST / Central Time)</option>
               <option value="America/Denver">America/Denver (-07:00 MST / Mountain Time)</option>
@@ -891,11 +1057,11 @@
               <option value="Asia/Tokyo">Asia/Tokyo (+09:00 JST)</option>
               <option value="Australia/Sydney">Australia/Sydney (+10:00 AEST)</option>
             </select>
-            <div class="hint" id="tzOffsetHint">Active Offset: +05:30</div>
+            <div class="hint" id="tzOffsetHint">Active Offset: +00:00</div>
           </div>
           <div class="form-col">
-            <label for="timezoneOffset">Timezone Offset (e.g. +05:30)</label>
-            <input type="text" id="timezoneOffset" value="+05:30" placeholder="+05:30">
+            <label for="timezoneOffset">Timezone Offset (e.g. +00:00)</label>
+            <input type="text" id="timezoneOffset" value="+00:00" placeholder="+00:00">
           </div>
         </div>
 
@@ -903,17 +1069,17 @@
           <div class="form-col">
             <label for="dateFormat">Date Display Format *</label>
             <select id="dateFormat">
+              <option value="YYYY-MM-DD" selected>YYYY-MM-DD (ISO 8601 Standard — e.g. 2026-10-27)</option>
               <option value="DD/MM/YYYY">DD/MM/YYYY (India, UK, Australia, EU — e.g. 27/10/2026)</option>
               <option value="MM/DD/YYYY">MM/DD/YYYY (United States — e.g. 10/27/2026)</option>
-              <option value="YYYY-MM-DD">YYYY-MM-DD (ISO 8601 Standard — e.g. 2026-10-27)</option>
               <option value="DD MMM YYYY">DD MMM YYYY (e.g. 27 Oct 2026)</option>
             </select>
           </div>
           <div class="form-col">
             <label for="timeFormat">Time Display Format</label>
             <select id="timeFormat">
+              <option value="24-hour" selected>24-hour (HH:mm, e.g. 15:30)</option>
               <option value="12-hour">12-hour (hh:mm A, e.g. 03:30 PM)</option>
-              <option value="24-hour">24-hour (HH:mm, e.g. 15:30)</option>
             </select>
           </div>
         </div>
@@ -927,8 +1093,8 @@
           <div class="form-col">
             <label for="currency">Base Currency (ISO 4217) *</label>
             <select id="currency">
+              <option value="USD" selected>USD - US Dollar ($)</option>
               <option value="INR">INR - Indian Rupee (₹)</option>
-              <option value="USD">USD - US Dollar ($)</option>
               <option value="EUR">EUR - Euro (€)</option>
               <option value="GBP">GBP - British Pound (£)</option>
               <option value="AED">AED - UAE Dirham (AED)</option>
@@ -939,13 +1105,13 @@
           </div>
           <div class="form-col">
             <label for="currencySymbol">Currency Symbol</label>
-            <input type="text" id="currencySymbol" value="₹" placeholder="₹ or $">
+            <input type="text" id="currencySymbol" value="$" placeholder="₹ or $">
           </div>
           <div class="form-col">
             <label for="locale">Display Locale</label>
             <select id="locale">
+              <option value="en-US" selected>en-US (United States / Global)</option>
               <option value="en-IN">en-IN (India)</option>
-              <option value="en-US">en-US (United States)</option>
               <option value="en-GB">en-GB (United Kingdom)</option>
               <option value="en-AE">en-AE (United Arab Emirates)</option>
               <option value="en-SG">en-SG (Singapore)</option>
@@ -957,7 +1123,7 @@
         </div>
       </section>
 
-      <!-- Tab 3: Tax & Legal -->
+      <!-- Tab 4: Tax & Legal -->
       <section id="tab-tax" class="tab-panel" role="tabpanel">
         <div class="form-row">
           <div class="form-col">
@@ -983,7 +1149,7 @@
         </div>
       </section>
 
-      <!-- Tab 4: Banking & Payments -->
+      <!-- Tab 5: Banking & Payments -->
       <section id="tab-banking" class="tab-panel" role="tabpanel">
         <div class="form-row">
           <div class="form-col">
@@ -1014,7 +1180,7 @@
         </div>
       </section>
 
-      <!-- Tab 5: Invoices & Terms -->
+      <!-- Tab 6: Invoices & Terms -->
       <section id="tab-docs" class="tab-panel" role="tabpanel">
         <div class="form-group">
           <label for="docPrefix">Invoice / Document Prefix</label>
@@ -1063,6 +1229,11 @@
             <img id="prevStamp" class="asset-thumb" alt="Stamp" title="Stamp">
             <img id="prevSig" class="asset-thumb" alt="Signature" title="Signature">
             <img id="prevQr" class="asset-thumb" alt="QR Code" title="Payment QR">
+          </div>
+
+          <div class="brand-preview-social" id="prevSocialIcons">
+            <span style="font-size:10px;color:var(--ink-muted);font-weight:600;">PDF Footer Clickable Links:</span>
+            <div class="preview-social-icons" id="prevSocialList"></div>
           </div>
         </div>
       </div>
@@ -1212,7 +1383,7 @@
       };
 
       // Current Mode State
-      var currentMode = 'COUNTRY'; // 'GLOBAL' or 'COUNTRY'
+      var currentMode = 'GLOBAL'; // 'GLOBAL' or 'COUNTRY'
 
       window.setSetupMode = function (mode) {
         currentMode = (mode === 'GLOBAL') ? 'GLOBAL' : 'COUNTRY';
@@ -1346,12 +1517,26 @@
         'businessName', 'appName', 'founderName', 'founderTitle', 'tagline',
         'brandColor', 'logoUrl', 'bannerUrl', 'profilePicUrl', 'faviconUrl',
         'stampUrl', 'signatureUrl', 'paymentQrUrl', 'taxId', 'currency', 'currencySymbol',
-        'timezone', 'timezoneOffset', 'dateFormat', 'timeFormat', 'docPrefix', 'bankName'
+        'timezone', 'timezoneOffset', 'dateFormat', 'timeFormat', 'docPrefix', 'bankName',
+        'websiteUrl', 'personalPortfolioUrl', 'companyPortfolioUrl',
+        'linkedinUrl', 'twitterUrl', 'instagramUrl', 'youtubeUrl', 'facebookUrl'
       ];
       previewInputs.forEach(function (id) {
         var el = document.getElementById(id);
         if (el) {
           el.addEventListener('input', updateLivePreview);
+          el.addEventListener('change', updateLivePreview);
+        }
+      });
+
+      // Social Checkboxes
+      var socialCheckboxes = [
+        'printWebsite', 'printPersonalPortfolio', 'printCompanyPortfolio',
+        'printLinkedin', 'printTwitter', 'printInstagram', 'printYoutube', 'printFacebook'
+      ];
+      socialCheckboxes.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
           el.addEventListener('change', updateLivePreview);
         }
       });
@@ -1396,6 +1581,49 @@
         updatePreviewImg('prevStamp', stamp);
         updatePreviewImg('prevSig', sig);
         updatePreviewImg('prevQr', qr);
+
+        // Update Social Preview Icons (built with safe DOM nodes, no innerHTML)
+        var prevSocialList = document.getElementById('prevSocialList');
+        if (prevSocialList) {
+          while (prevSocialList.firstChild) {
+            prevSocialList.removeChild(prevSocialList.firstChild);
+          }
+          var socialDefs = [
+            { id: 'websiteUrl', chk: 'printWebsite', icon: '🌐', title: 'Website' },
+            { id: 'personalPortfolioUrl', chk: 'printPersonalPortfolio', icon: '💼', title: 'Personal Portfolio' },
+            { id: 'companyPortfolioUrl', chk: 'printCompanyPortfolio', icon: '📁', title: 'Company Portfolio' },
+            { id: 'linkedinUrl', chk: 'printLinkedin', icon: '🔗', title: 'LinkedIn' },
+            { id: 'twitterUrl', chk: 'printTwitter', icon: '🐦', title: 'X (Twitter)' },
+            { id: 'instagramUrl', chk: 'printInstagram', icon: '📷', title: 'Instagram' },
+            { id: 'youtubeUrl', chk: 'printYoutube', icon: '▶️', title: 'YouTube' },
+            { id: 'facebookUrl', chk: 'printFacebook', icon: '📘', title: 'Facebook' }
+          ];
+
+          var count = 0;
+          socialDefs.forEach(function (s) {
+            var urlEl = document.getElementById(s.id);
+            var chkEl = document.getElementById(s.chk);
+            if (urlEl && chkEl && chkEl.checked && urlEl.value.trim()) {
+              var span = document.createElement('span');
+              span.textContent = s.icon;
+              span.title = s.title + ': ' + urlEl.value.trim();
+              span.style.cursor = 'pointer';
+              span.style.marginRight = '4px';
+              span.style.fontSize = '12px';
+              prevSocialList.appendChild(span);
+              count++;
+            }
+          });
+
+          if (count === 0) {
+            var noneSpan = document.createElement('span');
+            noneSpan.textContent = 'None selected';
+            noneSpan.style.fontStyle = 'italic';
+            noneSpan.style.color = 'var(--ink-muted)';
+            noneSpan.style.fontSize = '10px';
+            prevSocialList.appendChild(noneSpan);
+          }
+        }
       }
 
       function updatePreviewImg(elemId, url) {
@@ -1575,8 +1803,8 @@
         google.script.run
           .withSuccessHandler(function (data) {
             if (data && typeof data === 'object') {
-              setSetupMode(data.setupMode || 'COUNTRY');
-              setFieldValue('selectedCountry', data.selectedCountry || 'IN');
+              setSetupMode(data.setupMode || 'GLOBAL');
+              setFieldValue('selectedCountry', data.selectedCountry || 'GLOBAL');
               setFieldValue('businessName', data.businessName);
               setFieldValue('appName', data.appName);
               setFieldValue('founderName', data.founderName);
@@ -1585,6 +1813,21 @@
               setFieldValue('founderPhone', data.founderPhone);
               setFieldValue('tagline', data.tagline);
               setFieldValue('websiteUrl', data.websiteUrl);
+              setCheckboxValue('printWebsite', data.printWebsite);
+              setFieldValue('personalPortfolioUrl', data.personalPortfolioUrl);
+              setCheckboxValue('printPersonalPortfolio', data.printPersonalPortfolio);
+              setFieldValue('companyPortfolioUrl', data.companyPortfolioUrl);
+              setCheckboxValue('printCompanyPortfolio', data.printCompanyPortfolio);
+              setFieldValue('linkedinUrl', data.linkedinUrl);
+              setCheckboxValue('printLinkedin', data.printLinkedin);
+              setFieldValue('twitterUrl', data.twitterUrl);
+              setCheckboxValue('printTwitter', data.printTwitter);
+              setFieldValue('instagramUrl', data.instagramUrl);
+              setCheckboxValue('printInstagram', data.printInstagram);
+              setFieldValue('youtubeUrl', data.youtubeUrl);
+              setCheckboxValue('printYoutube', data.printYoutube);
+              setFieldValue('facebookUrl', data.facebookUrl);
+              setCheckboxValue('printFacebook', data.printFacebook);
               setFieldValue('profilePicUrl', data.profilePicUrl);
               setFieldValue('faviconUrl', data.faviconUrl);
               setFieldValue('logoUrl', data.logoUrl);
@@ -1598,13 +1841,13 @@
               setFieldValue('registrationNo', data.registrationNo);
               setFieldValue('supportEmail', data.supportEmail);
               setFieldValue('phone', data.phone);
-              setFieldValue('currency', data.currency || 'INR');
-              setFieldValue('currencySymbol', data.currencySymbol || '₹');
-              setFieldValue('locale', data.locale || 'en-IN');
-              setFieldValue('timezone', data.timezone || 'Asia/Kolkata');
-              setFieldValue('timezoneOffset', data.timezoneOffset || '+05:30');
-              setFieldValue('dateFormat', data.dateFormat || 'DD/MM/YYYY');
-              setFieldValue('timeFormat', data.timeFormat || '12-hour');
+              setFieldValue('currency', data.currency || 'USD');
+              setFieldValue('currencySymbol', data.currencySymbol || '$');
+              setFieldValue('locale', data.locale || 'en-US');
+              setFieldValue('timezone', data.timezone || 'UTC');
+              setFieldValue('timezoneOffset', data.timezoneOffset || '+00:00');
+              setFieldValue('dateFormat', data.dateFormat || 'YYYY-MM-DD');
+              setFieldValue('timeFormat', data.timeFormat || '24-hour');
               setFieldValue('brandColor', data.brandColor || '#0f766e');
               if (colorPicker) colorPicker.value = data.brandColor || '#0f766e';
               setFieldValue('bankName', data.bankName);
@@ -1628,6 +1871,13 @@
         var el = document.getElementById(id);
         if (el && val != null) {
           el.value = val;
+        }
+      }
+
+      function setCheckboxValue(id, val) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.checked = Boolean(val);
         }
       }
 
@@ -1666,6 +1916,21 @@
           founderPhone: document.getElementById('founderPhone').value.trim(),
           tagline: document.getElementById('tagline').value.trim(),
           websiteUrl: document.getElementById('websiteUrl').value.trim(),
+          printWebsite: document.getElementById('printWebsite').checked,
+          personalPortfolioUrl: document.getElementById('personalPortfolioUrl').value.trim(),
+          printPersonalPortfolio: document.getElementById('printPersonalPortfolio').checked,
+          companyPortfolioUrl: document.getElementById('companyPortfolioUrl').value.trim(),
+          printCompanyPortfolio: document.getElementById('printCompanyPortfolio').checked,
+          linkedinUrl: document.getElementById('linkedinUrl').value.trim(),
+          printLinkedin: document.getElementById('printLinkedin').checked,
+          twitterUrl: document.getElementById('twitterUrl').value.trim(),
+          printTwitter: document.getElementById('printTwitter').checked,
+          instagramUrl: document.getElementById('instagramUrl').value.trim(),
+          printInstagram: document.getElementById('printInstagram').checked,
+          youtubeUrl: document.getElementById('youtubeUrl').value.trim(),
+          printYoutube: document.getElementById('printYoutube').checked,
+          facebookUrl: document.getElementById('facebookUrl').value.trim(),
+          printFacebook: document.getElementById('printFacebook').checked,
           profilePicUrl: document.getElementById('profilePicUrl').value.trim(),
           faviconUrl: document.getElementById('faviconUrl').value.trim(),
           logoUrl: document.getElementById('logoUrl').value.trim(),

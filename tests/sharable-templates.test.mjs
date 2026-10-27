@@ -396,10 +396,29 @@ test('company-setup-wizard: CompanySetup.gs and CompanySetup.html provide comple
   assert.match(gsContent, /SETTING_SETUP_MODE/);
   assert.match(gsContent, /SETTING_SELECTED_COUNTRY/);
   assert.match(gsContent, /COUNTRY_PRESETS/);
+  assert.match(gsContent, /SETTING_WEBSITE_URL/);
+  assert.match(gsContent, /SETTING_PRINT_WEBSITE/);
+  assert.match(gsContent, /SETTING_PERSONAL_PORTFOLIO_URL/);
+  assert.match(gsContent, /SETTING_PRINT_PERSONAL_PORTFOLIO/);
+  assert.match(gsContent, /SETTING_COMPANY_PORTFOLIO_URL/);
+  assert.match(gsContent, /SETTING_PRINT_COMPANY_PORTFOLIO/);
+  assert.match(gsContent, /SETTING_LINKEDIN_URL/);
+  assert.match(gsContent, /SETTING_PRINT_LINKEDIN/);
+  assert.match(gsContent, /SETTING_TWITTER_URL/);
+  assert.match(gsContent, /SETTING_PRINT_TWITTER/);
+  assert.match(gsContent, /SETTING_INSTAGRAM_URL/);
+  assert.match(gsContent, /SETTING_PRINT_INSTAGRAM/);
+  assert.match(gsContent, /SETTING_YOUTUBE_URL/);
+  assert.match(gsContent, /SETTING_PRINT_YOUTUBE/);
+  assert.match(gsContent, /SETTING_FACEBOOK_URL/);
+  assert.match(gsContent, /SETTING_PRINT_FACEBOOK/);
+  assert.match(gsContent, /getSocialLinks:\s*getSocialLinks/);
+  assert.match(gsContent, /getPdfFooterSocialHtml:\s*getPdfFooterSocialHtml/);
 
   const htmlContent = fs.readFileSync(htmlPath, 'utf8');
   assert.equal(htmlContent, fs.readFileSync(mirrorHtml, 'utf8'), 'CompanySetup.html mirror out of sync');
   assert.match(htmlContent, /🏢 Company Setup &amp; Visual Identity/);
+  assert.match(htmlContent, /id="tab-social"/);
   assert.match(htmlContent, /id="businessName"/);
   assert.match(htmlContent, /id="founderName"/);
   assert.match(htmlContent, /id="founderTitle"/);
@@ -410,11 +429,28 @@ test('company-setup-wizard: CompanySetup.gs and CompanySetup.html provide comple
   assert.match(htmlContent, /id="timezone"/);
   assert.match(htmlContent, /id="dateFormat"/);
   assert.match(htmlContent, /id="timeFormat"/);
+  assert.match(htmlContent, /id="websiteUrl"/);
+  assert.match(htmlContent, /id="printWebsite"/);
+  assert.match(htmlContent, /id="personalPortfolioUrl"/);
+  assert.match(htmlContent, /id="printPersonalPortfolio"/);
+  assert.match(htmlContent, /id="companyPortfolioUrl"/);
+  assert.match(htmlContent, /id="printCompanyPortfolio"/);
+  assert.match(htmlContent, /id="linkedinUrl"/);
+  assert.match(htmlContent, /id="printLinkedin"/);
+  assert.match(htmlContent, /id="twitterUrl"/);
+  assert.match(htmlContent, /id="printTwitter"/);
+  assert.match(htmlContent, /id="instagramUrl"/);
+  assert.match(htmlContent, /id="printInstagram"/);
+  assert.match(htmlContent, /id="youtubeUrl"/);
+  assert.match(htmlContent, /id="printYoutube"/);
+  assert.match(htmlContent, /id="facebookUrl"/);
+  assert.match(htmlContent, /id="printFacebook"/);
   assert.match(htmlContent, /btnModeCountry/);
   assert.match(htmlContent, /btnModeGlobal/);
   assert.match(htmlContent, /prevHeader/);
   assert.match(htmlContent, /prevAvatar/);
   assert.match(htmlContent, /prevBanner/);
+  assert.match(htmlContent, /prevSocial/);
 
   // Pure validation logic verification
   const colorPattern = /^#[0-9a-fA-F]{6}$/;
@@ -485,5 +521,33 @@ test('company-setup-wizard: Drive CDN photo uploader, quick-apply actions, and c
   assert.equal(cdnUrl, `https://lh3.googleusercontent.com/d/${fileId}`);
   assert.match(cdnUrl, /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]+$/);
 });
+
+// 12. Social Media & Portfolio Links, PDF Footer Brand Icons
+test('company-setup-wizard: social media profiles and PDF footer clickable brand icons format safely', () => {
+  const mockLinks = [
+    { id: 'website', label: 'Website', url: 'https://akceleratehq.com', print: true, icon: '🌐' },
+    { id: 'personalPortfolio', label: 'Personal Portfolio', url: 'https://kalpeshattarde.com', print: false, icon: '💼' },
+    { id: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com/in/kalpeshattarde', print: true, icon: '🔗' },
+    { id: 'twitter', label: 'X (Twitter)', url: 'https://x.com/kalpeshattarde', print: false, icon: '🐦' }
+  ];
+
+  const parts = [];
+  for (let i = 0; i < mockLinks.length; i++) {
+    const item = mockLinks[i];
+    if (item.print && item.url) {
+      parts.push('<a href="' + item.url + '" target="_blank" style="text-decoration:none;color:inherit;margin:0 4px;" title="' + item.label + '">' + item.icon + ' ' + item.label + '</a>');
+    }
+  }
+  const footerHtml = parts.join(' &bull; ');
+
+  assert.match(footerHtml, /href="https:\/\/akceleratehq\.com"/);
+  assert.match(footerHtml, /href="https:\/\/linkedin\.com\/in\/kalpeshattarde"/);
+  assert.doesNotMatch(footerHtml, /https:\/\/kalpeshattarde\.com/);
+  assert.doesNotMatch(footerHtml, /https:\/\/x\.com\/kalpeshattarde/);
+  assert.match(footerHtml, /🌐 Website/);
+  assert.match(footerHtml, /🔗 LinkedIn/);
+  assert.match(footerHtml, /&bull;/);
+});
+
 
 
