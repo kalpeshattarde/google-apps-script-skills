@@ -22,6 +22,9 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | Implement approvals, state transitions and reliable business workflows | `skills/gas-business-workflow-engine/SKILL.md` | `Jobs.gs`, `Triggers.gs`, feature modules |
 | A new app for a common purpose (CRM, bookings, inventory, approvals, client portal) or a general branded app | `skills/gas-app-blueprints/SKILL.md` | `tools/create-app.mjs`, recipe 32 |
 | Create shareable business app templates with 1-click "Make a copy" links and guide files | `skills/gas-sharable-app-templates/SKILL.md` | template generator, copy links, `usersetup.html` |
+| Build offline-first app templates with local queues, connection status pills and background batch sync | `skills/gas-offline-sync-templates/SKILL.md` | `OfflineQueue.html`, recipes 06, 09 |
+| Multi-step business approval workflow templates with tamper-proof HMAC email action links and audit trail | `skills/gas-approval-workflow-templates/SKILL.md` | `ApprovalEngine.gs`, recipes 09, 16 |
+| Business expense tracking and tax ledger templates with GST 2.0 multi-slab math, ITC analyzer and vendor memory | `skills/gas-business-expense-templates/SKILL.md` | Day 02 example, recipes 02, 09 |
 | An app built on an uploaded spreadsheet (.xlsx/.csv): define every column, decide production vs dummy data | `skills/gas-sheet-to-app/SKILL.md` | `tools/sheet-intake.mjs`, recipe 39 |
 | Move old or production sheet data into an app without losing context (old keys, notes, archive, rollback) | `skills/gas-data-migration/SKILL.md` | `templates/data/LegacyMigration.gs`, recipe 39 |
 | Start a new project that fits no blueprint | `skills/gas-project-scaffolding/SKILL.md` | `templates/` |

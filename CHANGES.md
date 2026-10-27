@@ -6,6 +6,18 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Template-Related Specialist Skills & Reference Implementations (`gas-offline-sync-templates`, `gas-approval-workflow-templates`, `gas-business-expense-templates`)** (user: "can you add more templated related skills / read md of this projectss to decide what you can add more in skill"). 2026-10-27.
+  - Three new Agent Skills format skills (portable kit-root line, <500 lines, strictly validated frontmatter):
+    - `skills/gas-offline-sync-templates/SKILL.md`: Dual-storage offline-first architecture, local browser storage mutation queues, connection status pills (Synced / Syncing / Not synced), 30-second background retry loops, conflict resolution via client-generated UUIDs, and safe batch flush to Google Sheets under `LockService`.
+    - `skills/gas-approval-workflow-templates/SKILL.md`: Multi-step approval state machines, tamper-proof HMAC-SHA256 email action tokens for one-click approval links, audit history logging in dedicated `ApprovalsAudit` tab, balance/quota deduction, and escalation triggers.
+    - `skills/gas-business-expense-templates/SKILL.md`: Financial expense tracking and tax ledger templates: GST 2.0 multi-slab calculation (0%, 5%, 18%, 40%), CGST/SGST vs IGST automatic state code deduction from GSTIN, Section 17(5) Input Tax Credit (ITC) blocked analyzer, vendor memory autofill, and monthly budget consumption pacing meters.
+  - Reusable template core modules in `templates/sharable-app-templates/core/`:
+    - `OfflineQueue.html`: Client-side mutation queue and sync manager (`OfflineQueue.enqueue`, `flush`, `onStatusChange`, `exportBackup`, 30s auto-retry).
+    - `ApprovalEngine.gs`: Server-side state machine engine with HMAC-SHA256 action token generator (`generateActionToken`, `verifyActionToken`, `processDecision`, `logAudit_`).
+  - Day 02 Reference Template in `templates/sharable-app-templates/examples/day-02-expense-tracker/`: Complete expense tracking and GST Input Tax Credit ledger with dual-storage offline queue, multi-currency support, budget meters, repeating bills, and receipt Drive attachments.
+  - Test suite expansion in `tests/sharable-templates.test.mjs` (8 tests passing): verified OfflineQueue and ApprovalEngine API signatures, HMAC signature verification, GST 2.0 intra/inter-state tax splitting, and Section 17(5) ITC blocked evaluations.
+  - Kit discovery & counts updated: 51 specialized skills + 1 master skill = 52 total across `SKILL.md`, `README.md`, `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md`. All 14 static checks clean.
+
 - **Skill and Recipe Selection Guide (`gas-skill-recipe-guide` + `SKILL-AND-RECIPE-GUIDE.md`)** (user: "create skill and recipe guide md to know when to use which skill or recipe while making app or template"). 2026-10-27.
   - Master guide `SKILL-AND-RECIPE-GUIDE.md`:
     - 8-stage lifecycle decision matrix (Planning, Data Modeling, UI, Workflows, Integrations, Auth, Quality, Deployment).

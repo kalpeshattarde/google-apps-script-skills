@@ -12,7 +12,7 @@
 
 ## Executive Overview
 
-This kit provides **48 specialized skills** and **40 task recipes**. Choosing the exact right combination prevents over-engineering, avoids Apps Script runtime pitfalls (such as the 6-minute execution limit or multi-account 404 clashes), and ensures enterprise-grade reliability.
+This kit provides **51 specialized skills** and **40 task recipes**. Choosing the exact right combination prevents over-engineering, avoids Apps Script runtime pitfalls (such as the 6-minute execution limit or multi-account 404 clashes), and ensures enterprise-grade reliability.
 
 ### The Core Rule of Thumb
 
@@ -66,11 +66,15 @@ Sharable Template   Enterprise Web App              Internal Sheet Tool Customer
   1. `skills/gas-sharable-app-templates/SKILL.md` (Primary architecture)
   2. `skills/gas-responsive-app-builder/SKILL.md` (Mobile & in-sheet modal responsiveness)
   3. `skills/gas-web-app-access/SKILL.md` (Multi-account cookie clash prevention)
+- **Specialized Template Add-ons:**
+  - For offline use: `skills/gas-offline-sync-templates/SKILL.md` (Local queue + background sync)
+  - For approvals: `skills/gas-approval-workflow-templates/SKILL.md` (One-click HMAC email links)
+  - For expense tracking: `skills/gas-business-expense-templates/SKILL.md` (GST 2.0 & ITC ledger)
 - **Essential Recipes:**
   - [Recipe 04: Menus, sidebars and dialogs](recipes/04-menus-sidebars-dialogs.md) (In-sheet app launcher)
   - [Recipe 05: Templated web app](recipes/05-templated-web-app.md) (Dual modal/standalone rendering)
   - [Recipe 09: Locks and concurrency](recipes/09-locks-concurrency.md) (`LockService` on sequential numbering)
-- **Key Files & Tools:** `sharable-app-templates/boilerplate/`, `core/AppBootstrapper.gs`, `core/SessionGuard.gs`, `usersetup.html`, `tools/share-link.mjs`.
+- **Key Files & Tools:** `sharable-app-templates/`, `core/OfflineQueue.html`, `core/ApprovalEngine.gs`, `tools/share-link.mjs`.
 
 ### Archetype B: Enterprise / Business Web App (Domain or Company Staff)
 *Goal: Scalable, role-gated internal business system (CRM, Inventory, Approvals, HR, Membership).*
@@ -178,7 +182,7 @@ SYMPTOM DETECTED ➔ LOOKUP SYMPTOM BELOW ➔ LOAD TARGET SKILL ➔ APPLY RECIPE
 
 ## 5. Skills-to-Recipes Master Cross-Reference
 
-Complete mapping of all **48 specialized skills** to their direct companion recipes and kit assets:
+Complete mapping of all **51 specialized skills** to their direct companion recipes and kit assets:
 
 | # | Skill Name | Primary Recipe(s) | Main Template Files | Tools & Mockups |
 |---|---|---|---|---|
@@ -230,6 +234,9 @@ Complete mapping of all **48 specialized skills** to their direct companion reci
 | 46 | `gas-workspace-addons` | [Recipe 04](recipes/04-menus-sidebars-dialogs.md), [34](recipes/34-workspace-studio-steps.md), [37](recipes/37-workspace-studio-starters.md) | `StudioSteps.gs`, `StudioStarters.gs`, `ChatAddOn.gs` | CardService sidebars |
 | 47 | `gas-workspace-admin` | [Recipe 11](recipes/11-trigger-management.md) | Admin SDK Directory & Reports wrappers | `DOC.adminDirectory` |
 | 48 | `gas-skill-recipe-guide` | All Recipes [01–40] | Master selection guide and routing decision trees | `SKILL-AND-RECIPE-GUIDE.md` |
+| 49 | `gas-offline-sync-templates` | [Recipe 06](recipes/06-client-server-calls.md), [09](recipes/09-locks-concurrency.md) | Dual-storage offline mutation queues and background batch sync | `OfflineQueue.html` |
+| 50 | `gas-approval-workflow-templates` | [Recipe 09](recipes/09-locks-concurrency.md), [16](recipes/16-email-whatsapp-messaging.md) | Multi-step approval state machines and HMAC email action links | `ApprovalEngine.gs` |
+| 51 | `gas-business-expense-templates` | [Recipe 02](recipes/02-schema-driven-crud.md), [09](recipes/09-locks-concurrency.md) | Expense tracking, GST 2.0 multi-slab math, ITC analyzer | `day-02-expense-tracker/` |
 
 ---
 

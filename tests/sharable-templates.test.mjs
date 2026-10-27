@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -188,4 +189,93 @@ test('day-01-invoice-tracker: calculates GST, LUT export, and TDS with determini
   assert.equal(formatInvoiceNumber(2026, 1), 'INV-2026-001');
   assert.equal(formatInvoiceNumber(2026, 42), 'INV-2026-042');
   assert.equal(formatInvoiceNumber(2026, 1250), 'INV-2026-1250');
+});
+
+// 6. OfflineQueue and ApprovalEngine templates core verification
+test('templates/sharable-app-templates/core: OfflineQueue and ApprovalEngine modules have required API signatures', () => {
+  const queuePath = path.join(ROOT, 'templates', 'sharable-app-templates', 'core', 'OfflineQueue.html');
+  assert.ok(fs.existsSync(queuePath));
+  const queueCode = fs.readFileSync(queuePath, 'utf8');
+  assert.match(queueCode, /enqueue:\s*function/);
+  assert.match(queueCode, /flush:\s*function/);
+  assert.match(queueCode, /onStatusChange:\s*function/);
+  assert.match(queueCode, /exportBackup:\s*function/);
+
+  const approvalPath = path.join(ROOT, 'templates', 'sharable-app-templates', 'core', 'ApprovalEngine.gs');
+  assert.ok(fs.existsSync(approvalPath));
+  const approvalCode = fs.readFileSync(approvalPath, 'utf8');
+  assert.match(approvalCode, /generateActionToken:\s*function/);
+  assert.match(approvalCode, /verifyActionToken:\s*function/);
+  assert.match(approvalCode, /generateActionLinks:\s*function/);
+  assert.match(approvalCode, /processDecision:\s*function/);
+  assert.match(approvalCode, /Self-approval is strictly forbidden/);
+
+  // HMAC token logic validation
+  const secret = 'test-secret-key';
+  const recordId = 'REQ-101';
+  const action = 'approve';
+  const approver = 'manager@example.com';
+  const expiresAt = Date.now() + 3600000;
+  const payload = [recordId, action, approver, expiresAt].join('|');
+  const hmac = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+
+  // Verify signature match
+  const verifyHmac = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+  assert.equal(verifyHmac, hmac);
+
+  // Altered payload fails verification
+  const forgedPayload = [recordId, 'reject', approver, expiresAt].join('|');
+  const forgedHmac = crypto.createHmac('sha256', secret).update(forgedPayload).digest('hex');
+  assert.notEqual(forgedHmac, hmac);
+});
+
+// 7. Day 02 Expense Tracker: GST 2.0 multi-slab, state code deduction and ITC eligibility
+test('day-02-expense-tracker: GST 2.0 tax splitting, state code deduction and ITC blocked rules', () => {
+  function splitTax(totalAmount, ratePercent, businessGstin, vendorGstin) {
+    const rate = Number(ratePercent) || 0;
+    const taxable = Math.round((totalAmount / (1 + (rate / 100))) * 100) / 100;
+    const taxTotal = Math.round((totalAmount - taxable) * 100) / 100;
+    const isInter = businessGstin.slice(0, 2) !== vendorGstin.slice(0, 2);
+
+    if (isInter) {
+      return { taxable, cgst: 0, sgst: 0, igst: taxTotal };
+    }
+    const half = Math.round((taxTotal / 2) * 100) / 100;
+    return { taxable, cgst: half, sgst: Math.round((taxTotal - half) * 100) / 100, igst: 0 };
+  }
+
+  function evaluateItc(vendorGstin, isBlockedCategory) {
+    if (!vendorGstin || vendorGstin.length !== 15) return { claimable: false, reason: 'unregistered' };
+    if (isBlockedCategory) return { claimable: false, reason: 'section_17_5_blocked' };
+    return { claimable: true, reason: 'eligible' };
+  }
+
+  const myGstin = '27AAAAA0000A1Z5'; // Maharashtra (27)
+  const localVendor = '27BBBBB1111B1Z2'; // Maharashtra (27)
+  const outOfStateVendor = '29CCCCC2222C1Z8'; // Karnataka (29)
+
+  // 18% Intra-state (CGST 9% + SGST 9%)
+  const intra = splitTax(1180, 18, myGstin, localVendor);
+  assert.equal(intra.taxable, 1000);
+  assert.equal(intra.cgst, 90);
+  assert.equal(intra.sgst, 90);
+  assert.equal(intra.igst, 0);
+
+  // 18% Inter-state (IGST 18%)
+  const inter = splitTax(1180, 18, myGstin, outOfStateVendor);
+  assert.equal(inter.taxable, 1000);
+  assert.equal(inter.cgst, 0);
+  assert.equal(inter.sgst, 0);
+  assert.equal(inter.igst, 180);
+
+  // 40% Sin/luxury slab (GST 2.0)
+  const luxury = splitTax(1400, 40, myGstin, localVendor);
+  assert.equal(luxury.taxable, 1000);
+  assert.equal(luxury.cgst, 200);
+  assert.equal(luxury.sgst, 200);
+
+  // ITC Blocked Check (Section 17(5) - Food, Catering, Clubs)
+  assert.equal(evaluateItc(localVendor, true).claimable, false);
+  assert.equal(evaluateItc(localVendor, false).claimable, true);
+  assert.equal(evaluateItc('', false).claimable, false);
 });

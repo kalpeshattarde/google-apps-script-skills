@@ -28,23 +28,24 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-27. SG task complete: Skill & Recipe Selection Guide (`gas-skill-recipe-guide` + `SKILL-AND-RECIPE-GUIDE.md`). |
-| Tests | **402/402** (2026-10-27, after ST/SG). External links 200/200 on 2026-10-26. |
-| Builds | `--check` clean for all three after the SG edits (2026-10-27). |
+| Last checkpoint | 2026-10-27. TR task complete: Template-Related Specialist Skills & Reference Implementations (`gas-offline-sync-templates`, `gas-approval-workflow-templates`, `gas-business-expense-templates`). |
+| Tests | **404/404** (2026-10-27, after ST/SG/TR). Static tests 14/14, sharable tests 8/8 clean. |
+| Builds | `--check` clean for all three (2026-10-27). |
 | Other sessions | Branch `main`. |
 
-## Current task — SG: Skill & Recipe Selection Guide (`gas-skill-recipe-guide` + `SKILL-AND-RECIPE-GUIDE.md`) (2026-10-27)
+## Current task — TR: Template-Related Specialist Skills & Reference Implementations (2026-10-27)
 
-User request: "create skill and recipe guide md to know when to use which skill or recipe while making app or template"
+User request: "can you add more templated related skills / read md of this projectss to decide what you can add more in skill" (referencing `D:\Wellness Vibe Automation\akceleratehq-30days-30apps`)
 
 | # | Work | Status |
 |---|---|---|
-| SG1 | Master guide `SKILL-AND-RECIPE-GUIDE.md`: Decision tree by app archetype (Web App, Sharable 1-Click Copy Template, Internal Sheet Tool, Portal, Automation Worker), lifecycle stages, feature-to-skill/recipe map, error diagnostics, and 48-skill to 40-recipe cross-reference | done |
-| SG2 | Skill: `skills/gas-skill-recipe-guide/SKILL.md` (Agent Skills standard, <= 400 char description, portable kit-root line, < 500 lines) with fast routing heuristics and step-by-step selection procedures | done |
-| SG3 | Integration: Add route to `SKILL.md`, add to `README.md` skills table, update skill counts (48 specialized + master = 49), link from `recipes/README.md` | done |
-| SG4 | Verification & builds: Rebuild catalogs, standalones, run full test suite (`node tests/run-all.mjs`), update CHANGES.md, checkpoint CONTINUATION.md, commit and push | done |
+| TR1 | Skill `skills/gas-offline-sync-templates/SKILL.md`: Dual-storage offline-first architecture, local storage mutation queues, background 30s sync retry loops, connection status indicators (Synced / Syncing / Not synced), conflict resolution, and LockService batch flush + companion client `OfflineQueue.html` | done |
+| TR2 | Skill `skills/gas-approval-workflow-templates/SKILL.md`: Multi-step approval state machine, tamper-proof HMAC email approval tokens, audit log history, balance/quota deduction, escalation triggers, and dual web/in-sheet approval interfaces + companion `ApprovalEngine.gs` | done |
+| TR3 | Skill `skills/gas-business-expense-templates/SKILL.md`: Business expense & tax ledger architecture, GST 2.0 multi-slab computation (0/5/18/40%), CGST/SGST vs IGST deduction from GSTIN, Section 17(5) ITC blocked rules, vendor memory, monthly budget consumption meters, and CSV imports + companion Day 02 Expense Tracker example | done |
+| TR4 | Discovery & Documentation: Update `SKILL.md` routing table, `README.md` skills table and totals (51 specialized + master = 52 total), `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md` | done |
+| TR5 | Rebuilds, Tests & Checkpoint: Run `build-catalog`, `build-standalone`, `build-standalone-mockups` with `--check`, run `node --test tests/static.test.mjs`, test suites, update `CHANGES.md`, commit and push | done |
 
-Next step: Ready for user requests or next business application template.
+Next step: Ready for user requests or additional template/application development.
 
 ## Last task (done and pushed to main) — ST: Sharable App Templates & Skill (`gas-sharable-app-templates`) (2026-10-27)
 
