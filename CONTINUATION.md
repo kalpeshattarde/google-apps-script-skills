@@ -28,12 +28,27 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-11-01. ST/SG/TR/TR2/CSW are committed and pushed (last 04e53a7, `main` = `origin/main`). RV (review of the sharable-template commits) done; not committed — waiting for the user. |
-| Tests | **409/409** measured 2026-11-01 at 04e53a7 (the earlier "419" was a miscount). **413/413** final full run 2026-11-01 after RV (sharable 17/17). |
-| Builds | `--check` clean for all three (2026-11-01, after RV). |
-| Other sessions | Branch `main`. |
+| Last checkpoint | 2026-11-01. Branch `review-sharable-templates` has two commits on top of `main` (= `origin/main` = 04e53a7): RV (ecf5e68) and SK (the next one; user said "continue"). **Not pushed, not merged** — waiting for the user. |
+| Tests | **414/414** 2026-11-01 after SK (one new test). |
+| Builds | `--check` clean for all three (2026-11-01, after SK). |
+| Other sessions | None running at 13:00 (no node processes; last kit change 10:59). A social-media folder next to the kit (`../gas-kit-social/`) only reads the kit. |
 
-## Current task — RV: review of the five unreviewed commits (f40e489..04e53a7) (2026-11-01)
+## Current task — SK: follow-ups from the social-media kit (2026-11-01)
+
+User picked: fix the README's stale counts; fix two phone-layout bugs found while taking 390 px screenshots; commit RV (done); a posting calendar + n8n workflow (outside the kit, in `../gas-kit-social/`).
+
+| # | Work | Status |
+|---|---|---|
+| SK1 | Commit RV on a branch (tests 413/413 and `--check` first) | done: ecf5e68 on `review-sharable-templates` |
+| SK2 | README counts: 34/31 mockups → 35, 94 components → 97, skills 48/49/54 → 55 (+ master = 56), 40 libraries → 42; plugin.json "35 skills" → 55 | done |
+| SK3 | 390 px: app maker / New project step labels spilled over each other (`previews/styles.css`); day-01 Invoice Studio was 807 px wide (header, form grid, line items); day-01 and boilerplate `usersetup.html` 191/80 px too wide | done; all single-copy files (no twin in `templates/sharable-app-templates/`) |
+| SK4 | Overflow checks used `scrollWidth - innerWidth`, which reads 0 on phone-size pages (Chrome widens innerWidth): switched to `clientWidth` in browser/pages/membership-app/gas-local tests and `tools/lib/page-check.mjs`; new test for the six sharable template pages; step-label fit assertion in the app maker test. Both new checks fail on the old code. Builds, 414/414, screenshots at 390 (light/dark) and 1366, CHANGES, MEMORY | done |
+| SK5 | Commit SK on `review-sharable-templates` | done (local commit) |
+| — | Outside the kit: posting calendar (`../gas-kit-social/calendar/`) and the n8n workflow "Social posting from the calendar" (inactive, in the user's n8n; setup in `../gas-kit-social/calendar/N8N-SETUP.md`) | done |
+
+Next step: ask the user whether to push `review-sharable-templates` and open a pull request, or merge it into `main` and push (the repo's earlier work went straight to `main`).
+
+## Last task (done, committed ecf5e68) — RV: review of the five unreviewed commits (f40e489..04e53a7) (2026-11-01)
 
 User: "continue working". The previous next step (commit/push CSW) was already done, so this session reviews the other session's sharable-template work (≈ 22,800 lines) against AGENTS.md, as was done for earlier sessions' commits.
 
@@ -56,7 +71,7 @@ Found (baseline 04e53a7):
 | RV5 | Mirror test: a file in both trees must be identical; make them identical | done: test "identical twin" (drift caught); rule: edit `templates/sharable-app-templates/`, then copy to `sharable-app-templates/` |
 | Z | CHANGES, MEMORY lesson, rebuild, full tests, `--check`; ask before commit/push | done: CHANGES (Fixed: RV entry), MEMORY (2 tooling lessons), all three builds rebuilt and `--check` clean, full run 413/413 |
 
-Next step: ask the user whether to commit and push RV (one commit; files in `git status`). Ideas after that: run recipe 35's "Brand pictures" checks on a real account; make `create-sharable-app.mjs` refuse to write inside the kit without `--out`. Also noted (not changed): `create-sharable-app.mjs` writes into `sharable-app-templates/templates/<slug>` inside the kit when `--out` is not given.
+Committed as ecf5e68 (one commit, branch `review-sharable-templates`; push not asked for yet). Ideas after that: run recipe 35's "Brand pictures" checks on a real account; make `create-sharable-app.mjs` refuse to write inside the kit without `--out`. Also noted (not changed): `create-sharable-app.mjs` writes into `sharable-app-templates/templates/<slug>` inside the kit when `--out` is not given.
 
 ## Last task (done, pushed 04e53a7) — CSW: Company Setup Wizard Skill & Configuration Dialog (`gas-company-setup-wizard`) (2026-10-27)
 

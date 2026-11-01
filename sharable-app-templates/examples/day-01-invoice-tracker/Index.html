@@ -268,7 +268,23 @@ body {
 .toast-danger { border-left-color: var(--red); }
 
 @media (max-width: 950px) {
-  .container { grid-template-columns: 1fr; }
+  /* minmax(0, …): a plain 1fr column cannot shrink below its inputs' natural width. */
+  .container { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  /* Phones (the page was 807 px wide at 390): header buttons wrap under the brand, the form
+     is one column, inputs may shrink, and each line item takes two rows: description, then
+     quantity, rate, amount and delete. */
+  .header { flex-wrap: wrap; padding: 10px 14px; }
+  .header-actions { flex-wrap: wrap; width: 100%; gap: 8px; }
+  .header-actions .btn { flex: 1 1 auto; justify-content: center; padding: 8px 12px; }
+  .container { padding: 14px; gap: 14px; }
+  .panel { padding: 16px; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .form-control { min-width: 0; width: 100%; }
+  .line-items-header, .line-item-row { grid-template-columns: repeat(3, minmax(0, 1fr)) 32px; }
+  .line-items-header > :first-child, .line-item-row > :first-child { grid-column: 1 / -1; }
+  .line-items-header > :last-child { display: none; }
 }
 </style>
 </head>

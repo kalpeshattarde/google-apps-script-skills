@@ -272,6 +272,13 @@ body {
   .sidebar { display: none; }
   .content { padding: 24px 18px 80px; }
 }
+@media (max-width: 640px) {
+  /* Phones: the top bar wraps instead of making the page 80 px wider than a 390 px screen. */
+  .topbar { flex-wrap: wrap; padding: 10px 14px; }
+  .topbar-actions { width: 100%; }
+  .search-box { flex: 1; }
+  .search-box input, .search-box input:focus { width: 100%; }
+}
 </style>
 </head>
 <body>

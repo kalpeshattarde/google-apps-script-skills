@@ -716,6 +716,18 @@ body {
   .layout { display: block !important; }
   .section { page-break-inside: avoid; }
 }
+
+@media (max-width: 640px) {
+  /* Phones (the page was 191 px wider than a 390 px screen): the top bar wraps, wide
+     tables scroll inside themselves, and the sample invoice's payment box and totals stack. */
+  .topbar { flex-wrap: wrap; padding: 10px 14px; }
+  .topbar-actions { width: 100%; flex-wrap: wrap; }
+  .search-box { flex: 1 1 160px; width: auto; }
+  .search-box input:focus { width: 100%; }
+  .guide-table, .inv-table { display: block; overflow-x: auto; }
+  .inv-summary-row { flex-direction: column; align-items: stretch; }
+  .inv-totals-box { width: 100%; }
+}
 </style>
 </head>
 <body>

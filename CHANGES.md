@@ -288,6 +288,12 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Fixed
 
+- **Phone-width (390 px) layout fixes and a stronger overflow check (SK)**, 2026-11-01. Found while taking 390 px screenshots for social posts.
+  - App maker and the catalog's New project tab: the step list (1. Blueprint, 2. Pages …) let its steps shrink, so the labels spilled over each other. Steps now keep their width and the row scrolls sideways (`previews/styles.css`). Test: step labels fit their boxes (`tests/browser.test.mjs`, fails on the old CSS).
+  - Day-01 Invoice Studio (`Index.html`) was 807 px wide on a 390 px screen: header buttons ran off the screen, and the two-column form and line-item rows could not shrink. On phones the buttons wrap, the form is one column and each line item takes two rows.
+  - Day-01 and boilerplate setup guides (`usersetup.html`) were 191 px and 80 px too wide: top bars now wrap, wide tables scroll inside themselves, the sample invoice's payment box and totals stack.
+  - The overflow checks measured `scrollWidth - innerWidth`. On a phone-size page Chrome widens `innerWidth` to fit content that is too wide, so these pages passed. Tests (`browser`, `pages`, `membership-app`, `gas-local`) and `tools/lib/page-check.mjs` now compare with `documentElement.clientWidth`; a new test loads the six sharable template pages at 1366 light and 390 dark (fails on the old pages). Everything else already fitted.
+  - README counts corrected (35 mockups, 97 components, 42 libraries/services, 55 skills + the master); plugin description said 35 skills, now 55.
 - **Review of the sharable-template commits (f40e489..04e53a7; RV)**, 2026-11-01. Both copies of each file changed (`templates/sharable-app-templates/` and `sharable-app-templates/`).
   - Company Setup, saving: when an upload failed, the dialog put the whole picture into the field as a `data:` URL, and saving then failed. A Script Property value holds at most 9 KB. Now the field keeps its value and the dialog shows why. Saving refuses `data:` pictures over 8 KB and names the field.
   - Company Setup, uploads: only PNG, JPEG, WebP or GIF of at most 2 MB, with the type read from the file's bytes; SVG is refused (the `Images.gs` rules). When an admin has turned off link sharing, the upload trashes the file and says so, instead of returning a link that never shows. The dialog checks the size before sending.

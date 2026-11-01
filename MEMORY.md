@@ -90,6 +90,8 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 
 ## Tooling lessons
 
+- **`scrollWidth - innerWidth` misses horizontal overflow on phone-size pages** (2026-11-01): with `mobile: true` emulation Chrome widens `innerWidth` to fit content that is too wide, so an 807 px page at 390 px measured 0. Compare with `document.documentElement.clientWidth` (now in every test helper and `page-check`). It had hidden three sharable template pages that did not fit 390 px.
+- **Text that spills out of a squeezed box doesn't make the boxes overlap** (2026-11-01): a label in a `minmax(0, 1fr)` column shrinks its box to almost nothing and the text draws over the next one. Test that text fits with `el.scrollWidth > el.clientWidth`, not by comparing neighbours' rectangles — and run the check once on the old code to see it fail.
 - **A test that pastes the code it checks can't catch a regression** (found 2026-11-01 reviewing the sharable templates): the footer and pattern tests rebuilt `getPdfFooterSocialHtml` and the regexes inside the test, so they passed whatever `CompanySetup.gs` did. Load the real `.gs` with `loadGs` (`tests/lib/load-gs.mjs`) on the fakes, which already model link sharing being blocked and the 9 KB property limit, and run a mutation or two against the old code.
 - **Backslashes in heredocs get collapsed by this Bash tool** (2026-11-01): `\\/` in a `<<'EOF'` block arrived as `/`, breaking regexes in a generated test and in a mutants file. Write files that contain backslashes with the Write/Edit tools.
 

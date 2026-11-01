@@ -213,7 +213,8 @@ after(async () => {
   try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* Windows locks */ }
 });
 
-const overflow = p => p.eval('document.documentElement.scrollWidth - window.innerWidth');
+// clientWidth, not innerWidth: on a phone-sized (mobile) page Chrome widens innerWidth to fit content that is too wide.
+const overflow = p => p.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
 
 test('all 21 generated pages render and work end-to-end against real server modules', opts, async () => {
   const problems = [];

@@ -32,7 +32,8 @@ async function page(width = 1366, height = 900, theme = 'light') {
   await p.setTheme(theme);
   return p;
 }
-const overflow = p => p.eval('document.documentElement.scrollWidth - window.innerWidth');
+// clientWidth, not innerWidth: on a phone-sized (mobile) page Chrome widens innerWidth to fit content that is too wide.
+const overflow = p => p.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
 const clearStorage = p => p.eval('(() => { try { localStorage.clear(); } catch (e) {} return true; })()');
 
 // ------------------------------------------------------------ mockups
@@ -59,6 +60,27 @@ test(`all ${MOCKUPS.length} mockups load without errors or horizontal overflow (
       if (reported.length) problems.push(`${m} @${w}: the page reported ${reported.join(' | ')}`);
       if (o > 0) problems.push(`${m} @${w}: horizontal overflow ${o}px`);
       if (!bar) problems.push(`${m} @${w}: missing the STATIC MOCKUP dev bar`);
+    }
+    await p.close();
+  }
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+// ------------------------------------------------------------ sharable app templates
+const SHARABLE_PAGES = ['boilerplate/Index.html', 'boilerplate/usersetup.html', 'core/CompanySetup.html',
+  'examples/day-01-invoice-tracker/Index.html', 'examples/day-01-invoice-tracker/usersetup.html', 'examples/day-02-expense-tracker/Index.html']
+  .map(f => 'sharable-app-templates/' + f);
+
+test(`sharable app template pages load without errors or horizontal overflow (1366 light, 390 dark)`, opts, async () => {
+  const problems = [];
+  for (const [w, theme] of [[1366, 'light'], [390, 'dark']]) {
+    const p = await page(w, 900, theme);
+    for (const f of SHARABLE_PAGES) {
+      p.errors.length = 0;
+      await p.goto(url(f), 1100);
+      const o = await overflow(p);
+      if (p.errors.length) problems.push(`${f} @${w}: ${p.errors.join(' | ')}`);
+      if (o > 0) problems.push(`${f} @${w}: horizontal overflow ${o}px`);
     }
     await p.close();
   }
@@ -569,6 +591,8 @@ test('App maker on its own page: own tables, answers load and save, deep link, 3
     assert.deepEqual(saved[1].tables, [{ name: 'WorkOrders', fields: [{ name: 'title', type: 'string', required: true }, { name: 'priority', type: 'enum', values: ['Low', 'High'] }], access: { read: 'viewer', write: 'editor', delete: 'admin' } }]);
     assert.ok(saved[1].pages.includes('Payments'));
     assert.equal(await overflow(p), 0, file + ' horizontal overflow');
+    // Narrow screens: the step list scrolls sideways. A step that shrinks lets its label spill over the next one.
+    assert.equal(await p.eval(`[...document.querySelectorAll('.pv-nav-list .t')].filter(function (e) { return e.scrollWidth > e.clientWidth + 1; }).length`), 0, file + ': step labels fit');
     assert.deepEqual(p.errors, [], file);
     await clearStorage(p);
     await p.close();

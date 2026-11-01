@@ -432,7 +432,7 @@ test('in a browser, a generated page talks to the emulator through google.script
     await page.goto(base + '/__gas/', 300); // the dashboard signs this browser in as the owner
     await page.goto(base + '/macros/s/' + dep + '/exec?page=Inventory', 1500);
     const info = await page.eval(`({ shim: !!(window.google && google.script && google.script.run), errorStates: document.querySelectorAll('.error-state').length,
-      overflow: document.documentElement.scrollWidth > window.innerWidth, title: document.title })`);
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, title: document.title })`);
     assert.deepEqual(info, { shim: true, errorStates: 0, overflow: false, title: 'Inventory · Stock Local' });
     assert.deepEqual(page.errors.filter(e => !/favicon/.test(e)), []);
     assert.ok(p.executions.some(x => x.kind.startsWith('google.script.run') && x.status === 'Completed'), 'the page called the server');

@@ -755,7 +755,9 @@ a { color: var(--primary); }
   .pv-maker-layout { grid-template-columns: minmax(0, 1fr); }
   .pv-nav { position: static; max-height: none; }
   .pv-nav-list { flex-direction: row; overflow-x: auto; }
-  .pv-nav-list button { width: auto; white-space: nowrap; }
+  /* Steps keep their own width and the row scrolls; shrinking them let the labels overlap at 390 px. */
+  .pv-nav-list li { flex: none; }
+  .pv-nav-list button { width: auto; white-space: nowrap; grid-template-columns: 24px auto; }
   .pv-nav-list .s { display: none; }
   .pv-nav-list .n { grid-row: auto; }
 }

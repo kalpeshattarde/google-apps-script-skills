@@ -204,7 +204,7 @@ test('Multi-viewport responsive rendering across declared viewports (320px to 19
         page.errors.length = 0;
         const targetUrl = fileUrl(path.join(ROOT, m));
         await page.goto(targetUrl, 1000);
-        const overflow = await page.eval('document.documentElement.scrollWidth - window.innerWidth');
+        const overflow = await page.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth');
         assert.ok(overflow <= 0, `${m} at ${vp.width}x${vp.height} (${vp.label}) has horizontal overflow: ${overflow}px`);
         assert.equal(page.errors.length, 0, `${m} at ${vp.width}x${vp.height} had console errors: ${page.errors.join('; ')}`);
       }

@@ -65,7 +65,8 @@ export const DOM_CHECKS = `(function () {
     // browser got an error page instead — which has no script errors or layout problems of its own.
     booted: !!(document.body && document.body.hasAttribute('data-boot')),
     bodyText: document.body ? (document.body.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 200) : '',
-    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    // clientWidth, not innerWidth: at phone size Chrome widens innerWidth to fit content that is too wide.
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     width: document.documentElement.scrollWidth,
     errorStates: all('.error-state, .alert-danger').filter(visible).map(function (el) { return (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 160); }),
     signIn: !!document.querySelector('.signin'),
