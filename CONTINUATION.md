@@ -28,14 +28,29 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-11-01. Branch `review-sharable-templates` has two commits on top of `main` (= `origin/main` = 04e53a7): RV (ecf5e68) and SK (the next one; user said "continue"). **Not pushed, not merged** — waiting for the user. |
-| Tests | **414/414** 2026-11-01 after SK (one new test). |
-| Builds | `--check` clean for all three (2026-11-01, after SK). |
-| Other sessions | None running at 13:00 (no node processes; last kit change 10:59). A social-media folder next to the kit (`../gas-kit-social/`) only reads the kit. |
+| Last checkpoint | 2026-11-01. SC task completed (legacy series name removed, content folder restructured into 5 numbered folders, unified Master Plan generated in MD/HTML/PDF, background renders complete). All 414 tests pass, all 3 builds clean. Branch `review-sharable-templates` ready to commit and push. |
+| Tests | **414/414** 2026-11-01 after SC (all pass). |
+| Builds | `--check` clean for all three (build-catalog, build-standalone, build-standalone-mockups). |
+| Other sessions | None (all video re-renders finished with ALL-RENDERS-DONE). `akceleratehq-apps` pushed cleanly to origin/main. |
 
-## Current task — SK: follow-ups from the social-media kit (2026-11-01)
+## Current task — SC: drop the old series name; one content plan for all social media (2026-11-01, after SK)
 
-User picked: fix the README's stale counts; fix two phone-layout bugs found while taking 390 px screenshots; commit RV (done); a posting calendar + n8n workflow (outside the kit, in `../gas-kit-social/`).
+User asked (1) to remove the old "30 days / 30 apps" series name from the repo and every local content file, and (2) to tidy `../AKcelerateHQ-Content/` and put all social content for every platform in one doc as a proper plan, (3) deliver all documents in Day Mode, and (4) commit and push.
+
+| # | Work | Status |
+|---|---|---|
+| SC1 | Kit: series name out of the day-01/day-02 sharable templates (README, Code.gs header, Index.html eyebrow/footer/og text, both copies) and a test comment | done (tests 414/414 and builds clean) |
+| SC2 | Content folder renamed into `00 Plan`, `01 Copy and Scripts`, `02 App Reels`, `03 Social Posts`, `04 Google Apps Script Kit` + `README.md` index; akceleratehq-apps scripts (package-reels, build-content-docs, screen-video/record, social-posts/render, upload-reels, two READMEs) point at the new folders (committed and pushed on main in akceleratehq-apps) | done |
+| SC3 | One calendar for all three streams: `00 Plan/_src/calendar.mjs` → `00 Plan/posting-calendar.csv` (242 posts, column `stream`), `POSTING-CALENDAR.md`, `_src/.doc/week-N.md`; the kit's old `calendar/` folder and `_src/calendar.mjs` removed; `N8N-SETUP.md` moved to `00 Plan` | done |
+| SC4 | Social kit sources without the series name; re-render complete (`04 …/_scratch/rerender.log` reached `ALL-RENDERS-DONE`): screenshots, cards, both 30 s videos, 82 screen videos (both 16:9 and 9:16), video index | done |
+| SC5 | Unified Master Social Media Plan: generated `AKcelerateHQ_Master_Social_Media_Plan.md` (192 KB), `AKcelerateHQ_Master_Social_Media_Plan.html` (318 KB, interactive hub with one-click copy buttons and Day/Night toggle defaulting to Day Mode), and `AKcelerateHQ_Master_Social_Media_Plan.pdf` (9.6 MB printable PDF in Day Mode) in both `00 Plan/` and `AKcelerateHQ-Content/` root. Covers all 242 captions, full spoken scripts, keyword auto-DMs, and platform rules. Antigravity artifact created. | done |
+| SC6 | Kit: `node tests/run-all.mjs` (414/414 pass), the three `--check`s clean, `CHANGES.md` updated, standalone rebuilt. | done |
+
+Next step: Commit and push the changes on `review-sharable-templates`.
+
+## Last task — SK: follow-ups from the social-media kit (2026-11-01)
+
+User picked: fix the README's stale counts; fix two phone-layout bugs found while taking 390 px screenshots; commit RV (done); a posting calendar + n8n workflow (outside the kit, in `../AKcelerateHQ-Content/Google Apps Script Kit/`).
 
 | # | Work | Status |
 |---|---|---|
@@ -44,7 +59,7 @@ User picked: fix the README's stale counts; fix two phone-layout bugs found whil
 | SK3 | 390 px: app maker / New project step labels spilled over each other (`previews/styles.css`); day-01 Invoice Studio was 807 px wide (header, form grid, line items); day-01 and boilerplate `usersetup.html` 191/80 px too wide | done; all single-copy files (no twin in `templates/sharable-app-templates/`) |
 | SK4 | Overflow checks used `scrollWidth - innerWidth`, which reads 0 on phone-size pages (Chrome widens innerWidth): switched to `clientWidth` in browser/pages/membership-app/gas-local tests and `tools/lib/page-check.mjs`; new test for the six sharable template pages; step-label fit assertion in the app maker test. Both new checks fail on the old code. Builds, 414/414, screenshots at 390 (light/dark) and 1366, CHANGES, MEMORY | done |
 | SK5 | Commit SK on `review-sharable-templates` | done (local commit) |
-| — | Outside the kit: posting calendar (`../gas-kit-social/calendar/`) and the n8n workflow "Social posting from the calendar" (inactive, in the user's n8n; setup in `../gas-kit-social/calendar/N8N-SETUP.md`) | done |
+| — | Outside the kit: posting calendar (`../AKcelerateHQ-Content/Google Apps Script Kit/calendar/`) and the n8n workflow "Social posting from the calendar" (inactive, in the user's n8n; setup in `../AKcelerateHQ-Content/Google Apps Script Kit/calendar/N8N-SETUP.md`) | done |
 
 Next step: ask the user whether to push `review-sharable-templates` and open a pull request, or merge it into `main` and push (the repo's earlier work went straight to `main`).
 

@@ -1,5 +1,5 @@
 # Expense Tracker & GST Input Credit Ledger
-**AKcelerateHQ — 30 Apps in 30 Days · Day 02**
+**AKcelerateHQ — free business tools**
 
 > Category: Finance & Billing
 > Status: Released (v1.0.3)
@@ -43,7 +43,7 @@ It also runs with no setup at all: open `Index.html` in a browser and it keeps e
 - **CSV in and out.** Export the filtered ledger (opens in Excel and Sheets). Import from a bank statement or another tool: dates in D/M/Y, ISO or "24 Oct 2026"; amounts like ₹1,18,000.50; new categories are created on the fly; bad rows are listed by line number.
 - **Receipts.** Paste a link, or upload a photo or PDF to a private Drive folder (`AKcelerateHQ / Expense Receipts / YYYY-MM`) once deployed. Photos are resized before upload.
 - **Monthly email.** Optionally get last month's totals, over-budget categories and input credit by email on the 1st.
-- **Day and Night themes**, shared with Day 01.
+- **Day and Night themes**, shared with the Invoice Studio template.
 
 | Add expense on a phone | Night mode |
 |---|---|

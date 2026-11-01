@@ -1,5 +1,5 @@
 /**
- * AKcelerateHQ — Day 02 Expense Tracker · Google Apps Script backend (V8 runtime)
+ * AKcelerateHQ — Expense Tracker · Google Apps Script backend (V8 runtime)
  *
  * Storage: one row per expense in the "Expenses" tab of your own Google Sheet,
  * plus "Categories", "Departments" and "Settings" tabs. Every write runs under

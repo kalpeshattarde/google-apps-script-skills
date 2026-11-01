@@ -230,7 +230,7 @@ test('templates/sharable-app-templates/core: OfflineQueue and ApprovalEngine mod
   assert.notEqual(forgedHmac, hmac);
 });
 
-// 7. Day 02 Expense Tracker: GST 2.0 multi-slab, state code deduction and ITC eligibility
+// 7. Expense Tracker: GST 2.0 multi-slab, state code deduction and ITC eligibility
 test('day-02-expense-tracker: GST 2.0 tax splitting, state code deduction and ITC blocked rules', () => {
   function splitTax(totalAmount, ratePercent, businessGstin, vendorGstin) {
     const rate = Number(ratePercent) || 0;

@@ -1,5 +1,5 @@
 /**
- * Day 01 — Invoice Tracker & Freelancer Billing Studio (Code.gs)
+ * Invoice Tracker & Freelancer Billing Studio (Code.gs)
  *
  * Sharable Google Apps Script template for freelance billing, tax invoicing (GST/LUT/TDS),
  * client directories, and payment tracking.

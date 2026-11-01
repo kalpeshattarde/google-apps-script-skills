@@ -4,6 +4,14 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ## [Unreleased]
 
+### Changed
+
+- **Content directory reorganisation and template series branding cleanup (SC)**, 2026-11-01.
+  - Replaced legacy "30 Apps in 30 Days" and "Day 01/02" wording across sharable templates (`day-01-invoice-tracker` and `day-02-expense-tracker` Code.gs headers, READMEs, and Index.html meta/footers in both `sharable-app-templates/` and `templates/sharable-app-templates/`) with current unified brand ("Free business tools · Google Apps Script + Google Sheets").
+  - Reorganized `AKcelerateHQ-Content` into a numbered 5-folder structure: `00 Plan`, `01 Copy and Scripts`, `02 App Reels`, `03 Social Posts`, and `04 Google Apps Script Kit`.
+  - Updated generator and packaging scripts in `akceleratehq-apps` (`package-reels.js`, `build-content-docs.cjs`, `record.js`, `render.js`, `upload-reels.js`) to target the new numbered folder paths.
+  - Generated unified Master Social Media Plan in Markdown (`AKcelerateHQ_Master_Social_Media_Plan.md`, 192 KB), Interactive HTML (`AKcelerateHQ_Master_Social_Media_Plan.html`, 315 KB with one-click copy buttons and search), and printable PDF (`AKcelerateHQ_Master_Social_Media_Plan.pdf`, 11.7 MB) covering all 242 posts across 43 days with full ready-to-copy captions, spoken scripts, keyword auto-DMs, and n8n automation guides. All 414 tests pass.
+
 ### Added
 
 - **Company Setup Wizard with Drive CDN Photo Uploader, Social Media Links & Dual Setup Presets (`gas-company-setup-wizard`)** (user: "see add setup creation skill where user can add his company details not the actuall app frontent so app will be clean", "also allow to upload the url or pictures like favicon, logo, banner, letterhead, profile pitcure, owner details, business details, time:-like +5:30 kolkata, date format, see where we can store the uploded conent in drive or any where other, give two separate setup global and selected contry", "also alloe to add social media details of the company like Social Media & Portfolio Links Tick the links to print as clickable brand icons in the PDF footer..."). 2026-10-27.

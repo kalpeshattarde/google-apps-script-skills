@@ -7,7 +7,7 @@
   <title>AKcelerateHQ — Expense Tracker</title>
   <meta name="description" content="Track business expenses by category and department, set monthly budgets, and see the GST input tax credit you can claim. Works in your browser or synced to your own Google Sheet.">
   <meta property="og:title" content="AKcelerateHQ — Expense Tracker">
-  <meta property="og:description" content="Expenses, budgets, receipts and GST input credit in one free tool. Day 02 of 30 Apps in 30 Days.">
+  <meta property="og:description" content="Expenses, budgets, receipts and GST input credit in one free tool by AKcelerateHQ.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#4f46e5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +17,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M8 22l5-6 4 3 7-9' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
 /* ============================================================================
-   AKcelerateHQ — Day 02 Expense Tracker. Same design system as Day 01 (soft
+   AKcelerateHQ — Expense Tracker. Same design system as the Invoice Studio template (soft
    neutrals, one indigo accent, left sidebar on desktop, Day + Night themes).
    Chart colours were validated for both surfaces: --viz-1 is the only series
    hue, --viz-de is the de-emphasis grey, status fills always ship with an icon
@@ -82,11 +82,11 @@ a{color:var(--accent);text-underline-offset:2px}
 code{font-family:var(--f-mono);font-size:.92em;background:var(--surface2);padding:1px 5px;border-radius:4px}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-/* Market visibility (same rule as Day 01): data-m="india" / "global" blocks follow the India/Global switch */
+/* Market visibility (same rule as the Invoice Studio): data-m="india" / "global" blocks follow the India/Global switch */
 :root[data-mkt="india"] [data-m="global"],:root:not([data-mkt]) [data-m="global"]{display:none!important}
 :root[data-mkt="global"] [data-m="india"]{display:none!important}
 
-/* Top bar + nav (Day 01 app shell) */
+/* Top bar + nav (Invoice Studio app shell) */
 header.top{display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 18px;box-shadow:var(--sh-sm)}
 .brand{display:flex;align-items:center;gap:13px;min-width:0;cursor:pointer;user-select:none}
@@ -396,7 +396,7 @@ tfoot td{font-weight:700;background:var(--surface2)}
   <div class="topbar">
     <div class="brand" id="brandBtn" role="button" tabindex="0" aria-label="Go to dashboard">
       <svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="11" fill="#4f46e5"/><path d="M11 29l7-8 5 4 10-12" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33" cy="13" r="3.4" fill="#38bdf8"/></svg>
-      <div class="bt"><span class="eyebrow">AKcelerateHQ · Day 02</span><strong id="brandName">Expense Tracker</strong></div>
+      <div class="bt"><span class="eyebrow">AKcelerateHQ · Free tool</span><strong id="brandName">Expense Tracker</strong></div>
     </div>
     <div class="ctrls">
       <button type="button" class="tbtn mobile-toggle" id="menuBtn" aria-controls="nav" aria-expanded="false">☰ Menu</button>
@@ -741,7 +741,7 @@ tfoot td{font-weight:700;background:var(--surface2)}
 
 <footer class="app-footer">
   <div><strong>AKcelerateHQ</strong><br>Free tools to start · Custom builds when you need more</div>
-  <div>Day 02 of 30 Apps in 30 Days · MIT licence · <a href="https://www.akceleratehq.com" target="_blank" rel="noopener">akceleratehq.com</a></div>
+  <div>MIT licence · <a href="https://www.akceleratehq.com" target="_blank" rel="noopener">akceleratehq.com</a></div>
 </footer>
 </div>
 
@@ -2646,7 +2646,7 @@ $('btnClearAll').addEventListener('click', clearAll);
 window.addEventListener('storage', function (e) { if (e.key === KEY && !isGas) { loadLocal(); renderAll(); } });
 window.addEventListener('scroll', hideTip, { passive: true });
 
-/* ---------- theme (shared key with Day 01) ---------- */
+/* ---------- theme (shared key with the Invoice Studio) ---------- */
 (function () {
   var r = document.documentElement, b = $('themeBtn');
   function set(t) { r.setAttribute('data-theme', t); b.textContent = t === 'light' ? '🌙 Night mode' : '☀️ Day mode'; try { localStorage.setItem('ak_theme', t); } catch (e) {} }

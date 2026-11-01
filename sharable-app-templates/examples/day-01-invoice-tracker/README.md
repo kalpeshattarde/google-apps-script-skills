@@ -1,5 +1,5 @@
-# Invoice Studio & Freelancer Toolkit — Day 1 Template
-**AKcelerateHQ — 30 Apps in 30 Days**
+# Invoice Studio & Freelancer Toolkit — Free Template
+**AKcelerateHQ — free business tools**
 
 > Category: Finance, Billing & Freelancer Operations  
 > License: MIT  
