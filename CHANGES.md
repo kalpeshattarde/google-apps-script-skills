@@ -288,6 +288,16 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Fixed
 
+- **Review of the sharable-template commits (f40e489..04e53a7; RV)**, 2026-11-01. Both copies of each file changed (`templates/sharable-app-templates/` and `sharable-app-templates/`).
+  - Company Setup, saving: when an upload failed, the dialog put the whole picture into the field as a `data:` URL, and saving then failed. A Script Property value holds at most 9 KB. Now the field keeps its value and the dialog shows why. Saving refuses `data:` pictures over 8 KB and names the field.
+  - Company Setup, uploads: only PNG, JPEG, WebP or GIF of at most 2 MB, with the type read from the file's bytes; SVG is refused (the `Images.gs` rules). When an admin has turned off link sharing, the upload trashes the file and says so, instead of returning a link that never shows. The dialog checks the size before sending.
+  - Company Setup, footer: links print only when they are `http(s)` (no `data:`), and the HTML is escaped.
+  - Company Setup, defaults: the reusable module no longer defaults to one real business (name, founder, website). New copies start empty, which also makes `isComplete()` and the "Setup Required" prompt work: before, the default name made set-up always look complete.
+  - Approvals: the skill's `doGet` passes `decision: 'approve'`, so the engine wrote `APPROVE`. Its "already decided" check knows only `APPROVED`, so the other link in the same email could still overturn the decision. Now approve/reject map to APPROVED/REJECTED and anything else (also inherited names like `constructor`) throws. Also fixed: tokens are compared in constant time; audit cells keep formula-looking text as text; a link without an approver no longer throws. The skill's example drops `XFrameOptionsMode.ALLOWALL` and says who must be able to open the web app.
+  - Facts: the `lh3.googleusercontent.com/d/{id}` and `uc?export=view` links are labelled "community pattern, unverified" in the code, the skill and `research/sources.md` (no "permanent", "CORS" or "multi-account" claims). Removed the claim that Script Properties are "encrypted". Recipe 35 lists the checks to run on a real account.
+  - Data: tests and `share-link.mjs` help use a placeholder spreadsheet id and example.com links; the day-01 guide's phone number, emails and UPI handle are placeholders (the brand, the credit link and the live "Make a copy" link stay, as the user chose).
+  - Tests: four new tests run the real `CompanySetup.gs` and `ApprovalEngine.gs` on the fakes, where the old tests checked copies of the code. A "twin" test keeps the two template trees identical. 16 of 17 mutations were caught; the survivor only skips a quick pre-check.
+
 - **Pages audited with the page checker (HF; user: "templates/frontend — fix all html file")**, 2026-10-26.
   - Audit: all 10 blueprints and an app with every page plus own tables, as owner, editor, viewer and customer.
   - Fixed:

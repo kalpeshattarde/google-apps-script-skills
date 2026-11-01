@@ -91,7 +91,7 @@ function doGet(e) {
 
     var result = ApprovalEngine.processDecision({
       recordId: p.rec,
-      decision: p.act,
+      decision: p.act, // 'approve' or 'reject' → APPROVED / REJECTED; anything else throws
       actorEmail: p.approver,
       sheetName: 'LeaveRequests',
       idColumn: 1,
@@ -101,12 +101,18 @@ function doGet(e) {
     return renderDecisionCard_(result);
   }
 
-  // Standard web app rendering
+  // Standard web app rendering. Keep the default X-Frame-Options (no ALLOWALL): other sites
+  // must not be able to frame an approval page.
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Leave Approval Portal')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    .setTitle('Leave Approval Portal');
 }
 ```
+
+Once a request is `APPROVED` or `REJECTED`, `processDecision` returns `alreadyDecided` for every later click, so the other link in the email can't change the decision.
+
+**Before you deploy:**
+- The person approving must be able to open the web app, so **Who has access** can't stay "Only myself". Use "Anyone within <your domain>" or "Anyone with a Google account". The signed token is what proves the link's approver.
+- The link decides on first open (a GET). Anything that opens links in emails automatically, such as a mail security scanner, would decide in the manager's name (unverified whether your mail system does this). If that matters, have the link open a page that shows the request with Approve / Reject buttons, and decide only on the button (`google.script.run`).
 
 ---
 

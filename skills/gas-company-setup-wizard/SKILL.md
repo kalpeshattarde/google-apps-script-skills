@@ -1,6 +1,6 @@
 ---
 name: gas-company-setup-wizard
-description: Decouples administrative company setup from the operational frontend. Guides building in-sheet dialogs for founder/owner profiles, Drive CDN photo uploading, social media links & clickable PDF footer icons, dual presets, and tax/banking tokens.
+description: Decouples administrative company setup from the operational frontend. Guides building in-sheet dialogs for founder/owner profiles, Drive photo uploading, social media links & clickable PDF footer icons, dual presets, and tax/banking tokens.
 ---
 
 Kit root: `../google-apps-script/` in an installed skill pack, otherwise `../../` from this file.
@@ -15,7 +15,7 @@ When building sharable Google Apps Script business applications (such as invoice
 
 **The Solution:** Decouple administrative company configuration from the operational frontend:
 1. **Isolated Admin Modal in Google Sheets:** Business owners configure their profile inside a dedicated, container-bound dialog (`SpreadsheetApp.getUi().showModalDialog()`).
-2. **Drive CDN Image Uploader:** Owners upload logos, favicons, banners, letterheads, profile pictures, stamps, signatures, and payment QR codes directly to Google Drive, instantly generating permanent, high-speed CDN URLs (`https://lh3.googleusercontent.com/d/{fileId}`) that embed reliably in web apps and PDFs without multi-account auth prompts.
+2. **Drive Image Uploader:** Owners upload logos, favicons, banners, letterheads, profile pictures, stamps, signatures, and payment QR codes (PNG, JPEG, WebP or GIF, ≤ 2 MB) to Google Drive. Each one is shared with anyone who has the link, and the dialog stores a short link to it (`https://lh3.googleusercontent.com/d/{fileId}`: a community pattern, unverified; see below).
 3. **Dual Global & Selected Country Presets:** Instant one-click presets for India 🇮🇳 (INR ₹, GSTIN/PAN, IFSC, UPI QR, +5:30 Kolkata, DD/MM/YYYY), United States 🇺🇸 (USD $, EIN, Routing, MM/DD/YYYY), United Kingdom 🇬🇧 (GBP £, VAT, Sort Code, DD/MM/YYYY), UAE 🇦🇪 (AED, TRN, IBAN), Singapore 🇸🇬 (SGD, UEN, PayNow), and Global Multi-Currency 🌍 (USD, UTC, YYYY-MM-DD).
 4. **Standard Script Properties Persistence:** Values are validated and stored in `PropertiesService.getScriptProperties()` under standard `SETTING_*` keys.
 5. **Clean Operational Frontend:** The main web app (`Index.html`) contains zero administrative setup forms; it simply consumes resolved tokens via `Branding.get()` or `loadCompanySettings()`.
@@ -37,7 +37,7 @@ When building sharable Google Apps Script business applications (such as invoice
 |                                     │                                             |
 |          ┌──────────────────────────┴──────────────────────────┐                  |
 |          ▼                                                     ▼                  |
-|  Google Drive CDN Uploader                            saveCompanySettings(form)   |
+|  Google Drive Uploader                                saveCompanySettings(form)   |
 |  Folder: '[App] - Brand Assets'                                │                  |
 |  Direct: lh3.googleusercontent.com/d/{id}                      ▼                  |
 |          │                                      CompanySetup.gs (Validation)     |
@@ -47,7 +47,7 @@ When building sharable Google Apps Script business applications (such as invoice
 |        ┌────────────────────────────┴────────────────────────────┐                |
 |        ▼                                                         ▼                |
 | PropertiesService (SETTING_*)                             Settings Sheet Tab     |
-| (Encrypted, Admin-Only)                                   (Human-Readable)        |
+| (one value ≤ 9 KB)                                        (Human-Readable)        |
 +-----------------------------------------------------------------------------------+
                                       │
                                       ▼
@@ -67,25 +67,26 @@ When building sharable Google Apps Script business applications (such as invoice
 
 ---
 
-## Photo Uploader & Google Drive CDN Engine
+## Photo Uploader (Google Drive)
 
-### The Problem with Google Drive Links
-Standard Google Drive share links (`drive.google.com/file/d/{id}/view`) fail when embedded inside HTML `<img src="...">` tags or headless PDF rendering engines because Google triggers multi-account OAuth redirection loops.
+### Why not the normal Drive link
+`drive.google.com/file/d/{id}/view` opens Drive's viewer page, not the picture, so it can't be the `src` of an `<img>`.
 
-### The Solution: Direct Google UserContent CDN Links
-When an asset is uploaded via `CompanySetup.uploadAsset()`, Google Apps Script:
-1. Creates or locates the dedicated container folder: `[AppName] - Brand Assets` in Google Drive.
-2. Writes the file blob with clean sanitization.
-3. Sets public view permission: `file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW)`.
-4. Returns the direct Google UserContent CDN link:
-   ```
-   https://lh3.googleusercontent.com/d/{fileId}
-   ```
-This direct CDN link:
-- Supports cross-origin resource sharing (CORS).
-- Embeds directly into `<img>` tags in web apps, email templates, and `PdfEngine.gs`.
-- Avoids Google multi-account cookie confusion.
-- Remains permanently stored in the owner's Google Drive.
+### What `CompanySetup.uploadAsset()` does
+1. Checks the picture: PNG, JPEG, WebP or GIF, read from the file's first bytes (not its name); at most 2 MB; SVG refused (it can carry script). Same rules as `templates/modules/Images.gs`.
+2. Creates or locates the folder `[AppName] - Brand Assets` next to the spreadsheet (or in My Drive).
+3. Shares the file with anyone who has the link: `file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW)` (Documented). Domain admins can turn this off; `setSharing` then throws, and `uploadAsset` moves the file to the trash and returns `{ success: false, error }` so no dead link is saved.
+4. Returns `url: https://lh3.googleusercontent.com/d/{fileId}` (and `viewUrl: https://drive.google.com/uc?export=view&id={fileId}`).
+
+| Fact | Status |
+|---|---|
+| Link sharing: anyone with the link can view, no sign-in; admins can turn it off | Documented ([Access](https://developers.google.com/apps-script/reference/drive/access)) |
+| `lh3.googleusercontent.com/d/{id}` and `uc?export=view` show a link-shared picture in `<img>`, emails and PDFs made from HTML | **Community pattern, unverified**: not in Google's documentation. Nothing says it keeps working, sends CORS headers, or avoids several-account problems. Check it on your account (recipe 35, [research/sources.md](../../research/sources.md)) |
+| A picture kept as a `data:` URL must fit one Script Property value (9 KB) | Documented (Quotas). Saving refuses `data:` pictures over 8 KB; upload them instead |
+
+**Every uploaded picture is public to anyone who has its link**, including the signature and the stamp. Upload only what you would print on an invoice anyway. For pictures that must stay private, use the kit's Images module (`app-image:<id>`, skill `gas-image-urls`).
+
+If an upload fails, the dialog shows why and keeps the field's old value. Paste an `https://` link to the picture instead.
 
 ### Quick-Apply Branding Targets
 The uploader provides instant 1-click binding to any branding target:
@@ -134,12 +135,12 @@ All business applications standardise on these `SETTING_*` keys:
 | `SETTING_SELECTED_COUNTRY` | `string` (e.g. `'GLOBAL'`, `'IN'`, `'US'`) | `'GLOBAL'` | Active country preset identifier |
 | `SETTING_BUSINESS_NAME` | `string` (min 2 chars) | `APP.BRAND.COMPANY_NAME` | Official legal business name for invoices & tax docs |
 | `SETTING_APP_NAME` | `string` | `APP.NAME` | Customer-facing trade / application title |
-| `SETTING_FOUNDER_NAME` | `string` | `'Kalpesh Attarde'` | Personal name of founder or authorised signatory |
-| `SETTING_FOUNDER_TITLE` | `string` | `'Founder & Lead Architect'` | Signatory designation (CEO, Director, Proprietor) |
+| `SETTING_FOUNDER_NAME` | `string` | `""` | Personal name of founder or authorised signatory |
+| `SETTING_FOUNDER_TITLE` | `string` | `""` | Signatory designation (CEO, Director, Proprietor) |
 | `SETTING_FOUNDER_EMAIL` | `email` pattern | `""` | Direct contact email of founder |
 | `SETTING_FOUNDER_PHONE` | `string` | `""` | Direct contact telephone / WhatsApp |
-| `SETTING_TAGLINE` | `string` | `'CRM · AUTOMATION · DASHBOARDS'` | Corporate tagline printed on letterheads |
-| `SETTING_WEBSITE_URL` | `url` pattern | `'https://akceleratehq.com'` | Corporate website URL |
+| `SETTING_TAGLINE` | `string` | `""` | Corporate tagline printed on letterheads |
+| `SETTING_WEBSITE_URL` | `url` pattern | `""` | Corporate website URL |
 | `SETTING_PRINT_WEBSITE` | `'true'` \| `'false'` | `'true'` | Print website icon in PDF footer |
 | `SETTING_PERSONAL_PORTFOLIO_URL` | `url` pattern | `""` | Founder personal portfolio URL |
 | `SETTING_PRINT_PERSONAL_PORTFOLIO` | `'true'` \| `'false'` | `'false'` | Print personal portfolio icon in PDF footer |
@@ -155,14 +156,14 @@ All business applications standardise on these `SETTING_*` keys:
 | `SETTING_PRINT_YOUTUBE` | `'true'` \| `'false'` | `'false'` | Print YouTube icon in PDF footer |
 | `SETTING_FACEBOOK_URL` | `url` pattern | `""` | Facebook page URL |
 | `SETTING_PRINT_FACEBOOK` | `'true'` \| `'false'` | `'false'` | Print Facebook icon in PDF footer |
-| `SETTING_PROFILE_PIC_URL` | `url` pattern (Drive CDN) | `""` | Founder photo / avatar URL |
+| `SETTING_PROFILE_PIC_URL` | `url` pattern (Drive link) | `""` | Founder photo / avatar URL |
 | `SETTING_FAVICON_URL` | `url` pattern (.ico/.png) | `""` | Application favicon icon URL |
-| `SETTING_LOGO_URL` | `url` pattern (Drive CDN) | `""` | Official company logo URL |
-| `SETTING_BANNER_URL` | `url` pattern (Drive CDN) | `""` | Top header / portal hero banner URL |
-| `SETTING_LETTERHEAD_URL` | `url` pattern (Drive CDN) | `""` | Full-width letterhead header banner URL |
-| `SETTING_STAMP_URL` | `url` pattern (Drive CDN) | `""` | Official company stamp or seal image URL |
-| `SETTING_SIGNATURE_URL` | `url` pattern (Drive CDN) | `""` | Transparent PNG digital signature URL |
-| `SETTING_PAYMENT_QR_URL` | `url` pattern (Drive CDN) | `""` | Payment / UPI QR code image URL |
+| `SETTING_LOGO_URL` | `url` pattern (Drive link) | `""` | Official company logo URL |
+| `SETTING_BANNER_URL` | `url` pattern (Drive link) | `""` | Top header / portal hero banner URL |
+| `SETTING_LETTERHEAD_URL` | `url` pattern (Drive link) | `""` | Full-width letterhead header banner URL |
+| `SETTING_STAMP_URL` | `url` pattern (Drive link) | `""` | Official company stamp or seal image URL |
+| `SETTING_SIGNATURE_URL` | `url` pattern (Drive link) | `""` | Transparent PNG digital signature URL |
+| `SETTING_PAYMENT_QR_URL` | `url` pattern (Drive link) | `""` | Payment / UPI QR code image URL |
 | `SETTING_BRAND_COLOR` | `^#[0-9a-fA-F]{6}$` | `'#0f766e'` | Primary brand hex color for UI and headers |
 | `SETTING_COMPANY_ADDRESS` | `string` (multi-line) | `""` | Registered corporate physical address |
 | `SETTING_TAX_ID` | `string` | `""` | GSTIN, VAT, EIN, or national tax identifier |
@@ -300,7 +301,7 @@ function initApp() {
 - [ ] **Menu Accessibility:** "⚙️ App Admin" → "🏢 Company Setup & Visual Identity" opens an 820x680 modal dialog in Google Sheets.
 - [ ] **Dual Setup Modes:** Switching between "Selected Country" and "Global" adapts currency, timezone, date formats, and banking labels instantly.
 - [ ] **Country Presets:** Clicking India 🇮🇳 sets INR, +5:30 Asia/Kolkata, DD/MM/YYYY, GSTIN, and IFSC. Clicking USA 🇺🇸 sets USD, -05:00 Eastern, MM/DD/YYYY, EIN, and Routing.
-- [ ] **Drive CDN Image Upload:** Choosing a photo uploads the file into `[AppName] - Brand Assets` in Google Drive with public view permissions and yields a `https://lh3.googleusercontent.com/d/{fileId}` direct CDN URL.
+- [ ] **Drive Image Upload:** Choosing a PNG, JPEG, WebP or GIF of at most 2 MB uploads it into `[AppName] - Brand Assets`, shares it by link and fills the field with `https://lh3.googleusercontent.com/d/{fileId}`. An SVG, a larger file or blocked link sharing shows an error and leaves the field unchanged (`node --test tests/sharable-templates.test.mjs`). Check that the link shows on your account (recipe 35).
 - [ ] **Quick-Apply Buttons:** Clicking "Set as Logo", "Set as Favicon", or "Set as Profile Picture" populates the respective input and updates live preview immediately.
 - [ ] **Time & Date Formatting:** `CompanySetup.formatDateTime()` outputs formatted timestamps conforming to the configured timezone and date/time patterns.
 - [ ] **Clean Frontend Guarantee:** Inspecting `Index.html` verifies zero administrative setup forms or bank account input fields exist.

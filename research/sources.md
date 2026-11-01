@@ -227,6 +227,9 @@ Used by `templates/modules/Images.gs`, `UI.image` / `UI.prepareImage` (UiKit), r
 | `https://drive.google.com/thumbnail?id=<id>&sz=w<px>` shows a link-shared Drive picture in an `<img>` | Community pattern, unverified | Not in Google's documentation; check on your account (recipe 35) |
 | `setSharing(Access.PRIVATE, Permission.VIEW)` removes link access again | Unverified | Not documented as a pair; `Images.gs` reads `getSharingAccess()` back and fails if it is not `PRIVATE` |
 | data: image URIs display in HtmlService pages | Kit observation (local browsers only) | The uploaded logo (recipe 30) is served this way; not checked on a deployment |
+| `https://lh3.googleusercontent.com/d/<id>` shows a link-shared Drive picture in an `<img>`, an email or a PDF made from HTML; whether it keeps working, sends CORS headers or avoids several-account sign-in problems is not stated anywhere | Community pattern, unverified | Not in Google's documentation (added 2026-11-01). `CompanySetup.gs` (sharable templates) returns it from `uploadAsset`; check on your account (recipe 35) |
+| `https://drive.google.com/uc?export=view&id=<id>` shows a link-shared Drive picture | Community pattern, unverified | Not in Google's documentation (added 2026-11-01); `CompanySetup.gs` returns it as `viewUrl` |
+| A picture stored as a data: URL in a Script Property must fit one value (9 KB) | Documented (limit) | [Quotas](https://developers.google.com/apps-script/guides/services/quotas): 9 KB per value. `CompanySetup.gs` refuses data: pictures over 8 KB and uploads bigger ones to Drive |
 
 ### Added 2026-10-21: AI agents and Agent Skills
 

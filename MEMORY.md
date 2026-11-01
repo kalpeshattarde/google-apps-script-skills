@@ -90,6 +90,9 @@ Durable facts, decisions and lessons for future work on this kit — the things 
 
 ## Tooling lessons
 
+- **A test that pastes the code it checks can't catch a regression** (found 2026-11-01 reviewing the sharable templates): the footer and pattern tests rebuilt `getPdfFooterSocialHtml` and the regexes inside the test, so they passed whatever `CompanySetup.gs` did. Load the real `.gs` with `loadGs` (`tests/lib/load-gs.mjs`) on the fakes, which already model link sharing being blocked and the 9 KB property limit, and run a mutation or two against the old code.
+- **Backslashes in heredocs get collapsed by this Bash tool** (2026-11-01): `\\/` in a `<<'EOF'` block arrived as `/`, breaking regexes in a generated test and in a mutants file. Write files that contain backslashes with the Write/Edit tools.
+
 - A test run with `--test-reporter=spec` and several files can print nothing for minutes and then everything at once: it is buffering, not a hang (the full suite took 7½ minutes on 2026-10-26). A test process whose CPU time stays flat while Chrome runs is usually waiting on the page, which is normal.
 - Extracting a template's `<body>` markup with `indexOf('>', bodyStart)` stops at the `>` inside `data-boot="<?= bootJson ?>"`; match the tag with quoted attributes: `/<body\b(?:[^>"]|"[^"]*")*>/` (2026-10-26). In a `node -e` script, `\b` reached the file as a backspace character — another reason to write scripts with the file tool.
 

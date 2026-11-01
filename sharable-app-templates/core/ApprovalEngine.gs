@@ -26,6 +26,26 @@ var ApprovalEngine = (function() {
     }).join('');
   }
 
+  // Compares without returning early on the first difference (as safeEqual_ in the kit's Utils.gs).
+  function safeEqual_(a, b) {
+    var x = String(a === null || a === undefined ? '' : a);
+    var y = String(b === null || b === undefined ? '' : b);
+    var diff = x.length ^ y.length;
+    for (var i = 0; i < Math.max(x.length, y.length); i++) diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);
+    return diff === 0;
+  }
+
+  // Text from links and forms is stored as text: Sheets treats a leading = + - @ as a formula
+  // (as sanitizeCellValue_ in the kit's Utils.gs).
+  function cell_(value) {
+    if (typeof value !== 'string') return value;
+    return /^[=+\-@]/.test(value) ? "'" + value : value;
+  }
+
+  // The token's action ('approve' / 'reject') or the status itself → the status written to the sheet.
+  // Anything else is refused, so the "already decided" check below always recognises what was written.
+  var STATUS_FOR_DECISION = { approve: 'APPROVED', approved: 'APPROVED', reject: 'REJECTED', rejected: 'REJECTED' };
+
   return {
     /**
      * Generate a tamper-proof approval or rejection action token.
@@ -48,12 +68,12 @@ var ApprovalEngine = (function() {
      * Verify an action token received from an email link or HTTP request.
      */
     verifyActionToken: function(recordId, action, approverEmail, expiresAt, token) {
-      if (Date.now() > Number(expiresAt)) {
+      if (!isFinite(Number(expiresAt)) || Date.now() > Number(expiresAt)) {
         return { valid: false, error: 'Approval link has expired.' };
       }
-      var payload = [recordId, action, approverEmail.toLowerCase().trim(), expiresAt].join('|');
+      var payload = [recordId, action, String(approverEmail || '').toLowerCase().trim(), expiresAt].join('|');
       var expectedSig = signPayload_(payload);
-      if (expectedSig !== token) {
+      if (!safeEqual_(expectedSig, token)) {
         return { valid: false, error: 'Invalid or forged approval token.' };
       }
       return { valid: true };
@@ -88,6 +108,9 @@ var ApprovalEngine = (function() {
      * Validate and record state transition under LockService.
      */
     processDecision: function(opts) {
+      var key = String(opts.decision || '').trim().toLowerCase();
+      var newStatus = Object.prototype.hasOwnProperty.call(STATUS_FOR_DECISION, key) ? STATUS_FOR_DECISION[key] : '';
+      if (!newStatus) throw new Error('Unknown decision "' + opts.decision + '": use approve or reject.');
       var lock = LockService.getScriptLock();
       try {
         lock.waitLock(10000);
@@ -126,7 +149,6 @@ var ApprovalEngine = (function() {
           };
         }
 
-        var newStatus = opts.decision.toUpperCase(); // 'APPROVED' or 'REJECTED'
         requestsSheet.getRange(rowIdx, statusCol + 1).setValue(newStatus);
 
         // Update audit log
@@ -160,12 +182,13 @@ var ApprovalEngine = (function() {
       }
       auditSheet.appendRow([
         new Date(),
-        audit.recordId,
-        audit.actor,
-        audit.previousStatus,
+        cell_(String(audit.recordId)),
+        cell_(String(audit.actor || '')),
+        cell_(audit.previousStatus),
         audit.newStatus,
-        audit.notes
+        cell_(String(audit.notes || ''))
       ]);
     }
   };
 })();
+

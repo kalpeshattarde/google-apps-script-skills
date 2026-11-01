@@ -28,12 +28,37 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-10-27. Completed CSW task: Company Setup Wizard Skill & Configuration Dialog (`gas-company-setup-wizard`) with Google Drive CDN photo maker, social media links & clickable PDF footer brand icons, dual setup presets (Global & Selected Country), owner/founder details, regional time/date formatting, and decoupled frontend branding. |
-| Tests | **419/419** (2026-10-27, after ST/SG/TR/TR2/CSW). Static tests 14/14, sharable tests 13/13 clean. |
-| Builds | `--check` clean for all three (2026-10-27). |
+| Last checkpoint | 2026-11-01. ST/SG/TR/TR2/CSW are committed and pushed (last 04e53a7, `main` = `origin/main`). RV (review of the sharable-template commits) done; not committed — waiting for the user. |
+| Tests | **409/409** measured 2026-11-01 at 04e53a7 (the earlier "419" was a miscount). **413/413** final full run 2026-11-01 after RV (sharable 17/17). |
+| Builds | `--check` clean for all three (2026-11-01, after RV). |
 | Other sessions | Branch `main`. |
 
-## Current task (done) — CSW: Company Setup Wizard Skill & Configuration Dialog (`gas-company-setup-wizard`) (2026-10-27)
+## Current task — RV: review of the five unreviewed commits (f40e489..04e53a7) (2026-11-01)
+
+User: "continue working". The previous next step (commit/push CSW) was already done, so this session reviews the other session's sharable-template work (≈ 22,800 lines) against AGENTS.md, as was done for earlier sessions' commits.
+
+Found (baseline 04e53a7):
+- `CompanySetup.gs` calls `https://lh3.googleusercontent.com/d/{id}` a "permanent CDN" link "with CORS"; the skill adds "avoids multi-account cookie confusion". None of this is in `research/sources.md` (ground rule 1). The kit's own `gas-image-urls` labels the comparable Drive thumbnail link "community pattern, unverified".
+- `uploadAsset` accepts any type (SVG too) and any size, and makes every upload public (signature, stamp too). If link sharing is refused (admins can turn it off), it logs and still returns the lh3 link, which then can't show. `Images.gs` checks magic bytes, ≤ 2 MB, no SVG.
+- `CompanySetup.html`: when an upload fails, it puts the whole `data:` URL into the field; `saveSettings` accepts `data:image` URLs and writes them to Script Properties (9 KB per value, Documented) → saving fails for any normal photo.
+- `getPdfFooterSocialHtml` builds HTML without escaping (the URL pattern blocks quotes and `<>`, so not exploitable today; kit rule: escape server-built HTML). Social links accept `data:` URLs.
+- `ApprovalEngine.gs`: token compared with `!==` (kit: `safeEqual_`); audit notes written to the sheet unsanitised (formula injection); `decision` not checked against approve/reject.
+- Tests and `share-link.mjs` help use a real spreadsheet id and personal social URLs (ground rule 2). The day-01 README's "Make a copy" link is the user's published template: ask, don't change.
+- `sharable-app-templates/` and `templates/sharable-app-templates/` hold copies of the same files (differ only by a trailing newline); no test keeps them equal.
+- Not a problem: the save/upload functions have no permission check, but the apps deploy with `access: MYSELF` and the dialog runs as the sheet's editor, who can edit the script anyway.
+
+| # | Work | Status |
+|---|---|---|
+| RV1 | Upload path (both copies of `CompanySetup.gs`/`.html`): PNG/JPEG/WebP/GIF by magic bytes, ≤ 2 MB, no SVG; refused link sharing reported, no dead link; client keeps the field unchanged on failure (no data: fallback); `data:` URLs over the property limit refused with a clear message; footer HTML escaped; social links http(s) only; tests | done: 2 tests on the fakes (fail on the old code), 10 mutations, 9 caught (the survivor only skips a quick pre-check); dialog's failed upload, too-large file and maker driven in headless Chrome with a failing `google.script.run` stub: field kept, error shown, no page errors |
+| RV2 | Facts: lh3 / `uc?export=view` labelled "community pattern, unverified" in the `.gs` header and the skill; invented claims removed; `research/sources.md` rows | done: also "Encrypted, Admin-Only" Script Properties claim removed; 3 rows in sources (pictures section); recipe 35 "Brand pictures" checks; skill says every upload is public by link |
+| RV3 | `ApprovalEngine.gs` (both copies): constant-time compare, sanitised audit cells, decision allow-list; tests | done. Found a real bug: the skill passes `decision: 'approve'`, the engine wrote `APPROVE`, and the "already decided" check only knows `APPROVED`, so the reject link could overturn an approval. Now approve/reject → APPROVED/REJECTED, anything else throws. Also: missing approver no longer throws, non-numeric expiry refused. Skill example: no `ALLOWALL`; notes on access ("Only myself" can't work for approvers) and on links opened automatically by mail scanners (unverified). 1 test, 7/7 mutations caught (incl. an inherited name such as `constructor` as the decision, found in self-review) |
+| RV4 | Placeholder ids and `example.com` URLs in tests and `share-link.mjs` help | done. Tests and CLI help use `1ExampleSheetId_…` and example.com; the copy-based footer test now calls the real function. User chose (2026-11-01): **core defaults neutral** (empty business/founder/tagline/website, app name "My App"; this also makes `isComplete()` and the set-up prompt work), and for the examples **keep links, hide contacts**: brand name, day-02 credit link and the live "Make a copy" link stay; the day-01 guide's phone, emails and UPI handle are placeholders |
+| RV5 | Mirror test: a file in both trees must be identical; make them identical | done: test "identical twin" (drift caught); rule: edit `templates/sharable-app-templates/`, then copy to `sharable-app-templates/` |
+| Z | CHANGES, MEMORY lesson, rebuild, full tests, `--check`; ask before commit/push | done: CHANGES (Fixed: RV entry), MEMORY (2 tooling lessons), all three builds rebuilt and `--check` clean, full run 413/413 |
+
+Next step: ask the user whether to commit and push RV (one commit; files in `git status`). Ideas after that: run recipe 35's "Brand pictures" checks on a real account; make `create-sharable-app.mjs` refuse to write inside the kit without `--out`. Also noted (not changed): `create-sharable-app.mjs` writes into `sharable-app-templates/templates/<slug>` inside the kit when `--out` is not given.
+
+## Last task (done, pushed 04e53a7) — CSW: Company Setup Wizard Skill & Configuration Dialog (`gas-company-setup-wizard`) (2026-10-27)
 
 User requests:
 - "see add setup creation skill where user can add his company details not the actuall app frontent so app will be clean"
@@ -48,7 +73,7 @@ User requests:
 | CSW3 | Integration: Update `SKILL.md` routing table, `README.md` skills table and totals (55 specialized + master = 56 total), `AGENT-SETUP.md`, `CONTEXT.md`, `MEMORY.md`, and `SKILL-AND-RECIPE-GUIDE.md` | done |
 | CSW4 | Verification: Added test cases to `tests/sharable-templates.test.mjs` (13/13 passing), ran all 3 builds with `--check`, ran `node --test tests/static.test.mjs` (14/14 passing), updated `CHANGES.md` | done |
 
-Next step: Review git status, verify all builds and tests, and commit/push to origin/main.
+Next step: done — committed and pushed (12345e4, 04e53a7).
 
 ## Last task (done and pushed to main) — ST: Sharable App Templates & Skill (`gas-sharable-app-templates`) (2026-10-27)
 
@@ -676,5 +701,6 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-10-26 | OW committed and pushed to main as 1ec69c0 (user said yes) |
 | 2026-10-27 | OW5 done: outgoing statuses + phone-typed messages; 27 OpenWA tests, 44 mutations; 396/396; builds clean; not committed |
 | 2026-10-27 | OW5 committed and pushed to main as 5a43fb1 (user said yes) |
+| 2026-11-01 | ST/SG/TR/TR2/CSW found pushed (04e53a7); verified 409/409. RV review: uploads, saving, footer, approvals, facts, data, twin test; 413/413; builds clean; not committed |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

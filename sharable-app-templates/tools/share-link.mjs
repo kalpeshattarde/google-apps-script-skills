@@ -38,8 +38,8 @@ Commands:
   list                            List registered templates in registry.json
 
 Examples:
-  node sharable-app-templates/tools/share-link.mjs url 1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY
-  node sharable-app-templates/tools/share-link.mjs set-id --dir ./my-app --id 1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY
+  node sharable-app-templates/tools/share-link.mjs url 1ExampleSheetId_0123456789abcdefghijKLMNOPQ
+  node sharable-app-templates/tools/share-link.mjs set-id --dir ./my-app --id 1ExampleSheetId_0123456789abcdefghijKLMNOPQ
 `);
     process.exit(0);
   }

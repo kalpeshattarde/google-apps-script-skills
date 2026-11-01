@@ -733,19 +733,19 @@
         <div class="form-row">
           <div class="form-col">
             <label for="founderName">Personal Name / Founder</label>
-            <input type="text" id="founderName" value="Kalpesh Attarde" placeholder="e.g. Kalpesh Attarde">
+            <input type="text" id="founderName" value="" placeholder="e.g. your full name">
             <div class="hint">Authorised signatory name printed on official letters &amp; contracts.</div>
           </div>
           <div class="form-col">
             <label for="founderTitle">Designation / Role Title</label>
-            <input type="text" id="founderTitle" value="Founder &amp; Lead Architect" placeholder="e.g. Founder, CEO, Proprietor">
+            <input type="text" id="founderTitle" value="" placeholder="e.g. Founder, CEO, Proprietor">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-col">
             <label for="founderEmail">Personal / Direct Email</label>
-            <input type="email" id="founderEmail" placeholder="founder@akceleratehq.com">
+            <input type="email" id="founderEmail" placeholder="founder@example.com">
           </div>
           <div class="form-col">
             <label for="founderPhone">Direct WhatsApp / Phone</label>
@@ -772,19 +772,19 @@
         <div class="form-row">
           <div class="form-col">
             <label for="businessName">Company Legal / Entity Name *</label>
-            <input type="text" id="businessName" value="AKcelerateHQ" placeholder="e.g. AKcelerateHQ" required>
+            <input type="text" id="businessName" value="" placeholder="e.g. Example Traders Pvt Ltd" required>
             <div class="hint">The official legal business name printed on invoices and contracts.</div>
           </div>
           <div class="form-col">
             <label for="appName">Application / Trade Display Name</label>
-            <input type="text" id="appName" value="AKcelerateHQ" placeholder="e.g. AKcelerateHQ">
+            <input type="text" id="appName" value="" placeholder="e.g. Example Traders">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-col">
             <label for="tagline">Tagline on Letterhead</label>
-            <input type="text" id="tagline" value="CRM · AUTOMATION · DASHBOARDS" placeholder="CRM · AUTOMATION · DASHBOARDS">
+            <input type="text" id="tagline" value="" placeholder="e.g. Repairs · Rentals · Service">
           </div>
           <div class="form-col">
             <label for="brandColor">Brand Accent Color</label>
@@ -897,7 +897,7 @@
               <span>Print in PDF footer</span>
             </label>
           </div>
-          <input type="url" id="websiteUrl" placeholder="https://akceleratehq.com" value="https://akceleratehq.com">
+          <input type="url" id="websiteUrl" placeholder="https://www.example.com">
         </div>
 
         <div class="social-link-item">
@@ -1158,7 +1158,7 @@
           </div>
           <div class="form-col">
             <label for="accountHolder">Beneficiary / Account Name</label>
-            <input type="text" id="accountHolder" placeholder="e.g. AKcelerateHQ">
+            <input type="text" id="accountHolder" placeholder="e.g. Example Traders Pvt Ltd">
           </div>
         </div>
 
@@ -1175,7 +1175,7 @@
 
         <div class="form-group" id="upiGroup">
           <label for="upiId">UPI ID / Payment Link</label>
-          <input type="text" id="upiId" placeholder="e.g. akcelerate@okhdfcbank or https://buy.stripe.com/...">
+          <input type="text" id="upiId" placeholder="e.g. business@upi or https://buy.stripe.com/...">
           <div class="hint">Rendered on invoices or QR code payment blocks for direct instant remittance.</div>
         </div>
       </section>
@@ -1208,13 +1208,13 @@
           <div class="brand-preview-owner-row">
             <img id="prevAvatar" class="brand-preview-avatar" alt="Avatar">
             <div>
-              <div id="prevFounder" class="brand-preview-founder">Kalpesh Attarde</div>
-              <div id="prevTitle" style="font-size:10px;color:var(--ink-muted);">Founder &amp; Lead Architect</div>
+              <div id="prevFounder" class="brand-preview-founder">Founder name</div>
+              <div id="prevTitle" style="font-size:10px;color:var(--ink-muted);">Title</div>
             </div>
           </div>
 
-          <div id="prevName" class="brand-preview-name">AKcelerateHQ</div>
-          <div id="prevTagline" class="brand-preview-sub">CRM · AUTOMATION · DASHBOARDS</div>
+          <div id="prevName" class="brand-preview-name">Your Company</div>
+          <div id="prevTagline" class="brand-preview-sub"></div>
           <div class="brand-preview-badge" id="prevPrefix">INV-2026-001</div>
 
           <div class="brand-preview-details">
@@ -1542,7 +1542,7 @@
       });
 
       function updateLivePreview() {
-        var bName = document.getElementById('businessName').value.trim() || 'AKcelerateHQ';
+        var bName = document.getElementById('businessName').value.trim() || 'Your Company';
         var fName = document.getElementById('founderName').value.trim() || '';
         var fTitle = document.getElementById('founderTitle').value.trim() || '';
         var tag = document.getElementById('tagline').value.trim() || '';
@@ -1648,11 +1648,20 @@
       var picMakerImg = document.getElementById('picMakerImg');
       var picMakerPlaceholder = document.getElementById('picMakerPlaceholder');
 
+      // The server's limit (UPLOAD_MAX_BYTES in CompanySetup.gs), checked here first so nothing large is sent.
+      var MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+      var TOO_LARGE_MESSAGE = 'The picture must be 2 MB or smaller. Make it smaller first, or paste an https link to it.';
+
       if (picMakerFile) {
         picMakerFile.addEventListener('change', function (e) {
           var f = e.target.files && e.target.files[0];
           if (!f) return;
           if (picMakerFileLabel) picMakerFileLabel.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)';
+          if (f.size > MAX_UPLOAD_BYTES) {
+            if (picMakerResultUrl) picMakerResultUrl.value = '';
+            setPicStatus('⚠️ ' + TOO_LARGE_MESSAGE, 'warn');
+            return;
+          }
           setPicStatus('⏳ Reading image & uploading to Google Drive...', 'accent');
 
           var r = new FileReader();
@@ -1675,9 +1684,10 @@
                   ? '⚡ Local preview active. Direct image URL ready!'
                   : '✓ Uploaded to Google Drive under "' + (res.folderName || 'Brand Assets') + '"! CDN URL generated.', 'success');
               },
-              function (errMsg, fallbackData) {
-                if (picMakerResultUrl) picMakerResultUrl.value = fallbackData;
-                setPicStatus('⚠️ Note: ' + errMsg + ' (Data URL created)', 'warn');
+              function (errMsg) {
+                // No data: URL fallback: it would not fit a Script Property, so saving would fail later.
+                if (picMakerResultUrl) picMakerResultUrl.value = '';
+                setPicStatus('⚠️ Not uploaded: ' + errMsg, 'warn');
               }
             );
           };
@@ -1692,6 +1702,11 @@
           var f = e.target.files && e.target.files[0];
           if (!f) return;
           var target = input.getAttribute('data-target');
+          if (f.size > MAX_UPLOAD_BYTES) {
+            hideAlerts();
+            showAlert('alert-error', f.name + ': ' + TOO_LARGE_MESSAGE);
+            return;
+          }
           showAlert('alert-success', '⏳ Uploading ' + f.name + ' to Google Drive...');
 
           var r = new FileReader();
@@ -1704,9 +1719,10 @@
                 applyTargetUrl(target, finalUrl);
                 showAlert('alert-success', '✓ ' + f.name + ' saved to Drive & applied to ' + target.toUpperCase() + '!');
               },
-              function (err, fallback) {
-                applyTargetUrl(target, fallback);
-                showAlert('alert-success', '⚠️ Upload fallback applied to ' + target.toUpperCase());
+              function (err) {
+                // The field keeps its old value: a data: URL fallback would not fit a Script Property.
+                hideAlerts();
+                showAlert('alert-error', f.name + ' was not uploaded: ' + err);
               }
             );
           };

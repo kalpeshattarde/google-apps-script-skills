@@ -7,11 +7,12 @@
  * without administrative clutter.
  *
  * Features:
- * 1. Photo Uploader & Direct URL Maker (Google Drive CDN):
+ * 1. Photo Uploader & Direct URL Maker (Google Drive):
  *    Uploads photos, logos, favicons, banners, letterheads, profile pictures,
- *    stamps, signatures, or payment QR codes to Google Drive with public view
- *    permissions to generate permanent, web-ready direct CDN URLs
- *    (lh3.googleusercontent.com/d/{id}).
+ *    stamps, signatures, or payment QR codes (PNG, JPEG, WebP or GIF, at most 2 MB)
+ *    to Google Drive, shares each one with anyone who has the link, and returns
+ *    lh3.googleusercontent.com/d/{id} — a community pattern, not documented by Google
+ *    (unverified: check it shows on your account, research/sources.md).
  * 2. Owner & Business Identity Details:
  *    - Owner/Founder: personal name, designation/title, profile picture, personal email, phone.
  *    - Business: legal entity name, trade/app title, tagline, website URL, corporate address.
@@ -48,6 +49,37 @@ var CompanySetup = (function () {
     prefix: /^[A-Za-z0-9_-]{1,10}$/,
     timezoneOffset: /^[+-]\d{2}:\d{2}$/
   };
+
+  // Pictures the uploader accepts: the rules of the kit's Images module (templates/modules/Images.gs).
+  // The type comes from the file's first bytes, not its name; SVG is refused because it can carry script.
+  var UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
+  var UPLOAD_TYPES = {
+    'image/png': [0x89, 0x50, 0x4e, 0x47],
+    'image/jpeg': [0xff, 0xd8, 0xff],
+    'image/gif': [0x47, 0x49, 0x46, 0x38], // "GIF8"
+    'image/webp': [0x52, 0x49, 0x46, 0x46] // "RIFF"; "WEBP" follows at byte 8 (checked below)
+  };
+
+  // A Script Property value holds at most 9 KB (Apps Script quotas page), so a picture pasted as a
+  // data: URL must stay below that; anything bigger is uploaded and stored as a short link instead.
+  var MAX_DATA_URL_CHARS = 8 * 1024;
+
+  function imageTypeOf_(bytes) {
+    var head = bytes.slice(0, 12).map(function (b) { return b & 0xff; });
+    for (var type in UPLOAD_TYPES) {
+      if (!Object.prototype.hasOwnProperty.call(UPLOAD_TYPES, type)) continue;
+      var ok = UPLOAD_TYPES[type].every(function (v, i) { return head[i] === v; });
+      if (ok && type === 'image/webp') ok = head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50;
+      if (ok) return type;
+    }
+    return '';
+  }
+
+  function escapeHtml_(value) {
+    return String(value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
 
   var COUNTRY_PRESETS = {
     IN: {
@@ -174,14 +206,14 @@ var CompanySetup = (function () {
   var DEFAULTS = {
     setupMode: 'GLOBAL', // 'GLOBAL' or 'COUNTRY'
     selectedCountry: 'GLOBAL', // 'IN', 'US', 'GB', 'AE', 'SG', 'EU', 'GLOBAL'
-    appName: 'AKcelerateHQ',
-    businessName: 'AKcelerateHQ',
-    founderName: 'Kalpesh Attarde',
-    founderTitle: 'Founder & Lead Architect',
+    appName: 'My App',
+    businessName: '', // empty until the owner saves the wizard, so isComplete() and the set-up prompt work
+    founderName: '',
+    founderTitle: '',
     founderEmail: '',
     founderPhone: '',
-    tagline: 'CRM · AUTOMATION · DASHBOARDS',
-    websiteUrl: 'https://akceleratehq.com',
+    tagline: '',
+    websiteUrl: '',
     printWebsite: true,
     personalPortfolioUrl: '',
     printPersonalPortfolio: false,
@@ -320,8 +352,8 @@ var CompanySetup = (function () {
     var parts = [];
     for (var i = 0; i < links.length; i++) {
       var item = links[i];
-      if (item.print && item.url) {
-        parts.push('<a href="' + item.url + '" target="_blank" style="text-decoration:none;color:inherit;margin:0 4px;" title="' + item.label + '">' + item.icon + ' ' + item.label + '</a>');
+      if (item.print && /^https?:\/\//i.test(item.url || '')) {
+        parts.push('<a href="' + escapeHtml_(item.url) + '" target="_blank" style="text-decoration:none;color:inherit;margin:0 4px;" title="' + escapeHtml_(item.label) + '">' + item.icon + ' ' + escapeHtml_(item.label) + '</a>');
       }
     }
     return parts.join(' &bull; ');
@@ -336,43 +368,58 @@ var CompanySetup = (function () {
   }
 
   /**
-   * Uploads an image asset to Google Drive and produces a permanent direct CDN URL.
-   * Stored under the dedicated folder: '[AppName] - Brand Assets'
+   * Uploads a brand picture to Google Drive, shares it by link and returns a link to show it.
+   * Stored under the dedicated folder: '[AppName] - Brand Assets'.
+   * Every uploaded picture can be viewed by anyone who has its link (pages, emails and PDFs need that).
+   * The returned links are community patterns, not documented by Google (research/sources.md):
+   * `url` = https://lh3.googleusercontent.com/d/{id}, `viewUrl` = drive.google.com/uc?export=view&id={id}.
    * @param {string} base64Data - Raw base64 or Data URL.
    * @param {string} filename - Target file name.
-   * @param {string} mimeType - Image mime type.
-   * @returns {Object} { success: boolean, url: string, directUrl: string, id: string, name: string, folderName: string }
+   * @param {string} [mimeType] - Ignored: the type is read from the file's bytes.
+   * @returns {Object} { success, url, directUrl, viewUrl, driveUrl, id, name, folderName, size } or { success: false, error }
    */
   function uploadAsset(base64Data, filename, mimeType) {
     try {
-      if (!base64Data) {
+      if (!base64Data || typeof base64Data !== 'string') {
         return { success: false, error: 'No image data provided for upload' };
       }
 
-      // If running outside Google Apps Script (e.g. node test runner or local emulator)
+      var cleanBase64 = base64Data;
+      var dataUrlMatch = base64Data.match(/^data:[^;,]*;base64,(.*)$/);
+      if (dataUrlMatch) {
+        cleanBase64 = dataUrlMatch[1];
+      } else if (base64Data.indexOf(',') !== -1) {
+        cleanBase64 = base64Data.split(',')[1];
+      }
+      var tooLarge = { success: false, error: 'The picture must be ' + Math.round(UPLOAD_MAX_BYTES / 1048576) + ' MB or smaller.' };
+      if (cleanBase64.length > Math.ceil(UPLOAD_MAX_BYTES * 4 / 3) + 8) return tooLarge;
+
+      var bytes;
+      try {
+        bytes = Utilities.base64Decode(cleanBase64);
+      } catch (decodeErr) {
+        return { success: false, error: 'The picture could not be read. Choose the file again.' };
+      }
+      if (bytes.length > UPLOAD_MAX_BYTES) return tooLarge;
+      var detectedMime = imageTypeOf_(bytes);
+      if (!detectedMime) {
+        return { success: false, error: 'Use a PNG, JPEG, WebP or GIF picture (SVG and other files are not accepted).' };
+      }
+
+      var cleanName = (filename || 'asset-' + new Date().getTime()).replace(/[\\/:*?"<>|]/g, '-').slice(0, 120);
+
+      // Outside Google Apps Script (e.g. a browser preview of the dialog): nothing is stored.
       if (typeof DriveApp === 'undefined') {
         return {
           success: true,
           url: base64Data,
           directUrl: base64Data,
           isLocal: true,
-          name: filename || 'asset.png',
+          name: cleanName,
           folderName: 'Local Preview'
         };
       }
 
-      var cleanName = (filename || 'asset-' + new Date().getTime() + '.png').replace(/[\\/:*?"<>|]/g, '-');
-      var detectedMime = mimeType || 'image/png';
-      var cleanBase64 = base64Data;
-      var dataUrlMatch = base64Data.match(/^data:([^;]+);base64,(.+)$/);
-      if (dataUrlMatch) {
-        detectedMime = dataUrlMatch[1];
-        cleanBase64 = dataUrlMatch[2];
-      } else if (base64Data.indexOf(',') !== -1) {
-        cleanBase64 = base64Data.split(',')[1];
-      }
-
-      var bytes = Utilities.base64Decode(cleanBase64);
       var blob = Utilities.newBlob(bytes, detectedMime, cleanName);
 
       // Locate or create dedicated '[AppName] - Brand Assets' folder
@@ -395,15 +442,23 @@ var CompanySetup = (function () {
 
       var file = folder.createFile(blob);
 
-      // Set public viewing permission for web apps, PDFs and email embeds
+      // Pages, emails and PDFs can only show the picture if anyone with the link can view it. Admins can
+      // turn link sharing off (setSharing then throws): remove the copy and say so, instead of returning
+      // a link that would never show.
       try {
         file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       } catch (shareErr) {
-        Logger.log('Public sharing note: ' + shareErr.message);
+        try { file.setTrashed(true); } catch (ignore) { /* the file stays private in the folder */ }
+        return {
+          success: false,
+          error: 'Link sharing is turned off for this Google account, so an uploaded picture could not be shown ' +
+            'on pages and documents. Paste an https link to the picture instead, or ask your Google Workspace ' +
+            'admin to allow sharing by link.'
+        };
       }
 
       var fileId = file.getId();
-      // High-speed Google UserContent CDN link with CORS and direct embedding support
+      // Community patterns, not documented by Google (see the note above uploadAsset).
       var directUrl = 'https://lh3.googleusercontent.com/d/' + fileId;
       var viewUrl = 'https://drive.google.com/uc?export=view&id=' + fileId;
       var driveUrl = file.getUrl();
@@ -483,34 +538,46 @@ var CompanySetup = (function () {
     clean.SETTING_APP_NAME = String(input.appName || bName).trim() || bName;
     clean.SETTING_TAGLINE = String(input.tagline || '').trim();
 
-    var sanitizeUrl = function (u) {
+    // Picture fields: an https link, or a small picture inside a data: URL (it must fit one property value).
+    var sanitizeUrl = function (u, label) {
       var s = String(u || '').trim();
-      return (s && PATTERNS.url.test(s)) ? s : '';
+      if (!s || !PATTERNS.url.test(s)) return '';
+      if (/^data:/i.test(s) && s.length > MAX_DATA_URL_CHARS) {
+        throw new Error(label + ': this picture is stored inside its link and is too large to save (' +
+          Math.ceil(s.length / 1024) + ' KB; at most ' + (MAX_DATA_URL_CHARS / 1024) + ' KB). ' +
+          'Upload the picture instead, or paste an https link to it.');
+      }
+      return s;
+    };
+    // Links printed in documents and footers: http(s) only.
+    var sanitizeLink = function (u) {
+      var s = String(u || '').trim();
+      return (/^https?:\/\//i.test(s) && PATTERNS.url.test(s)) ? s : '';
     };
 
     // 3. Social Media & Portfolio Links
-    clean.SETTING_WEBSITE_URL = sanitizeUrl(input.websiteUrl);
+    clean.SETTING_WEBSITE_URL = sanitizeLink(input.websiteUrl);
     clean.SETTING_PRINT_WEBSITE = (input.printWebsite === true || input.printWebsite === 'true') ? 'true' : 'false';
 
-    clean.SETTING_PERSONAL_PORTFOLIO_URL = sanitizeUrl(input.personalPortfolioUrl);
+    clean.SETTING_PERSONAL_PORTFOLIO_URL = sanitizeLink(input.personalPortfolioUrl);
     clean.SETTING_PRINT_PERSONAL_PORTFOLIO = (input.printPersonalPortfolio === true || input.printPersonalPortfolio === 'true') ? 'true' : 'false';
 
-    clean.SETTING_COMPANY_PORTFOLIO_URL = sanitizeUrl(input.companyPortfolioUrl);
+    clean.SETTING_COMPANY_PORTFOLIO_URL = sanitizeLink(input.companyPortfolioUrl);
     clean.SETTING_PRINT_COMPANY_PORTFOLIO = (input.printCompanyPortfolio === true || input.printCompanyPortfolio === 'true') ? 'true' : 'false';
 
-    clean.SETTING_LINKEDIN_URL = sanitizeUrl(input.linkedinUrl);
+    clean.SETTING_LINKEDIN_URL = sanitizeLink(input.linkedinUrl);
     clean.SETTING_PRINT_LINKEDIN = (input.printLinkedin === true || input.printLinkedin === 'true') ? 'true' : 'false';
 
-    clean.SETTING_TWITTER_URL = sanitizeUrl(input.twitterUrl);
+    clean.SETTING_TWITTER_URL = sanitizeLink(input.twitterUrl);
     clean.SETTING_PRINT_TWITTER = (input.printTwitter === true || input.printTwitter === 'true') ? 'true' : 'false';
 
-    clean.SETTING_INSTAGRAM_URL = sanitizeUrl(input.instagramUrl);
+    clean.SETTING_INSTAGRAM_URL = sanitizeLink(input.instagramUrl);
     clean.SETTING_PRINT_INSTAGRAM = (input.printInstagram === true || input.printInstagram === 'true') ? 'true' : 'false';
 
-    clean.SETTING_YOUTUBE_URL = sanitizeUrl(input.youtubeUrl);
+    clean.SETTING_YOUTUBE_URL = sanitizeLink(input.youtubeUrl);
     clean.SETTING_PRINT_YOUTUBE = (input.printYoutube === true || input.printYoutube === 'true') ? 'true' : 'false';
 
-    clean.SETTING_FACEBOOK_URL = sanitizeUrl(input.facebookUrl);
+    clean.SETTING_FACEBOOK_URL = sanitizeLink(input.facebookUrl);
     clean.SETTING_PRINT_FACEBOOK = (input.printFacebook === true || input.printFacebook === 'true') ? 'true' : 'false';
 
     // 4. Owner / Founder Details
@@ -525,14 +592,14 @@ var CompanySetup = (function () {
     clean.SETTING_FOUNDER_EMAIL = fEmail;
 
     // 5. Visual Brand Assets (CDN Hosted or Direct URL)
-    clean.SETTING_PROFILE_PIC_URL = sanitizeUrl(input.profilePicUrl);
-    clean.SETTING_FAVICON_URL = sanitizeUrl(input.faviconUrl);
-    clean.SETTING_LOGO_URL = sanitizeUrl(input.logoUrl);
-    clean.SETTING_BANNER_URL = sanitizeUrl(input.bannerUrl);
-    clean.SETTING_LETTERHEAD_URL = sanitizeUrl(input.letterheadUrl);
-    clean.SETTING_SIGNATURE_URL = sanitizeUrl(input.signatureUrl);
-    clean.SETTING_STAMP_URL = sanitizeUrl(input.stampUrl);
-    clean.SETTING_PAYMENT_QR_URL = sanitizeUrl(input.paymentQrUrl);
+    clean.SETTING_PROFILE_PIC_URL = sanitizeUrl(input.profilePicUrl, 'Profile picture');
+    clean.SETTING_FAVICON_URL = sanitizeUrl(input.faviconUrl, 'Favicon');
+    clean.SETTING_LOGO_URL = sanitizeUrl(input.logoUrl, 'Logo');
+    clean.SETTING_BANNER_URL = sanitizeUrl(input.bannerUrl, 'Banner');
+    clean.SETTING_LETTERHEAD_URL = sanitizeUrl(input.letterheadUrl, 'Letterhead');
+    clean.SETTING_SIGNATURE_URL = sanitizeUrl(input.signatureUrl, 'Signature');
+    clean.SETTING_STAMP_URL = sanitizeUrl(input.stampUrl, 'Stamp');
+    clean.SETTING_PAYMENT_QR_URL = sanitizeUrl(input.paymentQrUrl, 'Payment QR');
 
     var color = String(input.brandColor || '#0f766e').trim();
     if (!PATTERNS.color.test(color)) {

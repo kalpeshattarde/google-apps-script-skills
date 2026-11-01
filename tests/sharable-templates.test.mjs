@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { loadGs } from './lib/load-gs.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,22 +29,22 @@ after(() => {
 test('share-link.mjs: toCopyUrl correctly transforms raw IDs and browser URLs into /copy links', async () => {
   const { toCopyUrl } = await import('../sharable-app-templates/tools/share-link.mjs');
 
-  const rawId = '1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY';
+  const rawId = '1ExampleSheetId_0123456789abcdefghijKLMNOPQ';
   assert.equal(
     toCopyUrl(rawId),
-    'https://docs.google.com/spreadsheets/d/1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY/copy'
+    'https://docs.google.com/spreadsheets/d/1ExampleSheetId_0123456789abcdefghijKLMNOPQ/copy'
   );
 
-  const editUrl = 'https://docs.google.com/spreadsheets/d/1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY/edit#gid=0';
+  const editUrl = 'https://docs.google.com/spreadsheets/d/1ExampleSheetId_0123456789abcdefghijKLMNOPQ/edit#gid=0';
   assert.equal(
     toCopyUrl(editUrl),
-    'https://docs.google.com/spreadsheets/d/1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY/copy'
+    'https://docs.google.com/spreadsheets/d/1ExampleSheetId_0123456789abcdefghijKLMNOPQ/copy'
   );
 
-  const copyUrl = 'https://docs.google.com/spreadsheets/d/1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY/copy';
+  const copyUrl = 'https://docs.google.com/spreadsheets/d/1ExampleSheetId_0123456789abcdefghijKLMNOPQ/copy';
   assert.equal(
     toCopyUrl(copyUrl),
-    'https://docs.google.com/spreadsheets/d/1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY/copy'
+    'https://docs.google.com/spreadsheets/d/1ExampleSheetId_0123456789abcdefghijKLMNOPQ/copy'
   );
 });
 
@@ -473,8 +474,8 @@ test('company-setup-wizard: CompanySetup.gs and CompanySetup.html provide comple
   assert.ok(emailPattern.test('support@example.com'));
   assert.ok(!emailPattern.test('invalid-email-address'));
 
-  assert.ok(urlPattern.test('https://lh3.googleusercontent.com/d/1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B'));
-  assert.ok(urlPattern.test('https://kalpeshattarde.github.io/kalpeshattardePP.jpeg'));
+  assert.ok(urlPattern.test('https://lh3.googleusercontent.com/d/1ExampleSheetId_0123456789abcdefghijKLMNOPQ'));
+  assert.ok(urlPattern.test('https://www.example.com/photos/founder.jpeg'));
   assert.ok(urlPattern.test('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
   assert.ok(!urlPattern.test('ftp://invalid.com/file'));
 
@@ -516,7 +517,7 @@ test('company-setup-wizard: Drive CDN photo uploader, quick-apply actions, and c
   assert.match(html, /applyCountryPreset\('GLOBAL'\)/);
 
   // Drive CDN URL structure verification
-  const fileId = '1uzuzKF8qN8monmva_NDiG_m0DKsrD7t9B_5-YX-9BaY';
+  const fileId = '1ExampleSheetId_0123456789abcdefghijKLMNOPQ';
   const cdnUrl = 'https://lh3.googleusercontent.com/d/' + fileId;
   assert.equal(cdnUrl, `https://lh3.googleusercontent.com/d/${fileId}`);
   assert.match(cdnUrl, /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]+$/);
@@ -524,30 +525,174 @@ test('company-setup-wizard: Drive CDN photo uploader, quick-apply actions, and c
 
 // 12. Social Media & Portfolio Links, PDF Footer Brand Icons
 test('company-setup-wizard: social media profiles and PDF footer clickable brand icons format safely', () => {
-  const mockLinks = [
-    { id: 'website', label: 'Website', url: 'https://akceleratehq.com', print: true, icon: '🌐' },
-    { id: 'personalPortfolio', label: 'Personal Portfolio', url: 'https://kalpeshattarde.com', print: false, icon: '💼' },
-    { id: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com/in/kalpeshattarde', print: true, icon: '🔗' },
-    { id: 'twitter', label: 'X (Twitter)', url: 'https://x.com/kalpeshattarde', print: false, icon: '🐦' }
-  ];
+  // The real CompanySetup.gs: only the links ticked "Print in PDF footer" are printed.
+  const { ctx } = loadGs(['templates/sharable-app-templates/core/CompanySetup.gs']);
+  ctx.saveCompanySettings({
+    businessName: 'Example Traders', currency: 'USD', locale: 'en-US', brandColor: '#0f766e', docPrefix: 'INV-',
+    websiteUrl: 'https://www.example.com', printWebsite: true,
+    personalPortfolioUrl: 'https://portfolio.example.com', printPersonalPortfolio: false,
+    linkedinUrl: 'https://linkedin.example.com/in/someone', printLinkedin: true,
+    twitterUrl: 'https://x.example.com/someone', printTwitter: false
+  });
+  const footerHtml = ctx.getPrintableSocialFooterHtml();
 
-  const parts = [];
-  for (let i = 0; i < mockLinks.length; i++) {
-    const item = mockLinks[i];
-    if (item.print && item.url) {
-      parts.push('<a href="' + item.url + '" target="_blank" style="text-decoration:none;color:inherit;margin:0 4px;" title="' + item.label + '">' + item.icon + ' ' + item.label + '</a>');
-    }
-  }
-  const footerHtml = parts.join(' &bull; ');
-
-  assert.match(footerHtml, /href="https:\/\/akceleratehq\.com"/);
-  assert.match(footerHtml, /href="https:\/\/linkedin\.com\/in\/kalpeshattarde"/);
-  assert.doesNotMatch(footerHtml, /https:\/\/kalpeshattarde\.com/);
-  assert.doesNotMatch(footerHtml, /https:\/\/x\.com\/kalpeshattarde/);
+  assert.match(footerHtml, /href="https:\/\/www\.example\.com"/);
+  assert.match(footerHtml, /href="https:\/\/linkedin\.example\.com\/in\/someone"/);
+  assert.doesNotMatch(footerHtml, /portfolio\.example\.com/);
+  assert.doesNotMatch(footerHtml, /x\.example\.com/);
   assert.match(footerHtml, /🌐 Website/);
   assert.match(footerHtml, /🔗 LinkedIn/);
   assert.match(footerHtml, /&bull;/);
 });
 
+// 12b. templates/sharable-app-templates/ is a copy of part of sharable-app-templates/: twins must stay identical,
+// or a fix made in one copy silently misses the other.
+test('sharable templates: every file in templates/sharable-app-templates/ has an identical twin in sharable-app-templates/', () => {
+  const copyRoot = path.join(ROOT, 'templates', 'sharable-app-templates');
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(d => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
+  const files = walk(copyRoot).map(f => path.relative(copyRoot, f));
+  assert.ok(files.length >= 10, 'expected the core engines and the day-02 example');
+  const differ = files.filter(rel => {
+    const twin = path.join(ROOT, 'sharable-app-templates', rel);
+    return !fs.existsSync(twin) || !fs.readFileSync(twin).equals(fs.readFileSync(path.join(copyRoot, rel)));
+  });
+  assert.deepEqual(differ, [], 'copy the file to both places (edit templates/sharable-app-templates/, then cp)');
+});
 
+// 13. CompanySetup.gs on the fakes: uploads, saving and the footer (the real code, not a copy)
+const COMPANY_SETUP_GS = 'templates/sharable-app-templates/core/CompanySetup.gs';
+const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
+function loadCompanySetup() {
+  const env = loadGs([COMPANY_SETUP_GS], { noContainer: true });
+  // My Drive for a script without a container spreadsheet.
+  const root = env.ctx.DriveApp.getFolderById('uploads');
+  root.getName = () => 'My Drive';
+  env.ctx.DriveApp.getRootFolder = () => root;
+  env.upload = (data, name) => env.ctx.uploadBrandPhoto(data, name, 'image/png');
+  env.files = () => [...env.state.driveFiles.values()];
+  return env;
+}
+
+test('company-setup-wizard: uploads take PNG/JPEG/WebP/GIF up to 2 MB by their bytes, share them by link, and fail cleanly', () => {
+  const env = loadCompanySetup();
+
+  const ok = env.upload('data:image/png;base64,' + PNG_1PX, 'logo.png');
+  assert.equal(ok.success, true, ok.error);
+  assert.match(ok.url, /^https:\/\/lh3\.googleusercontent\.com\/d\/file\d+$/);
+  assert.equal(ok.folderName, 'My Drive');
+  const [stored] = env.files();
+  assert.equal(stored.mime, 'image/png');
+  assert.equal(stored.access, 'ANYONE_WITH_LINK');
+  assert.equal(stored.permission, 'VIEW');
+
+  // SVG can carry script; a text file named .png is not a picture; neither reaches Drive.
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>').toString('base64');
+  assert.match(env.upload('data:image/svg+xml;base64,' + svg, 'logo.svg').error, /PNG, JPEG, WebP or GIF/);
+  assert.match(env.upload(Buffer.from('not a picture').toString('base64'), 'logo.png').error, /PNG, JPEG, WebP or GIF/);
+  // RIFF without WEBP (a WAV file) is not WebP.
+  const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVEfmt ')]).toString('base64');
+  assert.match(env.upload(wav, 'sound.webp').error, /PNG, JPEG, WebP or GIF/);
+  const big = Buffer.concat([Buffer.from(PNG_1PX, 'base64'), Buffer.alloc(2 * 1024 * 1024)]).toString('base64');
+  assert.match(env.upload('data:image/png;base64,' + big, 'huge.png').error, /2 MB or smaller/);
+  // The limit is on the picture's bytes: exactly 2 MB passes, one byte more doesn't.
+  const sized = n => Buffer.concat([Buffer.from(PNG_1PX, 'base64'), Buffer.alloc(n - Buffer.from(PNG_1PX, 'base64').length)]).toString('base64');
+  assert.match(env.upload(sized(2 * 1024 * 1024 + 1), 'over.png').error, /2 MB or smaller/);
+  assert.equal(env.files().length, 1, 'refused files must not be created');
+  assert.equal(env.upload(sized(2 * 1024 * 1024), 'limit.png').success, true);
+
+  // Link sharing turned off by an admin: no dead link; the private copy goes to the trash.
+  env.state.driveLinkSharingBlocked = true;
+  const blocked = env.upload('data:image/png;base64,' + PNG_1PX, 'stamp.png');
+  assert.equal(blocked.success, false);
+  assert.equal(blocked.url, undefined);
+  assert.match(blocked.error, /Link sharing is turned off/);
+  assert.equal(env.files().find(x => x.name === "stamp.png").trashed, true);
+});
+
+test('company-setup-wizard: saving refuses data: pictures too big for a Script Property; footer links are http(s) and escaped', () => {
+  const env = loadCompanySetup();
+  const base = { businessName: 'Example Traders', currency: 'USD', locale: 'en-US', brandColor: '#0f766e', docPrefix: 'INV-' };
+
+  // A new copy has no company yet (no built-in brand), so the set-up prompt shows until the wizard is saved.
+  assert.equal(env.ctx.CompanySetup.isComplete(), false);
+  assert.equal(env.ctx.loadCompanySettings().businessName, '');
+
+  // A small picture inside its link fits one property value (9 KB) and is kept.
+  const small = 'data:image/png;base64,' + PNG_1PX;
+  assert.equal(env.ctx.saveCompanySettings({ ...base, logoUrl: small }).settings.logoUrl, small);
+
+  // A real photo as a data: URL (what the dialog used to fall back to) is refused with the field's name,
+  // before anything is written.
+  const before = JSON.stringify([...env.state.scriptProps]);
+  const photo = 'data:image/png;base64,' + Buffer.alloc(20 * 1024, 7).toString('base64');
+  assert.throws(() => env.ctx.saveCompanySettings({ ...base, businessName: 'Changed', signatureUrl: photo }), /Signature: .*too large to save/);
+  assert.equal(JSON.stringify([...env.state.scriptProps]), before);
+
+  // Footer links: http(s) only, attribute values escaped.
+  const saved = env.ctx.saveCompanySettings({
+    ...base,
+    websiteUrl: 'https://www.example.com/?a=1&b=2', printWebsite: true,
+    linkedinUrl: 'data:image/png;base64,' + PNG_1PX, printLinkedin: true,
+    twitterUrl: 'https://x.example.com/someone', printTwitter: false
+  });
+  assert.equal(saved.settings.linkedinUrl, '');
+  const footer = env.ctx.getPrintableSocialFooterHtml();
+  assert.match(footer, /href="https:\/\/www\.example\.com\/\?a=1&amp;b=2"/);
+  assert.doesNotMatch(footer, /data:|LinkedIn|x\.example\.com/);
+  // A data: link saved by an earlier version of the wizard is still left out of the footer.
+  env.state.scriptProps.set('SETTING_LINKEDIN_URL', 'data:image/png;base64,' + PNG_1PX);
+  assert.doesNotMatch(env.ctx.getPrintableSocialFooterHtml(), /data:|LinkedIn/);
+});
+
+// 14. ApprovalEngine.gs on the fakes: the flow the gas-approval-workflow-templates skill shows
+test('approval engine: a decision from an email link is final; forged, expired and odd links are refused; audit cells stay text', () => {
+  const env = loadGs(['templates/sharable-app-templates/core/ApprovalEngine.gs']);
+  const ss = env.state.spreadsheet;
+  const requests = ss.insertSheet('LeaveRequests');
+  requests.appendRow(['ID', 'Employee', 'From', 'To', 'Status']);
+  requests.appendRow(['LR-1', 'Asha', '2026-11-02', '2026-11-03', 'PENDING']);
+  const E = env.ctx.ApprovalEngine;
+  const status = () => requests.getRange(2, 5).getValue();
+  // What doGet does with the link's parameters (skill section 2).
+  const click = (t, notes) => {
+    const v = E.verifyActionToken(t.recordId, t.action, t.approverEmail, String(t.expiresAt), t.token);
+    if (!v.valid) return v;
+    return E.processDecision({ recordId: t.recordId, decision: t.action, actorEmail: t.approverEmail, sheetName: 'LeaveRequests', statusColumn: 5, notes });
+  };
+
+  const approve = E.generateActionToken('LR-1', 'approve', 'manager@example.com');
+  const reject = E.generateActionToken('LR-1', 'reject', 'manager@example.com');
+
+  // Forged and tampered links change nothing.
+  assert.equal(click({ ...approve, token: approve.token.replace(/.$/, c => (c === '0' ? '1' : '0')) }).valid, false);
+  assert.equal(click({ ...approve, action: 'reject' }).valid, false);
+  assert.equal(click({ ...approve, expiresAt: 'soon' }).valid, false);
+  assert.equal(click({ ...approve, approverEmail: undefined }).valid, false);
+  assert.equal(click({ ...approve, expiresAt: Date.now() - 1 }).valid, false);
+  const expired = click(E.generateActionToken('LR-1', 'approve', 'manager@example.com', -1)); // signed, but an hour old
+  assert.equal(expired.valid, false);
+  assert.match(expired.error, /expired/);
+  assert.equal(status(), 'PENDING');
+
+  // The approve link writes APPROVED; the reject link from the same email can't change it afterwards.
+  assert.equal(click(approve, '=HYPERLINK("https://evil.example.com","ok")').status, 'APPROVED');
+  assert.equal(status(), 'APPROVED');
+  const again = click(reject);
+  assert.equal(again.alreadyDecided, true);
+  assert.equal(status(), 'APPROVED');
+
+  // Only approve / reject are decisions.
+  requests.getRange(2, 5).setValue('PENDING');
+  assert.throws(() => E.processDecision({ recordId: 'LR-1', decision: 'maybe', sheetName: 'LeaveRequests', statusColumn: 5 }), /Unknown decision/);
+  assert.throws(() => E.processDecision({ recordId: 'LR-1', decision: 'constructor', sheetName: 'LeaveRequests', statusColumn: 5 }), /Unknown decision/);
+  assert.equal(status(), 'PENDING');
+
+  // The audit row keeps a formula-looking note as text (the fake, like Sheets, hides the leading apostrophe).
+  const auditRange = ss.getSheetByName('ApprovalsAudit').getDataRange();
+  const audit = auditRange.getValues();
+  assert.equal(audit.length, 2);
+  assert.deepEqual(audit[1].slice(1, 5), ['LR-1', 'manager@example.com', 'PENDING', 'APPROVED']);
+  assert.equal(audit[1][5], '=HYPERLINK("https://evil.example.com","ok")');
+  assert.deepEqual(auditRange.getFormulas()[1], ['', '', '', '', '', '']);
+});

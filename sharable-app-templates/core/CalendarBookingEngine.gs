@@ -144,3 +144,4 @@ var CalendarBookingEngine = (function() {
     }
   };
 })();
+

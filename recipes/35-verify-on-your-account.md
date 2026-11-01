@@ -67,6 +67,14 @@ Files: `templates/diagnostics/ContextProbe.gs` (tests: `tests/diagnostics.test.m
 | Link sharing blocked | In a Workspace domain that disallows "anyone with the link" | The `CONFIG` message appears and the picture stays private |
 | Private pictures on the page | Open the Images page on `/exec` as a viewer | Pictures show (data: URIs in HtmlService) |
 
+### Brand pictures — `CompanySetup.gs` (sharable templates, `gas-company-setup-wizard`)
+
+| Check | How | Record |
+|---|---|---|
+| lh3 link | Upload a logo in Company Setup; open the returned `https://lh3.googleusercontent.com/d/…` link in a signed-out (incognito) window, in an `<img>` on a test page, in an email, and in a PDF made from HTML | Where does it show? Still showing a week later? |
+| `uc?export=view` link | Open the returned `viewUrl` the same ways | Does it show, or open a Drive page? |
+| Link sharing blocked | In a Workspace domain that disallows "anyone with the link", upload a picture | The "Link sharing is turned off" message appears; the field keeps its value; the file is in the trash |
+
 ### Old data migration — `LegacyMigration.gs` (`gas-data-migration`, recipe 39)
 
 Use a test project and a **made-up** old sheet (e.g. `sheet-intake fake` output imported with File → Import), never real data.
