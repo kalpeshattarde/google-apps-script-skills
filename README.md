@@ -4,6 +4,8 @@ An open-source Google Apps Script skill library, visual component catalog, and p
 
 You pick a screen you want from a visual browser (or a whole app type, or start directly from `apps/`), the kit tells you how Apps Script can (or can't) build it, and your AI coding assistant implements it using tested templates.
 
+> **Online overview & 32-app showcase:** Browse the toolkit summary, 9 skill categories, and all 32 open-source business applications at [akceleratehq.com/google-apps-script-skills](https://www.akceleratehq.com/google-apps-script-skills).
+
 - **32 complete Apps Script applications** (`apps/`) built on a shared core framework (`shared/kit/`) with offline interactive previews (`localindex.html`), release packaging, and client template scaffolding (`clients/client-template/`)
 
 - **107 UI components** with honest compatibility for sidebar, dialog, web app and external pages
@@ -36,6 +38,7 @@ You pick a screen you want from a visual browser (or a whole app type, or start 
 | I want to… | Open |
 |---|---|
 | Create a new branded app (CRM, bookings, inventory, approvals, portal…) | [recipes/32-new-app-from-blueprint.md](recipes/32-new-app-from-blueprint.md) — or run `node tools/create-app.mjs --list` |
+| Explore the web overview & 32-app guide online | [akceleratehq.com/google-apps-script-skills](https://www.akceleratehq.com/google-apps-script-skills) |
 | Browse components visually | [previews/index.html](previews/index.html) — double-click it; no server or install needed |
 | Plan a new app and see its permissions first | The catalog's **New project** tab: blueprint, ordered pages, per-page titles and access, company and deployment settings → server files, tables, Google permissions, Script Properties, triggers and the `create-app` command to copy |
 | Get a full build prompt for an AI agent | The same tab, step 8: a **project prompt** in Markdown (copy or download): your goal, rules and non-goals, every page with its server actions, every table with its fields, the build steps with exact commands, the skills in order and the checks for "done". From the command line: `node tools/create-app.mjs --blueprint <id> --name "<App>" --brief app-brief.md` |
