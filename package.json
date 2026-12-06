@@ -1,7 +1,52 @@
 {
   "name": "google-apps-script-skills",
-  "private": true,
+  "version": "1.7.0",
   "description": "Open-source Google Apps Script visual skills kit, UI catalog, templates, blueprints, and 32 business applications. Tools use Node built-ins only; each app keeps its own package.json.",
+  "license": "MIT",
+  "author": "kalpeshattarde",
+  "homepage": "https://www.akceleratehq.com/google-apps-script-skills",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kalpeshattarde/google-apps-script-skills.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kalpeshattarde/google-apps-script-skills/issues"
+  },
+  "keywords": [
+    "google-apps-script",
+    "apps-script",
+    "google-sheets",
+    "htmlservice",
+    "clasp",
+    "workspace",
+    "agent-skills"
+  ],
+  "bin": {
+    "google-apps-script-skills": "bin/gas-skills.mjs",
+    "gas-skills": "bin/gas-skills.mjs"
+  },
+  "files": [
+    "bin/",
+    "*.md",
+    ".claude-plugin/",
+    "apps/",
+    "catalog/",
+    "clients/README.md",
+    "clients/client-template/",
+    "deployment/",
+    "docs/",
+    "mockups/",
+    "previews/",
+    "recipes/",
+    "reference/",
+    "research/",
+    "sharable-app-templates/",
+    "shared/",
+    "skills/",
+    "templates/",
+    "tests/",
+    "tools/"
+  ],
   "engines": {
     "node": ">=22"
   },

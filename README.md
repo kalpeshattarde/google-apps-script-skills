@@ -101,6 +101,16 @@ node tools/install-skills.mjs --agent all --check     # verify later
 
 Choose agents with `--agent claude,codex,antigravity`; one project only with `--scope project --project ..\my-app`; real copies for sandboxes with `--mode copy`; undo with `--uninstall`. Where each agent looks, how to call a skill there, and troubleshooting: [AGENT-SETUP.md](AGENT-SETUP.md).
 
+### From npm, without cloning
+
+```powershell
+npx google-apps-script-skills install --agent all --dry-run
+npx google-apps-script-skills install --agent all
+npx google-apps-script-skills create --blueprint crm --name "Acme CRM" --out ./acme-crm
+```
+
+Run from npm, the installer makes copies instead of links (npx keeps packages in a cache folder that npm may clear). For an install you update in place, use `npm install -g google-apps-script-skills`, then `gas-skills install --agent all`; after `npm update -g google-apps-script-skills`, run the same install command again to refresh the copies. Every option from the commands above works after `install` or `create`.
+
 ### Option A — personal skill (Claude Code)
 
 `node tools/install-skills.mjs --agent claude` links the master skill and the 71 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
