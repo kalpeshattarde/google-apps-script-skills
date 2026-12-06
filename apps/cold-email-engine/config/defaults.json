@@ -1,0 +1,39 @@
+{
+  "$comment": "Environment-independent configuration for the Cold Email Engine. NOT read by the Apps Script runtime: the engine keeps its settings in the spreadsheet's Settings sheet (defaults in src/Config.gs, SETTING_DEFAULTS) and its secrets in Script Properties. This file documents both for the environment files and future deploy tooling; tests/config.test.js fails if it drifts from src/. Script Property entries are NAMES only, never values.",
+  "app": "cold-email-engine",
+  "settings": {
+    "TEST_MODE": "TRUE",
+    "DAILY_SEND_LIMIT": "1500",
+    "WARMUP_START_PER_DAY": "100",
+    "WARMUP_INCREASE_PER_DAY": "100",
+    "SEND_WINDOW_START": "10:00 AM",
+    "SEND_WINDOW_END": "3:00 PM",
+    "SEND_DAYS": "Mon,Tue,Wed,Thu,Fri,Sat",
+    "SENDER_NAME": "Alex Morgan | Example Studio",
+    "REPLY_TO_EMAIL": "",
+    "DIGEST_NOTIFY_EMAIL": "",
+    "DEFAULT_BATCH_SIZE": "50",
+    "BUMP_DELAY_DAYS": "3",
+    "BREAKUP_DELAY_DAYS": "8",
+    "SEND_DELAY_SECONDS": "3",
+    "BOUNCE_PAUSE_PERCENT": "3",
+    "DM_FOLLOWUP_DAYS": "3",
+    "BOOKING_LINK": "",
+    "OPT_OUT_LINE": "p.s. if this isn't relevant, just reply \"no thanks\" and i won't follow up.",
+    "DIGEST_HOUR": "9",
+    "PAUSED": "FALSE",
+    "SKIP_COUNTRIES": "",
+    "SKIP_NICHES": "",
+    "AI_DAILY_LIMIT": "50",
+    "AI_DM_INSTRUCTIONS": "",
+    "AI_REPLY_INSTRUCTIONS": "",
+    "ALLOW_FOLLOWUPS": "TRUE",
+    "OPENROUTER_MODEL": "xingchen-agi/xing4.0-29b-a4b:free",
+    "OPENROUTER_TEMPERATURE": "0.3"
+  },
+  "scriptProperties": {
+    "secrets": ["HOSTINGER_TOKEN", "AI_API_KEY", "OPENROUTER_API_KEY", "DASHBOARD_KEY"],
+    "configuration": ["HOSTINGER_MAILBOX_ID", "HOSTINGER_ADDRESS", "HOSTINGER_INBOX", "HOSTINGER_SENT", "AI_PROVIDER", "AI_MODEL", "AI_BASE_URL"],
+    "managedByTheApp": ["SPREADSHEET_ID", "WEB_APP_URL", "WARMUP_ACTIVE_DAYS", "WARMUP_LAST_DAY", "LAST_REPLY_SCAN_MS", "PAUSE_REASON"]
+  }
+}

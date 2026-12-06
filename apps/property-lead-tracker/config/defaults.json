@@ -1,0 +1,34 @@
+{
+  "$comment": "Script Property NAMES only; runtime values are entered in Office settings or the Apps Script editor. No provider API is configured by this template.",
+  "app": "property-lead-tracker",
+  "settings": {},
+  "scriptProperties": {
+    "officeSettings": [
+      "PROP_RERA_NUMBER",
+      "PROP_AGENT_PHONE"
+    ],
+    "brandingOverrides": [
+      "SETTING_APP_NAME",
+      "SETTING_BUSINESS_NAME",
+      "SETTING_BRAND_COLOR",
+      "SETTING_LOGO_URL",
+      "SETTING_LOGO_ASSET",
+      "SETTING_COMPANY_ADDRESS",
+      "SETTING_TAX_ID",
+      "SETTING_SUPPORT_EMAIL",
+      "SETTING_REPLY_TO",
+      "SETTING_SENDER_NAME",
+      "SETTING_LOCALE",
+      "SETTING_CURRENCY",
+      "SETTING_OPEN_HOUR",
+      "SETTING_CLOSE_HOUR",
+      "SETTING_REMIND_DAYS_BEFORE"
+    ],
+    "setByTheApp": [
+      "AUTH_PEPPER",
+      "PROP_DIGEST_ON",
+      "LEASE_<name>",
+      "SEQ_<name>"
+    ]
+  }
+}

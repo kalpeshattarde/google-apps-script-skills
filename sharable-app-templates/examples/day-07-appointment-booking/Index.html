@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Appointment Booking Portal</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-soft-ink: #1e40af;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --font: system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .header h1 {
+      margin: 0 0 8px 0;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      position: relative;
+    }
+    .stepper::before {
+      content: '';
+      position: absolute;
+      top: 18px;
+      left: 30px;
+      right: 30px;
+      height: 2px;
+      background-color: var(--border);
+      z-index: 1;
+    }
+    .step-item {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--bg);
+      padding: 0 8px;
+    }
+    .step-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: var(--surface);
+      border: 2px solid var(--border-strong);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 6px;
+      transition: all 0.2s ease;
+    }
+    .step-item.active .step-circle {
+      border-color: var(--primary);
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .step-item.completed .step-circle {
+      border-color: var(--success);
+      background-color: var(--success);
+      color: #ffffff;
+    }
+    .step-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .step-item.active .step-label {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 16px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .select-card {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .select-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+    .select-card.selected {
+      border-color: var(--primary);
+      background-color: var(--primary-soft);
+    }
+    .select-card h3 {
+      margin: 0 0 6px 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .select-card p {
+      margin: 0 0 12px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .slot-chip {
+      padding: 10px 8px;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+    .slot-chip:hover {
+      border-color: var(--primary);
+      background-color: var(--primary-soft);
+    }
+    .slot-chip.selected {
+      border-color: var(--primary);
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .input, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+      box-sizing: border-box;
+    }
+    .input:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-soft);
+    }
+    .btn-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 24px;
+    }
+    .btn {
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background-color: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .btn-secondary:hover {
+      background-color: var(--border);
+    }
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    .alert-success {
+      background-color: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+    .alert-danger {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .confirm-box {
+      text-align: center;
+      padding: 32px 16px;
+    }
+    .confirm-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background-color: var(--success-bg);
+      color: var(--success);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 16px;
+    }
+    .booking-id-tag {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 6px 12px;
+      background: var(--surface-2);
+      border-radius: 6px;
+      margin: 12px 0;
+      color: var(--primary);
+    }
+    @media (max-width: 600px) {
+      .stepper { overflow-x: auto; padding-bottom: 8px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="header">
+      <h1 id="app-title">Appointment Booking</h1>
+      <p id="app-subtitle">Select a service and specialist to book your scheduled session</p>
+    </div>
+
+    <!-- Multi-Step Indicator -->
+    <div class="stepper" id="stepper">
+      <div class="step-item active" data-step="1">
+        <div class="step-circle">1</div>
+        <div class="step-label">Service</div>
+      </div>
+      <div class="step-item" data-step="2">
+        <div class="step-circle">2</div>
+        <div class="step-label">Specialist</div>
+      </div>
+      <div class="step-item" data-step="3">
+        <div class="step-circle">3</div>
+        <div class="step-label">Time</div>
+      </div>
+      <div class="step-item" data-step="4">
+        <div class="step-circle">4</div>
+        <div class="step-label">Details</div>
+      </div>
+      <div class="step-item" data-step="5">
+        <div class="step-circle">5</div>
+        <div class="step-label">Confirmed</div>
+      </div>
+    </div>
+
+    <!-- Alert Message Area -->
+    <div id="alert-box"></div>
+
+    <!-- Wizard Step Content Container -->
+    <div id="wizard-container"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Application State
+      var state = {
+        step: 1,
+        services: [],
+        staff: [],
+        selectedService: null,
+        selectedStaff: null,
+        selectedDate: '',
+        selectedSlot: null,
+        availableSlots: [],
+        bookingResult: null,
+        loading: false
+      };
+
+      // Pure DOM Helper
+      function h(tag, attrs, children) {
+        var el = document.createElement(tag);
+        if (attrs) {
+          for (var k in attrs) {
+            if (attrs.hasOwnProperty(k)) {
+              if (k === 'class') el.className = attrs[k];
+              else if (k === 'style' && typeof attrs[k] === 'object') {
+                for (var sk in attrs[k]) {
+                  if (attrs[k].hasOwnProperty(sk)) el.style[sk] = attrs[k][sk];
+                }
+              } else if (k.indexOf('on') === 0 && typeof attrs[k] === 'function') {
+                el.addEventListener(k.substring(2).toLowerCase(), attrs[k]);
+              } else {
+                el.setAttribute(k, attrs[k]);
+              }
+            }
+          }
+        }
+        if (children) {
+          if (!Array.isArray(children)) children = [children];
+          for (var i = 0; i < children.length; i++) {
+            var c = children[i];
+            if (c === null || c === undefined) continue;
+            if (typeof c === 'string' || typeof c === 'number') {
+              el.appendChild(document.createTextNode(String(c)));
+            } else if (c.nodeType) {
+              el.appendChild(c);
+            }
+          }
+        }
+        return el;
+      }
+
+      function showAlert(msg, type) {
+        var box = document.getElementById('alert-box');
+        while (box.firstChild) box.removeChild(box.firstChild);
+        if (!msg) return;
+        var alertEl = h('div', { class: 'alert alert-' + (type || 'danger') }, msg);
+        box.appendChild(alertEl);
+      }
+
+      function updateStepper() {
+        var items = document.querySelectorAll('.step-item');
+        for (var i = 0; i < items.length; i++) {
+          var stepNo = parseInt(items[i].getAttribute('data-step'), 10);
+          items[i].className = 'step-item';
+          if (stepNo === state.step) {
+            items[i].classList.add('active');
+          } else if (stepNo < state.step) {
+            items[i].classList.add('completed');
+          }
+        }
+      }
+
+      // Backend Call Bridge
+      function callBackend(action, payload, cb) {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(function (res) { cb(null, res); })
+            .withFailureHandler(function (err) { cb(err, null); })
+            .api(action, payload);
+        } else {
+          // Local/Mock Fallback for offline testing
+          setTimeout(function () {
+            if (action === 'services.list') {
+              cb(null, {
+                status: 'success',
+                data: [
+                  { id: 'SRV-01', name: 'Strategy Consultation', durationMinutes: 45, bufferMinutes: 15, pricePaise: 500000, description: 'System design and strategic architecture roadmap.', color: '#2563eb' },
+                  { id: 'SRV-02', name: 'Security & Code Audit', durationMinutes: 60, bufferMinutes: 15, pricePaise: 750000, description: 'In-depth security vulnerability scan and code review.', color: '#059669' },
+                  { id: 'SRV-03', name: 'Quick Tech Advisory', durationMinutes: 30, bufferMinutes: 10, pricePaise: 300000, description: 'Direct unblocking session for architectural queries.', color: '#7c3aed' }
+                ]
+              });
+            } else if (action === 'staff.list') {
+              cb(null, {
+                status: 'success',
+                data: [
+                  { id: 'STF-01', name: 'Dr. Sarah Chen', role: 'Principal Architect', workStart: '09:00', workEnd: '17:00' },
+                  { id: 'STF-02', name: 'Alex Mercer', role: 'Lead Systems Engineer', workStart: '10:00', workEnd: '18:00' }
+                ]
+              });
+            } else if (action === 'slots.available') {
+              cb(null, {
+                status: 'success',
+                data: [
+                  { start: '09:00', end: '09:45', display: '9:00 AM - 9:45 AM' },
+                  { start: '10:00', end: '10:45', display: '10:00 AM - 10:45 AM' },
+                  { start: '11:00', end: '11:45', display: '11:00 AM - 11:45 AM' },
+                  { start: '14:00', end: '14:45', display: '2:00 PM - 2:45 PM' },
+                  { start: '15:00', end: '15:45', display: '3:00 PM - 3:45 PM' }
+                ]
+              });
+            } else if (action === 'booking.create') {
+              cb(null, {
+                status: 'success',
+                message: 'Appointment confirmed!',
+                booking: {
+                  id: 'BK-' + (payload.date || '20261114').replace(/-/g, '') + '-MOCK',
+                  serviceName: 'Strategy Consultation',
+                  date: payload.date,
+                  startTime: payload.startTime,
+                  endTime: '10:45',
+                  clientName: payload.clientName,
+                  clientEmail: payload.clientEmail,
+                  cancellationToken: 'mock-cancellation-token-12345'
+                }
+              });
+            } else {
+              cb(new Error('Unknown mock action'), null);
+            }
+          }, 200);
+        }
+      }
+
+      function renderStep1() {
+        var cont = document.getElementById('wizard-container');
+        while (cont.firstChild) cont.removeChild(cont.firstChild);
+
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Step 1: Choose a Consultation Service'));
+
+        var grid = h('div', { class: 'grid' });
+        state.services.forEach(function (srv) {
+          var isSel = state.selectedService && state.selectedService.id === srv.id;
+          var sc = h('div', {
+            class: 'select-card' + (isSel ? ' selected' : ''),
+            onclick: function () {
+              state.selectedService = srv;
+              renderStep1();
+            }
+          }, [
+            h('div', null, [
+              h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' } }, [
+                h('span', { class: 'badge', style: { backgroundColor: srv.color + '20', color: srv.color } }, srv.durationMinutes + ' mins'),
+                h('span', { style: { fontWeight: '700', fontSize: '15px' } }, '$' + (srv.pricePaise / 100).toFixed(2))
+              ]),
+              h('h3', null, srv.name),
+              h('p', null, srv.description)
+            ])
+          ]);
+          grid.appendChild(sc);
+        });
+
+        card.appendChild(grid);
+
+        var btnRow = h('div', { class: 'btn-row', style: { justifyContent: 'flex-end' } });
+        var nextBtn = h('button', {
+          class: 'btn btn-primary',
+          onclick: function () {
+            if (!state.selectedService) {
+              showAlert('Please select a service to proceed.', 'danger');
+              return;
+            }
+            showAlert('', '');
+            state.step = 2;
+            updateStepper();
+            renderStep2();
+          }
+        }, 'Continue to Specialist →');
+        btnRow.appendChild(nextBtn);
+        card.appendChild(btnRow);
+
+        cont.appendChild(card);
+        cont.appendChild(renderCancelCard());
+      }
+
+      // "Already booked?" — cancel with the booking number and the code shown after booking.
+      function renderCancelCard() {
+        var idInput = h('input', { type: 'text', class: 'input', id: 'cancel-id', placeholder: 'BK-20261120-A8F2C41D', autocomplete: 'off' });
+        var codeInput = h('input', { type: 'text', class: 'input', id: 'cancel-code', autocomplete: 'off' });
+        var btn = h('button', {
+          class: 'btn btn-secondary',
+          onclick: function () {
+            var id = idInput.value.trim();
+            var code = codeInput.value.trim();
+            if (!id || !code) { showAlert('Enter your booking number and cancellation code.', 'danger'); return; }
+            if (!confirm('Cancel booking ' + id + '?')) return;
+            btn.disabled = true;
+            callBackend('booking.cancel', { bookingId: id, cancellationToken: code }, function (err, res) {
+              btn.disabled = false;
+              if (err || !res || res.status !== 'success') {
+                showAlert((res && res.message) || (err && err.message) || 'Could not cancel the booking.', 'danger');
+                return;
+              }
+              idInput.value = '';
+              codeInput.value = '';
+              showAlert(res.message, 'success');
+            });
+          }
+        }, 'Cancel booking');
+        return h('div', { class: 'card', style: { marginTop: '16px' } }, [
+          h('h2', { class: 'card-title' }, 'Already booked? Cancel a booking'),
+          h('div', { class: 'field' }, [h('label', { for: 'cancel-id' }, 'Booking number'), idInput]),
+          h('div', { class: 'field' }, [h('label', { for: 'cancel-code' }, 'Cancellation code'), codeInput]),
+          h('div', { class: 'btn-row', style: { justifyContent: 'flex-end' } }, [btn])
+        ]);
+      }
+
+      function renderStep2() {
+        var cont = document.getElementById('wizard-container');
+        while (cont.firstChild) cont.removeChild(cont.firstChild);
+
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Step 2: Select a Specialist'));
+
+        var grid = h('div', { class: 'grid' });
+        state.staff.forEach(function (stf) {
+          var isSel = state.selectedStaff && state.selectedStaff.id === stf.id;
+          var sc = h('div', {
+            class: 'select-card' + (isSel ? ' selected' : ''),
+            onclick: function () {
+              state.selectedStaff = stf;
+              renderStep2();
+            }
+          }, [
+            h('div', null, [
+              h('h3', null, stf.name),
+              h('p', null, stf.role),
+              h('span', { class: 'badge' }, 'Hours: ' + stf.workStart + ' - ' + stf.workEnd)
+            ])
+          ]);
+          grid.appendChild(sc);
+        });
+
+        card.appendChild(grid);
+
+        var btnRow = h('div', { class: 'btn-row' }, [
+          h('button', {
+            class: 'btn btn-secondary',
+            onclick: function () {
+              state.step = 1;
+              updateStepper();
+              renderStep1();
+            }
+          }, '← Back'),
+          h('button', {
+            class: 'btn btn-primary',
+            onclick: function () {
+              if (!state.selectedStaff) {
+                showAlert('Please select a specialist.', 'danger');
+                return;
+              }
+              showAlert('', '');
+              state.step = 3;
+              updateStepper();
+              renderStep3();
+            }
+          }, 'Select Date & Time →')
+        ]);
+        card.appendChild(btnRow);
+
+        cont.appendChild(card);
+      }
+
+      function renderStep3() {
+        var cont = document.getElementById('wizard-container');
+        while (cont.firstChild) cont.removeChild(cont.firstChild);
+
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Step 3: Pick Date & Time Slot'));
+
+        // Default tomorrow
+        if (!state.selectedDate) {
+          var tmrw = new Date(Date.now() + 86400000);
+          state.selectedDate = tmrw.toISOString().split('T')[0];
+        }
+
+        var dateField = h('div', { class: 'field' }, [
+          h('label', null, 'Appointment Date'),
+          h('input', {
+            type: 'date',
+            class: 'input',
+            value: state.selectedDate,
+            onchange: function (e) {
+              state.selectedDate = e.target.value;
+              loadSlots();
+            }
+          })
+        ]);
+        card.appendChild(dateField);
+
+        var slotsContainer = h('div', { id: 'slots-wrapper' }, 'Loading available slots...');
+        card.appendChild(slotsContainer);
+
+        var btnRow = h('div', { class: 'btn-row' }, [
+          h('button', {
+            class: 'btn btn-secondary',
+            onclick: function () {
+              state.step = 2;
+              updateStepper();
+              renderStep2();
+            }
+          }, '← Back'),
+          h('button', {
+            class: 'btn btn-primary',
+            onclick: function () {
+              if (!state.selectedSlot) {
+                showAlert('Please choose an available time slot.', 'danger');
+                return;
+              }
+              showAlert('', '');
+              state.step = 4;
+              updateStepper();
+              renderStep4();
+            }
+          }, 'Confirm Details →')
+        ]);
+        card.appendChild(btnRow);
+
+        cont.appendChild(card);
+        loadSlots();
+      }
+
+      function loadSlots() {
+        var wrapper = document.getElementById('slots-wrapper');
+        if (!wrapper) return;
+        while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
+        wrapper.appendChild(document.createTextNode('Calculating real-time availability...'));
+
+        callBackend('slots.available', {
+          serviceId: state.selectedService.id,
+          staffId: state.selectedStaff.id,
+          date: state.selectedDate
+        }, function (err, res) {
+          while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
+          if (err || !res || res.status !== 'success') {
+            wrapper.appendChild(document.createTextNode('Failed to load slots. Please retry.'));
+            return;
+          }
+
+          state.availableSlots = res.data || [];
+          if (state.availableSlots.length === 0) {
+            wrapper.appendChild(document.createTextNode('No available slots on this date. Please pick another date.'));
+            return;
+          }
+
+          var grid = h('div', { class: 'slots-grid' });
+          state.availableSlots.forEach(function (slot) {
+            var isSel = state.selectedSlot && state.selectedSlot.start === slot.start;
+            var chip = h('div', {
+              class: 'slot-chip' + (isSel ? ' selected' : ''),
+              onclick: function () {
+                state.selectedSlot = slot;
+                loadSlots();
+              }
+            }, slot.start);
+            grid.appendChild(chip);
+          });
+          wrapper.appendChild(grid);
+        });
+      }
+
+      function renderStep4() {
+        var cont = document.getElementById('wizard-container');
+        while (cont.firstChild) cont.removeChild(cont.firstChild);
+
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Step 4: Your Contact Information'));
+
+        // Booking Summary Box
+        var summary = h('div', { style: { background: 'var(--surface-2)', padding: '16px', borderRadius: 'var(--radius)', marginBottom: '20px' } }, [
+          h('div', { style: { fontWeight: '600', marginBottom: '4px' } }, state.selectedService.name + ' (' + state.selectedService.durationMinutes + ' mins)'),
+          h('div', { style: { fontSize: '14px', color: 'var(--text-muted)' } }, 'With ' + state.selectedStaff.name + ' on ' + state.selectedDate + ' at ' + state.selectedSlot.start)
+        ]);
+        card.appendChild(summary);
+
+        var nameInput = h('input', { type: 'text', class: 'input', placeholder: 'e.g. Jane Doe', required: 'true' });
+        var emailInput = h('input', { type: 'email', class: 'input', placeholder: 'e.g. jane@example.com', required: 'true' });
+        var phoneInput = h('input', { type: 'tel', class: 'input', placeholder: 'e.g. +1 555 123 4567' });
+        var notesInput = h('textarea', { class: 'textarea', rows: '3', placeholder: 'Any specific topics or goals for this session...' });
+
+        card.appendChild(h('div', { class: 'field' }, [h('label', null, 'Full Name *'), nameInput]));
+        card.appendChild(h('div', { class: 'field' }, [h('label', null, 'Email Address *'), emailInput]));
+        card.appendChild(h('div', { class: 'field' }, [h('label', null, 'Phone Number'), phoneInput]));
+        card.appendChild(h('div', { class: 'field' }, [h('label', null, 'Session Notes / Questions'), notesInput]));
+
+        var btnRow = h('div', { class: 'btn-row' }, [
+          h('button', {
+            class: 'btn btn-secondary',
+            onclick: function () {
+              state.step = 3;
+              updateStepper();
+              renderStep3();
+            }
+          }, '← Back'),
+          h('button', {
+            class: 'btn btn-primary',
+            onclick: function () {
+              var name = nameInput.value.trim();
+              var email = emailInput.value.trim();
+              if (!name || !email) {
+                showAlert('Please provide both your name and email address.', 'danger');
+                return;
+              }
+              showAlert('', '');
+
+              callBackend('booking.create', {
+                serviceId: state.selectedService.id,
+                staffId: state.selectedStaff.id,
+                date: state.selectedDate,
+                startTime: state.selectedSlot.start,
+                clientName: name,
+                clientEmail: email,
+                clientPhone: phoneInput.value.trim(),
+                notes: notesInput.value.trim()
+              }, function (err, res) {
+                if (err || !res || res.status !== 'success') {
+                  showAlert((res && res.message) || (err && err.message) || 'Failed to complete booking. Slot may have been taken.', 'danger');
+                  return;
+                }
+                state.bookingResult = res.booking;
+                state.step = 5;
+                updateStepper();
+                renderStep5();
+              });
+            }
+          }, 'Complete Booking ✓')
+        ]);
+        card.appendChild(btnRow);
+
+        cont.appendChild(card);
+      }
+
+      function renderStep5() {
+        var cont = document.getElementById('wizard-container');
+        while (cont.firstChild) cont.removeChild(cont.firstChild);
+
+        var b = state.bookingResult || {};
+        var card = h('div', { class: 'card' });
+        var box = h('div', { class: 'confirm-box' }, [
+          h('div', { class: 'confirm-icon' }, '✓'),
+          h('h2', { style: { margin: '0 0 8px 0', fontSize: '24px' } }, 'Your Appointment is Confirmed!'),
+          h('p', { style: { color: 'var(--text-muted)', margin: '0 0 16px 0' } }, 'Save your booking number and cancellation code below: you need both to cancel. No email is sent automatically.'),
+          h('div', { class: 'booking-id-tag' }, b.id || 'BK-CONFIRMED'),
+          h('p', { style: { marginTop: '12px', fontSize: '14px', wordBreak: 'break-all' } }, 'Cancellation code: ' + (b.cancellationToken || '')),
+          h('div', { style: { marginTop: '16px', fontSize: '15px' } }, [
+            h('p', null, 'Date: ' + b.date + ' at ' + b.startTime + ' - ' + b.endTime),
+            h('p', null, 'Specialist: ' + (state.selectedStaff ? state.selectedStaff.name : 'Assigned Specialist'))
+          ]),
+          h('div', { style: { marginTop: '24px' } }, [
+            h('button', {
+              class: 'btn btn-primary',
+              onclick: function () {
+                state.step = 1;
+                state.selectedService = null;
+                state.selectedStaff = null;
+                state.selectedSlot = null;
+                state.bookingResult = null;
+                updateStepper();
+                renderStep1();
+              }
+            }, 'Book Another Appointment')
+          ])
+        ]);
+        card.appendChild(box);
+        cont.appendChild(card);
+      }
+
+      // Opened outside Apps Script (for example as a file): say so, the data below is sample data.
+      if (!(typeof google !== 'undefined' && google.script && google.script.run)) {
+        var preview = document.getElementById('alert-box');
+        preview.parentNode.insertBefore(h('div', { class: 'alert alert-danger' }, 'Preview with sample data: not connected to Google Apps Script, so nothing is booked or saved.'), preview);
+      }
+
+      // Initial Boot
+      callBackend('services.list', {}, function (err, res) {
+        if (!err && res && res.data) {
+          state.services = res.data;
+        }
+        callBackend('staff.list', {}, function (errStf, resStf) {
+          if (!errStf && resStf && resStf.data) {
+            state.staff = resStf.data;
+          }
+          renderStep1();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

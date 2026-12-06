@@ -1,0 +1,7 @@
+{
+  "$comment": "DEMO: Demo project with synthetic data in its own Google resources (spreadsheet, Drive folder). Used for sales demos and pre-release checks.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

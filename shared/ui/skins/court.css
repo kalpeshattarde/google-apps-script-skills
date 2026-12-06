@@ -1,0 +1,202 @@
+/* ==========================================================================
+   Identity: COURT (advocates, law chambers, legal counsel)
+
+   A chamber's desk: parchment page, a dark header ruled in gold, index tabs,
+   docket cards with a double rule and serif figures, stamp-like status
+   labels, squared corners. Formal, quiet, exact.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary;
+   the second colour is the app's --accent (gold when it has none).
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Cambria", Georgia, serif;
+  --ak-gold: var(--accent, #b8860b);
+  --ak-radius: 4px;
+  --ak-radius-sm: 3px;
+  --ak-tile-radius: 3px;
+  --ak-bg: #f5f0e6;
+  --ak-surface: #fffdf8;
+  --ak-surface-2: #faf5ea;
+  --ak-surface-3: #f1e9d8;
+  --ak-line: #e2d7bf;
+  --ak-line-strong: #cbbd9c;
+  --ak-tile-ink: var(--ak-brand-deep);
+  --ak-tile-label: #5b4a2a;
+  --ak-tile-foot: #6b5a3a;
+  --ak-chamber: var(--ak-brand-deep);
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #100e0a;
+  --ak-surface: #1a1712;
+  --ak-surface-2: #15120e;
+  --ak-surface-3: #241f17;
+  --ak-line: #3a3223;
+  --ak-line-strong: #54482f;
+  --ak-tile-ink: #f3e9cf;
+  --ak-tile-label: #d9c79b;
+  --ak-tile-foot: #bcab82;
+  --ak-chamber: #0d1220;
+}
+body { background-image: none; }
+
+/* ------------------------------------------- chrome: header, tabs, sidebar */
+.top-bar, .top-header, .main > .top {
+  background: var(--ak-chamber);
+  color: #f6efdc;
+  border-image: none;
+  border-bottom: 3px solid var(--ak-gold);
+  box-shadow: 0 1px 0 var(--ak-chamber), 0 4px 0 -1px var(--ak-gold);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.top-bar :is(h1, h2, .brand-info, .brand-info *, .page-title), .top-header .page-title, .main > .top h1 {
+  color: #f6efdc;
+  font-family: var(--ak-font-display);
+  letter-spacing: .01em;
+}
+.top-bar .brand-info :is(small, span, p, .brand-sub) { color: rgba(246, 239, 220, .72); font-family: var(--ak-font); }
+.top-bar .brand-icon { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ak-gold); color: var(--ak-gold); border-radius: 3px; }
+.top-bar .btn, .top-header .btn, .main > .top .btn {
+  background: transparent;
+  border-color: rgba(246, 239, 220, .45);
+  color: #f6efdc;
+  box-shadow: none;
+}
+.top-bar .btn:hover, .top-header .btn:hover, .main > .top .btn:hover { background: rgba(246, 239, 220, .12); border-color: #f6efdc; color: #fff; }
+.top-bar .btn-primary, .top-header .btn-primary, .main > .top .btn.primary {
+  background-image: none;
+  background-color: var(--ak-gold);
+  border-color: var(--ak-gold);
+  color: #1b1405;
+  text-shadow: none;
+}
+.top-bar .btn-primary:hover, .top-header .btn-primary:hover, .main > .top .btn.primary:hover { background-image: none; background-color: #d9a520; color: #1b1405; filter: none; }
+/* Index tabs along the top of the file. */
+.nav-tabs {
+  background: var(--ak-surface-3);
+  border-bottom: 1px solid var(--ak-line-strong);
+  gap: 4px;
+  padding-top: 8px;
+}
+.nav-tabs .nav-tab {
+  font-family: var(--ak-font-display);
+  font-size: 14.5px;
+  letter-spacing: .02em;
+  color: var(--ak-ink-2);
+  background: var(--ak-surface-2);
+  border: 1px solid var(--ak-line-strong);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  margin-bottom: -1px;
+}
+.nav-tabs .nav-tab:hover { background: var(--ak-surface); color: var(--ak-ink); }
+.nav-tabs .nav-tab.active {
+  background: var(--ak-surface);
+  color: var(--ak-tile-ink);
+  border-top: 3px solid var(--ak-gold);
+  box-shadow: none;
+  font-weight: 700;
+}
+.app-sidebar, .layout > .sidebar { background-image: none; background-color: var(--ak-chamber); box-shadow: inset -3px 0 0 var(--ak-gold); }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { font-family: var(--ak-font-display); font-size: 17px; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 3px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: rgba(255, 255, 255, .08);
+  border-radius: 3px;
+  box-shadow: inset 3px 0 0 var(--ak-gold);
+  font-family: var(--ak-font-display);
+}
+
+/* ------------------------------------------------------- cards and panels */
+.card, .table-card, .data-card, .panel {
+  background-color: var(--ak-surface);
+  background-image: none;
+  border: 1px solid var(--ak-line-strong);
+  border-top: 4px double var(--ak-tile-ink);
+  border-radius: var(--ak-radius);
+  box-shadow: 0 1px 0 rgba(60, 40, 0, .05), 0 14px 24px -22px rgba(60, 40, 0, .45);
+}
+.card-header, .card-head, .panel-header {
+  background: transparent;
+  border-bottom: 1px solid var(--ak-line);
+  border-radius: 0;
+}
+.card-title, .panel-header :is(h2, h3, .panel-title) {
+  font-family: var(--ak-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: var(--ak-ink);
+}
+
+/* ---------------------------------------------------------- docket cards */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-rule: var(--ak-tile-ink);
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(180deg, var(--ak-rule) 0 3px, transparent 3px 5px, var(--ak-gold) 5px 6px, transparent 6px);
+  border: 1px solid var(--ak-line-strong);
+  box-shadow: 0 12px 20px -20px rgba(60, 40, 0, .6);
+  padding-top: 18px;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent),
+:is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent), .kpi:has(.value.danger) { --ak-rule: #9f1239; }
+.kpi::after, .kpi-card::after, .kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; transform: translateY(-2px); box-shadow: 0 18px 24px -20px rgba(60, 40, 0, .7); border-color: var(--ak-gold); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  font-family: var(--ak-font);
+  font-variant: small-caps;
+  text-transform: none;
+  font-size: 12.5px;
+  letter-spacing: .08em;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+:is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent) :is(.kpi-value, .kpi-val, .value) { color: #9f1239 !important; }
+:root[data-theme="dark"] :is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent) :is(.kpi-value, .kpi-val, .value) { color: #fda4af !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: transparent; color: var(--ak-tile-label); box-shadow: inset 0 0 0 1px currentColor; }
+
+/* ------------------------------------------------ tables, buttons, stamps */
+th, .table th {
+  background: transparent;
+  color: var(--ak-tile-ink);
+  font-family: var(--ak-font);
+  font-variant: small-caps;
+  text-transform: none;
+  font-size: 13px;
+  letter-spacing: .07em;
+  border-bottom: 3px double var(--ak-tile-ink);
+}
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) { border-radius: var(--ak-radius); box-shadow: none; }
+.btn, .btn-sm, .btn.small { border-radius: 3px; }
+.btn-primary, .btn.primary {
+  background-image: none;
+  background-color: var(--ak-brand-deep);
+  text-shadow: none;
+  letter-spacing: .03em;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), 0 8px 14px -10px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-strong); filter: none; }
+/* Status labels read like rubber stamps. */
+.badge, .chip, .pill, .status-pill {
+  border-radius: 2px;
+  background-image: none;
+  font-size: 10.5px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.tabs .tab { border-radius: 3px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-brand-deep); }
+.modal, .modal-box, .modal-card { border-radius: 4px; border-top: 4px double var(--ak-tile-ink); }
+.modal-head, .modal-header, .modal-box-header { border-radius: 0; background: var(--ak-surface-2); }
+.modal-title, .modal-head h2, .modal-header h2, .modal-header h3 { font-family: var(--ak-font-display); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0; }
+.hero-banner { border-radius: 4px; background-image: none; background-color: var(--ak-chamber); box-shadow: inset 0 0 0 1px var(--ak-gold), inset 0 0 0 4px var(--ak-chamber), inset 0 0 0 5px var(--ak-gold); }
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-display); }

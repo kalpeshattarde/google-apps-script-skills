@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE: the production project (live@example.com). No overrides on purpose: the operator owns LIVE settings in the LIVE spreadsheet, and a release never rewrites them. IDs live in the git-ignored deployments/live.json and the live GitHub Environment.",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": true,
+  "settings": {}
+}

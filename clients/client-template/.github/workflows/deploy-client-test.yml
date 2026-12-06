@@ -1,0 +1,70 @@
+# Deploy client TEST: pushes this repository's build to the client's TEST Apps Script project, for the client to try.
+# Manual only (Actions > Deploy client TEST > Run workflow). Never touches production.
+#
+# Needs, in the GitHub Environment "test" (repository Settings > Environments):
+#   TEST_CLASPRC_JSON   the clasp login (whole ~/.clasprc.json) of the account that may edit the TEST project
+#   TEST_SCRIPT_ID      the TEST project's Script ID (Project Settings > IDs)
+#   TEST_DEPLOYMENT_ID  the TEST web-app deployment ID (Deploy > Manage deployments); leave unset to push code only
+# This file comes from the AKcelerateHQ release package (refreshed by tooling/update-core.mjs).
+name: Deploy client TEST
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Check and build
+        run: |
+          node tooling/check.mjs
+          node tooling/build.mjs
+
+      - name: Install clasp (pinned)
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Write the clasp login for TEST (file readable by this job only)
+        env:
+          CLASPRC_JSON: ${{ secrets.TEST_CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then echo "::error::The secret TEST_CLASPRC_JSON is not set in the 'test' environment (DEPLOYMENT_GUIDE.md, step 2)."; exit 1; fi
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+      - name: Deploy to TEST
+        env:
+          SCRIPT_ID: ${{ secrets.TEST_SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.TEST_DEPLOYMENT_ID }}
+        run: node tooling/deploy.mjs --env test --log deployment-log.json
+
+      - name: Deployment log
+        if: always()
+        run: |
+          if [ -f deployment-log.json ]; then node tooling/deploy.mjs --summary deployment-log.json >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: deployment-log-test-${{ github.run_number }}
+          path: deployment-log.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Remove the clasp login
+        if: always()
+        run: rm -f "$HOME/.clasprc.json"

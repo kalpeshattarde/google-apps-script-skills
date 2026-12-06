@@ -1,0 +1,48 @@
+{
+  "$comment": "What this app is and needs, in one place. Read by tools/validate (id, version and srcDir must match deployment/manifests/apps.json). Not read by the Apps Script runtime.",
+  "id": "cold-email-engine",
+  "name": "Cold Email Engine",
+  "productName": "AKcelerateHQ Outreach OS",
+  "version": "1.9.0",
+  "srcDir": "src",
+  "runtime": "Apps Script V8",
+  "binding": "Bound to the leads spreadsheet. onOpen also pins SPREADSHEET_ID in Script Properties, so web-app calls and the daily trigger find the sheet.",
+  "webApp": {
+    "executeAs": "USER_DEPLOYING",
+    "access": "ANYONE_ANONYMOUS",
+    "protection": "doGet, doPost and api() refuse any call without DASHBOARD_KEY (40 random characters in Script Properties; Reset Dashboard Link rotates it)."
+  },
+  "advancedServices": ["Gmail v1"],
+  "triggers": [
+    { "handler": "onOpen", "type": "simple", "installedBy": "Apps Script" },
+    { "handler": "dailyAutomatedSweepAndNotify", "type": "time-driven, daily at DIGEST_HOUR", "installedBy": "the operator only (menu or the Daily digest switch); nothing installs it automatically" },
+    { "handler": "autoSendTick", "type": "legacy stub", "installedBy": "nobody now; an old 10-minute trigger deletes itself when it fires" }
+  ],
+  "triggerCautions": [
+    "Setup & Self-Test removes a leftover autoSendTick trigger, and the 'remove scheduled runs' menu deletes every trigger of the project. Never run either on LIVE as part of a migration or release."
+  ],
+  "externalServices": [
+    { "name": "Gmail (advanced service + GmailApp)", "credential": "the script owner's OAuth consent" },
+    { "name": "Hostinger Mail REST API", "host": "api.mail.hostinger.com", "credential": "Script Property HOSTINGER_TOKEN" },
+    { "name": "AI providers (optional, bring your own key): Anthropic, OpenAI, Gemini, OpenRouter, any OpenAI-compatible API", "credential": "Script Properties AI_API_KEY / OPENROUTER_API_KEY" },
+    { "name": "Google DNS-over-HTTPS (address check)", "host": "dns.google", "credential": "none" },
+    { "name": "Google Fonts (dashboard)", "host": "fonts.googleapis.com", "credential": "none" }
+  ],
+  "smtp": "None. Mail goes through Gmail or the Hostinger REST API; there is no SMTP password anywhere.",
+  "spreadsheet": "Tabs and columns: docs/CONNECTED_SHEETS.md. Setup adds missing tracking columns; it never deletes data.",
+  "tests": {
+    "unit": "npm test: node:test on in-memory Google, Hostinger and AI mocks (no install needed).",
+    "ui": "npm run test:ui: headless Chrome via puppeteer-core. Needs npm ci and dist/ from npm run build:sheet, which needs a lead workbook, so it cannot run in CI until a synthetic DEMO workbook exists."
+  },
+  "data": {
+    "production": "Only in the LIVE spreadsheet. Never in git (data/ and portal/leads_data.js are ignored).",
+    "demo": "Synthetic, reserved domains only. The generator is not built yet."
+  },
+  "layoutDeviations": [
+    "src/ is flat, with no frontend/backend/services/utils subfolders. All .gs files share one global scope and load in alphabetical order; subfolders would rename every file in the Apps Script project and change that order.",
+    "Companion Node tools sit beside src/: lib/ (copywriter), scripts/ (sheet build, upload, seed, release), lead-finder/ (local server) and portal/ (local pages). None of them is pushed to Apps Script (.claspignore)."
+  ],
+  "knownIssues": [
+    "S3 (security): AiCopywriter.saveApiKey also writes the OpenRouter API key into the Settings sheet (and getOpenRouterApiKey_ falls back to it), against this app's own rule. Anyone with the sheet, its version history, an export or a copy can read it. Blocks TEMPLATE; fix in a separate change."
+  ]
+}

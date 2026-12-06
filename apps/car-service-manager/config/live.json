@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE: client production project. Real data, real emails and SMS. Releases from main branch only, after manual approval in the GitHub Environment.",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": true,
+  "settings": {}
+}

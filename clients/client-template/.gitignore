@@ -1,0 +1,36 @@
+# Never commit these (SECURITY: they hold logins or the addresses of the client's projects)
+.clasp.json
+.clasprc.json
+.clasprc*.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+client_secret*.json
+token.json
+
+# Local deployment targets hold real Script IDs; only the example is committed
+deployments/*.json
+!deployments/example.json
+
+# Generated: tooling/build.mjs writes it from core/ + custom/ before every deploy
+build/
+
+# Downloaded release packages and deployment logs (kept as GitHub Release assets and workflow artifacts)
+*.package.json
+deployment-log*.json
+update-report*.md
+
+# Data exports must never enter git (the client's data lives in the client's Google account)
+*.csv
+*.xlsx
+*.xls
+
+# Node / OS / editor
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/

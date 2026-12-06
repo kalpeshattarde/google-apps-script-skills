@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Approvals — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .req { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); background: none; border-left: 0; border-right: 0; border-top: 0; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .req:hover { background: var(--surface-2); }
+  .req .t { font-weight: 600; }
+  .req .meta { color: var(--text-3); font-size: var(--fs-sm); }
+  .req .amt { font-weight: 650; text-align: right; }
+  .whoami { font-size: var(--fs-sm); }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Work</li><li aria-current="page">Approvals</li></ol></nav>
+      <h1>Approvals</h1>
+      <p class="whoami">Signed in as <strong>asha@example.com</strong> (role: editor). Rules are enforced on the server: no self-approval, one decision per request.</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="new">New request</button>
+  </div>
+  <section class="card">
+    <div class="tabs" role="tablist" aria-label="Requests" style="padding:0 12px" id="tabs"></div>
+    <div id="list" aria-live="polite"></div>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Approval workflow — implementation",
+  "catalogId": "approval-workflow",
+  "summary": "Requests move Submitted → Approved/Rejected. Status, approver and decision fields are read-only to clients and set only by requests.decide, which blocks self-approval and double decisions inside a lock and emails the requester.",
+  "contexts": ["Web app for staff (Execute as: User accessing within your Workspace domain gives reliable identity)", "Approve-by-email: a signed link to a doGet confirmation page (never approve on GET without a confirmation click)"],
+  "services": ["Db + Validate (readOnly fields) + Db.setFields for trusted writes", "LockService (single decision)", "MailApp (notifications, HTML-escaped)", "Session.getActiveUser() for the approver identity"],
+  "server": ["api('requests.submit', { record }) — requester forced to the caller's email", "api('requests.decide', { id, decision: 'Approved'|'Rejected', note })", "api('records.list', { table: 'Requests' }) — ownRows lets requesters see only their own"],
+  "client": ["Tabs: To approve / My requests / All", "Decision dialog requires a note when rejecting", "Server errors (FORBIDDEN, CONFLICT) shown as clear messages"],
+  "files": ["Schemas.gs (Requests)", "AppRoutes.gs (requests.submit, decideRequest_)", "Approvals.html"],
+  "production": ["Add amount thresholds (e.g. > ₹50,000 needs admin) inside decideRequest_", "Keep an audit trail: who, when, note (already stored)", "Escalation: a daily trigger emails approvers about requests older than N days"],
+  "limits": ["Identity depends on the deployment (see auth skill)", "Email notifications count against MailApp recipient quota"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES (production: AppRoutes.gs requests.*) ---------------- */
+(function () {
+  const ME = 'asha@example.com';
+  const rows = [
+    { id: 'r1', title: 'Foam rollers for studio 2', type: 'Purchase', amount: 8994, requester: 'ravi@example.com', details: '6 rollers, supplier quote attached in Drive.', status: 'Submitted', createdAt: MockData.day(-1) },
+    { id: 'r2', title: 'Refund for cancelled workshop', type: 'Refund', amount: 2499, requester: 'meera@example.com', details: 'Client cancelled 5 days before; policy allows full refund.', status: 'Submitted', createdAt: MockData.day(-2) },
+    { id: 'r3', title: 'Leave 24–26 Oct', type: 'Leave', amount: null, requester: 'kabir@example.com', details: 'Family function.', status: 'Approved', approver: ME, decisionNote: 'Enjoy!', decidedAt: MockData.day(-3), createdAt: MockData.day(-5) },
+    { id: 'r4', title: 'Discount for corporate renewal', type: 'Discount', amount: 15000, requester: ME, details: '10% for 3-year commitment.', status: 'Submitted', createdAt: MockData.day(-1) },
+    { id: 'r5', title: 'New laptop for front desk', type: 'Purchase', amount: 54990, requester: 'ravi@example.com', details: 'Current one is 6 years old.', status: 'Rejected', approver: 'admin@example.com', decisionNote: 'Repair first; revisit in Q1.', decidedAt: MockData.day(-8), createdAt: MockData.day(-10) }
+  ];
+  MockServer.routes({
+    'requests.list': function (p, flags) {
+      if (flags.empty) return [];
+      return rows.filter(function (r) { return p.view === 'mine' ? r.requester === ME : p.view === 'inbox' ? r.status === 'Submitted' && r.requester !== ME : true; })
+        .sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+    },
+    'requests.submit': function (p) {
+      const d = p.record || {}, errors = {};
+      if (!d.title) errors.title = 'Required.';
+      if (['Purchase', 'Leave', 'Refund', 'Discount', 'Other'].indexOf(d.type) === -1) errors.type = 'Choose a type.';
+      if (d.amount !== '' && d.amount !== undefined && !(Number(d.amount) >= 0)) errors.amount = 'Enter a positive amount.';
+      if (Object.keys(errors).length) throw MockServer.error('VALIDATION', 'Please fix the highlighted fields.', errors);
+      const r = { id: 'r' + (rows.length + 1), title: d.title, type: d.type, amount: d.amount === '' ? null : Number(d.amount), details: d.details || '', requester: ME, status: 'Submitted', createdAt: new Date().toISOString() };
+      rows.unshift(r);
+      return r;
+    },
+    'requests.decide': function (p) {
+      const r = rows.find(function (x) { return x.id === p.id; });
+      if (!r) throw MockServer.error('NOT_FOUND', 'Request not found.');
+      if (r.status !== 'Submitted') throw MockServer.error('CONFLICT', 'This request was already ' + r.status.toLowerCase() + '.');
+      if (r.requester === ME) throw MockServer.error('FORBIDDEN', 'You cannot approve your own request.');
+      if (p.decision === 'Rejected' && !String(p.note || '').trim()) throw MockServer.error('VALIDATION', 'Add a note explaining the rejection.', { note: 'Required when rejecting.' });
+      Object.assign(r, { status: p.decision, approver: ME, decisionNote: p.note || '', decidedAt: new Date().toISOString() });
+      return r;
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'approval-workflow', title: 'Approvals' });
+  const $ = UI.$, h = UI.h;
+  const TABS = [['inbox', 'To approve'], ['mine', 'My requests'], ['all', 'All']];
+  let view = 'inbox';
+  const TYPE_ICON = { Purchase: 'card', Leave: 'calendar', Refund: 'refresh', Discount: 'chart', Other: 'file' };
+  const statusBadge = function (s) { return UI.badge(s, { Submitted: 'info', Approved: 'success', Rejected: 'danger', Cancelled: '' }[s]); };
+
+  UI.mount($('#tabs'), TABS.map(function (t) { return h('button', { type: 'button', class: 'tab', role: 'tab', 'aria-selected': String(view === t[0]), dataset: { tab: t[0] } }, t[1]); }));
+  const tabs = UI.tabs($('#tabs'), function (name) { view = name; load(); });
+  function renderTabs() { tabs.select(view); }
+
+  function load() {
+    UI.mount($('#list'), [1, 2, 3].map(function () { return h('div', { style: { padding: '14px 16px' } }, h('span', { class: 'skeleton', style: { height: '40px' } })); }));
+    gasRun('requests.list', { view: view }).then(function (list) {
+      if (!list.length) { UI.mount($('#list'), UI.emptyState(view === 'inbox' ? 'Inbox zero' : 'No requests', view === 'inbox' ? 'Nothing is waiting for your decision.' : 'Requests you submit appear here.')); return; }
+      UI.mount($('#list'), list.map(function (r) {
+        return h('button', { type: 'button', class: 'req', on: { click: function () { open(r); } } },
+          h('span', { class: 'avatar', style: { background: 'var(--surface-3)', color: 'var(--text-2)' }, 'aria-hidden': 'true' }, UI.icon(TYPE_ICON[r.type] || 'file')),
+          h('div', { style: { minWidth: 0 } }, h('div', { class: 't truncate' }, r.title), h('div', { class: 'meta' }, r.type + ' · ' + r.requester.split('@')[0] + ' · ' + UI.format.relative(r.createdAt))),
+          h('div', { class: 'stack-sm', style: { alignItems: 'flex-end' } }, r.amount ? h('span', { class: 'amt num' }, UI.format.money(r.amount)) : null, statusBadge(r.status)));
+      }));
+    }).catch(function (err) { UI.mount($('#list'), UI.errorState(err, load)); });
+  }
+
+  function open(r) {
+    const note = h('textarea', { class: 'textarea', id: 'd-note', name: 'note', rows: 3, placeholder: 'Optional when approving, required when rejecting' });
+    const form = h('div', { class: 'stack-sm' }, h('div', { class: 'field' }, h('label', { class: 'label', for: 'd-note' }, 'Decision note'), note));
+    const approve = h('button', { type: 'button', class: 'btn btn-primary' }, 'Approve');
+    const reject = h('button', { type: 'button', class: 'btn btn-danger' }, 'Reject');
+    const canDecide = r.status === 'Submitted';
+    const d = UI.drawer({ title: r.title, width: 480, footer: canDecide ? [reject, approve] : null, body: h('div', { class: 'stack' },
+      h('dl', { class: 'dl' }, h('dt', null, 'Type'), h('dd', null, r.type), h('dt', null, 'Amount'), h('dd', { class: 'num' }, r.amount ? UI.format.money(r.amount) : '—'),
+        h('dt', null, 'Requested by'), h('dd', null, r.requester), h('dt', null, 'Status'), h('dd', null, statusBadge(r.status))),
+      h('div', null, h('div', { class: 'label' }, 'Details'), h('p', { class: 'text-2' }, r.details || '—')),
+      h('ul', { class: 'timeline' }, h('li', null, h('strong', null, 'Submitted'), h('div', { class: 'muted small' }, UI.format.dateTime(r.createdAt))),
+        r.decidedAt ? h('li', { class: r.status === 'Rejected' ? 'is-danger' : '' }, h('strong', null, r.status + ' by ' + r.approver), r.decisionNote ? h('div', { class: 'text-2' }, '“' + r.decisionNote + '”') : null, h('div', { class: 'muted small' }, UI.format.dateTime(r.decidedAt)))
+          : h('li', { class: 'is-muted' }, h('span', { class: 'muted' }, 'Waiting for a decision'))),
+      canDecide ? form : null) });
+    function decide(decision, btn) {
+      UI.clearFieldErrors(form);
+      UI.busy(btn, gasRun('requests.decide', { id: r.id, decision: decision, note: note.value }), 'Saving…').then(function () {
+        d.close(); UI.toast('Request ' + decision.toLowerCase() + '. ' + r.requester.split('@')[0] + ' was notified by email.', { type: 'success' }); load();
+      }).catch(function (err) {
+        if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details);
+        else UI.toast(err.message, { type: err.code === 'FORBIDDEN' ? 'warning' : 'danger' });
+      });
+    }
+    approve.addEventListener('click', function () { decide('Approved', approve); });
+    reject.addEventListener('click', function () { decide('Rejected', reject); });
+  }
+
+  $('#new').addEventListener('click', function () {
+    const form = h('form', { class: 'form-grid', novalidate: true },
+      h('div', { class: 'field span-2' }, h('label', { class: 'label', for: 'n-title' }, 'Title'), h('input', { class: 'input', id: 'n-title', name: 'title', autofocus: true })),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'n-type' }, 'Type'), h('select', { class: 'select', id: 'n-type', name: 'type' }, ['Purchase', 'Leave', 'Refund', 'Discount', 'Other'].map(function (t) { return h('option', null, t); }))),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'n-amount' }, 'Amount (' + UI.format.currency() + ')'), h('input', { class: 'input', id: 'n-amount', name: 'amount', type: 'number', min: '0' })),
+      h('div', { class: 'field span-2' }, h('label', { class: 'label', for: 'n-details' }, 'Details'), h('textarea', { class: 'textarea', id: 'n-details', name: 'details' })));
+    UI.modal({ title: 'New request', body: form, actions: [{ label: 'Cancel' }, { label: 'Submit for approval', variant: 'primary', onClick: function (close) {
+      UI.clearFieldErrors(form);
+      gasRun('requests.submit', { record: UI.formData(form) }).then(function () { close(); view = 'mine'; renderTabs(); load(); UI.toast('Request submitted', { type: 'success' }); })
+        .catch(function (err) { if (err.code === 'VALIDATION') UI.showFieldErrors(form, err.details); else UI.toast(err.message, { type: 'danger' }); });
+    } }] });
+  });
+  document.addEventListener('mock:reload', load);
+  renderTabs(); load();
+})();
+</script>
+</body>
+</html>

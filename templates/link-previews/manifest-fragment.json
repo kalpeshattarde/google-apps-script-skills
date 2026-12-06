@@ -1,0 +1,48 @@
+{
+  "_comment": "Merge into your project's appsscript.json for templates/integrations/LinkPreviews.gs (gas-workspace-addons). Replace DEPLOYMENT_ID with the web app's deployment id; for a deployment restricted to a Workspace domain the /exec URL is script.google.com/a/macros/YOUR_DOMAIN/s/DEPLOYMENT_ID/exec, so keep the second pattern and replace YOUR_DOMAIN, or delete it. Add the workspace.linkpreview scope to your existing oauthScopes list (an explicit list must name every scope the project uses). If both StudioSteps and link previews are used, keep one addOns.common. Whether an add-on may claim script.google.com links is unverified (checked 2026-10-22). Delete this _comment key.",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/workspace.linkpreview"
+  ],
+  "addOns": {
+    "common": {
+      "name": "My App",
+      "logoUrl": "https://www.example.com/logo.png"
+    },
+    "docs": {
+      "linkPreviewTriggers": [
+        {
+          "runFunction": "linkPreviewRecord",
+          "patterns": [
+            { "hostPattern": "script.google.com", "pathPrefix": "macros/s/DEPLOYMENT_ID/exec" },
+            { "hostPattern": "script.google.com", "pathPrefix": "a/macros/YOUR_DOMAIN/s/DEPLOYMENT_ID/exec" }
+          ],
+          "labelText": "App record"
+        }
+      ]
+    },
+    "sheets": {
+      "linkPreviewTriggers": [
+        {
+          "runFunction": "linkPreviewRecord",
+          "patterns": [
+            { "hostPattern": "script.google.com", "pathPrefix": "macros/s/DEPLOYMENT_ID/exec" },
+            { "hostPattern": "script.google.com", "pathPrefix": "a/macros/YOUR_DOMAIN/s/DEPLOYMENT_ID/exec" }
+          ],
+          "labelText": "App record"
+        }
+      ]
+    },
+    "slides": {
+      "linkPreviewTriggers": [
+        {
+          "runFunction": "linkPreviewRecord",
+          "patterns": [
+            { "hostPattern": "script.google.com", "pathPrefix": "macros/s/DEPLOYMENT_ID/exec" },
+            { "hostPattern": "script.google.com", "pathPrefix": "a/macros/YOUR_DOMAIN/s/DEPLOYMENT_ID/exec" }
+          ],
+          "labelText": "App record"
+        }
+      ]
+    }
+  }
+}

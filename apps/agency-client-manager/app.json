@@ -1,0 +1,57 @@
+{
+  "generatedBy": "google-apps-script-skills tools/create-app.mjs",
+  "date": "2026-11-12",
+  "blueprint": "approvals",
+  "name": "AKcelerateHQ Agency Client & Retainer Manager",
+  "company": "",
+  "color": "#4f46e5",
+  "logo": "",
+  "locale": "en-IN",
+  "currency": "INR",
+  "timeZone": "Asia/Kolkata",
+  "auth": "google",
+  "executeAs": "USER_DEPLOYING",
+  "access": "DOMAIN",
+  "home": "Index",
+  "pages": [
+    "Index"
+  ],
+  "standalone": false,
+  "modules": [
+    "Accounts.gs",
+    "Notifications.gs",
+    "People.gs",
+    "Settings.gs",
+    "Agency.gs"
+  ],
+  "integrations": [
+    "Messaging.gs"
+  ],
+  "tables": [
+    "Customers",
+    "Attendance",
+    "Notifications",
+    "NotificationPrefs",
+    "Credentials",
+    "Sessions",
+    "Users"
+  ],
+  "scopes": [
+    "https://www.googleapis.com/auth/spreadsheets.currentonly",
+    "https://www.googleapis.com/auth/script.container.ui",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.send_mail",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ],
+  "ownTables": [
+    "Clients",
+    "RetainerMonths",
+    "Deliverables",
+    "Overages",
+    "BillingDrafts",
+    "Receipts",
+    "AgencyEvents"
+  ],
+  "added": [],
+  "pageSettings": {}
+}

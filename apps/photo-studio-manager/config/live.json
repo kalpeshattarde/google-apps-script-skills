@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE: real client data. Only released with manual approval from main.",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": true,
+  "settings": {}
+}

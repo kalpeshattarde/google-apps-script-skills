@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Cold outreach engine & threading — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .outreach-header-status { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); }
+  .window-badge { font-size: 12px; padding: 3px 8px; border-radius: 4px; background: rgba(59, 130, 246, 0.12); color: #2563eb; font-weight: 600; }
+  .warmup-bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin-top: 6px; }
+  .warmup-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 3px; }
+  .intent-badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 700; text-transform: uppercase; }
+  .intent-positive { background: rgba(16, 185, 129, 0.15); color: #059669; }
+  .intent-objection { background: rgba(245, 158, 11, 0.15); color: #d97706; }
+  .intent-unsubscribe { background: rgba(239, 68, 68, 0.15); color: #dc2626; }
+  .intent-ooo { background: rgba(107, 114, 128, 0.15); color: #4b5563; }
+  .quote-preview { background: var(--surface-2); border-left: 3px solid var(--border); padding: 8px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 13px; line-height: 1.4; color: var(--text-muted); font-style: italic; margin-top: 6px; }
+  .clean-reply { font-size: 14px; font-weight: 500; color: var(--text); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Operations</li><li aria-current="page">Outreach engine</li></ol></nav>
+      <h1>Cold outreach engine</h1>
+      <p>High-volume cold sequencing with RFC 2822 email threading and quote-stripping reply classification.</p>
+      <div class="outreach-header-status">
+        <span class="pulse-dot"></span>
+        <span class="small"><strong>Hostinger Mail REST API:</strong> Connected</span>
+        <span class="window-badge">Target Window Active: 10:00 AM – 3:00 PM</span>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="btn-scan-replies">Scan replies now</button>
+      <button type="button" class="btn btn-primary" id="btn-send-batch">Send due batch</button>
+    </div>
+  </div>
+
+  <section class="grid grid-4" aria-label="Outreach metrics" style="margin-bottom:16px">
+    <article class="card kpi">
+      <span class="kpi-label">Sent today / Limit</span>
+      <span class="kpi-value num" id="k-sent">—</span>
+      <div class="warmup-bar"><div class="warmup-fill" id="k-warmup-bar" style="width: 84%"></div></div>
+      <span class="kpi-foot" id="k-warmup-foot">Warmup: Day 14 (Cap 50/day)</span>
+    </article>
+    <article class="card kpi"><span class="kpi-label">Active prospects</span><span class="kpi-value num" id="k-prospects">—</span><span class="kpi-foot">Sequences in flight</span></article>
+    <article class="card kpi"><span class="kpi-label">Reply rate</span><span class="kpi-value num" id="k-rate">—</span><span class="kpi-foot">Industry benchmark ~8%</span></article>
+    <article class="card kpi"><span class="kpi-label">Positive replies</span><span class="kpi-value num" id="k-positive">—</span><span class="kpi-foot" id="k-positive-rate"></span></article>
+  </section>
+
+  <section class="card">
+    <div class="tabs" role="tablist" aria-label="Outreach views" style="padding:0 12px">
+      <button type="button" role="tab" aria-selected="true" class="tab active" data-target="tab-queue">Sequence queue</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-target="tab-replies">Reply triage inbox <span class="badge" id="unread-replies-count" style="margin-left:4px">3</span></button>
+    </div>
+
+    <!-- Sequence Queue Pane -->
+    <div id="tab-queue" class="tab-pane active stack-sm" style="padding:16px">
+      <div class="row-between" style="flex-wrap:wrap; gap:8px">
+        <div class="row" style="flex:1; min-width:260px">
+          <input type="search" class="input" id="search-leads" placeholder="Search by prospect name, company, or email...">
+          <select class="select" id="filter-step" style="width:auto">
+            <option value="">All steps</option>
+            <option value="STEP1">Step 1 (Initial Pitch)</option>
+            <option value="STEP2">Step 2 (Follow-up)</option>
+            <option value="STEP3">Step 3 (Break-up)</option>
+          </select>
+          <select class="select" id="filter-status" style="width:auto">
+            <option value="">All statuses</option>
+            <option value="PENDING">Pending send</option>
+            <option value="SENT">Sent</option>
+            <option value="REPLIED">Replied</option>
+            <option value="SUPPRESSED">Suppressed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:12px">
+        <table class="table table-stack" id="queue-table">
+          <thead>
+            <tr>
+              <th>Prospect</th>
+              <th>Company</th>
+              <th>Sequence step</th>
+              <th>Threading status</th>
+              <th>Status</th>
+              <th>Next due</th>
+              <th class="col-actions"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="queue-body"></tbody>
+        </table>
+      </div>
+      <div class="card-footer"><span class="muted small" id="queue-count"></span></div>
+    </div>
+
+    <!-- Reply Triage Inbox Pane -->
+    <div id="tab-replies" class="tab-pane stack-sm" style="padding:16px">
+      <p class="muted small">Prospect replies are stripped of previous conversation quotes before classifying sentiment to prevent false-positive leads.</p>
+      <div class="stack" id="replies-list" style="gap:12px"></div>
+    </div>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Cold outreach engine & threading — implementation",
+  "catalogId": "cold-email-engine",
+  "summary": "High-volume outbound campaign engine bypassing daily Google email limits via Hostinger REST mail API or external SMTP. Enforces RFC 2822 In-Reply-To and References headers for email threading, strips quoted text before sentiment classification, and gates execution within local business hours (10 AM - 3 PM).",
+  "contexts": ["Web app for marketing & sales SDRs", "Automated time-driven triggers (4.5 min budget)"],
+  "services": ["UrlFetchApp (Hostinger REST Mail API / SendGrid)", "Db.query / Db.update (Leads, Suppression)", "LockService.getScriptLock() (concurrency prevention)", "Utilities.sleep (15-45s anti-burst jitter)"],
+  "server": ["api('outreach.list', { step, status, search })", "api('outreach.replies')", "api('outreach.classify', { replyId, intent })", "api('outreach.sendBatch', { maxCount })", "api('outreach.suppress', { email, reason })"],
+  "client": ["Quote-stripping reply preview cards", "RFC 2822 threading validation badges", "Warmup progress bar and daily limit pacing", "1-click 'Convert to Deal' pipeline bridge"],
+  "files": ["Schemas.gs (Leads, Suppression, CampaignSends)", "HostingerMail.gs", "CampaignEngine.gs", "ReplyScanner.gs", "PageOutreach.html"],
+  "production": ["Ensure domain SPF record includes transactional provider (e.g. include:hostinger.com)", "Inject RFC 2822 headers: In-Reply-To and References must match Step 1 Message-ID", "Cap execution loop at 270,000 ms (4.5 min) to leave safety margin before Apps Script 6-minute ceiling", "Never send outside 10:00 AM - 3:00 PM in prospect timezone"],
+  "limits": ["External API quotas: Hostinger 1,000-5,000/day per domain", "Trigger runtime: 90 min/day personal, 6 hr/day Workspace", "UrlFetchApp: 20,000 calls/day personal, 100,000/day Workspace"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES ---------------- */
+(function () {
+  let mockLeads = [
+    { id: 'lead_1', name: 'Vikram Mehta', company: 'Apex Logistics', email: 'vikram@example.com', step: 'STEP2', threadStatus: 'THREADED (In-Reply-To ok)', status: 'PENDING', nextDue: 'Today 11:30 AM' },
+    { id: 'lead_2', name: 'Pooja Hegde', company: 'Nova Healthcare', email: 'pooja@example.com', step: 'STEP1', threadStatus: 'INITIAL_MESSAGE', status: 'SENT', nextDue: 'In 3 days' },
+    { id: 'lead_3', name: 'Rahul Sen', company: 'Zenith Solar Tech', email: 'rahul@example.com', step: 'STEP2', threadStatus: 'THREADED (In-Reply-To ok)', status: 'REPLIED', nextDue: '—' },
+    { id: 'lead_4', name: 'Amit Kulkarni', company: 'Kulkarni Casting', email: 'amit@example.com', step: 'STEP3', threadStatus: 'THREADED (In-Reply-To ok)', status: 'PENDING', nextDue: 'Today 01:15 PM' },
+    { id: 'lead_5', name: 'Siddharth Roy', company: 'FinPulse Systems', email: 'siddharth@example.com', step: 'STEP1', threadStatus: 'INITIAL_MESSAGE', status: 'SUPPRESSED', nextDue: '—' }
+  ];
+
+  let mockReplies = [
+    {
+      id: 'rep_1',
+      sender: 'Rahul Sen (Zenith Solar Tech)',
+      email: 'rahul@example.com',
+      subject: 'Re: Quick inquiry for Zenith Solar Tech',
+      receivedAt: '25 mins ago',
+      cleanText: 'Yes, this looks very relevant. Can you show me a demo on Thursday around 3 PM?',
+      quotedText: 'On Tue, Nov 10, 2026 at 11:15 AM outreach wrote:\n> Hi Rahul, noticed Zenith Solar is expanding commercial projects...',
+      intent: 'POSITIVE'
+    },
+    {
+      id: 'rep_2',
+      sender: 'Karan Johar (Kroma Retail)',
+      email: 'karan@example.com',
+      subject: 'Re: Streamlining procurement operations',
+      receivedAt: '2 hours ago',
+      cleanText: 'Please unsubscribe me from your mailing list.',
+      quotedText: 'On Mon, Nov 9, 2026 at 02:40 PM outreach wrote:\n> Hi Karan, are you still managing vendor PO approvals manually?...',
+      intent: 'UNSUBSCRIBE'
+    },
+    {
+      id: 'rep_3',
+      sender: 'Ananya Sharma (CloudCraft Solutions)',
+      email: 'ananya@example.com',
+      subject: 'Automatic reply: Out of office until Nov 18',
+      receivedAt: '4 hours ago',
+      cleanText: 'I am currently out of the office on annual leave with limited access to email.',
+      quotedText: 'On Wed, Nov 11, 2026 at 10:05 AM outreach wrote:\n> Hi Ananya, wanted to follow up on my previous note...',
+      intent: 'OUT_OF_OFFICE'
+    }
+  ];
+
+  MockServer.routes({
+    'outreach.list': function (params) {
+      let filtered = mockLeads.slice();
+      if (params.step) filtered = filtered.filter(l => l.step === params.step);
+      if (params.status) filtered = filtered.filter(l => l.status === params.status);
+      if (params.search) {
+        const q = params.search.toLowerCase();
+        filtered = filtered.filter(l => l.name.toLowerCase().includes(q) || l.company.toLowerCase().includes(q) || l.email.toLowerCase().includes(q));
+      }
+      return {
+        leads: filtered,
+        metrics: {
+          sentToday: 42,
+          dailyLimit: 50,
+          warmupDay: 14,
+          activeProspects: 128,
+          replyRate: '18.4%',
+          positiveReplies: 14,
+          positiveRate: '58% of total replies'
+        }
+      };
+    },
+
+    'outreach.replies': function () {
+      return { replies: mockReplies };
+    },
+
+    'outreach.sendBatch': function () {
+      mockLeads.forEach(l => {
+        if (l.status === 'PENDING') l.status = 'SENT';
+      });
+      return { sentCount: 2, message: 'Batch of 2 follow-ups queued with 15-45s anti-burst jitter' };
+    },
+
+    'outreach.suppress': function (params) {
+      mockReplies = mockReplies.filter(r => r.id !== params.replyId);
+      return { success: true };
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  function loadOutreach() {
+    const search = document.getElementById('search-leads').value;
+    const step = document.getElementById('filter-step').value;
+    const status = document.getElementById('filter-status').value;
+
+    gasRun('outreach.list', { search: search, step: step, status: status })
+      .then(function (res) {
+        document.getElementById('k-sent').textContent = res.metrics.sentToday + ' / ' + res.metrics.dailyLimit;
+        document.getElementById('k-warmup-foot').textContent = 'Warmup: Day ' + res.metrics.warmupDay + ' (Cap ' + res.metrics.dailyLimit + '/day)';
+        document.getElementById('k-prospects').textContent = res.metrics.activeProspects;
+        document.getElementById('k-rate').textContent = res.metrics.replyRate;
+        document.getElementById('k-positive').textContent = res.metrics.positiveReplies;
+        document.getElementById('k-positive-rate').textContent = res.metrics.positiveRate;
+
+        const tbody = UI.clear(document.getElementById('queue-body'));
+
+        if (!res.leads.length) {
+          tbody.appendChild(UI.h('tr', null, UI.h('td', { colspan: 7, class: 'text-center muted', style: 'padding:24px' }, 'No prospects in queue matching filters')));
+          document.getElementById('queue-count').textContent = '0 prospects';
+          return;
+        }
+
+        res.leads.forEach(function (l) {
+          const statusBadge = l.status === 'SENT' ? UI.h('span', { class: 'badge', style: 'background:var(--success-soft);color:var(--success)' }, 'SENT') :
+                              l.status === 'REPLIED' ? UI.h('span', { class: 'badge', style: 'background:rgba(59,130,246,0.15);color:#2563eb' }, 'REPLIED') :
+                              l.status === 'SUPPRESSED' ? UI.h('span', { class: 'badge', style: 'background:var(--danger-soft);color:var(--danger)' }, 'SUPPRESSED') :
+                              UI.h('span', { class: 'badge' }, 'PENDING');
+
+          const threadBadge = l.threadStatus.includes('THREADED') ?
+            UI.h('span', { class: 'small', style: 'color:var(--success); font-weight:600' }, '✓ In-Reply-To Threaded') :
+            UI.h('span', { class: 'small muted' }, 'Initial Pitch');
+
+          const tr = UI.h('tr', null,
+            UI.h('td', null, UI.h('strong', null, l.name), UI.h('div', { class: 'small muted' }, l.email)),
+            UI.h('td', null, l.company),
+            UI.h('td', null, UI.h('code', null, l.step)),
+            UI.h('td', null, threadBadge),
+            UI.h('td', null, statusBadge),
+            UI.h('td', null, l.nextDue),
+            UI.h('td', { class: 'col-actions' },
+              UI.h('button', { type: 'button', class: 'btn btn-sm btn-ghost' }, 'Preview copy')
+            )
+          );
+
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('queue-count').textContent = res.leads.length + ' prospects in view';
+      })
+      .catch(function (err) {
+        UI.toast(err.message, 'error');
+      });
+  }
+
+  function loadReplies() {
+    gasRun('outreach.replies')
+      .then(function (res) {
+        const container = UI.clear(document.getElementById('replies-list'));
+        document.getElementById('unread-replies-count').textContent = res.replies.length;
+
+        if (!res.replies.length) {
+          container.appendChild(UI.h('div', { class: 'panel text-center muted', style: 'padding:32px' }, 'All prospect replies triaged! Zero pending.'));
+          return;
+        }
+
+        res.replies.forEach(function (rep) {
+          const intentClass = rep.intent === 'POSITIVE' ? 'intent-positive' :
+                              rep.intent === 'OBJECTION' ? 'intent-objection' :
+                              rep.intent === 'UNSUBSCRIBE' ? 'intent-unsubscribe' : 'intent-ooo';
+
+          const actionsRow = UI.h('div', { class: 'row', style: 'margin-top:8px' });
+          if (rep.intent === 'POSITIVE') {
+            actionsRow.appendChild(UI.h('button', { type: 'button', class: 'btn btn-primary btn-sm btn-deal', dataset: { id: rep.id } }, 'Convert to Deal (CRM)'));
+          }
+          if (rep.intent === 'UNSUBSCRIBE') {
+            actionsRow.appendChild(UI.h('button', { type: 'button', class: 'btn btn-danger btn-sm btn-suppress', dataset: { id: rep.id, email: rep.email } }, 'Add to NeverContact List'));
+          }
+          actionsRow.appendChild(UI.h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-dismiss', dataset: { id: rep.id } }, 'Dismiss'));
+
+          const card = UI.h('div', { class: 'card card-body stack-sm' },
+            UI.h('div', { class: 'row-between' },
+              UI.h('div', null, UI.h('strong', null, rep.sender), ' ', UI.h('span', { class: 'muted small' }, '<' + rep.email + '>')),
+              UI.h('div', null, UI.h('span', { class: 'intent-badge ' + intentClass }, rep.intent), UI.h('span', { class: 'muted small', style: 'margin-left:8px' }, rep.receivedAt))
+            ),
+            UI.h('div', { class: 'clean-reply' }, '"' + rep.cleanText + '"'),
+            UI.h('details', null,
+              UI.h('summary', { class: 'small muted', style: 'cursor:pointer' }, 'Show stripped email quotes'),
+              UI.h('div', { class: 'quote-preview' }, rep.quotedText)
+            ),
+            actionsRow
+          );
+
+          container.appendChild(card);
+        });
+      })
+      .catch(function (err) {
+        UI.toast(err.message, 'error');
+      });
+  }
+
+  // Handle Reply Actions
+  document.getElementById('replies-list').addEventListener('click', function (e) {
+    const dealBtn = e.target.closest('.btn-deal');
+    const supBtn = e.target.closest('.btn-suppress');
+    const disBtn = e.target.closest('.btn-dismiss');
+
+    if (dealBtn) {
+      UI.toast('Lead converted! Deal created in Pipeline with Positive tag.');
+      dealBtn.closest('.card').remove();
+    }
+    if (supBtn) {
+      const email = supBtn.getAttribute('data-email');
+      const repId = supBtn.getAttribute('data-id');
+      gasRun('outreach.suppress', { replyId: repId, email: email })
+        .then(function () {
+          UI.toast(email + ' added to global suppression list.');
+          loadReplies();
+        });
+    }
+    if (disBtn) {
+      disBtn.closest('.card').remove();
+      UI.toast('Triage item dismissed');
+    }
+  });
+
+  // Send due batch
+  document.getElementById('btn-send-batch').addEventListener('click', function () {
+    const btn = this;
+    btn.disabled = true;
+    UI.busy(btn, true);
+
+    gasRun('outreach.sendBatch')
+      .then(function (res) {
+        UI.toast(res.message);
+        loadOutreach();
+      })
+      .catch(function (err) {
+        UI.toast(err.message, 'error');
+      })
+      .finally(function () {
+        btn.disabled = false;
+        UI.busy(btn, false);
+      });
+  });
+
+  // Scan replies button
+  document.getElementById('btn-scan-replies').addEventListener('click', function () {
+    UI.toast('Scanning Hostinger IMAP inbox for new replies...');
+    setTimeout(function () {
+      UI.toast('Scan finished: 0 new incoming messages.');
+      loadReplies();
+    }, 1200);
+  });
+
+  // Tabs
+  document.querySelectorAll('.tabs .tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      const targetId = tab.getAttribute('data-target');
+      document.getElementById(targetId).classList.add('active');
+      if (targetId === 'tab-replies') loadReplies();
+      else loadOutreach();
+    });
+  });
+
+  // Search & Filters
+  document.getElementById('search-leads').addEventListener('input', UI.debounce(loadOutreach, 250));
+  document.getElementById('filter-step').addEventListener('change', loadOutreach);
+  document.getElementById('filter-status').addEventListener('change', loadOutreach);
+
+  KitShell.mount({ active: 'cold-email-portal', title: 'Cold outreach engine' });
+  loadOutreach();
+  loadReplies();
+})();
+</script>
+</body>
+</html>

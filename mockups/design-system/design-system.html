@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Design system — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .swatch { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+  .swatch .chip { height: 56px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 6px 8px; font-size: 12px; font-weight: 700; }
+  .swatch .meta { padding: 8px 10px; font-size: 12px; }
+  .swatch .meta code { display: block; color: var(--text-2); }
+  .ratio { font-size: 11px; color: var(--text-3); }
+  .type-scale > div { display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--border); padding: 8px 0; }
+  .type-scale code { width: 120px; flex: none; color: var(--text-3); font-size: 12px; }
+  .space-row { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+  .space-row span.bar { height: 12px; background: var(--primary); border-radius: 3px; }
+  .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gap); }
+  .shadow-box { height: 70px; border-radius: var(--radius); background: var(--surface); display: grid; place-items: center; font-size: 12px; color: var(--text-3); }
+  section > h2 { margin-top: 28px; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Patterns</li><li aria-current="page">Design system</li></ol></nav>
+      <h1>Kit UI design system</h1>
+      <p>Tokens and components from <code>mockups/shared/ui.css</code> — the same file is copied into <code>templates/frontend/UiKit.html</code> for real apps.</p>
+    </div>
+    <div class="segmented" role="group" aria-label="Theme" id="theme"><button type="button" data-mode="system">System</button><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button></div>
+  </div>
+
+  <section><h2>Color tokens</h2><p class="muted">Click a swatch to copy its CSS variable. Ratios are computed live against <code>--surface</code> (WCAG 2.x; 4.5:1 = body text AA, 3:1 = large text/UI).</p><div class="swatches" id="colors"></div></section>
+  <section><h2>Chart series</h2><p class="muted">Validated categorical palette (fixed order; dark mode uses its own steps). Light-mode slots 3, 4 and 5 are below 3:1, so every chart ships a legend and a table view.</p><div class="swatches" id="series"></div></section>
+
+  <section><h2>Typography</h2><div class="card card-body type-scale">
+    <div><code>--fs-2xl 32</code><span style="font-size:32px;font-weight:650">Collections overview</span></div>
+    <div><code>--fs-xl 24 (h1)</code><span style="font-size:24px;font-weight:650">Customers</span></div>
+    <div><code>--fs-lg 20 (h2)</code><span style="font-size:20px;font-weight:650">Recent payments</span></div>
+    <div><code>--fs-md 16 (h3)</code><span style="font-size:16px;font-weight:650">Card title</span></div>
+    <div><code>--fs 14 (body)</code><span>Body text for tables, forms and descriptions.</span></div>
+    <div><code>--fs-sm 13</code><span style="font-size:13px" class="text-2">Secondary text and help</span></div>
+    <div><code>--fs-xs 12</code><span style="font-size:12px" class="muted">Captions, badges, table headers</span></div>
+    <div><code>--mono</code><code style="width:auto;color:var(--text)">INV-000231 · pay_8Jx2</code></div>
+  </div></section>
+
+  <section><h2>Spacing, radius & elevation</h2><div class="demo-grid">
+    <div class="card card-body stack-sm" id="spacing"></div>
+    <div class="card card-body stack-sm">
+      <div class="row"><span style="width:56px;height:40px;border:2px solid var(--primary);border-radius:var(--radius-sm)"></span><code>--radius-sm 6</code></div>
+      <div class="row"><span style="width:56px;height:40px;border:2px solid var(--primary);border-radius:var(--radius)"></span><code>--radius 10</code></div>
+      <div class="row"><span style="width:56px;height:40px;border:2px solid var(--primary);border-radius:var(--radius-lg)"></span><code>--radius-lg 14</code></div>
+    </div>
+    <div class="stack-sm"><div class="shadow-box" style="box-shadow:var(--shadow-sm)">--shadow-sm</div><div class="shadow-box" style="box-shadow:var(--shadow)">--shadow</div><div class="shadow-box" style="box-shadow:var(--shadow-lg)">--shadow-lg</div></div>
+  </div></section>
+
+  <section><h2>Buttons</h2><div class="card card-body stack-sm">
+    <div class="row"><button class="btn btn-primary" type="button">Primary</button><button class="btn" type="button">Secondary</button><button class="btn btn-ghost" type="button">Ghost</button><button class="btn btn-danger" type="button">Danger</button><button class="btn" type="button" disabled>Disabled</button><button class="btn btn-primary" type="button" id="busy-demo">Click: loading state</button></div>
+    <div class="row"><button class="btn btn-sm" type="button">Small</button><button class="btn btn-lg btn-primary" type="button">Large</button><button class="btn btn-icon" type="button" aria-label="Settings" id="icon-btn"></button>
+      <div class="btn-group" role="group" aria-label="View"><button class="btn" type="button" aria-pressed="true">Day</button><button class="btn" type="button" aria-pressed="false">Week</button><button class="btn" type="button" aria-pressed="false">Month</button></div></div>
+    <p class="muted small" style="margin:0">Focus any control with Tab to see the focus ring (2px <code>--focus</code>, never removed).</p>
+  </div></section>
+
+  <section><h2>Form controls</h2><div class="card card-body"><form class="form-grid" novalidate onsubmit="return false">
+    <div class="field"><label class="label" for="d1">Text input <span class="req">*</span></label><input class="input" id="d1" placeholder="Placeholder"><div class="help">Help text explains format.</div></div>
+    <div class="field has-error"><label class="label" for="d2">With error</label><input class="input" id="d2" value="asha@" aria-invalid="true" aria-describedby="d2-err"><div class="error-text" id="d2-err">Enter a valid email address.</div></div>
+    <div class="field"><label class="label" for="d3">Select</label><select class="select" id="d3"><option>Active</option><option>Lead</option></select></div>
+    <div class="field"><label class="label" for="d4">Amount</label><div class="input-group"><span class="addon">₹</span><input class="input" id="d4" type="number" value="4999"></div></div>
+    <div class="field span-2"><label class="label" for="d5">Textarea</label><textarea class="textarea" id="d5">Notes…</textarea></div>
+    <div class="field"><span class="label">Checkbox & switch</span><label class="check"><input type="checkbox" checked> Send receipt</label><label class="switch"><input type="checkbox" checked><span class="track"></span>WhatsApp reminders</label></div>
+    <fieldset class="field"><legend class="label">Radio cards</legend><div class="radio-cards"><label class="radio-card"><input type="radio" name="rc" checked><strong>Monthly</strong><span class="muted small">₹4,999</span></label><label class="radio-card"><input type="radio" name="rc"><strong>Quarterly</strong><span class="muted small">₹12,999</span></label></div></fieldset>
+  </form></div></section>
+
+  <section><h2>Status & identity</h2><div class="card card-body stack-sm">
+    <div class="row"><span class="badge badge-success">Paid</span><span class="badge badge-info">Due</span><span class="badge badge-warning">Pending</span><span class="badge badge-danger">Overdue</span><span class="badge badge-primary">New</span><span class="badge">Archived</span><span class="tag">yoga</span><span class="tag">vip <button type="button" aria-label="Remove vip">×</button></span></div>
+    <div class="row" id="avatars"></div>
+    <p class="muted small" style="margin:0">Status colors always come with a text label (never color alone).</p>
+  </div></section>
+
+  <section><h2>Feedback</h2><div class="demo-grid">
+    <div class="alert alert-info"><span class="alert-icon">i</span><span>Info: sync runs every 5 minutes.</span></div>
+    <div class="alert alert-success"><span class="alert-icon">✓</span><span>Saved 24 customers.</span></div>
+    <div class="alert alert-warning"><span class="alert-icon">!</span><span>Email quota below 10%.</span></div>
+    <div class="alert alert-danger"><span class="alert-icon">!</span><span>Webhook key is missing.</span></div>
+    <div class="card card-body stack-sm"><div class="progress" role="progressbar" aria-label="Example progress" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100"><span style="width:64%"></span></div><div class="progress is-indeterminate" aria-label="Waiting"><span></span></div><span class="skeleton" style="height:14px;width:70%"></span><span class="skeleton" style="height:14px"></span></div>
+    <div class="card"><div id="empty-demo"></div></div>
+  </div></section>
+
+  <section><h2>Table</h2><div class="card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Customer</th><th>Plan</th><th class="num">Amount</th><th>Status</th></tr></thead>
+    <tbody><tr><td>Aarav Sharma</td><td>Monthly coaching</td><td class="num">₹4,999</td><td><span class="badge badge-success">Paid</span></td></tr>
+    <tr class="is-selected"><td>Diya Iyer</td><td>Quarterly program</td><td class="num">₹12,999</td><td><span class="badge badge-danger">Overdue</span></td></tr>
+    <tr><td>Kabir Mehta</td><td>Group sessions</td><td class="num">₹2,499</td><td><span class="badge badge-info">Due</span></td></tr></tbody>
+  </table></div></div></section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Design system — implementation",
+  "catalogId": "design-tokens-themes",
+  "summary": "CSS custom properties for color, type, spacing, radius and elevation with light, dark and system themes, plus accessible component states.",
+  "contexts": ["Every HtmlService surface: include UiKit.html once in Index.html / Sidebar.html / Dialog.html"],
+  "services": ["HtmlService include() partials (<?!= include('UiKit') ?>)"],
+  "server": ["None — pure client-side styling"],
+  "client": ["Tokens on :root, dark values under prefers-color-scheme AND [data-theme=dark]", "Theme choice saved in localStorage (best effort in the IFRAME sandbox)", "Focus rings never removed; forced-colors and reduced-motion respected", "Status = color + text label"],
+  "files": ["mockups/shared/ui.css (source)", "templates/frontend/UiKit.html (generated by tools/build-catalog.mjs)"],
+  "production": ["Change brand color by editing --primary/--primary-hover/--primary-ink/--primary-soft in both themes and re-check contrast here", "Keep components in UiKit; page-specific styles in the page partial", "No external font requests needed (system font stack)"],
+  "limits": ["Sidebar is ~300 px wide: use single-column layouts there", "localStorage in the sandboxed iframe can be unavailable; UI.storage falls back silently"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+(function () {
+  KitShell.mount({ active: 'design-system', title: 'Design system' });
+  const $ = UI.$, h = UI.h;
+  const COLORS = ['--bg', '--surface', '--surface-2', '--border', '--text', '--text-2', '--text-3', '--primary', '--primary-ink', '--primary-soft', '--primary-soft-ink', '--focus', '--success', '--warning', '--danger', '--info'];
+
+  function rgb(color) {
+    const probe = document.createElement('span'); probe.style.color = color; document.body.appendChild(probe);
+    const m = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number); probe.remove();
+    return m.slice(0, 3);
+  }
+  function lum(c) { return c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+  function ratio(a, b) { const x = lum(rgb(a)), y = lum(rgb(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function copy(text) { UI.copy(text, { success: 'Copied ' + text, label: 'Copy the token' }); }
+
+  function renderSwatches() {
+    UI.mount($('#colors'), COLORS.map(function (v) {
+      const r = ratio('var(' + v + ')', 'var(--surface)');
+      const ink = lum(rgb('var(' + v + ')')) > 0.35 ? '#111' : '#fff';
+      return h('button', { type: 'button', class: 'swatch', on: { click: function () { copy('var(' + v + ')'); } } },
+        h('div', { class: 'chip', style: { background: 'var(' + v + ')', color: ink } }, 'Aa'),
+        h('div', { class: 'meta' }, h('code', null, v), h('span', { class: 'ratio' }, r.toFixed(2) + ':1 on surface' + (r >= 4.5 ? ' · AA text' : r >= 3 ? ' · AA large/UI' : ''))));
+    }));
+    UI.mount($('#series'), [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) {
+      const v = '--series-' + n, r = ratio('var(' + v + ')', 'var(--surface)');
+      return h('button', { type: 'button', class: 'swatch', on: { click: function () { copy('var(' + v + ')'); } } },
+        h('div', { class: 'chip', style: { background: 'var(' + v + ')' } }), h('div', { class: 'meta' }, h('code', null, v), h('span', { class: 'ratio' }, r.toFixed(2) + ':1' + (r < 3 ? ' · needs labels/table' : ''))));
+    }));
+  }
+  UI.mount($('#spacing'), [4, 8, 12, 16, 24, 32].map(function (s) { return h('div', { class: 'space-row' }, h('span', { class: 'bar', style: { width: s * 3 + 'px' } }), h('code', null, s + 'px')); }));
+  UI.mount($('#avatars'), ['Asha Rao', 'Ravi Menon', 'Meera Iyer', 'Kabir Shah'].map(function (n) { return UI.avatar(n); }), h('span', { class: 'avatar-stack' }, ['Tara Bose', 'Neel Das', 'Zoya Khan'].map(function (n) { return UI.avatar(n, 'sm'); })));
+  UI.mount($('#empty-demo'), UI.emptyState('No results', 'Try a different filter.'));
+  $('#icon-btn').appendChild(UI.icon('settings'));
+  $('#busy-demo').addEventListener('click', function () { UI.busy($('#busy-demo'), new Promise(function (r) { setTimeout(r, 1500); }), 'Saving…'); });
+  function syncTheme() { UI.$$('#theme button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === UI.theme.get())); }); }
+  UI.$$('#theme button').forEach(function (b) { b.addEventListener('click', function () { UI.theme.set(b.dataset.mode); syncTheme(); }); });
+  document.addEventListener('themechange', function () { setTimeout(renderSwatches, 30); });
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(renderSwatches, 30); });
+  syncTheme(); renderSwatches();
+})();
+</script>
+</body>
+</html>

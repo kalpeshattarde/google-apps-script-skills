@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations Manual — Support SLA Helpdesk</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-soft: #f0fdfa;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.6; padding: 24px; }
+  .guide-container { max-width: 860px; margin: 0 auto; background: var(--surface); padding: 32px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+  h1 { font-size: 24px; color: var(--primary); margin-bottom: 8px; }
+  h2 { font-size: 18px; color: var(--text); margin-top: 24px; margin-bottom: 8px; border-bottom: 2px solid var(--border); padding-bottom: 4px; }
+  p, li { font-size: 14px; margin-bottom: 8px; }
+  ul { padding-left: 20px; }
+  .callout { background: var(--primary-soft); border-left: 4px solid var(--primary); padding: 12px 16px; border-radius: 0 4px 4px 0; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; }
+  code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="guide-container">
+  <h1>🎧 Operations Manual — Support SLA Helpdesk</h1>
+  <p class="muted">Architecture, Business-Hours SLA Engine, Concurrency Defense, and 1-Click Setup Guide.</p>
+
+  <div class="callout">
+    <strong>⚡ 1-Click Master Setup:</strong> In Google Sheets, click menu <code>🎧 Support Helpdesk → ⚡ 1-Click Master Auto-Setup</code> to provision the <code>Tickets</code>, <code>Messages</code>, <code>Agents</code>, and <code>Categories</code> sheets with full headers, freeze rows, and sample data.
+  </div>
+
+  <h2>1. Business-Hours SLA Engine Math</h2>
+  <p>Standard clock calculations fail support teams because customers file tickets late at night or over weekends. The built-in <code>HelpdeskService.gs</code> engine implements a deterministic business-hours calculation:</p>
+  <ul>
+    <li><strong>Operating Window:</strong> 09:00 AM to 06:00 PM (9 business hours per day).</li>
+    <li><strong>Working Days:</strong> Monday through Friday. Tickets submitted on Saturday or Sunday snap forward to Monday at 09:00 AM.</li>
+    <li><strong>Rollover Rule:</strong> A P1 ticket (4-hour resolution SLA) filed on Friday at 4:00 PM expends 2 hours on Friday (16:00–18:00), skips Saturday and Sunday, and expires on Monday at 11:00 AM.</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Priority Level</th>
+        <th>First Response Target</th>
+        <th>Full Resolution Target</th>
+        <th>Typical Use Case</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>P1 - Critical</strong></td>
+        <td>1 Business Hour</td>
+        <td>4 Business Hours</td>
+        <td>Service down, data loss, security escalation</td>
+      </tr>
+      <tr>
+        <td><strong>P2 - High</strong></td>
+        <td>2 Business Hours</td>
+        <td>8 Business Hours (1 day)</td>
+        <td>Major feature broken, billing blockage</td>
+      </tr>
+      <tr>
+        <td><strong>P3 - Medium</strong></td>
+        <td>4 Business Hours</td>
+        <td>24 Business Hours (2.6 days)</td>
+        <td>General inquiry, non-blocking bug</td>
+      </tr>
+      <tr>
+        <td><strong>P4 - Low</strong></td>
+        <td>8 Business Hours</td>
+        <td>48 Business Hours (5.3 days)</td>
+        <td>Feature request, documentation typo</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. Concurrency & Anti-Collision Locks</h2>
+  <p>To eliminate duplicate ticket numbers and lost messages when multiple customers or staff members write simultaneously, all ticket creation and message appending execute under an isolated script lock:</p>
+  <code>LockService.getScriptLock().waitLock(10000);</code>
+  <p>Ticket numbers follow <code>TKT-YYYY-XXXX</code> (e.g. <code>TKT-2026-0001</code>) and come from a counter kept in Script Properties, so deleting a row never brings a number back.</p>
+
+  <h2>3. Public Replies vs. Private Internal Notes</h2>
+  <p>Every message added to a ticket carries an <code>isInternal</code> flag:</p>
+  <ul>
+    <li><strong>Public Reply:</strong> Visible to the customer and staff. Automatically records <code>firstRespondedAt</code> if it is the agent's first response, fulfilling the first-response SLA.</li>
+    <li><strong>Internal Note:</strong> Highlighted in amber. Strictly visible to internal agents for collaboration, escalation handover, and diagnostic logs.</li>
+  </ul>
+
+  <h2>4. Who Can Do What</h2>
+  <ul>
+    <li><strong>Customers</strong> (anyone with the web app link, signed in or not): open a ticket, then read and answer their own ticket with its number and the private access key shown once. They never see internal notes, other tickets or the queue, and cannot choose the priority or the assignee.</li>
+    <li><strong>Agents</strong> (rows with status <code>Active</code> in the <code>Agents</code> sheet, matched to the signed-in Google account): the queue, full threads with internal notes, replies, assignment and resolution. The auto-setup adds you as the first agent.</li>
+    <li>The server checks this on every call, including web requests to <code>doPost</code>. With <code>Execute as: Me</code> and <code>Anyone</code>, Google does not tell the script who a visitor is, so agents use the in-sheet launcher below.</li>
+  </ul>
+
+  <h2>5. Multi-Account Session Defense</h2>
+  <p>Google Workspace users frequently encounter <code>HTTP 404: Unable to open file at present</code> when signed into multiple Google accounts. This template defends against multi-account session clashes via two layers:</p>
+  <ul>
+    <li><strong>In-Sheet Launcher (Primary):</strong> Click <code>🎧 Support Helpdesk → Launch Helpdesk (In-Sheet)</code> to launch via <code>SpreadsheetApp.getUi().showModalDialog()</code>. This runs inside the authenticated Sheet iframe and is 100% immune to Google cookie clash.</li>
+    <li><strong>Customer Web App:</strong> Deploy as <code>Execute as: Me</code> and <code>Who has access: Anyone</code> and share the clean <code>/exec</code> URL with customers. They get the request form and "Follow a request" only; agents keep using the in-sheet launcher.</li>
+  </ul>
+</div>
+</body>
+</html>

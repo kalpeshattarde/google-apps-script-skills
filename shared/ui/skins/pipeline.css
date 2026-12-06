@@ -1,0 +1,86 @@
+/* ==========================================================================
+   Identity: PIPELINE (sales teams, enquiry desks, recruiters)
+
+   A deal board: a clean white sidebar with a coloured rail, KPI tiles shaped
+   as the arrows of a pipeline (each stage a shade deeper), crisp cards with
+   hairline borders, solid buttons. Nothing decorative: the stages are the
+   decoration.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-radius: 12px;
+  --ak-radius-sm: 8px;
+  --ak-tile-radius: 0px;
+  --ak-bg: #f5f7fb;
+  --ak-side-fg: #111827;
+  --ak-grad-sidebar: linear-gradient(180deg, #ffffff 0%, #f8f9fc 100%);
+  --ak-nav-on: var(--ak-brand-strong);
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #090d16;
+  --ak-side-fg: #e6ebf5;
+  --ak-grad-sidebar: linear-gradient(180deg, #111827 0%, #0c1220 100%);
+  --ak-nav-on: color-mix(in oklab, var(--ak-brand) 40%, #fff);
+}
+body { background-image: none; }
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar { background-color: var(--ak-surface); box-shadow: inset -1px 0 0 var(--ak-line); }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 0 8px 8px 0; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: var(--ak-brand-soft-2);
+  color: var(--ak-nav-on);
+  border-radius: 0 8px 8px 0;
+  box-shadow: inset 3px 0 0 var(--ak-brand-strong);
+}
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) { background: transparent; box-shadow: none; }
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: transparent; }
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { border-image: none; border-bottom: 1px solid var(--ak-line); box-shadow: none; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card { background-image: none; border-color: var(--ak-line); box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 18px -18px rgba(16, 24, 40, .35); }
+.card-header, .card-head { background: transparent; border-bottom: 1px solid var(--ak-line); }
+
+/* -------------------------------------------------------- pipeline arrows */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-step: 0;
+  background-color: color-mix(in oklab, var(--ak-brand-strong) calc(100% - 9% * var(--ak-step)), #0b1220);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 62%);
+  border: 0;
+  box-shadow: none;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%);
+  padding-left: 34px;
+  padding-right: 28px;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):first-child {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
+  padding-left: 20px;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-step: 1; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-step: 2; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-step: 3; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-step: 4; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-step: 5; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { background-color: #be123c; }
+.kpi[class]::after, .kpi-card[class]::after { display: none; }
+.kpi:hover, .kpi-card:hover { box-shadow: none; }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 26px; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th { background: var(--ak-surface-2); border-bottom: 1px solid var(--ak-line); }
+.btn-primary, .btn.primary { background-image: none; background-color: var(--ak-brand-strong); text-shadow: none; box-shadow: 0 1px 2px rgba(16, 24, 40, .2); }
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-brand-strong); box-shadow: none; }
+.hero-banner { border-radius: 14px; background-image: linear-gradient(90deg, var(--ak-brand-strong) 0%, var(--ak-brand-deep) 100%); }
+.hero-banner::before { display: none; }
+.modal, .modal-box, .modal-card { border-radius: 14px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 14px 14px 0 0; background: var(--ak-surface); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 14px 14px; }

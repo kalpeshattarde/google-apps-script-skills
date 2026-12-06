@@ -1,0 +1,476 @@
+{
+  "$comment": "Products for sale on Gumroad. One entry per product: id, name, bundle, wave, version, price (USD launch / regular, INR launch / regular), automations count, status ('not started' | 'checked' | 'listing drafted' | 'listed'), checked ({ date: YYYY-MM-DD, version }: the version that passed the check on a real copy, and when; required for 'checked' and 'listed'; a listing may be drafted before it; only that version goes to buyers: publish-template.mjs push --edition). Prices are the plan's ideas until the owner decides. Checked by npm run validate (tools/validate/lib/gumroad.mjs). Never Gumroad product IDs, links, licence keys or copy links here: the repository is public. Plan: docs/gumroad/GUMROAD_PLAN.md. Standing task: docs/CONTINUATION.md.",
+  "schemaVersion": 1,
+  "pricing": {
+    "currency": "USD",
+    "launchPriceUsd": 29,
+    "regularPriceUsd": 49,
+    "launchPriceInr": 1999,
+    "regularPriceInr": 3499
+  },
+  "products": {
+    "order-manager": {
+      "name": "Order Manager",
+      "bundle": "Sales & agencies",
+      "wave": 1,
+      "version": "0.2.0",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/order-manager.md"
+    },
+    "enquiry-quote-tracker": {
+      "name": "Enquiry & Quote Tracker",
+      "bundle": "Trade & logistics",
+      "wave": 1,
+      "version": "0.2.1",
+      "automations": 4,
+      "category": "business-and-money/marketing-and-sales",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/enquiry-quote-tracker.md"
+    },
+    "clinic-patient-manager": {
+      "name": "Clinic & Patient Appointment Manager",
+      "bundle": "Clinics, salons & gyms",
+      "wave": 1,
+      "version": "0.3.1",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/clinic-patient-manager.md"
+    },
+    "tenant-lease-manager": {
+      "name": "Rental Property & Tenant Lease Manager",
+      "bundle": "Property",
+      "wave": 1,
+      "version": "0.2.0",
+      "automations": 4,
+      "category": "business-and-money/real-estate",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/tenant-lease-manager.md"
+    },
+    "invoice-manager": {
+      "name": "Invoice Manager",
+      "bundle": "Accounts & compliance",
+      "wave": 1,
+      "version": "0.10.0",
+      "automations": 4,
+      "category": "business-and-money/accounting",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/invoice-manager.md"
+    },
+    "salon-spa-manager": {
+      "name": "Salon & Spa Appointment Manager",
+      "bundle": "Clinics, salons & gyms",
+      "wave": 2,
+      "version": "0.4.0",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/salon-spa-manager.md"
+    },
+    "membership-manager": {
+      "name": "Gym & Studio Membership Manager",
+      "bundle": "Clinics, salons & gyms",
+      "wave": 2,
+      "version": "0.4.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/membership-manager.md"
+    },
+    "appointment-booking": {
+      "name": "Appointment Booking",
+      "bundle": "Clinics, salons & gyms",
+      "wave": 2,
+      "version": "0.5.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/appointment-booking.md"
+    },
+    "property-lead-tracker": {
+      "name": "Property Lead & Site Visit Tracker",
+      "bundle": "Property",
+      "wave": 2,
+      "version": "0.3.0",
+      "automations": 3,
+      "category": "business-and-money/real-estate",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/property-lead-tracker.md"
+    },
+    "coworking-space-manager": {
+      "name": "Coworking Space & Flexible Desk Booking Manager",
+      "bundle": "Property",
+      "wave": 2,
+      "version": "0.2.0",
+      "automations": 3,
+      "category": "business-and-money/real-estate",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/coworking-space-manager.md"
+    },
+    "ca-compliance-tracker": {
+      "name": "CA Practice & Compliance Tracker",
+      "bundle": "Accounts & compliance",
+      "wave": 2,
+      "version": "0.4.0",
+      "automations": 3,
+      "category": "business-and-money/accounting",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "gumroad draft",
+      "listing": "deployment/gumroad/listings/ca-compliance-tracker.md"
+    },
+    "insurance-policy-manager": {
+      "name": "Insurance Policy & Renewal Manager",
+      "bundle": "Accounts & compliance",
+      "wave": 2,
+      "version": "0.3.0",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "listing drafted",
+      "listing": "deployment/gumroad/listings/insurance-policy-manager.md"
+    },
+    "inventory-manager": {
+      "name": "Inventory Manager",
+      "bundle": "Trade & logistics",
+      "wave": 2,
+      "version": "0.5.0",
+      "automations": 2,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "listing drafted",
+      "listing": "deployment/gumroad/listings/inventory-manager.md"
+    },
+    "logistics-dispatch-tracker": {
+      "name": "Packers & Movers Dispatch Tracker",
+      "bundle": "Trade & logistics",
+      "wave": 2,
+      "version": "0.3.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "equipment-rental-tracker": {
+      "name": "Equipment & Tool Rental Tracker",
+      "bundle": "Trade & logistics",
+      "wave": 2,
+      "version": "0.2.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "car-service-manager": {
+      "name": "Auto Garage & Service Workshop Manager",
+      "bundle": "Trade & logistics",
+      "wave": 2,
+      "version": "0.3.0",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "sales-crm": {
+      "name": "Sales CRM",
+      "bundle": "Sales & agencies",
+      "wave": 2,
+      "version": "0.5.0",
+      "automations": 3,
+      "category": "business-and-money/marketing-and-sales",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "agency-client-manager": {
+      "name": "Agency Client & Retainer Manager",
+      "bundle": "Sales & agencies",
+      "wave": 2,
+      "version": "0.2.0",
+      "automations": 3,
+      "category": "business-and-money/marketing-and-sales",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "recruitment-pipeline": {
+      "name": "Recruitment Pipeline",
+      "bundle": "Sales & agencies",
+      "wave": 2,
+      "version": "0.2.0",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "construction-billing-tracker": {
+      "name": "Construction Measurement & Subcontractor Billing Tracker",
+      "bundle": "Build & install",
+      "wave": 3,
+      "version": "0.2.0",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "interior-project-tracker": {
+      "name": "Interior Project & Payment Tracker",
+      "bundle": "Build & install",
+      "wave": 3,
+      "version": "0.2.1",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "solar-installation-tracker": {
+      "name": "Solar EPC Installation & AMC Maintenance Tracker",
+      "bundle": "Build & install",
+      "wave": 3,
+      "version": "0.1.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "catering-event-manager": {
+      "name": "Banquet & Catering Event Manager",
+      "bundle": "Events, travel & studios",
+      "wave": 3,
+      "version": "0.2.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "travel-booking-tracker": {
+      "name": "Travel Enquiry & Booking Tracker",
+      "bundle": "Events, travel & studios",
+      "wave": 3,
+      "version": "0.3.1",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "photo-studio-manager": {
+      "name": "Photography & Studio Shoot Manager",
+      "bundle": "Events, travel & studios",
+      "wave": 3,
+      "version": "0.2.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "jewellery-order-tracker": {
+      "name": "Custom Jewellery & Made-to-Order Studio Manager",
+      "bundle": "Events, travel & studios",
+      "wave": 3,
+      "version": "0.2.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "coaching-academy-manager": {
+      "name": "Coaching Academy Manager",
+      "bundle": "Stand-alone",
+      "wave": 3,
+      "version": "0.8.0",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "legal-case-manager": {
+      "name": "Legal Practice & Case Hearing Manager",
+      "bundle": "Stand-alone",
+      "wave": 3,
+      "version": "0.2.0",
+      "automations": 4,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "security-staffing-manager": {
+      "name": "Security Guard & Facility Staffing Manager",
+      "bundle": "Stand-alone",
+      "wave": 3,
+      "version": "0.1.0",
+      "automations": 3,
+      "category": "business-and-money",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    },
+    "password-locker": {
+      "name": "Password Locker",
+      "bundle": "Stand-alone",
+      "wave": 3,
+      "version": "1.3.2",
+      "automations": null,
+      "category": "software-development/cybersecurity/privacy-and-encryption",
+      "price": {
+        "usdLaunch": 29,
+        "usdRegular": 49,
+        "inrLaunch": 1999,
+        "inrRegular": 3499
+      },
+      "status": "not started"
+    }
+  }
+}

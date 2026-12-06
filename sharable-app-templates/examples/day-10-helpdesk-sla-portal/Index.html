@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support SLA Helpdesk</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-hover: #115e59;
+    --primary-soft: #f0fdfa;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --warning: #f59e0b;
+    --warning-soft: #fffbeb;
+    --success: #047857;
+    --success-soft: #ecfdf5;
+    --radius: 8px;
+    --radius-sm: 4px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; padding: 16px; }
+  .app-container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .app-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface); padding: 14px 20px; border-radius: var(--radius); border: 1px solid var(--border); }
+  .app-title { font-size: 18px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+  .who { font-size: 12px; color: var(--text-muted); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); cursor: pointer; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  .btn:focus-visible, .ticket-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge-p1 { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+  .badge-p2 { background: var(--warning-soft); color: #b45309; border: 1px solid var(--warning); }
+  .badge-p3 { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .badge-p4 { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+  .badge-breach { background: var(--danger-soft); color: var(--danger); }
+  .badge-ontrack { background: var(--success-soft); color: var(--success); }
+  .main-layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .customer-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .main-layout, .customer-layout { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .panel h2 { font-size: 16px; }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .input, .select, .textarea { width: 100%; padding: 8px 10px; font-size: 13px; font-family: inherit; color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: #fff; }
+  .input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+  .ticket-list { display: flex; flex-direction: column; gap: 8px; max-height: 640px; overflow-y: auto; }
+  .ticket-card { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; transition: border-color .15s; display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: inherit; width: 100%; }
+  .ticket-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .ticket-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ticket-num { font-family: monospace; font-weight: 700; font-size: 12px; color: var(--text-muted); }
+  .ticket-subject { font-weight: 600; font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+  .ticket-cust { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .msg-thread { display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+  .msg-bubble { padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+  .msg-customer { background: #f8fafc; border-left: 3px solid #3b82f6; }
+  .msg-agent { background: #f0fdfa; border-left: 3px solid var(--primary); }
+  .msg-internal { background: #fffbeb; border-left: 3px solid var(--warning); }
+  .msg-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-muted); }
+  .msg-body { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text); }
+  .hint { font-size: 12px; color: var(--text-muted); }
+  .notice { padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; overflow-wrap: anywhere; }
+  .notice-error { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+  .notice-ok { background: var(--success-soft); color: var(--success); border: 1px solid #a7f3d0; }
+  .keybox { font-family: monospace; font-size: 13px; background: var(--surface-2); padding: 6px 8px; border-radius: var(--radius-sm); word-break: break-all; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header class="app-header">
+    <div>
+      <div class="app-title"><span aria-hidden="true">🎧</span><span>Support SLA Helpdesk</span></div>
+      <div class="who" id="who">Checking your access…</div>
+    </div>
+    <div id="agent-actions" style="display: flex; gap: 8px;" hidden>
+      <button type="button" class="btn" id="btn-refresh">🔄 Refresh</button>
+      <button type="button" class="btn btn-primary" id="btn-new-ticket">+ New Ticket</button>
+    </div>
+  </header>
+
+  <!-- Customer view: anyone who opens the link. Only their own ticket, never internal notes. -->
+  <div class="customer-layout" id="customer-view" hidden>
+    <section class="panel" aria-labelledby="h-new">
+      <h2 id="h-new">Contact support</h2>
+      <p class="hint">Describe the problem. You get a ticket number and a private access key to follow the replies.</p>
+      <form id="new-form" novalidate>
+        <div class="form-group"><label class="form-label" for="c-name">Your name</label><input class="input" id="c-name" maxlength="120" autocomplete="name"></div>
+        <div class="form-group"><label class="form-label" for="c-email">Email address (required)</label><input class="input" id="c-email" type="email" maxlength="254" autocomplete="email" required></div>
+        <div class="form-group"><label class="form-label" for="c-category">Topic</label><select class="select" id="c-category"></select></div>
+        <div class="form-group"><label class="form-label" for="c-subject">Subject (required)</label><input class="input" id="c-subject" maxlength="200" required></div>
+        <div class="form-group"><label class="form-label" for="c-message">Message</label><textarea class="textarea" id="c-message" rows="5" maxlength="5000"></textarea></div>
+        <div id="new-result" role="status" aria-live="polite"></div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 8px;"><button type="submit" class="btn btn-primary" id="btn-submit">Send request</button></div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="h-track">
+      <h2 id="h-track">Follow a request</h2>
+      <form id="track-form" novalidate>
+        <div class="form-group"><label class="form-label" for="t-number">Ticket number</label><input class="input" id="t-number" placeholder="TKT-2026-0001" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label" for="t-key">Access key</label><input class="input" id="t-key" autocomplete="off"></div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 8px;"><button type="submit" class="btn" id="btn-track">Show my ticket</button></div>
+      </form>
+      <div id="track-result" role="status" aria-live="polite"></div>
+      <div id="track-ticket" hidden>
+        <div class="card-top"><span class="ticket-num" id="tr-num"></span><span class="badge badge-p4" id="tr-status"></span></div>
+        <div class="ticket-subject" id="tr-subject"></div>
+        <div class="msg-thread" id="tr-thread"></div>
+        <div class="form-group"><label class="form-label" for="tr-reply">Add a message</label><textarea class="textarea" id="tr-reply" rows="3" maxlength="5000"></textarea></div>
+        <div style="display: flex; justify-content: flex-end;"><button type="button" class="btn btn-primary btn-sm" id="btn-tr-send">Send</button></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Agent console: shown only when the server says the signed-in person is an Active agent. -->
+  <div class="main-layout" id="agent-view" hidden>
+    <!-- Left Column: Ticket Queue -->
+    <div class="panel">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-weight: 700;">Support Queue</span>
+        <span id="ticket-count" class="badge badge-p4">0</span>
+      </div>
+
+      <div class="filter-row">
+        <label class="form-group" style="flex: 1 1 120px;"><span class="form-label">Status</span>
+          <select class="select" id="filter-status">
+            <option value="">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Waiting Customer">Waiting Customer</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </label>
+        <label class="form-group" style="flex: 1 1 100px;"><span class="form-label">Priority</span>
+          <select class="select" id="filter-priority">
+            <option value="">All Priorities</option>
+            <option value="P1">P1 - Critical</option>
+            <option value="P2">P2 - High</option>
+            <option value="P3">P3 - Medium</option>
+            <option value="P4">P4 - Low</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="ticket-list" id="ticket-list">
+        <p style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 24px 0;">Loading tickets…</p>
+      </div>
+    </div>
+
+    <!-- Right Column: Detail & Thread -->
+    <div class="panel" id="detail-panel">
+      <div id="no-selection" style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
+        <p style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">Select a ticket from the queue</p>
+        <p style="font-size: 13px;">View SLA timers, customer messages, agent notes, and update statuses.</p>
+      </div>
+
+      <div id="ticket-detail" style="display: none; flex-direction: column; gap: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: start; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+          <div style="min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+              <span id="dtl-num" class="ticket-num"></span>
+              <span id="dtl-priority" class="badge"></span>
+              <span id="dtl-status" class="badge badge-p4"></span>
+              <span id="dtl-sla" class="badge"></span>
+            </div>
+            <h2 id="dtl-subject" style="font-size: 18px; font-weight: 700; overflow-wrap: anywhere;"></h2>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; overflow-wrap: anywhere;">
+              From: <strong id="dtl-cust-name"></strong> (<span id="dtl-cust-email"></span>) · Category: <span id="dtl-category"></span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn btn-sm" id="btn-assign">Assign</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-resolve">Resolve</button>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: var(--surface-2); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 12px;">
+          <span>Assignee: <strong id="dtl-assignee"></strong></span>
+          <span>Resolution Deadline: <strong id="dtl-deadline"></strong></span>
+        </div>
+
+        <div class="msg-thread" id="msg-thread"></div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <label style="font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+              <input type="checkbox" id="reply-internal">
+              <span>Internal note (team only, hidden from customer)</span>
+            </label>
+          </div>
+          <label class="form-label" for="reply-body">Reply or internal note</label>
+          <textarea class="textarea" id="reply-body" rows="3" placeholder="Type your response or internal note…"></textarea>
+          <div style="display: flex; justify-content: flex-end;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-send-reply">Send Reply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var currentTickets = [];
+  var selectedTicket = null;
+  var agents = [];
+  var tracked = null; // { ticketNumber, accessKey } of the customer's open ticket
+  var $ = function (id) { return document.getElementById(id); };
+
+  function gasRun(action, payload) {
+    return new Promise(function (resolve, reject) {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok === false) {
+              var e = new Error(res.error ? res.error.message : 'Action failed');
+              e.code = res.error && res.error.code;
+              reject(e);
+            } else resolve(res ? res.data : null);
+          })
+          .withFailureHandler(function (err) { reject(err); })
+          .api(action, payload);
+      } else {
+        // Opened as a file, outside Apps Script: nothing to call.
+        reject(new Error('Not connected to Google Apps Script. Open this page from the deployed web app or the spreadsheet menu.'));
+      }
+    });
+  }
+
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function notice(target, kind, parts) {
+    clear(target);
+    var box = document.createElement('div');
+    box.className = 'notice notice-' + kind;
+    (Array.isArray(parts) ? parts : [parts]).forEach(function (p) {
+      box.appendChild(typeof p === 'string' ? document.createTextNode(p) : p);
+    });
+    target.appendChild(box);
+  }
+  function busy(btn, on) { btn.disabled = !!on; }
+
+  function messageBubble(m, showInternalLabel) {
+    var bubble = document.createElement('div');
+    var internal = m.isInternal === true || String(m.isInternal).toUpperCase() === 'TRUE';
+    bubble.className = 'msg-bubble ' + (internal ? 'msg-internal' : (m.senderType === 'agent' ? 'msg-agent' : 'msg-customer'));
+    var head = document.createElement('div');
+    head.className = 'msg-head';
+    var sender = document.createElement('strong');
+    sender.textContent = (m.sender || (m.senderType === 'agent' ? 'Support' : 'You')) + (internal && showInternalLabel ? ' (Private Note)' : '');
+    var time = document.createElement('span');
+    time.textContent = m.createdAt ? new Date(m.createdAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    head.appendChild(sender);
+    head.appendChild(time);
+    var body = document.createElement('div');
+    body.className = 'msg-body';
+    body.textContent = m.body;
+    bubble.appendChild(head);
+    bubble.appendChild(body);
+    return bubble;
+  }
+
+  // ------------------------------------------------------------ customer view
+  function startCustomer() {
+    $('who').textContent = 'Customer support. Agents: open the helpdesk from the spreadsheet menu.';
+    $('customer-view').hidden = false;
+    gasRun('helpdesk.categories', {}).then(function (cats) {
+      var sel = $('c-category');
+      clear(sel);
+      (cats || []).forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = c.name;
+        o.textContent = c.name;
+        sel.appendChild(o);
+      });
+      if (!sel.options.length) {
+        var o = document.createElement('option');
+        o.value = '';
+        o.textContent = 'General Support';
+        sel.appendChild(o);
+      }
+    }).catch(function (err) { notice($('new-result'), 'error', err.message); });
+  }
+
+  $('new-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var btn = $('btn-submit');
+    busy(btn, true);
+    gasRun('helpdesk.create', {
+      customerName: $('c-name').value,
+      customerEmail: $('c-email').value,
+      category: $('c-category').value,
+      subject: $('c-subject').value,
+      initialMessage: $('c-message').value
+    }).then(function (t) {
+      var key = document.createElement('div');
+      key.className = 'keybox';
+      key.textContent = 'Ticket ' + t.ticketNumber + ' · access key ' + t.accessKey;
+      notice($('new-result'), 'ok', ['Request sent. Save the ticket number and access key: you need both to read our replies, and we cannot show the key again.', key]);
+      $('t-number').value = t.ticketNumber;
+      $('t-key').value = t.accessKey;
+      $('c-subject').value = '';
+      $('c-message').value = '';
+      track();
+    }).catch(function (err) {
+      notice($('new-result'), 'error', err.message);
+    }).then(function () { busy(btn, false); });
+  });
+
+  function track() {
+    var number = $('t-number').value.trim();
+    var key = $('t-key').value.trim();
+    var btn = $('btn-track');
+    busy(btn, true);
+    clear($('track-result'));
+    gasRun('helpdesk.track', { ticketNumber: number, accessKey: key }).then(function (t) {
+      tracked = { ticketNumber: number, accessKey: key };
+      $('track-ticket').hidden = false;
+      $('tr-num').textContent = t.ticketNumber;
+      $('tr-status').textContent = t.status;
+      $('tr-subject').textContent = t.subject;
+      var thread = $('tr-thread');
+      clear(thread);
+      if (!t.messages.length) {
+        var p = document.createElement('p');
+        p.className = 'hint';
+        p.textContent = 'No messages yet. We reply here and by email.';
+        thread.appendChild(p);
+      }
+      t.messages.forEach(function (m) { thread.appendChild(messageBubble(m, false)); });
+    }).catch(function (err) {
+      tracked = null;
+      $('track-ticket').hidden = true;
+      notice($('track-result'), 'error', err.message);
+    }).then(function () { busy(btn, false); });
+  }
+
+  $('track-form').addEventListener('submit', function (ev) { ev.preventDefault(); track(); });
+
+  $('btn-tr-send').addEventListener('click', function () {
+    if (!tracked) return;
+    var body = $('tr-reply').value.trim();
+    if (!body) return notice($('track-result'), 'error', 'Write a message first.');
+    var btn = $('btn-tr-send');
+    busy(btn, true);
+    gasRun('helpdesk.customerReply', { ticketNumber: tracked.ticketNumber, accessKey: tracked.accessKey, body: body }).then(function () {
+      $('tr-reply').value = '';
+      track();
+    }).catch(function (err) {
+      notice($('track-result'), 'error', err.message);
+    }).then(function () { busy(btn, false); });
+  });
+
+  // ------------------------------------------------------------ agent console
+  function startAgent(agent) {
+    $('who').textContent = 'Signed in as agent ' + agent.name + ' (' + agent.email + ')';
+    $('agent-actions').hidden = false;
+    $('agent-view').hidden = false;
+    loadTickets();
+    loadAgents();
+  }
+
+  function loadTickets() {
+    gasRun('helpdesk.list', { status: $('filter-status').value, priority: $('filter-priority').value }).then(function (rows) {
+      currentTickets = rows || [];
+      renderTicketList();
+    }).catch(function (err) {
+      alert('Failed to load tickets: ' + err.message);
+    });
+  }
+
+  function loadAgents() {
+    gasRun('helpdesk.agents', {}).then(function (list) {
+      agents = (list || []).filter(function (a) { return a.status === 'Active'; });
+    }).catch(function () { agents = []; });
+  }
+
+  function renderTicketList() {
+    var container = $('ticket-list');
+    clear(container);
+    $('ticket-count').textContent = String(currentTickets.length);
+
+    if (currentTickets.length === 0) {
+      var empty = document.createElement('p');
+      empty.style.color = 'var(--text-muted)';
+      empty.style.textAlign = 'center';
+      empty.style.padding = '32px 0';
+      empty.textContent = 'No tickets match the filters.';
+      container.appendChild(empty);
+      return;
+    }
+
+    currentTickets.forEach(function (t) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'ticket-card' + (selectedTicket && selectedTicket.id === t.id ? ' selected' : '');
+
+      var top = document.createElement('div');
+      top.className = 'card-top';
+      var num = document.createElement('span');
+      num.className = 'ticket-num';
+      num.textContent = t.ticketNumber || t.id;
+      var pBadge = document.createElement('span');
+      pBadge.className = 'badge badge-' + String(t.priority || 'p3').toLowerCase();
+      pBadge.textContent = t.priority || 'P3';
+      top.appendChild(num);
+      top.appendChild(pBadge);
+
+      var sub = document.createElement('div');
+      sub.className = 'ticket-subject';
+      sub.textContent = t.subject || 'No Subject';
+
+      var bottom = document.createElement('div');
+      bottom.className = 'card-top';
+      var cust = document.createElement('span');
+      cust.className = 'ticket-cust';
+      cust.textContent = t.customerName || t.customerEmail;
+      var sla = document.createElement('span');
+      sla.className = 'badge ' + (t.slaStatus && t.slaStatus.isBreached ? 'badge-breach' : 'badge-ontrack');
+      sla.textContent = t.slaStatus ? t.slaStatus.label : 'On Track';
+      bottom.appendChild(cust);
+      bottom.appendChild(sla);
+
+      card.appendChild(top);
+      card.appendChild(sub);
+      card.appendChild(bottom);
+      card.addEventListener('click', function () { selectTicket(t.id); });
+      container.appendChild(card);
+    });
+  }
+
+  function selectTicket(id) {
+    gasRun('helpdesk.get', { id: id }).then(function (res) {
+      if (!res || !res.ticket) return;
+      selectedTicket = res.ticket;
+      renderTicketList();
+      renderDetail(res.ticket, res.messages || []);
+    }).catch(function (err) {
+      alert('Error fetching ticket: ' + err.message);
+    });
+  }
+
+  function renderDetail(ticket, messages) {
+    $('no-selection').style.display = 'none';
+    $('ticket-detail').style.display = 'flex';
+    $('dtl-num').textContent = ticket.ticketNumber || ticket.id;
+    $('dtl-subject').textContent = ticket.subject;
+    $('dtl-cust-name').textContent = ticket.customerName;
+    $('dtl-cust-email').textContent = ticket.customerEmail;
+    $('dtl-category').textContent = ticket.category;
+    $('dtl-assignee').textContent = ticket.assignedTo || 'Unassigned';
+
+    var pElem = $('dtl-priority');
+    pElem.className = 'badge badge-' + String(ticket.priority || 'p3').toLowerCase();
+    pElem.textContent = ticket.priority || 'P3';
+    $('dtl-status').textContent = ticket.status;
+    var slaElem = $('dtl-sla');
+    slaElem.className = 'badge ' + (ticket.slaStatus && ticket.slaStatus.isBreached ? 'badge-breach' : 'badge-ontrack');
+    slaElem.textContent = ticket.slaStatus ? ticket.slaStatus.label : 'Active SLA';
+    $('dtl-deadline').textContent = ticket.slaResolution ? new Date(ticket.slaResolution).toLocaleString() : 'N/A';
+
+    var thread = $('msg-thread');
+    clear(thread);
+    if (messages.length === 0) {
+      var noMsg = document.createElement('p');
+      noMsg.style.color = 'var(--text-muted)';
+      noMsg.style.fontSize = '12px';
+      noMsg.textContent = 'No messages recorded yet.';
+      thread.appendChild(noMsg);
+    } else {
+      messages.forEach(function (m) { thread.appendChild(messageBubble(m, true)); });
+    }
+  }
+
+  $('btn-refresh').addEventListener('click', loadTickets);
+  $('filter-status').addEventListener('change', loadTickets);
+  $('filter-priority').addEventListener('change', loadTickets);
+
+  $('btn-send-reply').addEventListener('click', function () {
+    if (!selectedTicket) return;
+    var body = $('reply-body').value.trim();
+    if (!body) return alert('Please enter a response body.');
+    var btn = $('btn-send-reply');
+    busy(btn, true);
+    // The server records the signed-in agent as the sender.
+    gasRun('helpdesk.reply', { ticketId: selectedTicket.id, body: body, isInternal: $('reply-internal').checked }).then(function () {
+      $('reply-body').value = '';
+      $('reply-internal').checked = false;
+      loadTickets();
+      selectTicket(selectedTicket.id);
+    }).catch(function (err) {
+      alert('Error sending reply: ' + err.message);
+    }).then(function () { busy(btn, false); });
+  });
+
+  $('btn-resolve').addEventListener('click', function () {
+    if (!selectedTicket) return;
+    if (confirm('Mark ticket ' + (selectedTicket.ticketNumber || selectedTicket.id) + ' as Resolved?')) {
+      gasRun('helpdesk.resolve', { ticketId: selectedTicket.id }).then(function () {
+        loadTickets();
+        selectTicket(selectedTicket.id);
+      }).catch(function (err) {
+        alert('Failed to resolve: ' + err.message);
+      });
+    }
+  });
+
+  $('btn-assign').addEventListener('click', function () {
+    if (!selectedTicket) return;
+    var names = agents.map(function (a) { return a.name; }).join(', ');
+    var name = prompt('Assign to which agent?' + (names ? ' (' + names + ')' : ''), selectedTicket.assignedTo || '');
+    if (name) {
+      gasRun('helpdesk.assign', { ticketId: selectedTicket.id, agentName: name }).then(function () {
+        loadTickets();
+        selectTicket(selectedTicket.id);
+      }).catch(function (err) {
+        alert('Assignment failed: ' + err.message);
+      });
+    }
+  });
+
+  $('btn-new-ticket').addEventListener('click', function () {
+    // A ticket taken by phone or email; the access key goes to the customer in your reply.
+    var subject = prompt('Ticket Subject:');
+    if (!subject) return;
+    var email = prompt('Customer Email:');
+    if (!email) return;
+    var priority = prompt('Priority (P1, P2, P3, P4):', 'P3') || 'P3';
+    var desc = prompt('Initial Description:');
+
+    gasRun('helpdesk.create', {
+      subject: subject,
+      customerEmail: email,
+      customerName: email.split('@')[0],
+      priority: priority.toUpperCase(),
+      initialMessage: desc
+    }).then(function (t) {
+      alert('Created ' + t.ticketNumber + '. Send the customer this access key so they can follow it: ' + t.accessKey);
+      loadTickets();
+      if (t && t.id) selectTicket(t.id);
+    }).catch(function (err) {
+      alert('Creation failed: ' + err.message);
+    });
+  });
+
+  // Init: the server decides who is an agent; everyone else gets the customer view.
+  gasRun('helpdesk.whoami', {}).then(function (me) {
+    if (me && me.agent) startAgent(me.agent); else startCustomer();
+  }).catch(function (err) {
+    $('who').textContent = err.message;
+  });
+})();
+</script>
+</body>
+</html>

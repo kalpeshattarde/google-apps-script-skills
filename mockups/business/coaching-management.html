@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kit-root" content="../../">
+  <title>Coaching Academy &amp; Batch Management Portal</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <style>
+    .coaching-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .c-tab-btn {
+      padding: 0.5rem 1rem;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .c-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .batch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .batch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .progress-bar-bg {
+      background: var(--surface-2);
+      border-radius: 9999px;
+      height: 8px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+    }
+    .progress-bar-fill {
+      background: var(--primary);
+      height: 100%;
+      border-radius: 9999px;
+    }
+    .calc-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .instalment-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      font-size: 0.85rem;
+    }
+    .roll-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body data-boot='{"page":"coaching-management"}'>
+  <main id="main">
+    <div class="header">
+      <div>
+        <div class="muted small">Education &amp; Student Operations</div>
+        <h1>🎓 Coaching Academy &amp; Batch Manager</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-new-enquiry" type="button" class="btn btn-primary btn-sm">+ New Enquiry</button>
+      </div>
+    </div>
+
+    <!-- SUMMARY METRICS -->
+    <div class="stats-row" style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+      <div class="stat-card" style="flex: 1; min-width: 140px; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);">
+        <div class="muted small">Active Batches</div>
+        <strong id="stat-batches" style="font-size: 1.25rem;">4</strong>
+      </div>
+      <div class="stat-card" style="flex: 1; min-width: 140px; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);">
+        <div class="muted small">Enrolled Students</div>
+        <strong id="stat-students" style="font-size: 1.25rem; color: var(--primary);">78</strong>
+      </div>
+      <div class="stat-card" style="flex: 1; min-width: 140px; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);">
+        <div class="muted small">New Enquiries</div>
+        <strong id="stat-enquiries" style="font-size: 1.25rem; color: #3b82f6;">14</strong>
+      </div>
+      <div class="stat-card" style="flex: 1; min-width: 140px; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);">
+        <div class="muted small">Fee Due (This Week)</div>
+        <strong id="stat-fees" style="font-size: 1.25rem; color: #f59e0b;">₹45,000</strong>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <div class="coaching-tabs" id="coaching-tabs">
+      <button type="button" class="c-tab-btn active" data-tab="batches">📦 Batches &amp; Rosters</button>
+      <button type="button" class="c-tab-btn" data-tab="admissions">📥 Admissions Pipeline</button>
+      <button type="button" class="c-tab-btn" data-tab="fees">💰 Fee Plans &amp; Dunning</button>
+      <button type="button" class="c-tab-btn" data-tab="attendance">📝 Session Attendance</button>
+    </div>
+
+    <!-- TAB 1: BATCHES -->
+    <div id="tab-pane-batches">
+      <div class="batch-grid" id="batch-container">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- TAB 2: ADMISSIONS -->
+    <div id="tab-pane-admissions" hidden>
+      <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h2 class="card-title">Enquiry &amp; Admissions Ledger</h2>
+          <select id="filter-stage" class="select select-sm">
+            <option value="all">All Stages</option>
+            <option value="New Enquiry">New Enquiry</option>
+            <option value="Demo Scheduled">Demo Scheduled</option>
+            <option value="Admitted">Admitted</option>
+          </select>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>Course Interest</th>
+                <th>Enquiry Date</th>
+                <th>Stage</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="admissions-tbody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: FEES -->
+    <div id="tab-pane-fees" hidden>
+      <div class="calc-box">
+        <h3 style="margin-top: 0; font-size: 1rem;">⚡ Penny-Exact Fee Instalment Calculator</h3>
+        <p class="muted small">Divides total course fee into equal instalments without mathematical rounding drift.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+          <div style="flex: 1; min-width: 160px;">
+            <label for="calc-total" class="small muted">Total Course Fee (₹)</label>
+            <input id="calc-total" type="number" class="input input-sm" value="35000">
+          </div>
+          <div style="flex: 1; min-width: 140px;">
+            <label for="calc-count" class="small muted">Instalments</label>
+            <select id="calc-count" class="select select-sm">
+              <option value="1">1 (Single Payment)</option>
+              <option value="2">2 Instalments</option>
+              <option value="3" selected>3 Instalments</option>
+              <option value="4">4 Instalments</option>
+            </select>
+          </div>
+          <button id="btn-calc" type="button" class="btn btn-primary btn-sm">Calculate Split</button>
+        </div>
+        <div id="calc-results" style="margin-top: 1rem;">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Upcoming &amp; Overdue Instalments</h2>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Batch</th>
+              <th>Due Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Dunning</th>
+            </tr>
+          </thead>
+          <tbody id="fees-tbody">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: ATTENDANCE -->
+    <div id="tab-pane-attendance" hidden>
+      <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h2 class="card-title">Class Session Roll Call</h2>
+          <div style="display: flex; gap: 0.5rem;">
+            <select id="att-batch-select" class="select select-sm">
+              <option value="B-FSWD-01">Full-Stack Web Dev (Morning)</option>
+              <option value="B-DS-02">Data Science &amp; AI (Weekend)</option>
+            </select>
+            <input type="date" id="att-date" class="input input-sm" value="2026-10-27">
+          </div>
+        </div>
+
+        <div id="roll-container">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+          <button id="btn-save-roll" type="button" class="btn btn-primary btn-sm">Save Session Roll</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="application/json" id="gas-notes">
+  {
+    "title": "Coaching Academy & Batch Management Portal",
+    "catalogId": "coaching-academy-portal",
+    "summary": "Admissions pipeline, batch scheduling, penny-exact fee instalment plans, and session-by-session student attendance tracking.",
+    "contexts": { "sidebar": "no", "dialog": "yes", "webapp": "yes", "external": "yes" },
+    "services": ["SpreadsheetApp", "LockService", "Utilities", "MailApp"],
+    "server": [
+      "coaching.batches() — lists active batches, timings, capacities, and enrolled counts",
+      "coaching.admissions(stage) — queries enquiries and admissions pipeline records",
+      "coaching.calculateFees(total, count) — generates penny-exact fee instalment schedule",
+      "coaching.saveAttendance(batchId, date, records) — records session roll call atomically in Attendance",
+      "coaching.sendReminder(studentId, feeId) — drafts and triggers WhatsApp/Email fee reminder"
+    ],
+    "client": [
+      "Dynamic fee instalment calculator with zero penny-rounding drift",
+      "Batch occupancy gauges with percentage indicators",
+      "Roll-call toggle buttons for rapid attendance marking",
+      "Admissions conversion modal with batch enrollment"
+    ],
+    "files": [
+      "CoachingService.gs (backend handlers, fee calculations)",
+      "Schemas.gs (Batches, Admissions, Students, FeePlans, Attendance)"
+    ],
+    "production": [
+      "Penny-exact instalment division: remaining cents added to the first instalment",
+      "Concurrency-protected attendance logging via LockService",
+      "Automatic overdue status transitions on midnight clock triggers"
+    ],
+    "limits": [
+      "Recommended maximum 5,000 active students per single spreadsheet before sharding via DbSharding.gs"
+    ]
+  }
+  </script>
+
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/mock.js"></script>
+  <script src="../shared/shell.js"></script>
+
+  <script>
+  /* ==========================================================================
+     MOCK ROUTES
+     ========================================================================== */
+  (function () {
+    'use strict';
+
+    const MOCK_BATCHES = [
+      { id: 'B-FSWD-01', name: 'Full-Stack Web Dev', faculty: 'Vikram Joshi', timing: '09:00 AM - 11:30 AM', days: 'Mon - Fri', enrolled: 18, capacity: 20 },
+      { id: 'B-DS-02', name: 'Data Science & AI', faculty: 'Dr. Sarah Smith', timing: '02:00 PM - 05:00 PM', days: 'Sat - Sun', enrolled: 15, capacity: 25 },
+      { id: 'B-UIUX-03', name: 'Product UI/UX Design', faculty: 'Ananya Roy', timing: '11:00 AM - 01:00 PM', days: 'Tue, Thu, Sat', enrolled: 12, capacity: 15 },
+      { id: 'B-PY-04', name: 'Python Core & Django', faculty: 'Karan Mehta', timing: '07:00 PM - 08:30 PM', days: 'Mon, Wed, Fri', enrolled: 16, capacity: 18 }
+    ];
+
+    const MOCK_ADMISSIONS = [
+      { id: 'ENQ-201', name: 'Aditi Rao', phone: '+91 98200 11223', email: 'aditi@example.com', course: 'Full-Stack Web Dev', date: '2026-10-24', stage: 'New Enquiry' },
+      { id: 'ENQ-202', name: 'Rohan Verma', phone: '+91 98200 44556', email: 'rohan@example.com', course: 'Data Science & AI', date: '2026-10-22', stage: 'Demo Scheduled' },
+      { id: 'ENQ-203', name: 'Pooja Nair', phone: '+91 98200 77889', email: 'pooja@example.com', course: 'Product UI/UX Design', date: '2026-10-18', stage: 'Admitted' },
+      { id: 'ENQ-204', name: 'Manish Gupta', phone: '+91 98200 99001', email: 'manish@example.com', course: 'Python Core & Django', date: '2026-10-15', stage: 'Admitted' }
+    ];
+
+    const MOCK_FEES = [
+      { id: 'FEE-101', student: 'Pooja Nair', batch: 'Product UI/UX Design', dueDate: '2026-10-29', amount: '₹12,000', status: 'Due' },
+      { id: 'FEE-102', student: 'Manish Gupta', batch: 'Python Core & Django', dueDate: '2026-10-21', amount: '₹8,500', status: 'Overdue' }
+    ];
+
+    const MOCK_STUDENTS_ROLL = [
+      { id: 'STU-101', name: 'Alice Smith', email: 'alice@example.com', present: true },
+      { id: 'STU-102', name: 'Rahul Sharma', email: 'rahul@example.com', present: true },
+      { id: 'STU-103', name: 'Priya Patel', email: 'priya@example.com', present: false },
+      { id: 'STU-104', name: 'David Kim', email: 'david@example.com', present: true }
+    ];
+
+    MockServer.routes({
+      'coaching.batches': function () {
+        return { status: 'success', batches: MOCK_BATCHES };
+      },
+      'coaching.admissions': function (p) {
+        let rows = MOCK_ADMISSIONS;
+        if (p && p.stage && p.stage !== 'all') {
+          rows = rows.filter(r => r.stage === p.stage);
+        }
+        return { status: 'success', admissions: rows };
+      },
+      'coaching.calculateFees': function (p) {
+        const total = Number(p.total) || 0;
+        const count = Number(p.count) || 1;
+        const base = Math.floor(total / count);
+        const remainder = total - (base * count);
+
+        const instalments = [];
+        for (let i = 1; i <= count; i++) {
+          const amount = (i === 1) ? (base + remainder) : base;
+          instalments.push({
+            instalment: i,
+            amount: amount,
+            label: 'Instalment ' + i + ' of ' + count
+          });
+        }
+        return { status: 'success', total: total, count: count, instalments: instalments };
+      },
+      'coaching.saveAttendance': function (p) {
+        return { status: 'success', message: 'Attendance recorded for batch ' + p.batchId + ' on ' + p.date };
+      },
+      'coaching.sendReminder': function (p) {
+        return { status: 'success', message: 'WhatsApp reminder queued for ' + p.student };
+      }
+    });
+  })();
+
+  /* ==========================================================================
+     PAGE LOGIC
+     ========================================================================== */
+  (function () {
+    'use strict';
+    const $ = sel => document.querySelector(sel);
+    const h = UI.h;
+
+    function init() {
+      setupTabs();
+      loadBatches();
+      loadAdmissions();
+      loadFees();
+      loadRoll();
+      setupCalculator();
+    }
+
+    function setupTabs() {
+      const btns = document.querySelectorAll('.c-tab-btn');
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          btns.forEach(x => x.classList.remove('active'));
+          this.classList.add('active');
+          const tab = this.getAttribute('data-tab');
+
+          $('#tab-pane-batches').hidden = (tab !== 'batches');
+          $('#tab-pane-admissions').hidden = (tab !== 'admissions');
+          $('#tab-pane-fees').hidden = (tab !== 'fees');
+          $('#tab-pane-attendance').hidden = (tab !== 'attendance');
+        });
+      });
+
+      $('#filter-stage').addEventListener('change', loadAdmissions);
+
+      $('#btn-new-enquiry').addEventListener('click', function () {
+        UI.toast('Enquiry intake dialog opened.', { type: 'info' });
+      });
+
+      $('#btn-save-roll').addEventListener('click', function () {
+        const batchId = $('#att-batch-select').value;
+        const date = $('#att-date').value;
+        gasRun('coaching.saveAttendance', { batchId: batchId, date: date })
+          .then(function (res) {
+            UI.toast(res.message, { type: 'success' });
+          });
+      });
+    }
+
+    function loadBatches() {
+      gasRun('coaching.batches', {}).then(function (res) {
+        const container = $('#batch-container');
+        UI.clear(container);
+
+        res.batches.forEach(function (b) {
+          const pct = Math.round((b.enrolled / b.capacity) * 100);
+          const card = h('div', { class: 'batch-card' }, [
+            h('div', {}, [
+              h('div', { style: 'display:flex; justify-content:space-between; align-items:center;' }, [
+                h('span', { class: 'tag' }, b.id),
+                h('span', { class: 'tag ' + (pct >= 90 ? 'tag-danger' : 'tag-success') }, pct + '% full')
+              ]),
+              h('h3', { style: 'margin: 0.5rem 0 0.25rem 0; font-size: 1.1rem;' }, b.name),
+              h('div', { class: 'muted small' }, 'Faculty: ' + b.faculty),
+              h('div', { class: 'muted small' }, '🕒 ' + b.timing + ' (' + b.days + ')'),
+              h('div', { class: 'progress-bar-bg' }, [
+                h('div', { class: 'progress-bar-fill', style: 'width: ' + pct + '%;' })
+              ]),
+              h('div', { style: 'display:flex; justify-content:space-between; font-size:0.8rem;', class: 'muted' }, [
+                h('span', {}, b.enrolled + ' enrolled'),
+                h('span', {}, b.capacity + ' total seats')
+              ])
+            ]),
+            h('div', { style: 'margin-top: 1rem; display:flex; gap:0.5rem;' }, [
+              h('button', { type: 'button', class: 'btn btn-secondary btn-sm', style: 'flex:1;', onClick: () => UI.toast('Roster for ' + b.name) }, 'Roster')
+            ])
+          ]);
+          container.appendChild(card);
+        });
+      });
+    }
+
+    function loadAdmissions() {
+      const stage = $('#filter-stage').value;
+      gasRun('coaching.admissions', { stage: stage }).then(function (res) {
+        const tbody = $('#admissions-tbody');
+        UI.clear(tbody);
+
+        if (!res.admissions || res.admissions.length === 0) {
+          tbody.appendChild(h('tr', {}, [
+            h('td', { colspan: 5, class: 'text-center muted' }, 'No admission records found.')
+          ]));
+          return;
+        }
+
+        res.admissions.forEach(function (a) {
+          const tr = h('tr', {}, [
+            h('td', {}, [
+              h('strong', {}, a.name),
+              h('div', { class: 'muted small' }, a.phone + ' &bull; ' + a.email)
+            ]),
+            h('td', {}, a.course),
+            h('td', {}, a.date),
+            h('td', {}, [
+              h('span', { class: 'tag ' + (a.stage === 'Admitted' ? 'tag-success' : 'tag-info') }, a.stage)
+            ]),
+            h('td', {}, [
+              a.stage !== 'Admitted' ? h('button', {
+                type: 'button',
+                class: 'btn btn-primary btn-sm',
+                onClick: () => {
+                  UI.toast('Admitted: ' + a.name, { type: 'success' });
+                  a.stage = 'Admitted';
+                  loadAdmissions();
+                }
+              }, 'Enroll') : h('span', { class: 'muted small' }, 'Enrolled')
+            ])
+          ]);
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function setupCalculator() {
+      function runCalc() {
+        const total = $('#calc-total').value;
+        const count = $('#calc-count').value;
+        gasRun('coaching.calculateFees', { total: total, count: count }).then(function (res) {
+          const results = $('#calc-results');
+          UI.clear(results);
+
+          res.instalments.forEach(function (inst) {
+            const chip = h('div', { class: 'instalment-chip' }, [
+              h('strong', {}, inst.label),
+              h('span', { style: 'color: var(--primary); font-weight:700;' }, '₹' + inst.amount.toLocaleString())
+            ]);
+            results.appendChild(chip);
+          });
+        });
+      }
+
+      $('#btn-calc').addEventListener('click', runCalc);
+      runCalc();
+    }
+
+    function loadFees() {
+      const tbody = $('#fees-tbody');
+      UI.clear(tbody);
+
+      const mockFees = [
+        { id: 'FEE-101', student: 'Pooja Nair', batch: 'Product UI/UX Design', dueDate: '2026-10-29', amount: '₹12,000', status: 'Due' },
+        { id: 'FEE-102', student: 'Manish Gupta', batch: 'Python Core & Django', dueDate: '2026-10-21', amount: '₹8,500', status: 'Overdue' }
+      ];
+
+      mockFees.forEach(function (f) {
+        const tr = h('tr', {}, [
+          h('td', {}, h('strong', {}, f.student)),
+          h('td', {}, f.batch),
+          h('td', {}, f.dueDate),
+          h('td', {}, h('strong', {}, f.amount)),
+          h('td', {}, [
+            h('span', { class: 'tag ' + (f.status === 'Overdue' ? 'tag-danger' : 'tag-warning') }, f.status)
+          ]),
+          h('td', {}, [
+            h('button', {
+              type: 'button',
+              class: 'btn btn-secondary btn-sm',
+              onClick: () => {
+                gasRun('coaching.sendReminder', { student: f.student, feeId: f.id }).then(function (res) {
+                  UI.toast(res.message, { type: 'success' });
+                });
+              }
+            }, '💬 WhatsApp')
+          ])
+        ]);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function loadRoll() {
+      const container = $('#roll-container');
+      UI.clear(container);
+
+      const students = [
+        { id: 'STU-101', name: 'Alice Smith', email: 'alice@example.com', present: true },
+        { id: 'STU-102', name: 'Rahul Sharma', email: 'rahul@example.com', present: true },
+        { id: 'STU-103', name: 'Priya Patel', email: 'priya@example.com', present: false },
+        { id: 'STU-104', name: 'David Kim', email: 'david@example.com', present: true }
+      ];
+
+      students.forEach(function (s) {
+        const row = h('div', { class: 'roll-row' }, [
+          h('div', {}, [
+            h('strong', {}, s.name),
+            h('div', { class: 'muted small' }, s.email + ' &bull; ID: ' + s.id)
+          ]),
+          h('div', {}, [
+            h('label', { style: 'cursor:pointer; display:flex; align-items:center; gap:0.5rem;' }, [
+              h('input', {
+                type: 'checkbox',
+                checked: s.present,
+                onChange: function () {
+                  s.present = this.checked;
+                }
+              }),
+              h('span', { class: 'small' }, 'Present')
+            ])
+          ])
+        ]);
+        container.appendChild(row);
+      });
+    }
+
+    init();
+    KitShell.mount({ active: 'coaching-management', title: 'Coaching Academy Manager' });
+  })();
+  </script>
+</body>
+</html>

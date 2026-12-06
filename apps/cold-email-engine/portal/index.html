@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AKcelerateHQ — Outreach OS & Cold Outreach Suite</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container {
+      max-width: 900px;
+      width: 100%;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #9ca3af 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.lead {
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 650px;
+      margin: 0 auto 36px;
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      text-align: left;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.5);
+    }
+    .card-icon {
+      font-size: 28px;
+      margin-bottom: 16px;
+    }
+    .card h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+    .card p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .card-footer {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta {
+      margin-top: 48px;
+      font-size: 13px;
+      color: #4b5563;
+    }
+    .meta a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .meta a:hover {
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="badge">AKcelerateHQ Outreach OS</div>
+    <h1>Outreach Control Center</h1>
+    <p class="lead">Enterprise Cold Email & Multi-Channel Outreach Engine powered by Google Workspace, Hostinger Mail, Google Sheets, and IndiaMart Lead Finder.</p>
+
+    <div class="grid">
+      <a href="AKcelerateHQ-Cold-Email-Portal.html" class="card">
+        <div>
+          <div class="card-icon">📬</div>
+          <h3>Local Outreach Portal</h3>
+          <p>Browse 6,348+ researched leads, view hyper-personalized Cold Email & DM copy, copy WhatsApp direct links, and filter by niche.</p>
+        </div>
+        <div class="card-footer">Launch Portal &rarr;</div>
+      </a>
+
+      <a href="http://localhost:3000" target="_blank" class="card">
+        <div>
+          <div class="card-icon">⚡</div>
+          <h3>Lead Finder App</h3>
+          <p>Real-time IndiaMart lead explorer. Search 2,492+ verified manufacturers, filter by paid membership, and 1-click import into Google Sheets.</p>
+        </div>
+        <div class="card-footer">Open Lead Finder (Port 3000) &rarr;</div>
+      </a>
+
+      <a href="AKcelerateHQ-GAS-Pricing-Updated.html" class="card">
+        <div>
+          <div class="card-icon">💎</div>
+          <h3>Packages & Pricing</h3>
+          <p>Client-facing interactive pricing calculator and feature presentation for Google Apps Script cold outreach setups.</p>
+        </div>
+        <div class="card-footer">View Pricing &rarr;</div>
+      </a>
+    </div>
+
+    <div class="meta">
+      Built by <a href="https://example.com/" target="_blank">Alex Morgan</a> · Example Studio
+    </div>
+  </div>
+</body>
+</html>

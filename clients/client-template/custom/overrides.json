@@ -1,0 +1,4 @@
+{
+  "$comment": "Core files this client replaces with its own version in custom/src/. Never edit by hand: use node tooling/build.mjs --record-override <file> --reason \"...\" and --accept-override <file>. See custom/README.md.",
+  "overrides": {}
+}

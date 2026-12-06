@@ -1,0 +1,38 @@
+{
+  "$comment": "Copied to project.config.json by deployment/scripts/create-client-project.mjs. Facts about this client project, and NOTHING secret: no passwords, API keys, tokens, Script IDs or e-mail addresses. Field-by-field help: CLIENT_SETUP.md, step 3.",
+  "client_id": "CLIENT-001",
+  "client_name": "Example Client",
+  "application": "sales-crm",
+  "plan": "master",
+  "repository_owner": "",
+  "repository_name": "",
+  "core_version": "",
+  "environments": {
+    "test": {
+      "github_environment": "test",
+      "google_owner": "client",
+      "project_type": "container-bound",
+      "local_target": "deployments/test.json",
+      "secrets": {
+        "clasp_login": "TEST_CLASPRC_JSON",
+        "script_id": "TEST_SCRIPT_ID",
+        "deployment_id": "TEST_DEPLOYMENT_ID"
+      }
+    },
+    "production": {
+      "github_environment": "production",
+      "google_owner": "client",
+      "project_type": "container-bound",
+      "local_target": "deployments/production.json",
+      "secrets": {
+        "clasp_login": "PRODUCTION_CLASPRC_JSON",
+        "script_id": "PRODUCTION_SCRIPT_ID",
+        "deployment_id": "PRODUCTION_DEPLOYMENT_ID"
+      }
+    }
+  },
+  "maintenance": {
+    "agreed": true,
+    "ends_on": null
+  }
+}

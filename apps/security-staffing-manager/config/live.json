@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE environment settings for client and internal operations.",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": true,
+  "settings": {}
+}

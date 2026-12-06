@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property Site-Visit &amp; Lead Tracker</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-hover: #0d5f59;
+      --primary-soft: #f0fdfa;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1);
+      --font: system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header h1 {
+      margin: 0 0 4px 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .header p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 16px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .item-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn {
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .notice { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 16px; overflow-wrap: anywhere; }
+    .notice-ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .notice-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .notice-info { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .btn:disabled { opacity: .6; cursor: progress; }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>🏢 Property Site-Visit &amp; Lead Tracker</h1>
+        <p>Buyer pipeline management, site visit calendar, unit inventory, and token deposits.</p>
+      </div>
+      <div>
+        <button type="button" class="btn btn-primary" id="btn-new-lead">+ Add Buyer Lead</button>
+      </div>
+    </div>
+
+    <div id="preview-note"></div>
+    <div id="notice" role="status" aria-live="polite"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="leads">Buyer Pipeline</button>
+      <button class="tab-btn" data-tab="properties">Inventory &amp; Units</button>
+      <button class="tab-btn" data-tab="scheduler">Schedule Visit</button>
+      <button class="tab-btn" data-tab="tokens">Token Deposits</button>
+    </div>
+
+    <div id="content-area"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var state = {
+        activeTab: 'leads',
+        leads: [],
+        properties: [],
+        selectedLead: null,
+        selectedProperty: null,
+        showNewLead: false
+      };
+      var CONNECTED = typeof google !== 'undefined' && google.script && google.script.run;
+      var fid = 0;
+      function field(label, control) { control.id = control.id || ('f9-' + (++fid)); return h('div', { class: 'field' }, [h('label', { for: control.id }, label), control]); }
+      function notice(kind, text) { var box = document.getElementById('notice'); while (box.firstChild) box.removeChild(box.firstChild); if (text) box.appendChild(h('div', { class: 'notice notice-' + kind }, text)); }
+      function failed(err, res) { return err ? err.message : (res && res.message) || 'Something went wrong.'; }
+      function rupees(paise) { return '₹' + (Number(paise || 0) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+      function toPaise(text) { var n = Number(String(text || '').replace(/,/g, '')); return isFinite(n) ? Math.round(n * 100) : NaN; }
+      function reload(cb) {
+        callBackend('property.leads', {}, function (errL, resL) {
+          if (errL || !resL || resL.status !== 'success') notice('error', failed(errL, resL)); else state.leads = resL.data || [];
+          callBackend('property.properties', {}, function (errP, resP) {
+            if (!errP && resP && resP.status === 'success') state.properties = resP.data || [];
+            if (cb) cb(); else render();
+          });
+        });
+      }
+
+      function h(tag, attrs, children) {
+        var el = document.createElement(tag);
+        if (attrs) {
+          for (var k in attrs) {
+            if (attrs.hasOwnProperty(k)) {
+              if (k === 'class') el.className = attrs[k];
+              else if (k === 'style' && typeof attrs[k] === 'object') {
+                for (var sk in attrs[k]) {
+                  if (attrs[k].hasOwnProperty(sk)) el.style[sk] = attrs[k][sk];
+                }
+              } else if (k.indexOf('on') === 0 && typeof attrs[k] === 'function') {
+                el.addEventListener(k.substring(2).toLowerCase(), attrs[k]);
+              } else {
+                el.setAttribute(k, attrs[k]);
+              }
+            }
+          }
+        }
+        if (children) {
+          if (!Array.isArray(children)) children = [children];
+          for (var i = 0; i < children.length; i++) {
+            var c = children[i];
+            if (c === null || c === undefined) continue;
+            if (typeof c === 'string' || typeof c === 'number') {
+              el.appendChild(document.createTextNode(String(c)));
+            } else if (c.nodeType) {
+              el.appendChild(c);
+            }
+          }
+        }
+        return el;
+      }
+
+      function callBackend(action, payload, cb) {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(function (res) { cb(null, res); })
+            .withFailureHandler(function (err) { cb(err, null); })
+            .api(action, payload);
+        } else if (action !== 'property.leads' && action !== 'property.properties') {
+          // Opened outside Apps Script: nothing is saved, so never answer "success".
+          setTimeout(function () { cb(new Error('Not connected to Google Apps Script: nothing was saved.'), null); }, 0);
+        } else {
+          setTimeout(function () {
+            if (action === 'property.leads') {
+              cb(null, {
+                status: 'success',
+                data: [
+                  { id: 'LEAD-0001', name: 'Vikram Malhotra', phone: '+91 98765 43210', budgetPaise: 1300000000, preferredType: '3BHK', stage: 'Site Visit Scheduled', assignedAgent: 'Rohit Sharma' },
+                  { id: 'LEAD-0002', name: 'Ananya Roy', phone: '+91 98111 22334', budgetPaise: 800000000, preferredType: '2BHK', stage: 'New Inquiry', assignedAgent: 'Rohit Sharma' }
+                ]
+              });
+            } else if (action === 'property.properties') {
+              cb(null, {
+                status: 'success',
+                data: [
+                  { id: 'PROP-01', title: 'Skyline Residency 3BHK', type: '3BHK', pricePaise: 1200000000, carpetAreaSqFt: 1450, towerUnit: 'Tower A - 1204', status: 'Available' },
+                  { id: 'PROP-02', title: 'Grand Emerald 2BHK', type: '2BHK', pricePaise: 750000000, carpetAreaSqFt: 980, towerUnit: 'Tower B - 0802', status: 'Available' },
+                  { id: 'PROP-03', title: 'Palm Meadows Luxury Villa', type: 'Villa', pricePaise: 2800000000, carpetAreaSqFt: 3200, towerUnit: 'Villa 14', status: 'Tokened' }
+                ]
+              });
+            } else {
+              cb(null, { status: 'success' });
+            }
+          }, 150);
+        }
+      }
+
+      function render() {
+        var container = document.getElementById('content-area');
+        while (container.firstChild) container.removeChild(container.firstChild);
+
+        if (state.activeTab === 'leads') {
+          renderLeads(container);
+        } else if (state.activeTab === 'properties') {
+          renderProperties(container);
+        } else if (state.activeTab === 'scheduler') {
+          renderScheduler(container);
+        } else if (state.activeTab === 'tokens') {
+          renderTokens(container);
+        }
+      }
+
+      function renderNewLeadForm(container) {
+        var name = h('input', { class: 'input', maxlength: '120' });
+        var phone = h('input', { class: 'input', type: 'tel', maxlength: '30' });
+        var email = h('input', { class: 'input', type: 'email', maxlength: '254' });
+        var budget = h('input', { class: 'input', type: 'number', min: '0', step: '1', placeholder: 'e.g. 8500000' });
+        var type = h('select', { class: 'select' }, ['1BHK', '2BHK', '3BHK', '4BHK', 'Villa', 'Plot', 'Commercial'].map(function (t) { return h('option', { value: t }, t); }));
+        var agent = h('input', { class: 'input', maxlength: '120' });
+        var save = h('button', { type: 'button', class: 'btn btn-primary' }, 'Save lead');
+        save.addEventListener('click', function () {
+          var b = budget.value.trim() === '' ? 0 : toPaise(budget.value);
+          save.disabled = true;
+          callBackend('property.saveLead', { name: name.value, phone: phone.value, email: email.value, budgetPaise: b, preferredType: type.value, assignedAgent: agent.value }, function (err, res) {
+            save.disabled = false;
+            if (err || !res || res.status !== 'success') return notice('error', failed(err, res));
+            notice('ok', 'Lead ' + res.leadId + ' saved.');
+            state.showNewLead = false;
+            reload();
+          });
+        });
+        container.appendChild(h('div', { class: 'card' }, [
+          h('h2', { class: 'card-title' }, 'Add a buyer lead'),
+          h('div', { class: 'form-grid' }, [field('Name *', name), field('Phone *', phone), field('Email', email), field('Budget (₹)', budget), field('Looking for', type), field('Assigned agent', agent)]),
+          h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' } }, [
+            h('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { state.showNewLead = false; render(); } }, 'Cancel'), save
+          ])
+        ]));
+      }
+
+      function renderLeads(container) {
+        if (state.showNewLead) renderNewLeadForm(container);
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Active Buyer Pipeline (' + state.leads.length + ')'));
+
+        var grid = h('div', { class: 'grid' });
+        state.leads.forEach(function (ld) {
+          var lc = h('div', {
+            class: 'item-card',
+            onclick: function () {
+              state.selectedLead = ld;
+              state.activeTab = 'scheduler';
+              updateTabNav();
+              render();
+            }
+          }, [
+            h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '8px' } }, [
+              h('span', { class: 'badge', style: { fontFamily: 'monospace' } }, ld.id),
+              h('span', { class: 'badge badge-warning' }, ld.stage)
+            ]),
+            h('h3', { style: { margin: '0 0 4px 0', fontSize: '16px' } }, ld.name),
+            h('p', { style: { margin: '0 0 6px 0', fontSize: '13px', color: 'var(--text-muted)' } }, '📞 ' + ld.phone),
+            h('div', { style: { fontSize: '13px', marginTop: '6px' } }, [
+              h('span', { class: 'badge', style: { background: 'var(--surface-2)' } }, ld.preferredType + ' • ₹' + (ld.budgetPaise / 1000000000).toFixed(2) + ' Cr')
+            ])
+          ]);
+          grid.appendChild(lc);
+        });
+
+        card.appendChild(grid);
+        container.appendChild(card);
+      }
+
+      function renderProperties(container) {
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Inventory & Unit Availability (' + state.properties.length + ')'));
+
+        var grid = h('div', { class: 'grid' });
+        state.properties.forEach(function (p) {
+          var isAvail = p.status === 'Available';
+          var pc = h('div', { class: 'item-card' }, [
+            h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '8px' } }, [
+              h('span', { class: 'badge', style: { fontFamily: 'monospace' } }, p.id),
+              h('span', { class: 'badge ' + (isAvail ? 'badge-success' : 'badge-danger') }, p.status)
+            ]),
+            h('h3', { style: { margin: '0 0 4px 0', fontSize: '16px' } }, p.title),
+            h('div', { style: { fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' } }, p.towerUnit + ' • ' + p.carpetAreaSqFt + ' sq.ft'),
+            h('strong', { style: { color: 'var(--primary)', fontSize: '15px' } }, '₹' + (p.pricePaise / 1000000000).toFixed(2) + ' Cr')
+          ]);
+          grid.appendChild(pc);
+        });
+
+        card.appendChild(grid);
+        container.appendChild(card);
+      }
+
+      function renderScheduler(container) {
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Schedule Site Visit'));
+
+        var leadSelect = h('select', { class: 'select', id: 'sv-lead' }, state.leads.map(function (ld) {
+          var o = h('option', { value: ld.id }, ld.name + ' (' + ld.preferredType + ' - ₹' + (ld.budgetPaise / 1000000000).toFixed(2) + ' Cr)');
+          if (state.selectedLead && state.selectedLead.id === ld.id) o.selected = true;
+          return o;
+        }));
+        card.appendChild(field('Select Buyer Lead *', leadSelect));
+
+        var propSelect = h('select', { class: 'select', id: 'sv-prop' }, state.properties.filter(function (p) { return p.status === 'Available'; }).map(function (p) {
+          return h('option', { value: p.id }, p.title + ' (' + p.towerUnit + ' - ₹' + (p.pricePaise / 1000000000).toFixed(2) + ' Cr)');
+        }));
+        card.appendChild(field('Select Property Unit *', propSelect));
+
+        var dateInput = h('input', { type: 'date', class: 'input', value: new Date(Date.now() + 86400000).toISOString().split('T')[0] });
+        card.appendChild(field('Site Visit Date *', dateInput));
+
+        var timeSelect = h('select', { class: 'select' }, [
+          h('option', { value: '10:00 AM' }, '10:00 AM'),
+          h('option', { value: '11:30 AM' }, '11:30 AM'),
+          h('option', { value: '02:00 PM' }, '02:00 PM'),
+          h('option', { value: '04:30 PM' }, '04:30 PM')
+        ]);
+        card.appendChild(field('Preferred Time Slot', timeSelect));
+
+        var btnRow = h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: '16px' } }, [
+          h('button', {
+            type: 'button',
+            class: 'btn btn-primary',
+            onclick: function (ev) {
+              var btn = ev.currentTarget;
+              btn.disabled = true;
+              callBackend('property.scheduleVisit', { leadId: leadSelect.value, propertyId: propSelect.value, scheduledDate: dateInput.value, timeSlot: timeSelect.value }, function (err, res) {
+                btn.disabled = false;
+                if (err || !res || res.status !== 'success') return notice('error', failed(err, res));
+                notice('ok', 'Visit ' + res.visitId + ' recorded for ' + dateInput.value + ' at ' + timeSelect.value + '. Nothing is sent to the buyer automatically: call or message them.');
+                reload();
+              });
+            }
+          }, 'Record Site Visit ✓')
+        ]);
+        card.appendChild(btnRow);
+
+        container.appendChild(card);
+      }
+
+      function renderTokens(container) {
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Booking Tokens & Broker Commission'));
+        card.appendChild(h('p', { style: { color: 'var(--text-muted)' } }, 'Recording a token locks the unit (Tokened) and moves the buyer to Token Received. The check runs on the server under a lock, so two agents cannot token the same unit.'));
+        var lead = h('select', { class: 'select', id: 'tk-lead' }, state.leads.map(function (ld) { return h('option', { value: ld.id }, ld.name + ' (' + ld.id + ')'); }));
+        var units = state.properties.filter(function (p) { return p.status === 'Available'; });
+        var unit = h('select', { class: 'select', id: 'tk-unit' }, units.map(function (p) { return h('option', { value: p.id }, p.title + ' · ' + p.towerUnit + ' · ' + rupees(p.pricePaise)); }));
+        var amount = h('input', { class: 'input', id: 'tk-amount', type: 'number', min: '1', step: '1', placeholder: 'e.g. 100000' });
+        var mode = h('select', { class: 'select', id: 'tk-mode' }, ['Bank Transfer', 'UPI', 'Cheque', 'Card', 'Cash'].map(function (m) { return h('option', { value: m }, m); }));
+        var rate = h('input', { class: 'input', id: 'tk-rate', type: 'number', min: '0', max: '10', step: '0.1', value: '2' });
+        card.appendChild(h('div', { class: 'form-grid' }, [field('Buyer *', lead), field('Available unit *', unit), field('Token amount (₹) *', amount), field('Payment mode', mode), field('Commission (%)', rate)]));
+        var save = h('button', { type: 'button', class: 'btn btn-primary' }, 'Record token');
+        if (!units.length) { save.disabled = true; card.appendChild(h('p', { style: { color: 'var(--text-muted)' } }, 'No unit is available.')); }
+        save.addEventListener('click', function () {
+          save.disabled = true;
+          callBackend('property.recordToken', { leadId: lead.value, propertyId: unit.value, tokenAmountPaise: toPaise(amount.value), paymentMode: mode.value, commissionRate: rate.value }, function (err, res) {
+            save.disabled = false;
+            if (err || !res || res.status !== 'success') return notice('error', failed(err, res));
+            notice('ok', res.message + ' Token ' + res.tokenId + '; broker commission ' + rupees(res.commissionPaise) + '; balance due ' + rupees(res.remainingPaise) + '.');
+            reload();
+          });
+        });
+        card.appendChild(h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: '12px' } }, [save]));
+        container.appendChild(card);
+      }
+
+      function updateTabNav() {
+        var tabs = document.querySelectorAll('.tab-btn');
+        tabs.forEach(function (t) {
+          if (t.getAttribute('data-tab') === state.activeTab) t.classList.add('active');
+          else t.classList.remove('active');
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.activeTab = btn.getAttribute('data-tab');
+          updateTabNav();
+          render();
+        });
+      });
+
+      document.getElementById('btn-new-lead').addEventListener('click', function () {
+        state.showNewLead = true;
+        state.activeTab = 'leads';
+        updateTabNav();
+        render();
+      });
+      if (!CONNECTED) {
+        document.getElementById('preview-note').appendChild(h('div', { class: 'notice notice-info' }, 'Preview with sample data: not connected to Google Apps Script, so nothing is saved.'));
+      }
+
+      // Boot
+      reload();
+    })();
+  </script>
+</body>
+</html>

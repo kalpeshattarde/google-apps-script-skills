@@ -1,0 +1,791 @@
+/* ==========================================================================
+   AKcelerateHQ shared visual theme ("Aurora")
+
+   One look for every kit app: a deep brand-tinted sidebar, gradient KPI tiles,
+   layered cards, gradient buttons, a soft aurora page background.
+
+   EDIT ONLY HERE (shared/ui/theme.css), then run `npm run shared:sync`: it
+   writes this block into every kit app's src/Index.html and rebuilds the
+   previews. `npm run validate` fails on a copy edited inside an app.
+
+   How it works
+   - It comes after the app's own style element, so at equal specificity it wins.
+   - Never write an angle bracket in this file, not even in a comment: the preview
+     builder and the browser both look for tags in the page (a test enforces it).
+   - Every colour derives from the app's brand colour, --primary, which admins
+     change in Settings -> Branding. Never hard-code a brand colour here.
+   - It restyles the class names the two page families already use
+     (app-layout/app-sidebar/top-header/content-wrap and layout/sidebar/top/content).
+     An app needs no markup change to get the look.
+   - White text only ever sits on colours clamped dark enough to read
+     (--ak-brand-strong and darker: at least 4.5:1 against white).
+   - An identity (shared/ui/skins/NAME.css, one per kind of business) comes after
+     this block and gives an app its own shapes, tiles, type and sidebar. The
+     tokens marked "identity" below are the ones identities change most.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --ak-brand: var(--primary, #4f46e5);
+
+  /* Fallbacks (color-mix). The @supports block below refines them where the browser can shift hue. */
+  --ak-brand-strong: color-mix(in oklab, var(--ak-brand) 84%, #000);
+  --ak-brand-2: color-mix(in oklab, var(--ak-brand) 72%, #4f46e5);
+  --ak-brand-deep: color-mix(in oklab, var(--ak-brand) 56%, #05060f);
+  --ak-brand-ink: color-mix(in oklab, var(--ak-brand) 26%, #0b1020);
+  --ak-brand-ink-2: color-mix(in oklab, var(--ak-brand) 10%, #070a14);
+
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 8%, #fff);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 16%, #fff);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 28%, #fff);
+  --ak-brand-glow: color-mix(in oklab, var(--ak-brand) 55%, transparent);
+
+  --ak-ink: #0b1220;
+  --ak-ink-2: #334155;
+  --ak-muted: #64748b;
+  --ak-bg: #f2f4fa;
+  --ak-surface: #ffffff;
+  --ak-surface-2: #f7f8fc;
+  --ak-surface-3: #eef1f8;
+  --ak-line: #e3e8f2;
+  --ak-line-strong: #cbd3e3;
+
+  --ak-radius: 16px;
+  --ak-radius-sm: 10px;
+  --ak-shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --ak-shadow-2: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -14px rgba(16, 24, 40, .22);
+  --ak-shadow-3: 0 28px 70px -18px rgba(8, 12, 28, .45), 0 8px 20px -12px rgba(8, 12, 28, .3);
+  --ak-shadow-brand: 0 12px 24px -12px var(--ak-brand-glow);
+
+  --ak-grad-brand: linear-gradient(135deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 50%, var(--ak-brand-deep) 100%);
+  --ak-grad-sidebar:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in oklab, var(--ak-brand) 50%, transparent) 0%, transparent 64%),
+    radial-gradient(100% 45% at 100% 100%, color-mix(in oklab, var(--ak-brand-2) 34%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ak-brand-ink) 0%, var(--ak-brand-ink-2) 100%);
+
+  --ak-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --ak-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* identity: what a skin usually changes */
+  --ak-font-display: var(--ak-font);        /* page title, card titles, tile numbers */
+  --ak-side-fg: #fff;                       /* text and icons on the sidebar */
+  --ak-tile-ink: #fff;                      /* the number on a KPI tile */
+  --ak-tile-label: rgba(255, 255, 255, .9); /* its label */
+  --ak-tile-foot: rgba(255, 255, 255, .84); /* its small print */
+  --ak-tile-radius: 18px;
+}
+
+/* Hue-shifted, lightness-clamped brand ramp (relative colours: Chrome 119+, Safari 16.4+, Firefox 128+).
+   The gradient partner sits 30 degrees *before* the brand hue: orange gains red, blue gains cyan, teal gains
+   green. Going the other way pushes warm brands into a muddy olive. Lightness .56 keeps white text at 4.5:1. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --ak-brand-strong: oklch(from var(--ak-brand) min(l, .56) c h);
+    --ak-brand-2: oklch(from var(--ak-brand) min(l, .56) c calc(h - 30));
+    --ak-brand-deep: oklch(from var(--ak-brand) min(calc(l - .15), .38) calc(c * .9) calc(h + 10));
+    --ak-brand-ink: oklch(from var(--ak-brand) .25 min(c, .08) h);
+    --ak-brand-ink-2: oklch(from var(--ak-brand) .15 min(c, .05) calc(h + 18));
+  }
+}
+
+/* Dark surfaces (apps that have a theme switch set data-theme on the html or the body element). */
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-ink: #eef2ff;
+  --ak-ink-2: #c7d0e4;
+  --ak-muted: #97a3ba;
+  --ak-bg: #090d18;
+  --ak-surface: #121a2c;
+  --ak-surface-2: #0e1525;
+  --ak-surface-3: #1a2439;
+  --ak-line: #24304a;
+  --ak-line-strong: #344363;
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 16%, #121a2c);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 26%, #121a2c);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 44%, #121a2c);
+  --ak-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --ak-shadow-2: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -14px rgba(0, 0, 0, .7);
+}
+
+/* The apps' own variable names, pointed at the tokens above, so their existing rules follow the theme.
+   Both selectors on purpose: the second outranks an app's own :root[data-theme=dark] block. */
+:root, :root[data-theme] {
+  /* family A (app-layout) */
+  --primary-hover: var(--ak-brand-deep);
+  --primary-soft: var(--ak-brand-soft);
+  --surface: var(--ak-surface);
+  --surface-2: var(--ak-surface-2);
+  --surface-3: var(--ak-surface-3);
+  --border: var(--ak-line);
+  --border-strong: var(--ak-line-strong);
+  --text: var(--ak-ink);
+  --text-muted: var(--ak-muted);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: var(--ak-shadow-1);
+  --shadow: var(--ak-shadow-2);
+  --shadow-lg: var(--ak-shadow-3);
+  --font: var(--ak-font);
+  /* family B (layout) */
+  --primary-light: var(--ak-brand-2);
+  --primary-dark: var(--ak-brand-deep);
+  --primary-grad: var(--ak-grad-brand);
+  --primary-glow: var(--ak-shadow-brand);
+  --card-grad: linear-gradient(160deg, var(--ak-surface) 0%, var(--ak-surface-2) 100%);
+  --ink: var(--ak-ink);
+  --muted: var(--ak-muted);
+  --bg: var(--ak-bg);
+  --panel: var(--ak-surface);
+  --soft: var(--ak-brand-soft);
+  --line: var(--ak-line);
+  --line-subtle: color-mix(in oklab, var(--ak-line) 55%, var(--ak-surface));
+  /* pages that name their colours --color-* (the construction app): without these, their dark switch
+     leaves dark text on a dark card */
+  --color-bg: var(--ak-bg);
+  --color-surface: var(--ak-surface);
+  --color-text: var(--ak-ink);
+  --color-text-muted: var(--ak-muted);
+  --color-border: var(--ak-line);
+}
+
+/* -------------------------------------------------------------------- base */
+body {
+  font-family: var(--ak-font);
+  color: var(--ak-ink);
+  background-color: var(--ak-bg);
+  background-image:
+    radial-gradient(1100px 520px at 104% -8%, color-mix(in oklab, var(--ak-brand) 15%, transparent) 0%, transparent 62%),
+    radial-gradient(900px 480px at -6% 108%, color-mix(in oklab, var(--ak-brand-2) 12%, transparent) 0%, transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--ak-brand) 26%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ak-muted) 45%, transparent) transparent; }
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--ak-brand-strong); }
+a { color: var(--ak-brand-strong); }
+
+/* ----------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-brand-ink);
+  background-image: var(--ak-grad-sidebar);
+  border-right: 0;
+  border-bottom: 0;
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ak-side-fg) 5%, transparent), 10px 0 40px -24px rgba(8, 12, 28, .55);
+  position: relative;
+  z-index: 3;
+}
+.app-sidebar .app-brand, .layout > .sidebar .brand { border-bottom: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent); }
+.layout > .sidebar .brand { padding-bottom: 18px; }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { color: var(--ak-side-fg); letter-spacing: -.01em; }
+.app-sidebar .brand-sub,
+.layout > .sidebar .brand .muted,
+.layout > .sidebar .brand .small,
+.layout > .sidebar .brand .eyebrow,
+.layout > .sidebar .brand span { color: color-mix(in srgb, var(--ak-side-fg) 58%, transparent); }
+.app-sidebar .brand-badge, .layout > .sidebar .mark {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 60%), var(--ak-grad-brand);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 20px -10px var(--ak-brand-glow);
+}
+.app-sidebar .nav-section-title { color: color-mix(in srgb, var(--ak-side-fg) 46%, transparent); letter-spacing: .09em; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item {
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  border-left: 0;
+  border-radius: 11px;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s var(--ak-ease);
+}
+.app-sidebar .nav-item:hover, .layout > .sidebar .nav-item:hover {
+  background: color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+  color: var(--ak-side-fg);
+}
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--ak-brand-2), var(--ak-brand-strong));
+  color: #fff;
+  font-weight: 650;
+  border-left: 0;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 22px -12px var(--ak-brand-glow);
+}
+.app-sidebar .nav-item:focus-visible, .layout > .sidebar .nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ak-side-fg) 70%, transparent);
+  outline-offset: 2px;
+}
+/* The small icon in front of a nav label sits in a soft glass tile. */
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) {
+  width: 28px; height: 28px; flex: 0 0 28px;
+  display: inline-grid; place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ak-side-fg) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ak-side-fg) 12%, transparent);
+  font-size: 14px; line-height: 1;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: rgba(255, 255, 255, .24); }
+.nav-count { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ak-side-fg) 16%, transparent); }
+.layout > .sidebar .sidebar-foot {
+  color: color-mix(in srgb, var(--ak-side-fg) 54%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+}
+.layout > .sidebar .sidebar-foot .btn {
+  background: color-mix(in srgb, var(--ak-side-fg) 8%, transparent);
+  border-color: color-mix(in srgb, var(--ak-side-fg) 16%, transparent);
+  color: var(--ak-side-fg);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- top header */
+.top-header, .main > .top {
+  background: color-mix(in oklab, var(--ak-surface) 80%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(14px);
+  backdrop-filter: saturate(170%) blur(14px);
+  border-bottom: 1px solid var(--ak-line);
+  box-shadow: 0 10px 24px -22px rgba(16, 24, 40, .5);
+}
+/* A brand hairline under the header: fades out to the right. */
+.top-header, .main > .top {
+  border-image: linear-gradient(90deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 22%, var(--ak-line) 60%) 1;
+  border-bottom-width: 2px;
+}
+.page-title, .main > .top h1 {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ak-ink);
+}
+.user-pill, .main > .top .user {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+
+/* ------------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 97%, var(--ak-brand-soft-2)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px color-mix(in oklab, var(--ak-brand) 8%, rgba(16, 24, 40, .14));
+  position: relative;
+  transition: transform .2s var(--ak-ease), box-shadow .2s ease, border-color .2s ease;
+}
+/* Not the KPI tiles that are also cards (class="card kpi"): they keep the tile background. */
+:root[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card),
+body[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card) {
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 96%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) {
+  background: var(--ak-surface);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px rgba(16, 24, 40, .12);
+  overflow-x: auto;
+}
+:root[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)),
+body[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)) {
+  background: var(--ak-surface);
+  border-color: color-mix(in oklab, var(--ak-brand) 20%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.card-header, .card-head {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 12%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-brand-2) 6%, var(--ak-surface)) 55%, var(--ak-surface) 100%);
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius) var(--ak-radius) 0 0;
+  padding: 16px 22px;
+}
+:root[data-theme="dark"] :is(.card-header, .card-head),
+body[data-theme="dark"] :is(.card-header, .card-head) {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface)) 0%, var(--ak-surface) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+.card-title {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.015em;
+  color: var(--ak-ink);
+}
+.card-subtitle {
+  color: var(--ak-muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+/* Item cards inside boards or grids */
+.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 98%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius-sm);
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 8px rgba(16, 24, 40, .04);
+  transition: transform .18s var(--ak-ease), box-shadow .18s ease, border-color .18s ease;
+}
+.work-card:hover, .bay-jobcard:hover, .fleet-card:hover, .doc-card:hover, .checkin-card:hover, .plan-card:hover, .item-card:hover, .lead-card:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 12px 28px -8px color-mix(in oklab, var(--ak-brand) 16%, rgba(16, 24, 40, .16));
+  border-color: var(--ak-brand-line);
+}
+:root[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card),
+body[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card) {
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px -4px rgba(0, 0, 0, .5);
+}
+
+/* -------------------------------------------------------- kanban and columns */
+.board, .kanban-board {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.column, .kanban-col {
+  background: color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2));
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  padding: 16px;
+  min-height: 220px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 16px -8px rgba(16, 24, 40, .06);
+}
+:root[data-theme="dark"] :is(.column, .kanban-col),
+body[data-theme="dark"] :is(.column, .kanban-col) {
+  background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface-2));
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.column-head, .kanban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  padding: 4px 4px 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+}
+.column-head span:last-child, .kanban-head span:last-child {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--ak-muted);
+}
+
+/* --------------------------------------------------------------- KPI tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-k1: var(--ak-brand-2);
+  --ak-k2: var(--ak-brand-strong);
+  --ak-k3: var(--ak-brand-deep);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--ak-k2);
+  background-image: linear-gradient(135deg, var(--ak-k1) 0%, var(--ak-k2) 52%, var(--ak-k3) 100%);
+  color: var(--ak-tile-ink);
+  border: 0;
+  border-radius: var(--ak-tile-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 16px 28px -16px color-mix(in oklab, var(--ak-k2) 80%, transparent);
+  transition: transform .22s var(--ak-ease), box-shadow .22s ease, filter .22s ease;
+}
+/* Tile 1 carries the brand. Tiles 2-6 are fixed hues; every first stop reads with white text at 4.5:1.
+   Order: fuchsia, emerald, blue, burnt orange, cyan. Fuchsia is second because no app's brand colour is
+   near it, so the tile beside the brand tile never looks like a repeat of it. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-k1: #c026d3; --ak-k2: #a21caf; --ak-k3: #701a75; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-k1: #088457; --ak-k2: #047857; --ak-k3: #064e3b; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-k1: #3567ea; --ak-k2: #1d4ed8; --ak-k3: #1e3a8a; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-k1: #c94d0c; --ak-k2: #b4400c; --ak-k3: #7c2d12; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-k1: #0d7d99; --ak-k2: #0e7490; --ak-k3: #164e63; }
+/* A tile that reports a problem turns rose, wherever it sits. The first selector matches the position rules
+   above in specificity and comes after them, so it wins over a tile's position colour. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-k1: #e02348; --ak-k2: #be123c; --ak-k3: #881337; }
+/* One row on a wide screen: a grid that auto-fits leaves the last tile alone on a second row. */
+@media (min-width: 1280px) {
+  :is(.kpis, .kpi-grid):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(7):last-child),
+  :is(.kpis, .kpi-grid):has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Soft light and rings in the top-right corner, away from the label. */
+.kpi::after, .kpi-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -38px; top: -50px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 62%);
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, .06), 0 0 0 54px rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+.kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08) brightness(1.05);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 22px 34px -16px color-mix(in oklab, var(--ak-k2) 85%, transparent);
+}
+.kpi-card.is-active, .kpi.is-active, .kpi.active {
+  background-color: var(--ak-k2);
+  outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff);
+  outline-offset: 2px;
+}
+/* Text on a tile follows the tile tokens (white by default): !important because apps colour these with inline
+   styles and state classes (.value.warn, style="color:…") that were written for a white card. */
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  color: var(--ak-tile-label) !important;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-tile-ink) !important;
+  font-family: var(--ak-font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+}
+:is(.kpi, .kpi-card) :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .muted) { color: var(--ak-tile-foot) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: rgba(255, 255, 255, .18);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+}
+.kpi:focus-visible, .kpi-card:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff); outline-offset: 2px; }
+
+/* ----------------------------------------------------------------- buttons */
+.btn {
+  border-radius: var(--ak-radius-sm);
+  font-weight: 600;
+  border: 1px solid var(--ak-line-strong);
+  background: var(--ak-surface);
+  color: var(--ak-ink);
+  box-shadow: 0 1px 1px rgba(16, 24, 40, .04);
+  transition: transform .16s var(--ak-ease), box-shadow .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease, filter .16s ease;
+}
+.btn:hover {
+  background: var(--ak-brand-soft);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -10px rgba(16, 24, 40, .35);
+}
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-brand) 36%, transparent); outline-offset: 2px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 22px -12px var(--ak-brand-glow), 0 2px 4px -2px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08) saturate(1.06);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 16px 26px -12px var(--ak-brand-glow);
+}
+.btn-wa, .btn-success {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 12px 22px -12px rgba(21, 128, 61, .7);
+}
+.btn-wa:hover, .btn-success:hover {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08);
+}
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--ak-brand-soft); border-color: transparent; box-shadow: none; }
+.btn-danger:hover, .btn.danger:hover { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.btn-sm, .btn.small { border-radius: 8px; }
+.btn[disabled], .btn:disabled { transform: none; filter: none; box-shadow: none; }
+
+/* --------------------------------------------------------- badges and chips */
+.badge, .chip, .pill, .status-pill, [class*="role-badge"] {
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 11px;
+  padding: 3px 9px;
+  line-height: 1.35;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
+}
+.chip {
+  background: linear-gradient(135deg, var(--ak-brand-soft) 0%, var(--ak-brand-soft-2) 100%);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+}
+/* Vibrant status gradients for chips and badges */
+:is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #b45309;
+  border: 1px solid #fde68a;
+  box-shadow: 0 1px 2px rgba(245, 158, 11, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  box-shadow: 0 1px 2px rgba(239, 68, 68, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 1px 2px rgba(59, 130, 246, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, rgba(5, 150, 105, .28) 0%, rgba(5, 150, 105, .14) 100%);
+  color: #6ee7b7;
+  border-color: rgba(5, 150, 105, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, rgba(217, 119, 6, .28) 0%, rgba(217, 119, 6, .14) 100%);
+  color: #fde68a;
+  border-color: rgba(217, 119, 6, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, rgba(220, 38, 38, .28) 0%, rgba(220, 38, 38, .14) 100%);
+  color: #fca5a5;
+  border-color: rgba(220, 38, 38, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, rgba(37, 99, 235, .28) 0%, rgba(37, 99, 235, .14) 100%);
+  color: #93c5fd;
+  border-color: rgba(37, 99, 235, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, rgba(148, 163, 184, .2) 0%, rgba(148, 163, 184, .08) 100%);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, .3);
+}
+
+/* -------------------------------------------------------------------- tabs */
+.tab-btn { border-radius: 10px 10px 0 0; font-weight: 600; transition: color .15s ease, background-color .15s ease; }
+.tab-btn:hover { background: var(--ak-surface-2); }
+.tab-btn.active {
+  color: var(--ak-brand-strong);
+  background: linear-gradient(180deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 100%);
+  border-bottom-color: var(--ak-brand-strong);
+}
+.tabs .tab {
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  padding: 6px 14px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tabs .tab:hover { border-color: var(--ak-brand-line); background: var(--ak-brand-soft); }
+.tabs .tab.active {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+
+/* ------------------------------------------------------------------ tables */
+table, .data-table { font-variant-numeric: tabular-nums; }
+th, .table th, .data-table th {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface-2)) 0%, color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2)) 100%);
+  color: var(--ak-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  padding: 13px 18px;
+}
+:root[data-theme="dark"] :is(th, .table th, .data-table th),
+body[data-theme="dark"] :is(th, .table th, .data-table th) {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface-2)) 0%, var(--ak-surface-2) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+td, .table td, .data-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-line) 75%, transparent);
+}
+tbody tr { transition: background-color .14s ease; }
+tbody tr:hover > td, .table tr:hover td, .data-table tr:hover td, tr.clickable:hover td {
+  background: color-mix(in oklab, var(--ak-brand) 6%, var(--ak-surface));
+}
+
+/* ------------------------------------------------------------------- forms */
+.input, .select, .textarea, .search, .form-control,
+.field input, .field select, .field textarea,
+.toolbar input, .toolbar select, .item-row input, .item-row select {
+  border: 1px solid var(--ak-line-strong);
+  border-radius: var(--ak-radius-sm);
+  background-color: var(--ak-surface);
+  color: var(--ak-ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:hover, .select:hover, .textarea:hover, .search:hover, .form-control:hover,
+.field input:hover, .field select:hover, .field textarea:hover,
+.toolbar input:hover, .toolbar select:hover {
+  border-color: color-mix(in oklab, var(--ak-brand) 42%, var(--ak-line-strong));
+}
+.input:focus, .select:focus, .textarea:focus, .search:focus, .form-control:focus,
+.field input:focus, .field select:focus, .field textarea:focus,
+.toolbar input:focus, .toolbar select:focus, .item-row input:focus, .item-row select:focus {
+  outline: none;
+  border-color: var(--ak-brand-strong);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ak-brand) 18%, transparent);
+}
+.field input[type="checkbox"], .field input[type="radio"] { box-shadow: none; }
+
+/* ------------------------------------------------------- modals and drawers */
+.modal-overlay, .modal-backdrop, .modal-shade, .drawer-overlay {
+  background: rgba(9, 13, 26, .58);
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+  backdrop-filter: blur(7px) saturate(120%);
+}
+.modal, .modal-box, .modal-card {
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  box-shadow: var(--ak-shadow-3);
+}
+.drawer-panel { box-shadow: var(--ak-shadow-3); border-left: 1px solid var(--ak-line); }
+.modal-head, .modal-header, .modal-box-header, .drawer-header {
+  background: linear-gradient(135deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  border-bottom: 1px solid var(--ak-line);
+}
+.modal-head, .modal-header, .modal-box-header { border-radius: 20px 20px 0 0; }
+.modal-title, .modal-head h2, .modal-header h2 { font-weight: 750; letter-spacing: -.01em; }
+.modal-foot, .modal-footer, .modal-box-footer, .drawer-footer { background: var(--ak-surface-2); border-top: 1px solid var(--ak-line); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 20px 20px; }
+
+/* ------------------------------------------------------------- hero banner */
+.hero-banner {
+  background-color: var(--ak-brand-strong);
+  background-image:
+    radial-gradient(60% 130% at 100% 0%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(55% 100% at 0% 100%, rgba(0, 0, 0, .26) 0%, rgba(0, 0, 0, 0) 60%),
+    var(--ak-grad-brand);
+  color: #fff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 26px 48px -26px var(--ak-brand-glow);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+}
+.hero-banner h1, .hero-banner h2, .hero-banner h3, .hero-banner p { color: #fff; }
+/* On the banner: the first (or primary) button is solid white, the others are glass. */
+.hero-banner .btn {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .4);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hero-banner .btn:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .6); color: #fff; filter: none; }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: #fff;
+  border-color: transparent;
+  color: var(--ak-brand-deep);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .45);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: #fff;
+  color: var(--ak-brand-strong);
+}
+
+/* ----------------------------------------------- notices, toasts and empties */
+.notice {
+  border-radius: 14px;
+  border: 1px solid var(--ak-brand-line);
+  border-left: 4px solid var(--ak-brand-strong);
+  background: linear-gradient(90deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 45%, var(--ak-surface) 100%);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+.notice-info { border-color: #bfdbfe; border-left-color: #2563eb; background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 45%, var(--ak-surface) 100%); color: #1e3a8a; }
+.notice-warn { border-color: #fde68a; border-left-color: #d97706; background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 45%, var(--ak-surface) 100%); color: #78350f; }
+.notice.danger, .notice-danger { border-color: #fecaca; border-left-color: #dc2626; background: linear-gradient(90deg, #fee2e2 0%, #fef2f2 45%, var(--ak-surface) 100%); color: #7f1d1d; }
+:root[data-theme="dark"] .notice { color: var(--ak-ink-2); }
+:root[data-theme="dark"] .notice-info { border-color: rgba(59, 130, 246, .38); border-left-color: #3b82f6; background: linear-gradient(90deg, rgba(37, 99, 235, .24) 0%, rgba(37, 99, 235, .08) 55%, transparent 100%); color: #bfdbfe; }
+:root[data-theme="dark"] .notice-warn { border-color: rgba(217, 119, 6, .42); border-left-color: #f59e0b; background: linear-gradient(90deg, rgba(217, 119, 6, .24) 0%, rgba(217, 119, 6, .08) 55%, transparent 100%); color: #fde68a; }
+:root[data-theme="dark"] :is(.notice.danger, .notice-danger) { border-color: rgba(244, 63, 94, .42); border-left-color: #f43f5e; background: linear-gradient(90deg, rgba(225, 29, 72, .24) 0%, rgba(225, 29, 72, .08) 55%, transparent 100%); color: #fecdd3; }
+:root[data-theme="dark"] .notice a { color: inherit; text-decoration: underline; }
+.toast, .toast-msg { border-radius: 12px; box-shadow: var(--ak-shadow-3); }
+.empty { color: var(--ak-muted); }
+
+/* ------------------------------------------------------------------ motion */
+@keyframes ak-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop.open > .modal, .modal-shade.open > .modal, .modal-overlay > .modal-box, .modal-overlay > .modal-card { animation: ak-pop .2s var(--ak-ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .kpi-card, .btn, .nav-item { transition: none; }
+  .kpi:hover, .kpi-card:hover, .btn:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------------- print */
+@media print {
+  body { background: #fff; }
+  .app-sidebar, .layout > .sidebar { background: #fff; color: #000; box-shadow: none; }
+}

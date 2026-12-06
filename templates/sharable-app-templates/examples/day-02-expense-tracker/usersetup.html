@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Tracker &amp; GST Operations Manual</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --code-bg: #090d16;
+      --tag-bg: rgba(16, 185, 129, 0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--tag-bg);
+      color: var(--accent);
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      margin-bottom: 0.5rem;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    h1 { font-size: 1.8rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem; }
+    p.subtitle { color: var(--muted); font-size: 1rem; }
+    section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 { font-size: 1.25rem; color: #fff; margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.4rem; }
+    p { margin-bottom: 0.75rem; color: #cbd5e1; }
+    ol, ul { margin-left: 1.5rem; margin-bottom: 1rem; color: #cbd5e1; }
+    li { margin-bottom: 0.35rem; }
+    strong { color: #fff; }
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: rgba(16, 185, 129, 0.08);
+      padding: 0.75rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: 0.85rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.75rem; text-align: left; }
+    th { background: rgba(0, 0, 0, 0.2); color: #fff; font-weight: 600; }
+    code {
+      background: var(--code-bg);
+      color: #38bdf8;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Operations Manual · Day 02</div>
+      <h1>Business Expense Tracker &amp; GST ITC Ledger</h1>
+      <p class="subtitle">Complete guide for GST input credit claiming, budget pacing meters, and multi-account Google deployment.</p>
+    </header>
+
+    <section>
+      <h2>⚡ 1. Quick Start &amp; Auto-Setup</h2>
+      <p>This application is container-bound to your Google Sheet. It provisions all necessary tracking sheets and properties in one click:</p>
+      <ol>
+        <li>Open the Google Sheet and click the menu <strong>💸 Expense Tracker</strong>.</li>
+        <li>Select <strong>Run setup / repair tabs</strong> (or <strong>⚡ 1-Click Master Setup</strong>).</li>
+        <li>Authorize permissions when prompted by Google.</li>
+        <li>The setup engine creates or validates the <code>Expenses</code>, <code>Categories</code>, <code>Budgets</code>, and <code>Receipts</code> sheets.</li>
+        <li>Click <strong>Open tracker (in this sheet)</strong> to open the full UI dialog without multi-account session clashes.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>🇮🇳 2. India GST 2.0 Multi-Slab Tax Architecture</h2>
+      <p>The tracker automatically deconstructs total gross bill payments into net taxable value and tax components based on the active GST rate:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Rate Slab</th>
+            <th>Effective Date</th>
+            <th>Eligible Expense Categories</th>
+            <th>Splitting Formula</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>0%</strong></td>
+            <td>Always</td>
+            <td>Exempt supplies, unbranded food staples, public transit</td>
+            <td><code>Taxable = Total</code></td>
+          </tr>
+          <tr>
+            <td><strong>5%</strong></td>
+            <td>GST 2.0</td>
+            <td>App cabs (Uber/Ola), economy flights, budget hotels (&lt;₹7,500)</td>
+            <td><code>Taxable = Total / 1.05</code></td>
+          </tr>
+          <tr>
+            <td><strong>18%</strong></td>
+            <td>GST 2.0</td>
+            <td>SaaS subscriptions, cloud hosting, legal, consulting, telecom</td>
+            <td><code>Taxable = Total / 1.18</code></td>
+          </tr>
+          <tr>
+            <td><strong>40%</strong></td>
+            <td>GST 2.0</td>
+            <td>Luxury services, high-end motor vehicles, aerated drinks</td>
+            <td><code>Taxable = Total / 1.40</code></td>
+          </tr>
+          <tr>
+            <td><strong>12% / 28%</strong></td>
+            <td>Legacy</td>
+            <td>Archived invoices dated prior to 22 Sep 2025</td>
+            <td>Preserved for compliance audits</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>🚫 3. Section 17(5) Blocked Input Tax Credit (ITC) Rules</h2>
+      <p>Under Indian GST law, paying GST on an expense does <strong>not</strong> automatically mean you can claim it as Input Tax Credit on GSTR-3B. The engine flags blocked ITC automatically:</p>
+      <div class="callout">
+        <strong>The Hotel GST Trap:</strong> When you stay at a hotel in another state (e.g., your business is in Maharashtra, GSTIN <code>27...</code>, but you attend a conference in Delhi, GSTIN <code>07...</code>), the hotel charges Delhi CGST + Delhi SGST because place of supply is the hotel premises. <strong>This tax is legally blocked and cannot be claimed against your Maharashtra GST liability.</strong>
+      </div>
+      <ul>
+        <li><strong>Food &amp; Beverages:</strong> Restaurant meals and client dinners are strictly blocked under Section 17(5)(b)(i) unless you are in the catering business.</li>
+        <li><strong>Personal Consumption:</strong> Any goods or services used for personal consumption are ineligible under Section 17(5)(g).</li>
+        <li><strong>Missing Vendor GSTIN:</strong> If an invoice does not state a valid 15-character GSTIN, ITC is set to ₹0.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>📊 4. Budget Pacing Meters &amp; Repeating Bills</h2>
+      <p>The tracker uses non-linear pacing formulas to monitor departmental burn without false alarms:</p>
+      <ul>
+        <li><strong>Repeating Bills Exclusion:</strong> Fixed recurring expenses (such as office rent paid on the 1st) are not extrapolated across the month, preventing false "over-budget" alarms.</li>
+        <li><strong>Pacing Status:</strong> Shows <em>On Track</em>, <em>Almost Used</em>, <em>Pacing High</em>, or <em>Over Budget</em> with explicit numeric overrun thresholds.</li>
+        <li><strong>Vendor Memory:</strong> Automatically loads historical category, department, GST rate, and GSTIN when entering a known vendor name.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>🛡️ 5. Multi-Account Session Defense</h2>
+      <p>To avoid Google's multi-account 404 clash (<em>"Sorry, unable to open the file at present"</em>), follow these best practices:</p>
+      <ul>
+        <li><strong>In-Sheet Dialog (Recommended):</strong> Run the app via <strong>💸 Expense Tracker &rarr; Open tracker (in this sheet)</strong>. It executes within the authenticated Google Sheet container with zero cookie redirect errors.</li>
+        <li><strong>Web App Mode:</strong> If publishing as a Web App, deploy as <em>"Execute as: Me"</em> and <em>"Who has access: Anyone"</em>, and append <code>?authuser=0</code> to the canonical URL.</li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

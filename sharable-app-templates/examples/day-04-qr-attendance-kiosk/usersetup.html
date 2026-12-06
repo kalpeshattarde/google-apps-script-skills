@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attendance Kiosk Operations Manual &amp; Setup Guide</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #14b8a6;
+      --code-bg: #090d16;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(20, 184, 166, 0.15);
+      color: var(--accent);
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      margin-bottom: 0.5rem;
+    }
+    h1 { font-size: 1.8rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem; }
+    p.subtitle { color: var(--muted); font-size: 1rem; }
+    section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 { font-size: 1.25rem; color: #fff; margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.4rem; }
+    p { margin-bottom: 0.75rem; color: #cbd5e1; }
+    ol, ul { margin-left: 1.5rem; margin-bottom: 1rem; color: #cbd5e1; }
+    li { margin-bottom: 0.35rem; }
+    strong { color: #fff; }
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: rgba(20, 184, 166, 0.08);
+      padding: 0.75rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.6rem 0.8rem; border: 1px solid var(--border); }
+    th { background: rgba(255, 255, 255, 0.04); color: #fff; }
+    td { color: #cbd5e1; }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Day 4 Production Template</div>
+      <h1>📱 QR Attendance Kiosk Operations Manual</h1>
+      <p class="subtitle">Complete technical guide for deploying camera kiosk check-in systems and HMAC-signed student/employee badges.</p>
+    </header>
+
+    <section>
+      <h2>⚡ Quick Setup (3 Steps)</h2>
+      <ol>
+        <li><strong>Initialize Database:</strong> From the Google Sheets menu, click <strong>📱 Attendance Kiosk &rarr; 1-Click Master Auto-Setup</strong>. Authorize the script when prompted.</li>
+        <li><strong>Add Attendees:</strong> Add employees or students to the <code>Attendees</code> sheet (Name, Email, Department, Role).</li>
+        <li><strong>Open Scanner:</strong> Open <strong>📱 Attendance Kiosk &rarr; Open Kiosk Scanner</strong> or deploy as a Web App to run full-screen on tablet or phone kiosk mounts.</li>
+      </ol>
+      <div class="callout">
+        <strong>Automatic HMAC Secret Generation:</strong> On first run, a unique cryptographic key is generated and stored in <strong>Script Properties</strong> (<code>BADGE_HMAC_SECRET</code>). All attendee badges are signed to prevent tampering.
+      </div>
+    </section>
+
+    <section>
+      <h2>🛡️ Anti-Proxy &amp; Security Architecture</h2>
+      <p>The system uses multi-layered protection against proxy check-ins and attendance forgery:</p>
+      <ul>
+        <li><strong>Dynamic QR Refresh (60s):</strong> Personal badges in the mobile view re-calculate signatures every 60 seconds with an animated countdown ring, preventing static screenshot sharing across chat apps.</li>
+        <li><strong>5-Minute Token Expiry:</strong> Tokens older than 300 seconds are rejected by the server during cryptographic signature verification.</li>
+        <li><strong>Concurrency Locking:</strong> Every punch-in write is executed inside <code>LockService.getScriptLock()</code> to avoid race conditions when dozens of attendees scan concurrently.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>📊 Database Schemas</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Sheet</th>
+            <th>Columns</th>
+            <th>Function</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Attendees</strong></td>
+            <td><code>ID, Name, Email, Department, Role, Status, CreatedAt</code></td>
+            <td>Master roster of active personnel eligible to punch in.</td>
+          </tr>
+          <tr>
+            <td><strong>Attendance</strong></td>
+            <td><code>PunchID, Date, AttendeeID, Name, Department, PunchIn, PunchOut, Status, GeofenceDist</code></td>
+            <td>Daily punch log. Tracks on-time vs late status and GPS proximity.</td>
+          </tr>
+          <tr>
+            <td><strong>_ScanLogs</strong></td>
+            <td><code>Timestamp, AttendeeID, Status, Message, ClientCoords</code></td>
+            <td>Audit trail of all accepted and rejected scanner events.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      QR Attendance &amp; Mobile Check-In Kiosk &bull; AKcelerateHQ 30 Apps in 30 Days &bull; Google Apps Script Visual Skills Kit
+    </footer>
+  </div>
+</body>
+</html>

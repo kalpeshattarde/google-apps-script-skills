@@ -1,0 +1,35 @@
+{
+  "$comment": "Settings for every environment. This app keeps its business settings in its own Settings sheet (the Settings page), so nothing here overrides them. scriptProperties lists Script Property NAMES only, never values: provider keys are entered by the client in Project Settings > Script properties.",
+  "app": "clinic-patient-manager",
+  "settings": {},
+  "scriptProperties": {
+    "optionalProviderKeys": [
+      "RAZORPAY_KEY_ID",
+      "RAZORPAY_KEY_SECRET",
+      "WABA_PHONE_ID",
+      "WABA_TOKEN"
+    ],
+    "brandingOverrides": [
+      "SETTING_APP_NAME",
+      "SETTING_BUSINESS_NAME",
+      "SETTING_BRAND_COLOR",
+      "SETTING_LOGO_URL",
+      "SETTING_LOGO_ASSET",
+      "SETTING_COMPANY_ADDRESS",
+      "SETTING_TAX_ID",
+      "SETTING_SUPPORT_EMAIL",
+      "SETTING_REPLY_TO",
+      "SETTING_SENDER_NAME",
+      "SETTING_LOCALE",
+      "SETTING_CURRENCY",
+      "SETTING_OPEN_HOUR",
+      "SETTING_CLOSE_HOUR",
+      "SETTING_REMIND_DAYS_BEFORE"
+    ],
+    "setByTheApp": [
+      "AUTH_PEPPER",
+      "LEASE_<name>",
+      "SEQ_<name>"
+    ]
+  }
+}

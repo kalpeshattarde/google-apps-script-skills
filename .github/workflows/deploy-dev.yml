@@ -1,0 +1,96 @@
+# Deploy to DEV: pushes ONE app to AKcelerateHQ's own DEV Apps Script project. Manual only
+# (Actions > Deploy to DEV > Run workflow > pick the app). Never deploys every app; never LIVE; never a client.
+#
+# It refuses an app whose DEV environment is not "configured" (or "deployed"/"verified") in
+# deployment/manifests/apps.json, one still released from a legacy repository, and one with its own deploy tool.
+# Needs, in the GitHub Environment "dev":
+#   CLASPRC_JSON                 the clasp login of AKcelerateHQ's development identity (DEV projects only)
+#   <PREFIX>_DEV_SCRIPT_ID       per app, e.g. SALES_CRM_DEV_SCRIPT_ID (names: the manifest's scriptIdSecret)
+#   <PREFIX>_DEV_DEPLOYMENT_ID   per app; unset = push code only
+#
+# Keep the app list below equal to the enabled apps in deployment/manifests/apps.json (npm run validate checks it).
+name: Deploy to DEV
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to deploy to its DEV project
+        required: true
+        type: choice
+        options: [sales-crm, appointment-booking, invoice-manager, coaching-academy-manager, inventory-manager, order-manager, enquiry-quote-tracker, property-lead-tracker, agency-client-manager, ca-compliance-tracker, recruitment-pipeline, interior-project-tracker, travel-booking-tracker, membership-manager, clinic-patient-manager, logistics-dispatch-tracker, salon-spa-manager, car-service-manager, marketing-planner, password-locker, cold-email-engine, equipment-rental-tracker, legal-case-manager, photo-studio-manager, catering-event-manager, jewellery-order-tracker, construction-billing-tracker, insurance-policy-manager, tenant-lease-manager, solar-installation-tracker, security-staffing-manager, coworking-space-manager]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate-app.yml
+    with:
+      app: ${{ inputs.app }}
+
+  plan:
+    needs: validate
+    runs-on: ubuntu-latest
+    outputs:
+      prefix: ${{ steps.plan.outputs.prefix }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Is this app's DEV environment ready?
+        id: plan
+        env:
+          APP: ${{ inputs.app }}
+        run: node deployment/scripts/deploy-app.mjs --app "$APP" --env dev --plan >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-dev-${{ inputs.app }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install clasp (pinned)
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Write the clasp login for DEV (file readable by this job only)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then echo "::error::The secret CLASPRC_JSON is not set in the 'dev' environment."; exit 1; fi
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+      - name: Deploy
+        env:
+          APP: ${{ inputs.app }}
+          SCRIPT_ID: ${{ secrets[format('{0}_DEV_SCRIPT_ID', needs.plan.outputs.prefix)] }}
+          DEPLOYMENT_ID: ${{ secrets[format('{0}_DEV_DEPLOYMENT_ID', needs.plan.outputs.prefix)] }}
+        run: node deployment/scripts/deploy-app.mjs --app "$APP" --env dev --log deployment-log.json
+
+      - name: Deployment log
+        if: always()
+        run: |
+          if [ -f deployment-log.json ]; then node deployment/tooling/deploy.mjs --summary deployment-log.json >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: deployment-log-dev-${{ inputs.app }}-${{ github.run_number }}
+          path: deployment-log.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Remove the clasp login
+        if: always()
+        run: rm -f "$HOME/.clasprc.json"

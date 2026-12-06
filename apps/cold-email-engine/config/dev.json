@@ -1,0 +1,14 @@
+{
+  "$comment": "DEV: a separate Apps Script project + spreadsheet holding SYNTHETIC leads only (reserved domains such as *.example / *.test). Settings to apply in that spreadsheet's Settings sheet after setup. Not read by the runtime. IDs never go here: they live in the git-ignored deployments/dev.json and the dev GitHub Environment.",
+  "environment": "dev",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {
+    "TEST_MODE": "TRUE",
+    "DAILY_SEND_LIMIT": "20",
+    "WARMUP_START_PER_DAY": "0",
+    "DEFAULT_BATCH_SIZE": "5",
+    "AI_DAILY_LIMIT": "5",
+    "SENDER_NAME": "AKcelerateHQ Outreach OS (DEV)"
+  }
+}

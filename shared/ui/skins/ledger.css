@@ -1,0 +1,165 @@
+/* ==========================================================================
+   Identity: LEDGER (chartered accountants, tax practices, invoicing)
+
+   An accountant's book: ruled paper, a paper-coloured sidebar with the red
+   double margin line, KPI figures joined into one ruled summary strip and set
+   in a fixed-width face, green-bar table rows, a double underline under the
+   column heads, squared corners. Red only ever means "overdue".
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-num: "Cascadia Mono", "SFMono-Regular", Consolas, "Roboto Mono", ui-monospace, monospace;
+  --ak-radius: 4px;
+  --ak-radius-sm: 4px;
+  --ak-tile-radius: 0px;
+  --ak-bg: #f3f7f2;
+  --ak-rule: color-mix(in oklab, var(--ak-brand) 11%, transparent);
+  --ak-margin: #d9534f;
+  --ak-side-fg: #1d2b27;
+  --ak-grad-sidebar: linear-gradient(180deg, #fcfdf9 0%, #f0f5ed 100%);
+  --ak-nav-on: var(--ak-brand-strong);
+  --ak-tile-ink: #101a17;
+  --ak-tile-label: #3d4f49;
+  --ak-tile-foot: #51635d;
+  --ak-red: #b91c1c;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #0b110f;
+  --ak-rule: color-mix(in oklab, var(--ak-brand) 16%, transparent);
+  --ak-side-fg: #e4efe9;
+  --ak-grad-sidebar: linear-gradient(180deg, #121a17 0%, #0d1412 100%);
+  --ak-nav-on: #d7f5ea;
+  --ak-tile-ink: #eef6f2;
+  --ak-tile-label: #b7c9c1;
+  --ak-tile-foot: #a3b6ae;
+  --ak-red: #fca5a5;
+}
+/* Ruled paper that scrolls with the page. */
+body {
+  background-image: repeating-linear-gradient(180deg, transparent 0 27px, var(--ak-rule) 27px 28px);
+  background-attachment: scroll;
+}
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-surface);
+  /* the margin of a ledger page: two fine red lines */
+  box-shadow: inset -1px 0 0 var(--ak-margin), inset -4px 0 0 var(--ak-surface), inset -5px 0 0 var(--ak-margin);
+}
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 0; margin-right: 8px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: color-mix(in oklab, var(--ak-brand) 13%, transparent);
+  color: var(--ak-nav-on);
+  border-radius: 0;
+  box-shadow: inset 3px 0 0 var(--ak-brand-strong);
+}
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) { border-radius: 3px; background: color-mix(in oklab, var(--ak-brand) 10%, transparent); box-shadow: none; }
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: var(--ak-brand-strong); color: #fff; }
+.app-sidebar .brand-badge, .layout > .sidebar .mark { border-radius: 4px; }
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { border-image: none; border-bottom: 1.5px solid var(--ak-ink-2); box-shadow: none; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-image: none;
+  border: 1px solid var(--ak-line-strong);
+  box-shadow: 0 1px 0 rgba(16, 24, 40, .05), 0 12px 20px -20px rgba(16, 24, 40, .5);
+}
+.card-header, .card-head {
+  background: color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface));
+  border-bottom: 1px solid var(--ak-line-strong);
+  border-radius: 0;
+}
+
+/* ------------------------------------------------- the summary strip (KPIs) */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4):has(> :is(.kpi, .kpi-card)) {
+  gap: 0;
+  border: 1.5px solid var(--ak-ink-2);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--ak-surface);
+  box-shadow: 0 14px 22px -22px rgba(16, 24, 40, .6);
+}
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-cell: var(--ak-brand-strong);
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(180deg, var(--ak-cell) 0 3px, transparent 3px);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset -1px 0 0 var(--ak-line-strong), inset 0 -1px 0 var(--ak-line-strong);
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-cell: #b91c1c; }
+.kpi::after, .kpi-card::after { display: none; }
+.kpi:hover, .kpi-card:hover {
+  transform: none;
+  filter: none;
+  background-color: color-mix(in oklab, var(--ak-brand) 7%, var(--ak-surface));
+  box-shadow: inset -1px 0 0 var(--ak-line-strong), inset 0 -1px 0 var(--ak-line-strong);
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  font-family: var(--ak-font-num);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  text-shadow: none;
+}
+:is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value),
+.kpi .value.danger { color: var(--ak-red) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: transparent; color: var(--ak-tile-label); box-shadow: inset 0 0 0 1px currentColor; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th {
+  background: color-mix(in oklab, var(--ak-brand) 10%, var(--ak-surface));
+  color: var(--ak-ink-2);
+  border-bottom: 3px double var(--ak-ink-2);
+}
+tbody tr:nth-child(even) > td { background: color-mix(in oklab, var(--ak-brand) 4.5%, var(--ak-surface)); }
+td.num, td.amount, td.money, .num { font-family: var(--ak-font-num); letter-spacing: -.02em; }
+.btn, .btn-sm, .btn.small { border-radius: 4px; }
+.btn-primary, .btn.primary { background-image: none; background-color: var(--ak-brand-strong); text-shadow: none; box-shadow: 0 2px 0 var(--ak-brand-deep); }
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; box-shadow: 0 2px 0 var(--ak-brand-deep); }
+.badge, .chip, .pill, .status-pill { border-radius: 3px; }
+.tabs .tab { border-radius: 4px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-brand-strong); }
+.tab-btn { border-radius: 0; }
+.modal, .modal-box, .modal-card { border-radius: 6px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 6px 6px 0 0; background: color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface)); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 6px 6px; }
+/* The banner is the head of a ledger page, not a poster. */
+.hero-banner {
+  background-color: var(--ak-surface);
+  background-image: none;
+  color: var(--ak-ink);
+  border: 1.5px solid var(--ak-ink-2);
+  border-left: 8px solid var(--ak-brand-strong);
+  border-radius: 4px;
+  box-shadow: none;
+}
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { color: var(--ak-ink); }
+.hero-banner p { color: var(--ak-ink-2); }
+.hero-banner .btn {
+  background: var(--ak-surface);
+  border-color: var(--ak-line-strong);
+  color: var(--ak-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hero-banner .btn:hover { background: var(--ak-brand-soft); border-color: var(--ak-brand-strong); color: var(--ak-nav-on); }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: var(--ak-brand-strong);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 2px 0 var(--ak-brand-deep);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover { background: var(--ak-brand-deep); color: #fff; }
+@media print {
+  body { background-image: none; }
+}

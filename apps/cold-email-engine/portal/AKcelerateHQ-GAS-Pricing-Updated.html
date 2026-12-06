@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AKcelerateHQ | Google Apps Script Packages</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #ffffff;
+    --soft: #fafafa;
+    --border: #e5e7eb;
+    --text: #202124;
+    --muted: #596273;
+    --faint: #d1d5db;
+    --brand: #2563eb;
+    --ink: #171717;
+    --ink-text: #ffffff;
+  }
+  [data-theme="dark"] {
+    --bg: #0b0f19;
+    --card: #111827;
+    --soft: #0f1523;
+    --border: #1f2937;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --faint: #4b5563;
+    --brand: #60a5fa;
+    --ink: #f3f4f6;
+    --ink-text: #111827;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); background: var(--bg); font: 14px/1.45 Arial, sans-serif; transition: background .2s, color .2s; }
+  a { color: var(--brand); }
+  .wrap { max-width: 1200px; margin: auto; padding: 28px 20px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: var(--brand); }
+  h1 { font-size: 26px; margin: 7px 0; }
+  h2 { font-size: 17px; margin: 0 0 16px; }
+  .muted { color: var(--muted); }
+  .links { font-size: 12px; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { padding: 10px 13px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); cursor: pointer; font-weight: 700; font-family: inherit; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .dark-btn { background: var(--ink); color: var(--ink-text); border-color: var(--ink); }
+  .intro { margin: 0 0 24px; padding: 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+  .intro-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .intro-grid p { margin: 6px 0 0; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, .9fr); gap: 26px; align-items: start; }
+  .tablebox { overflow-x: auto; border: 1px solid var(--border); background: var(--card); }
+  table { border-collapse: collapse; width: 100%; min-width: 610px; table-layout: fixed; font-size: 12px; }
+  th, td { padding: 12px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); vertical-align: top; }
+  th:last-child, td:last-child { border-right: 0; }
+  tr:last-child td { border-bottom: 0; }
+  thead th { height: 220px; text-align: left; font-weight: 400; }
+  thead th.selected { box-shadow: inset 0 3px 0 var(--brand); }
+  .feature { width: 24%; color: var(--muted); }
+  .tier { width: 25.33%; }
+  .amount { font-size: 18px; font-weight: 800; }
+  .tiername { font-size: 15px; font-weight: 800; margin: 5px 0 12px; }
+  .tag { font-size: 10px; font-weight: 800; text-transform: uppercase; margin-bottom: 10px; }
+  .desc { color: var(--muted); }
+  .shade { background: var(--soft); }
+  .center { text-align: center; }
+  .yes { font-size: 16px; font-weight: 900; }
+  .no { color: var(--faint); font-weight: 900; }
+  .selectrow td { text-align: center; vertical-align: middle; }
+  .selectrow button { width: 100%; background: #222; color: #fff; border: 0; }
+  .selectrow button:hover, .selectrow button.selected, .continue:hover { background: #2563eb; color: #fff; }
+  .side { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--card); position: sticky; top: 16px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--soft); }
+  .tab { border: 0; border-radius: 0; color: var(--muted); background: transparent; border-bottom: 2px solid transparent; }
+  .tab.active { background: var(--card); color: var(--text); border-bottom-color: var(--text); }
+  .panel { padding: 22px 20px; }
+  .price { font-size: 24px; margin-bottom: 5px; font-weight: 800; }
+  .summary { margin: 18px 0; color: var(--muted); font-size: 13px; }
+  .summary b { display: block; color: var(--text); margin-bottom: 4px; }
+  .meta { display: flex; gap: 14px; flex-wrap: wrap; font-weight: 700; font-size: 12px; margin-bottom: 16px; }
+  .included { list-style: none; padding: 0; margin: 0 0 20px; color: var(--muted); }
+  .included li { margin: 6px 0; }
+  .included li:before { content: '✓'; color: var(--text); font-weight: bold; margin-right: 9px; }
+  .continue { width: 100%; background: #111; color: #fff; border: 0; border-radius: 4px; padding: 13px; }
+  [data-theme="dark"] .continue { background: #2563eb; }
+  .contact-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .contact-row a { display: block; text-align: center; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-weight: 700; text-decoration: none; color: var(--text); }
+  .contact-row a.wa { color: #059669; }
+  .hourly { border-top: 1px solid var(--border); padding: 20px; display: flex; gap: 12px; }
+  .hourly p { margin: 4px 0 8px; }
+  .avatar { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%; display: grid; place-items: center; color: var(--brand); font-weight: bold; flex: none; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+  #toast { position: fixed; bottom: 20px; right: 20px; background: #059669; color: #fff; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 13px; opacity: 0; transform: translateY(80px); transition: all .25s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: none; }
+  @media (max-width: 850px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { max-width: 600px; position: static; }
+    .head { align-items: flex-start; flex-direction: column; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 18px 12px; }
+    .actions { width: 100%; }
+    .actions button { flex: 1; }
+  }
+  @media print {
+    body { background: #fff !important; color: #202124 !important; }
+    .actions, .contact-row, .continue, #toast { display: none !important; }
+    .wrap { padding: 0; }
+    .layout { grid-template-columns: 1.5fr 1fr; gap: 12px; }
+    .side { position: static; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap">
+  <header class="head">
+    <div>
+      <div class="brand">AKcelerateHQ</div>
+      <h1>Google Apps Script Automation Packages</h1>
+      <div class="muted">Interactive dashboards, custom web apps and workflow automation built with Google Sheets and Google Apps Script.</div>
+      <div class="links">
+        <a href="https://example.com/" target="_blank" rel="noopener">example.com</a>
+        <a href="https://example.com/work" target="_blank" rel="noopener">Portfolio & case studies</a>
+        <span class="muted">Alex Morgan · +91 55500 12345</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="themeBtn" type="button">🌙 Night Mode</button>
+      <button type="button" onclick="window.print()">Print / Save PDF</button>
+      <button class="dark-btn" type="button" onclick="downloadHTML()">Download HTML</button>
+    </div>
+  </header>
+
+  <section class="intro">
+    <h2 style="margin: 0 0 12px">What I build with Google Sheets + Google Apps Script</h2>
+    <div class="intro-grid">
+      <div><b>Interactive dashboards & automated reports</b><p class="muted">Get visibility into operations without the cost and complexity of traditional BI tools.</p></div>
+      <div><b>Custom web applications</b><p class="muted">Responsive, mobile-friendly forms, portals, trackers and booking systems, using Google Sheets as the backend where appropriate.</p></div>
+      <div><b>Workflow automation systems</b><p class="muted">Reduce repetitive work across lead tracking, CRM-style systems, performance monitoring and internal reporting.</p></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <main>
+      <h2>Compare packages</h2>
+      <div class="tablebox">
+        <table>
+          <thead>
+            <tr>
+              <th class="feature">Package</th>
+              <th class="tier" data-plan="basic"><div class="amount">₹15K+</div><div class="tiername">Basic</div><div class="tag">Dashboards & simple automation</div><div class="desc">Interactive dashboards, automated reports, and focused workflows that remove repetitive manual work.</div></th>
+              <th class="tier" data-plan="standard"><div class="amount">₹25K+</div><div class="tiername">Standard</div><div class="tag">Custom apps & workflows</div><div class="desc">Custom mobile-friendly web apps, CRM-style systems, trackers, booking forms, and connected workflows using Sheets as a backend.</div></th>
+              <th class="tier" data-plan="premium"><div class="amount">₹50K+</div><div class="tiername">Premium</div><div class="tag">Advanced business systems</div><div class="desc">Larger custom web applications, multi-process automation, integrations, role-based portals and operational reporting.</div></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="shade"><td>Google Sheets as data backend</td><td class="center yes">✓</td><td class="center yes">✓</td><td class="center yes">✓</td></tr>
+            <tr><td>Automated reports & notifications</td><td class="center yes">✓</td><td class="center yes">✓</td><td class="center yes">✓</td></tr>
+            <tr class="shade"><td>External API integration</td><td class="center no">—</td><td class="center">Optional</td><td class="center yes">✓</td></tr>
+            <tr><td>Interactive dashboards</td><td class="center yes">✓</td><td class="center yes">✓</td><td class="center yes">✓</td></tr>
+            <tr class="shade"><td>Custom web application / portal</td><td class="center no">—</td><td class="center yes">✓</td><td class="center yes">✓</td></tr>
+            <tr><td>Documentation</td><td class="center yes">✓</td><td class="center yes">✓</td><td class="center yes">✓</td></tr>
+            <tr class="shade"><td>Source code included</td><td class="center yes">✓</td><td class="center yes">✓</td><td class="center yes">✓</td></tr>
+            <tr><td>Workflow complexity</td><td class="center">Simple</td><td class="center">Multi-step</td><td class="center">Advanced / multi-system</td></tr>
+            <tr class="shade"><td>Responsive, mobile-friendly UI</td><td class="center">Basic views</td><td class="center yes">✓</td><td class="center yes">✓</td></tr>
+            <tr><td>Revisions</td><td class="center">1</td><td class="center">2</td><td class="center">3</td></tr>
+            <tr class="shade"><td>Typical delivery</td><td class="center">3–5 days</td><td class="center">1–2 weeks</td><td class="center">2+ weeks</td></tr>
+            <tr class="selectrow">
+              <td></td>
+              <td><button type="button" data-plan="basic">Select Basic</button></td>
+              <td><button type="button" data-plan="standard">Select Standard</button></td>
+              <td><button type="button" data-plan="premium">Select Premium</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Prices are starting ranges in INR, not unlimited-work plans. Final quotes depend on scope, integrations, data volume, access/security needs and testing. Google Workspace licensing, paid APIs, hosting and ongoing maintenance are excluded unless specified. Major feature additions are quoted separately.</p>
+    </main>
+
+    <aside class="side">
+      <div class="tabs" role="tablist">
+        <button class="tab" type="button" role="tab" data-plan="basic">Basic</button>
+        <button class="tab" type="button" role="tab" data-plan="standard">Standard</button>
+        <button class="tab" type="button" role="tab" data-plan="premium">Premium</button>
+      </div>
+      <div class="panel">
+        <div class="price" id="price"></div>
+        <div class="muted">Fixed-scope project · One-time setup</div>
+        <div class="summary" id="summary"></div>
+        <div class="meta"><span id="delivery"></span><span id="revision"></span></div>
+        <ul class="included" id="included"></ul>
+        <button class="continue" type="button" id="requestBtn">Request this package on WhatsApp →</button>
+        <div class="contact-row">
+          <a class="wa" id="waLink" href="#" target="_blank" rel="noopener">💬 WhatsApp</a>
+          <a id="mailLink" href="#">✉️ Email</a>
+        </div>
+      </div>
+      <div class="hourly">
+        <div class="avatar">A</div>
+        <div>
+          <b>Need a custom solution?</b>
+          <p class="muted">For larger systems or unclear requirements, start with a scoping session before fixing the project price.</p>
+          <b>Custom quote based on scope</b>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+  const CONTACT = { whatsapp: '915550012345', email: 'contact@example.com' };
+  const plans = {
+    basic: {
+      name: 'Basic', price: '₹15K+', delivery: '◷ 3–5 day delivery', revision: '↻ 1 revision',
+      tag: 'Dashboards & simple automation',
+      summary: 'A focused dashboard, automated report or simple workflow that reduces repetitive manual work.',
+      items: ['Interactive dashboard or report', 'Google Sheets connectivity', 'Basic workflow automation', 'Automated notifications if needed', 'Basic error handling', 'Documentation', 'Source code']
+    },
+    standard: {
+      name: 'Standard', price: '₹25K+', delivery: '◷ 1–2 week delivery', revision: '↻ 2 revisions',
+      tag: 'Custom web apps & workflows',
+      summary: 'A mobile-friendly app or multi-step workflow such as a CRM, tracker, booking system or internal portal.',
+      items: ['Custom web app or multi-step workflow', 'Google Sheets as backend', 'Responsive mobile-friendly UI', 'Forms, trackers or portal views', 'Automated reports and notifications', 'Documentation', 'Source code']
+    },
+    premium: {
+      name: 'Premium', price: '₹50K+', delivery: '◷ 2+ week delivery', revision: '↻ 3 revisions',
+      tag: 'Advanced business systems',
+      summary: 'Larger custom web apps and connected automation systems with integrations, dashboards, monitoring and more extensive requirements.',
+      items: ['Advanced custom web application', 'Multiple connected workflows', 'External API integrations as scoped', 'Role-based portals or access controls where needed', 'Dashboards and operational reporting', 'Testing, documentation and source code', 'Monitoring / error handling as scoped']
+    }
+  };
+  let selected = 'standard';
+
+  const $ = id => document.getElementById(id);
+  const escapeHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function inquiry() {
+    const p = plans[selected];
+    return 'Hi AKcelerateHQ, I am interested in the ' + p.name.toUpperCase() + ' Google Apps Script package (' + p.price + '). Please help scope my workflow.';
+  }
+
+  function choose(key) {
+    if (!plans[key]) return;
+    selected = key;
+    const p = plans[key];
+    $('price').textContent = p.price;
+    $('summary').innerHTML = '<b>' + escapeHtml(p.tag.toUpperCase()) + '</b>' + escapeHtml(p.summary);
+    $('delivery').textContent = p.delivery;
+    $('revision').textContent = p.revision;
+    $('included').innerHTML = p.items.map(x => '<li>' + escapeHtml(x) + '</li>').join('');
+    document.querySelectorAll('[data-plan]').forEach(el => {
+      const on = el.dataset.plan === key;
+      if (el.classList.contains('tab')) {
+        el.classList.toggle('active', on);
+        el.setAttribute('aria-selected', on ? 'true' : 'false');
+      } else {
+        el.classList.toggle('selected', on);
+      }
+    });
+    $('waLink').href = 'https://wa.me/' + CONTACT.whatsapp + '?text=' + encodeURIComponent(inquiry());
+    $('mailLink').href = 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent(p.name + ' Google Apps Script package') + '&body=' + encodeURIComponent(inquiry());
+  }
+
+  function downloadHTML() {
+    const blob = new Blob(['<!doctype html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'AKcelerateHQ-GAS-Pricing-Packages.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function setTheme(mode) {
+    document.body.setAttribute('data-theme', mode);
+    $('themeBtn').textContent = mode === 'dark' ? '☀️ Day Mode' : '🌙 Night Mode';
+    try { localStorage.setItem('ak_pricing_theme', mode); } catch (e) {}
+  }
+
+  document.addEventListener('click', e => {
+    const planEl = e.target.closest('button[data-plan]');
+    if (planEl) choose(planEl.dataset.plan);
+  });
+  $('requestBtn').addEventListener('click', () => window.open($('waLink').href, '_blank', 'noopener'));
+  $('themeBtn').addEventListener('click', () => setTheme(document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+  try { if (localStorage.getItem('ak_pricing_theme') === 'dark') setTheme('dark'); } catch (e) {}
+  choose('standard');
+</script>
+</body>
+</html>

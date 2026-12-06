@@ -1,0 +1,30 @@
+{
+  "$comment": "What this app is and needs, in one place. Read by tools/validate (id, version and srcDir must match deployment/manifests/apps.json). Not read by the Apps Script runtime. Scopes and web-app settings are copied from src/appsscript.json: change them there.",
+  "id": "password-locker",
+  "name": "AKcelerateHQ Password Locker",
+  "formerName": "Pass-Locker",
+  "inAppDefaultName": "Password Locker (neutral: white-label vault; each company sets its own name)",
+  "version": "1.3.2",
+  "srcDir": "src",
+  "runtime": "Apps Script V8",
+  "binding": "Standalone script with its own database spreadsheet, or bound to a copied template sheet (see README).",
+  "webApp": {
+    "executeAs": "USER_DEPLOYING",
+    "access": "ANYONE_ANONYMOUS"
+  },
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/script.container.ui",
+    "https://www.googleapis.com/auth/drive",
+    "https://www.googleapis.com/auth/script.send_mail",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ],
+  "advancedServices": [],
+  "deployTool": "apps/password-locker/tools/deploy.mjs",
+  "docs": {
+    "readme": "README.md",
+    "changes": "docs/CHANGES.md",
+    "continuation": "docs/CONTINUATION.md"
+  }
+}

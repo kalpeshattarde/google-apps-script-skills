@@ -1,0 +1,7 @@
+{
+  "$comment": "DEMO environment overrides: synthetic sample data for prospective client demos.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

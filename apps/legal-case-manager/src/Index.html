@@ -1,0 +1,3841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AKcelerateHQ Legal Practice & Case Hearing Manager</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1e40af;
+      --primary-subtle: rgba(30, 58, 138, 0.08);
+      --primary-border: rgba(30, 58, 138, 0.25);
+      --primary-grad: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --accent-subtle: rgba(217, 119, 6, 0.1);
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --surface-border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --card-shadow: 0 4px 20px -2px rgba(30, 58, 138, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+      --card-shadow-hover: 0 12px 28px -4px rgba(30, 58, 138, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.06);
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #090d16;
+      --surface: #131b2e;
+      --surface-hover: #1e293b;
+      --surface-border: #22304d;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-light: #64748b;
+      --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+      --card-shadow-hover: 0 12px 28px -4px rgba(0, 0, 0, 0.7);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 0.875rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary-grad);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .brand-info h1 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .brand-info p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .nav-tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-border);
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.5rem 1.5rem 0 1.5rem;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      padding: 0.625rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover {
+      color: var(--primary);
+    }
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 1.5rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--primary);
+    }
+    .kpi-card.urgent::before { background: #ef4444; }
+    .kpi-card.warning::before { background: #f59e0b; }
+    .kpi-card.success::before { background: #10b981; }
+
+    .kpi-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .kpi-val {
+      font-size: 1.625rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Cause list: the next court day's board, grouped by court, to print and carry */
+    .cl-title { margin: 4px 0 14px; color: var(--text-muted); }
+    .cl-title strong { color: var(--text); font-size: 17px; }
+    .cl-court { margin: 18px 0 6px; font-weight: 800; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+    .cl-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+    .cl-table th, .cl-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border, #e2e8f0); vertical-align: top; }
+    .cl-item { font-weight: 800; white-space: nowrap; }
+    .cl-sub { font-size: 12px; color: var(--text-muted); }
+    .cl-note { margin: 0 0 10px; color: var(--text-muted); font-size: 13px; }
+    @media print {
+      body.print-cause-list .top-bar, body.print-cause-list .nav-tabs, body.print-cause-list .kpi-grid,
+      body.print-cause-list .tab-pane:not(#tab-cause-list), body.print-cause-list .cl-tools,
+      body.print-cause-list #akc-inbox-ui, body.print-cause-list #akc-settings-ui { display: none !important; }
+      body.print-cause-list #tab-cause-list { display: block !important; }
+      body.print-cause-list .panel { box-shadow: none !important; border: 0 !important; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 1.5rem;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--surface-border);
+    }
+    .panel-header h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-subtle {
+      background: var(--primary-subtle);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+    .btn-subtle:hover {
+      background: rgba(30, 58, 138, 0.15);
+    }
+    .btn-whatsapp {
+      background: #25d366;
+      color: #fff;
+    }
+    .btn-whatsapp:hover {
+      background: #20bd5a;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--surface-border);
+      color: var(--text);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+    th {
+      background: var(--surface-hover);
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--surface-border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid var(--surface-border);
+      color: var(--text);
+      vertical-align: middle;
+    }
+    tr:hover td {
+      background: var(--surface-hover);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-primary { background: var(--primary-subtle); color: var(--primary); }
+    .badge-danger { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .badge-warning { background: rgba(245, 158, 11, 0.1); color: #d97706; }
+    .badge-success { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .badge-slate { background: rgba(100, 116, 139, 0.1); color: #64748b; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+    .modal-header {
+      padding: 1.25rem;
+      border-bottom: 1px solid var(--surface-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 {
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .modal-body {
+      padding: 1.25rem;
+    }
+    .modal-footer {
+      padding: 1rem 1.25rem;
+      border-top: 1px solid var(--surface-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.375rem;
+    }
+    .form-control {
+      width: 100%;
+      padding: 0.625rem 0.875rem;
+      border-radius: 8px;
+      border: 1px solid var(--surface-border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.875rem;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-subtle);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+    .empty-state h3 {
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    pre.wa-box {
+      background: var(--surface-hover);
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--surface-border);
+      white-space: pre-wrap;
+      font-family: inherit;
+      font-size: 0.875rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+  </style>
+<!-- SHARED: ui/theme.css (edit shared/ui/theme.css, then run: npm run shared:sync) -->
+<style id="akc-theme">
+/* ==========================================================================
+   AKcelerateHQ shared visual theme ("Aurora")
+
+   One look for every kit app: a deep brand-tinted sidebar, gradient KPI tiles,
+   layered cards, gradient buttons, a soft aurora page background.
+
+   EDIT ONLY HERE (shared/ui/theme.css), then run `npm run shared:sync`: it
+   writes this block into every kit app's src/Index.html and rebuilds the
+   previews. `npm run validate` fails on a copy edited inside an app.
+
+   How it works
+   - It comes after the app's own style element, so at equal specificity it wins.
+   - Never write an angle bracket in this file, not even in a comment: the preview
+     builder and the browser both look for tags in the page (a test enforces it).
+   - Every colour derives from the app's brand colour, --primary, which admins
+     change in Settings -> Branding. Never hard-code a brand colour here.
+   - It restyles the class names the two page families already use
+     (app-layout/app-sidebar/top-header/content-wrap and layout/sidebar/top/content).
+     An app needs no markup change to get the look.
+   - White text only ever sits on colours clamped dark enough to read
+     (--ak-brand-strong and darker: at least 4.5:1 against white).
+   - An identity (shared/ui/skins/NAME.css, one per kind of business) comes after
+     this block and gives an app its own shapes, tiles, type and sidebar. The
+     tokens marked "identity" below are the ones identities change most.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --ak-brand: var(--primary, #4f46e5);
+
+  /* Fallbacks (color-mix). The @supports block below refines them where the browser can shift hue. */
+  --ak-brand-strong: color-mix(in oklab, var(--ak-brand) 84%, #000);
+  --ak-brand-2: color-mix(in oklab, var(--ak-brand) 72%, #4f46e5);
+  --ak-brand-deep: color-mix(in oklab, var(--ak-brand) 56%, #05060f);
+  --ak-brand-ink: color-mix(in oklab, var(--ak-brand) 26%, #0b1020);
+  --ak-brand-ink-2: color-mix(in oklab, var(--ak-brand) 10%, #070a14);
+
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 8%, #fff);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 16%, #fff);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 28%, #fff);
+  --ak-brand-glow: color-mix(in oklab, var(--ak-brand) 55%, transparent);
+
+  --ak-ink: #0b1220;
+  --ak-ink-2: #334155;
+  --ak-muted: #64748b;
+  --ak-bg: #f2f4fa;
+  --ak-surface: #ffffff;
+  --ak-surface-2: #f7f8fc;
+  --ak-surface-3: #eef1f8;
+  --ak-line: #e3e8f2;
+  --ak-line-strong: #cbd3e3;
+
+  --ak-radius: 16px;
+  --ak-radius-sm: 10px;
+  --ak-shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --ak-shadow-2: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -14px rgba(16, 24, 40, .22);
+  --ak-shadow-3: 0 28px 70px -18px rgba(8, 12, 28, .45), 0 8px 20px -12px rgba(8, 12, 28, .3);
+  --ak-shadow-brand: 0 12px 24px -12px var(--ak-brand-glow);
+
+  --ak-grad-brand: linear-gradient(135deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 50%, var(--ak-brand-deep) 100%);
+  --ak-grad-sidebar:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in oklab, var(--ak-brand) 50%, transparent) 0%, transparent 64%),
+    radial-gradient(100% 45% at 100% 100%, color-mix(in oklab, var(--ak-brand-2) 34%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ak-brand-ink) 0%, var(--ak-brand-ink-2) 100%);
+
+  --ak-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --ak-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* identity: what a skin usually changes */
+  --ak-font-display: var(--ak-font);        /* page title, card titles, tile numbers */
+  --ak-side-fg: #fff;                       /* text and icons on the sidebar */
+  --ak-tile-ink: #fff;                      /* the number on a KPI tile */
+  --ak-tile-label: rgba(255, 255, 255, .9); /* its label */
+  --ak-tile-foot: rgba(255, 255, 255, .84); /* its small print */
+  --ak-tile-radius: 18px;
+}
+
+/* Hue-shifted, lightness-clamped brand ramp (relative colours: Chrome 119+, Safari 16.4+, Firefox 128+).
+   The gradient partner sits 30 degrees *before* the brand hue: orange gains red, blue gains cyan, teal gains
+   green. Going the other way pushes warm brands into a muddy olive. Lightness .56 keeps white text at 4.5:1. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --ak-brand-strong: oklch(from var(--ak-brand) min(l, .56) c h);
+    --ak-brand-2: oklch(from var(--ak-brand) min(l, .56) c calc(h - 30));
+    --ak-brand-deep: oklch(from var(--ak-brand) min(calc(l - .15), .38) calc(c * .9) calc(h + 10));
+    --ak-brand-ink: oklch(from var(--ak-brand) .25 min(c, .08) h);
+    --ak-brand-ink-2: oklch(from var(--ak-brand) .15 min(c, .05) calc(h + 18));
+  }
+}
+
+/* Dark surfaces (apps that have a theme switch set data-theme on the html or the body element). */
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-ink: #eef2ff;
+  --ak-ink-2: #c7d0e4;
+  --ak-muted: #97a3ba;
+  --ak-bg: #090d18;
+  --ak-surface: #121a2c;
+  --ak-surface-2: #0e1525;
+  --ak-surface-3: #1a2439;
+  --ak-line: #24304a;
+  --ak-line-strong: #344363;
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 16%, #121a2c);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 26%, #121a2c);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 44%, #121a2c);
+  --ak-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --ak-shadow-2: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -14px rgba(0, 0, 0, .7);
+}
+
+/* The apps' own variable names, pointed at the tokens above, so their existing rules follow the theme.
+   Both selectors on purpose: the second outranks an app's own :root[data-theme=dark] block. */
+:root, :root[data-theme] {
+  /* family A (app-layout) */
+  --primary-hover: var(--ak-brand-deep);
+  --primary-soft: var(--ak-brand-soft);
+  --surface: var(--ak-surface);
+  --surface-2: var(--ak-surface-2);
+  --surface-3: var(--ak-surface-3);
+  --border: var(--ak-line);
+  --border-strong: var(--ak-line-strong);
+  --text: var(--ak-ink);
+  --text-muted: var(--ak-muted);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: var(--ak-shadow-1);
+  --shadow: var(--ak-shadow-2);
+  --shadow-lg: var(--ak-shadow-3);
+  --font: var(--ak-font);
+  /* family B (layout) */
+  --primary-light: var(--ak-brand-2);
+  --primary-dark: var(--ak-brand-deep);
+  --primary-grad: var(--ak-grad-brand);
+  --primary-glow: var(--ak-shadow-brand);
+  --card-grad: linear-gradient(160deg, var(--ak-surface) 0%, var(--ak-surface-2) 100%);
+  --ink: var(--ak-ink);
+  --muted: var(--ak-muted);
+  --bg: var(--ak-bg);
+  --panel: var(--ak-surface);
+  --soft: var(--ak-brand-soft);
+  --line: var(--ak-line);
+  --line-subtle: color-mix(in oklab, var(--ak-line) 55%, var(--ak-surface));
+  /* pages that name their colours --color-* (the construction app): without these, their dark switch
+     leaves dark text on a dark card */
+  --color-bg: var(--ak-bg);
+  --color-surface: var(--ak-surface);
+  --color-text: var(--ak-ink);
+  --color-text-muted: var(--ak-muted);
+  --color-border: var(--ak-line);
+}
+
+/* -------------------------------------------------------------------- base */
+body {
+  font-family: var(--ak-font);
+  color: var(--ak-ink);
+  background-color: var(--ak-bg);
+  background-image:
+    radial-gradient(1100px 520px at 104% -8%, color-mix(in oklab, var(--ak-brand) 15%, transparent) 0%, transparent 62%),
+    radial-gradient(900px 480px at -6% 108%, color-mix(in oklab, var(--ak-brand-2) 12%, transparent) 0%, transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--ak-brand) 26%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ak-muted) 45%, transparent) transparent; }
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--ak-brand-strong); }
+a { color: var(--ak-brand-strong); }
+
+/* ----------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-brand-ink);
+  background-image: var(--ak-grad-sidebar);
+  border-right: 0;
+  border-bottom: 0;
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ak-side-fg) 5%, transparent), 10px 0 40px -24px rgba(8, 12, 28, .55);
+  position: relative;
+  z-index: 3;
+}
+.app-sidebar .app-brand, .layout > .sidebar .brand { border-bottom: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent); }
+.layout > .sidebar .brand { padding-bottom: 18px; }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { color: var(--ak-side-fg); letter-spacing: -.01em; }
+.app-sidebar .brand-sub,
+.layout > .sidebar .brand .muted,
+.layout > .sidebar .brand .small,
+.layout > .sidebar .brand .eyebrow,
+.layout > .sidebar .brand span { color: color-mix(in srgb, var(--ak-side-fg) 58%, transparent); }
+.app-sidebar .brand-badge, .layout > .sidebar .mark {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 60%), var(--ak-grad-brand);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 20px -10px var(--ak-brand-glow);
+}
+.app-sidebar .nav-section-title { color: color-mix(in srgb, var(--ak-side-fg) 46%, transparent); letter-spacing: .09em; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item {
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  border-left: 0;
+  border-radius: 11px;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s var(--ak-ease);
+}
+.app-sidebar .nav-item:hover, .layout > .sidebar .nav-item:hover {
+  background: color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+  color: var(--ak-side-fg);
+}
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--ak-brand-2), var(--ak-brand-strong));
+  color: #fff;
+  font-weight: 650;
+  border-left: 0;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 22px -12px var(--ak-brand-glow);
+}
+.app-sidebar .nav-item:focus-visible, .layout > .sidebar .nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ak-side-fg) 70%, transparent);
+  outline-offset: 2px;
+}
+/* The small icon in front of a nav label sits in a soft glass tile. */
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) {
+  width: 28px; height: 28px; flex: 0 0 28px;
+  display: inline-grid; place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ak-side-fg) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ak-side-fg) 12%, transparent);
+  font-size: 14px; line-height: 1;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: rgba(255, 255, 255, .24); }
+.nav-count { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ak-side-fg) 16%, transparent); }
+.layout > .sidebar .sidebar-foot {
+  color: color-mix(in srgb, var(--ak-side-fg) 54%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+}
+.layout > .sidebar .sidebar-foot .btn {
+  background: color-mix(in srgb, var(--ak-side-fg) 8%, transparent);
+  border-color: color-mix(in srgb, var(--ak-side-fg) 16%, transparent);
+  color: var(--ak-side-fg);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- top header */
+.top-header, .main > .top {
+  background: color-mix(in oklab, var(--ak-surface) 80%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(14px);
+  backdrop-filter: saturate(170%) blur(14px);
+  border-bottom: 1px solid var(--ak-line);
+  box-shadow: 0 10px 24px -22px rgba(16, 24, 40, .5);
+}
+/* A brand hairline under the header: fades out to the right. */
+.top-header, .main > .top {
+  border-image: linear-gradient(90deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 22%, var(--ak-line) 60%) 1;
+  border-bottom-width: 2px;
+}
+.page-title, .main > .top h1 {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ak-ink);
+}
+.user-pill, .main > .top .user {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+
+/* ------------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 97%, var(--ak-brand-soft-2)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px color-mix(in oklab, var(--ak-brand) 8%, rgba(16, 24, 40, .14));
+  position: relative;
+  transition: transform .2s var(--ak-ease), box-shadow .2s ease, border-color .2s ease;
+}
+/* Not the KPI tiles that are also cards (class="card kpi"): they keep the tile background. */
+:root[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card),
+body[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card) {
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 96%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) {
+  background: var(--ak-surface);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px rgba(16, 24, 40, .12);
+  overflow-x: auto;
+}
+:root[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)),
+body[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)) {
+  background: var(--ak-surface);
+  border-color: color-mix(in oklab, var(--ak-brand) 20%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.card-header, .card-head {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 12%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-brand-2) 6%, var(--ak-surface)) 55%, var(--ak-surface) 100%);
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius) var(--ak-radius) 0 0;
+  padding: 16px 22px;
+}
+:root[data-theme="dark"] :is(.card-header, .card-head),
+body[data-theme="dark"] :is(.card-header, .card-head) {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface)) 0%, var(--ak-surface) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+.card-title {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.015em;
+  color: var(--ak-ink);
+}
+.card-subtitle {
+  color: var(--ak-muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+/* Item cards inside boards or grids */
+.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 98%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius-sm);
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 8px rgba(16, 24, 40, .04);
+  transition: transform .18s var(--ak-ease), box-shadow .18s ease, border-color .18s ease;
+}
+.work-card:hover, .bay-jobcard:hover, .fleet-card:hover, .doc-card:hover, .checkin-card:hover, .plan-card:hover, .item-card:hover, .lead-card:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 12px 28px -8px color-mix(in oklab, var(--ak-brand) 16%, rgba(16, 24, 40, .16));
+  border-color: var(--ak-brand-line);
+}
+:root[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card),
+body[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card) {
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px -4px rgba(0, 0, 0, .5);
+}
+
+/* -------------------------------------------------------- kanban and columns */
+.board, .kanban-board {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.column, .kanban-col {
+  background: color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2));
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  padding: 16px;
+  min-height: 220px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 16px -8px rgba(16, 24, 40, .06);
+}
+:root[data-theme="dark"] :is(.column, .kanban-col),
+body[data-theme="dark"] :is(.column, .kanban-col) {
+  background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface-2));
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.column-head, .kanban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  padding: 4px 4px 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+}
+.column-head span:last-child, .kanban-head span:last-child {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--ak-muted);
+}
+
+/* --------------------------------------------------------------- KPI tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-k1: var(--ak-brand-2);
+  --ak-k2: var(--ak-brand-strong);
+  --ak-k3: var(--ak-brand-deep);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--ak-k2);
+  background-image: linear-gradient(135deg, var(--ak-k1) 0%, var(--ak-k2) 52%, var(--ak-k3) 100%);
+  color: var(--ak-tile-ink);
+  border: 0;
+  border-radius: var(--ak-tile-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 16px 28px -16px color-mix(in oklab, var(--ak-k2) 80%, transparent);
+  transition: transform .22s var(--ak-ease), box-shadow .22s ease, filter .22s ease;
+}
+/* Tile 1 carries the brand. Tiles 2-6 are fixed hues; every first stop reads with white text at 4.5:1.
+   Order: fuchsia, emerald, blue, burnt orange, cyan. Fuchsia is second because no app's brand colour is
+   near it, so the tile beside the brand tile never looks like a repeat of it. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-k1: #c026d3; --ak-k2: #a21caf; --ak-k3: #701a75; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-k1: #088457; --ak-k2: #047857; --ak-k3: #064e3b; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-k1: #3567ea; --ak-k2: #1d4ed8; --ak-k3: #1e3a8a; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-k1: #c94d0c; --ak-k2: #b4400c; --ak-k3: #7c2d12; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-k1: #0d7d99; --ak-k2: #0e7490; --ak-k3: #164e63; }
+/* A tile that reports a problem turns rose, wherever it sits. The first selector matches the position rules
+   above in specificity and comes after them, so it wins over a tile's position colour. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-k1: #e02348; --ak-k2: #be123c; --ak-k3: #881337; }
+/* One row on a wide screen: a grid that auto-fits leaves the last tile alone on a second row. */
+@media (min-width: 1280px) {
+  :is(.kpis, .kpi-grid):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(7):last-child),
+  :is(.kpis, .kpi-grid):has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Soft light and rings in the top-right corner, away from the label. */
+.kpi::after, .kpi-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -38px; top: -50px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 62%);
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, .06), 0 0 0 54px rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+.kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08) brightness(1.05);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 22px 34px -16px color-mix(in oklab, var(--ak-k2) 85%, transparent);
+}
+.kpi-card.is-active, .kpi.is-active, .kpi.active {
+  background-color: var(--ak-k2);
+  outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff);
+  outline-offset: 2px;
+}
+/* Text on a tile follows the tile tokens (white by default): !important because apps colour these with inline
+   styles and state classes (.value.warn, style="color:…") that were written for a white card. */
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  color: var(--ak-tile-label) !important;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-tile-ink) !important;
+  font-family: var(--ak-font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+}
+:is(.kpi, .kpi-card) :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .muted) { color: var(--ak-tile-foot) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: rgba(255, 255, 255, .18);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+}
+.kpi:focus-visible, .kpi-card:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff); outline-offset: 2px; }
+
+/* ----------------------------------------------------------------- buttons */
+.btn {
+  border-radius: var(--ak-radius-sm);
+  font-weight: 600;
+  border: 1px solid var(--ak-line-strong);
+  background: var(--ak-surface);
+  color: var(--ak-ink);
+  box-shadow: 0 1px 1px rgba(16, 24, 40, .04);
+  transition: transform .16s var(--ak-ease), box-shadow .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease, filter .16s ease;
+}
+.btn:hover {
+  background: var(--ak-brand-soft);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -10px rgba(16, 24, 40, .35);
+}
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-brand) 36%, transparent); outline-offset: 2px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 22px -12px var(--ak-brand-glow), 0 2px 4px -2px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08) saturate(1.06);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 16px 26px -12px var(--ak-brand-glow);
+}
+.btn-wa, .btn-success {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 12px 22px -12px rgba(21, 128, 61, .7);
+}
+.btn-wa:hover, .btn-success:hover {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08);
+}
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--ak-brand-soft); border-color: transparent; box-shadow: none; }
+.btn-danger:hover, .btn.danger:hover { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.btn-sm, .btn.small { border-radius: 8px; }
+.btn[disabled], .btn:disabled { transform: none; filter: none; box-shadow: none; }
+
+/* --------------------------------------------------------- badges and chips */
+.badge, .chip, .pill, .status-pill, [class*="role-badge"] {
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 11px;
+  padding: 3px 9px;
+  line-height: 1.35;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
+}
+.chip {
+  background: linear-gradient(135deg, var(--ak-brand-soft) 0%, var(--ak-brand-soft-2) 100%);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+}
+/* Vibrant status gradients for chips and badges */
+:is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #b45309;
+  border: 1px solid #fde68a;
+  box-shadow: 0 1px 2px rgba(245, 158, 11, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  box-shadow: 0 1px 2px rgba(239, 68, 68, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 1px 2px rgba(59, 130, 246, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, rgba(5, 150, 105, .28) 0%, rgba(5, 150, 105, .14) 100%);
+  color: #6ee7b7;
+  border-color: rgba(5, 150, 105, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, rgba(217, 119, 6, .28) 0%, rgba(217, 119, 6, .14) 100%);
+  color: #fde68a;
+  border-color: rgba(217, 119, 6, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, rgba(220, 38, 38, .28) 0%, rgba(220, 38, 38, .14) 100%);
+  color: #fca5a5;
+  border-color: rgba(220, 38, 38, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, rgba(37, 99, 235, .28) 0%, rgba(37, 99, 235, .14) 100%);
+  color: #93c5fd;
+  border-color: rgba(37, 99, 235, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, rgba(148, 163, 184, .2) 0%, rgba(148, 163, 184, .08) 100%);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, .3);
+}
+
+/* -------------------------------------------------------------------- tabs */
+.tab-btn { border-radius: 10px 10px 0 0; font-weight: 600; transition: color .15s ease, background-color .15s ease; }
+.tab-btn:hover { background: var(--ak-surface-2); }
+.tab-btn.active {
+  color: var(--ak-brand-strong);
+  background: linear-gradient(180deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 100%);
+  border-bottom-color: var(--ak-brand-strong);
+}
+.tabs .tab {
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  padding: 6px 14px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tabs .tab:hover { border-color: var(--ak-brand-line); background: var(--ak-brand-soft); }
+.tabs .tab.active {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+
+/* ------------------------------------------------------------------ tables */
+table, .data-table { font-variant-numeric: tabular-nums; }
+th, .table th, .data-table th {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface-2)) 0%, color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2)) 100%);
+  color: var(--ak-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  padding: 13px 18px;
+}
+:root[data-theme="dark"] :is(th, .table th, .data-table th),
+body[data-theme="dark"] :is(th, .table th, .data-table th) {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface-2)) 0%, var(--ak-surface-2) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+td, .table td, .data-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-line) 75%, transparent);
+}
+tbody tr { transition: background-color .14s ease; }
+tbody tr:hover > td, .table tr:hover td, .data-table tr:hover td, tr.clickable:hover td {
+  background: color-mix(in oklab, var(--ak-brand) 6%, var(--ak-surface));
+}
+
+/* ------------------------------------------------------------------- forms */
+.input, .select, .textarea, .search, .form-control,
+.field input, .field select, .field textarea,
+.toolbar input, .toolbar select, .item-row input, .item-row select {
+  border: 1px solid var(--ak-line-strong);
+  border-radius: var(--ak-radius-sm);
+  background-color: var(--ak-surface);
+  color: var(--ak-ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:hover, .select:hover, .textarea:hover, .search:hover, .form-control:hover,
+.field input:hover, .field select:hover, .field textarea:hover,
+.toolbar input:hover, .toolbar select:hover {
+  border-color: color-mix(in oklab, var(--ak-brand) 42%, var(--ak-line-strong));
+}
+.input:focus, .select:focus, .textarea:focus, .search:focus, .form-control:focus,
+.field input:focus, .field select:focus, .field textarea:focus,
+.toolbar input:focus, .toolbar select:focus, .item-row input:focus, .item-row select:focus {
+  outline: none;
+  border-color: var(--ak-brand-strong);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ak-brand) 18%, transparent);
+}
+.field input[type="checkbox"], .field input[type="radio"] { box-shadow: none; }
+
+/* ------------------------------------------------------- modals and drawers */
+.modal-overlay, .modal-backdrop, .modal-shade, .drawer-overlay {
+  background: rgba(9, 13, 26, .58);
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+  backdrop-filter: blur(7px) saturate(120%);
+}
+.modal, .modal-box, .modal-card {
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  box-shadow: var(--ak-shadow-3);
+}
+.drawer-panel { box-shadow: var(--ak-shadow-3); border-left: 1px solid var(--ak-line); }
+.modal-head, .modal-header, .modal-box-header, .drawer-header {
+  background: linear-gradient(135deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  border-bottom: 1px solid var(--ak-line);
+}
+.modal-head, .modal-header, .modal-box-header { border-radius: 20px 20px 0 0; }
+.modal-title, .modal-head h2, .modal-header h2 { font-weight: 750; letter-spacing: -.01em; }
+.modal-foot, .modal-footer, .modal-box-footer, .drawer-footer { background: var(--ak-surface-2); border-top: 1px solid var(--ak-line); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 20px 20px; }
+
+/* ------------------------------------------------------------- hero banner */
+.hero-banner {
+  background-color: var(--ak-brand-strong);
+  background-image:
+    radial-gradient(60% 130% at 100% 0%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(55% 100% at 0% 100%, rgba(0, 0, 0, .26) 0%, rgba(0, 0, 0, 0) 60%),
+    var(--ak-grad-brand);
+  color: #fff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 26px 48px -26px var(--ak-brand-glow);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+}
+.hero-banner h1, .hero-banner h2, .hero-banner h3, .hero-banner p { color: #fff; }
+/* On the banner: the first (or primary) button is solid white, the others are glass. */
+.hero-banner .btn {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .4);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hero-banner .btn:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .6); color: #fff; filter: none; }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: #fff;
+  border-color: transparent;
+  color: var(--ak-brand-deep);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .45);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: #fff;
+  color: var(--ak-brand-strong);
+}
+
+/* ----------------------------------------------- notices, toasts and empties */
+.notice {
+  border-radius: 14px;
+  border: 1px solid var(--ak-brand-line);
+  border-left: 4px solid var(--ak-brand-strong);
+  background: linear-gradient(90deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 45%, var(--ak-surface) 100%);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+.notice-info { border-color: #bfdbfe; border-left-color: #2563eb; background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 45%, var(--ak-surface) 100%); color: #1e3a8a; }
+.notice-warn { border-color: #fde68a; border-left-color: #d97706; background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 45%, var(--ak-surface) 100%); color: #78350f; }
+.notice.danger, .notice-danger { border-color: #fecaca; border-left-color: #dc2626; background: linear-gradient(90deg, #fee2e2 0%, #fef2f2 45%, var(--ak-surface) 100%); color: #7f1d1d; }
+:root[data-theme="dark"] .notice { color: var(--ak-ink-2); }
+:root[data-theme="dark"] .notice-info { border-color: rgba(59, 130, 246, .38); border-left-color: #3b82f6; background: linear-gradient(90deg, rgba(37, 99, 235, .24) 0%, rgba(37, 99, 235, .08) 55%, transparent 100%); color: #bfdbfe; }
+:root[data-theme="dark"] .notice-warn { border-color: rgba(217, 119, 6, .42); border-left-color: #f59e0b; background: linear-gradient(90deg, rgba(217, 119, 6, .24) 0%, rgba(217, 119, 6, .08) 55%, transparent 100%); color: #fde68a; }
+:root[data-theme="dark"] :is(.notice.danger, .notice-danger) { border-color: rgba(244, 63, 94, .42); border-left-color: #f43f5e; background: linear-gradient(90deg, rgba(225, 29, 72, .24) 0%, rgba(225, 29, 72, .08) 55%, transparent 100%); color: #fecdd3; }
+:root[data-theme="dark"] .notice a { color: inherit; text-decoration: underline; }
+.toast, .toast-msg { border-radius: 12px; box-shadow: var(--ak-shadow-3); }
+.empty { color: var(--ak-muted); }
+
+/* ------------------------------------------------------------------ motion */
+@keyframes ak-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop.open > .modal, .modal-shade.open > .modal, .modal-overlay > .modal-box, .modal-overlay > .modal-card { animation: ak-pop .2s var(--ak-ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .kpi-card, .btn, .nav-item { transition: none; }
+  .kpi:hover, .kpi-card:hover, .btn:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------------- print */
+@media print {
+  body { background: #fff; }
+  .app-sidebar, .layout > .sidebar { background: #fff; color: #000; box-shadow: none; }
+}
+</style>
+<!-- /SHARED: ui/theme.css -->
+<!-- SHARED: ui/skins/court.css (edit shared/ui/skins/court.css, then run: npm run shared:sync) -->
+<style id="akc-court">
+/* ==========================================================================
+   Identity: COURT (advocates, law chambers, legal counsel)
+
+   A chamber's desk: parchment page, a dark header ruled in gold, index tabs,
+   docket cards with a double rule and serif figures, stamp-like status
+   labels, squared corners. Formal, quiet, exact.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary;
+   the second colour is the app's --accent (gold when it has none).
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Cambria", Georgia, serif;
+  --ak-gold: var(--accent, #b8860b);
+  --ak-radius: 4px;
+  --ak-radius-sm: 3px;
+  --ak-tile-radius: 3px;
+  --ak-bg: #f5f0e6;
+  --ak-surface: #fffdf8;
+  --ak-surface-2: #faf5ea;
+  --ak-surface-3: #f1e9d8;
+  --ak-line: #e2d7bf;
+  --ak-line-strong: #cbbd9c;
+  --ak-tile-ink: var(--ak-brand-deep);
+  --ak-tile-label: #5b4a2a;
+  --ak-tile-foot: #6b5a3a;
+  --ak-chamber: var(--ak-brand-deep);
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #100e0a;
+  --ak-surface: #1a1712;
+  --ak-surface-2: #15120e;
+  --ak-surface-3: #241f17;
+  --ak-line: #3a3223;
+  --ak-line-strong: #54482f;
+  --ak-tile-ink: #f3e9cf;
+  --ak-tile-label: #d9c79b;
+  --ak-tile-foot: #bcab82;
+  --ak-chamber: #0d1220;
+}
+body { background-image: none; }
+
+/* ------------------------------------------- chrome: header, tabs, sidebar */
+.top-bar, .top-header, .main > .top {
+  background: var(--ak-chamber);
+  color: #f6efdc;
+  border-image: none;
+  border-bottom: 3px solid var(--ak-gold);
+  box-shadow: 0 1px 0 var(--ak-chamber), 0 4px 0 -1px var(--ak-gold);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.top-bar :is(h1, h2, .brand-info, .brand-info *, .page-title), .top-header .page-title, .main > .top h1 {
+  color: #f6efdc;
+  font-family: var(--ak-font-display);
+  letter-spacing: .01em;
+}
+.top-bar .brand-info :is(small, span, p, .brand-sub) { color: rgba(246, 239, 220, .72); font-family: var(--ak-font); }
+.top-bar .brand-icon { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ak-gold); color: var(--ak-gold); border-radius: 3px; }
+.top-bar .btn, .top-header .btn, .main > .top .btn {
+  background: transparent;
+  border-color: rgba(246, 239, 220, .45);
+  color: #f6efdc;
+  box-shadow: none;
+}
+.top-bar .btn:hover, .top-header .btn:hover, .main > .top .btn:hover { background: rgba(246, 239, 220, .12); border-color: #f6efdc; color: #fff; }
+.top-bar .btn-primary, .top-header .btn-primary, .main > .top .btn.primary {
+  background-image: none;
+  background-color: var(--ak-gold);
+  border-color: var(--ak-gold);
+  color: #1b1405;
+  text-shadow: none;
+}
+.top-bar .btn-primary:hover, .top-header .btn-primary:hover, .main > .top .btn.primary:hover { background-image: none; background-color: #d9a520; color: #1b1405; filter: none; }
+/* Index tabs along the top of the file. */
+.nav-tabs {
+  background: var(--ak-surface-3);
+  border-bottom: 1px solid var(--ak-line-strong);
+  gap: 4px;
+  padding-top: 8px;
+}
+.nav-tabs .nav-tab {
+  font-family: var(--ak-font-display);
+  font-size: 14.5px;
+  letter-spacing: .02em;
+  color: var(--ak-ink-2);
+  background: var(--ak-surface-2);
+  border: 1px solid var(--ak-line-strong);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  margin-bottom: -1px;
+}
+.nav-tabs .nav-tab:hover { background: var(--ak-surface); color: var(--ak-ink); }
+.nav-tabs .nav-tab.active {
+  background: var(--ak-surface);
+  color: var(--ak-tile-ink);
+  border-top: 3px solid var(--ak-gold);
+  box-shadow: none;
+  font-weight: 700;
+}
+.app-sidebar, .layout > .sidebar { background-image: none; background-color: var(--ak-chamber); box-shadow: inset -3px 0 0 var(--ak-gold); }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { font-family: var(--ak-font-display); font-size: 17px; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 3px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: rgba(255, 255, 255, .08);
+  border-radius: 3px;
+  box-shadow: inset 3px 0 0 var(--ak-gold);
+  font-family: var(--ak-font-display);
+}
+
+/* ------------------------------------------------------- cards and panels */
+.card, .table-card, .data-card, .panel {
+  background-color: var(--ak-surface);
+  background-image: none;
+  border: 1px solid var(--ak-line-strong);
+  border-top: 4px double var(--ak-tile-ink);
+  border-radius: var(--ak-radius);
+  box-shadow: 0 1px 0 rgba(60, 40, 0, .05), 0 14px 24px -22px rgba(60, 40, 0, .45);
+}
+.card-header, .card-head, .panel-header {
+  background: transparent;
+  border-bottom: 1px solid var(--ak-line);
+  border-radius: 0;
+}
+.card-title, .panel-header :is(h2, h3, .panel-title) {
+  font-family: var(--ak-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: var(--ak-ink);
+}
+
+/* ---------------------------------------------------------- docket cards */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-rule: var(--ak-tile-ink);
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(180deg, var(--ak-rule) 0 3px, transparent 3px 5px, var(--ak-gold) 5px 6px, transparent 6px);
+  border: 1px solid var(--ak-line-strong);
+  box-shadow: 0 12px 20px -20px rgba(60, 40, 0, .6);
+  padding-top: 18px;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent),
+:is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent), .kpi:has(.value.danger) { --ak-rule: #9f1239; }
+.kpi::after, .kpi-card::after, .kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; transform: translateY(-2px); box-shadow: 0 18px 24px -20px rgba(60, 40, 0, .7); border-color: var(--ak-gold); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  font-family: var(--ak-font);
+  font-variant: small-caps;
+  text-transform: none;
+  font-size: 12.5px;
+  letter-spacing: .08em;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+:is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent) :is(.kpi-value, .kpi-val, .value) { color: #9f1239 !important; }
+:root[data-theme="dark"] :is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent) :is(.kpi-value, .kpi-val, .value) { color: #fda4af !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: transparent; color: var(--ak-tile-label); box-shadow: inset 0 0 0 1px currentColor; }
+
+/* ------------------------------------------------ tables, buttons, stamps */
+th, .table th {
+  background: transparent;
+  color: var(--ak-tile-ink);
+  font-family: var(--ak-font);
+  font-variant: small-caps;
+  text-transform: none;
+  font-size: 13px;
+  letter-spacing: .07em;
+  border-bottom: 3px double var(--ak-tile-ink);
+}
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) { border-radius: var(--ak-radius); box-shadow: none; }
+.btn, .btn-sm, .btn.small { border-radius: 3px; }
+.btn-primary, .btn.primary {
+  background-image: none;
+  background-color: var(--ak-brand-deep);
+  text-shadow: none;
+  letter-spacing: .03em;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), 0 8px 14px -10px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-strong); filter: none; }
+/* Status labels read like rubber stamps. */
+.badge, .chip, .pill, .status-pill {
+  border-radius: 2px;
+  background-image: none;
+  font-size: 10.5px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.tabs .tab { border-radius: 3px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-brand-deep); }
+.modal, .modal-box, .modal-card { border-radius: 4px; border-top: 4px double var(--ak-tile-ink); }
+.modal-head, .modal-header, .modal-box-header { border-radius: 0; background: var(--ak-surface-2); }
+.modal-title, .modal-head h2, .modal-header h2, .modal-header h3 { font-family: var(--ak-font-display); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0; }
+.hero-banner { border-radius: 4px; background-image: none; background-color: var(--ak-chamber); box-shadow: inset 0 0 0 1px var(--ak-gold), inset 0 0 0 4px var(--ak-chamber), inset 0 0 0 5px var(--ak-gold); }
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-display); }
+</style>
+<!-- /SHARED: ui/skins/court.css -->
+</head>
+<body data-boot="<?= bootJson ?>">
+
+  <!-- Top Navigation Bar -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-icon">⚖️</div>
+      <div class="brand-info">
+        <h1>AKcelerateHQ Legal Practice</h1>
+        <p>Litigation & Case Hearing Management</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-secondary" id="theme-toggle">🌓 Theme</button>
+      <button class="btn btn-subtle" onclick="seedSampleData()">🌱 Seed Demo Data</button>
+      <button class="btn btn-primary" onclick="openModal('new-matter-modal')">+ New Matter</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs">
+    <div class="nav-tab active" data-tab="dashboard">⚖️ Dashboard & Court Diary</div>
+    <div class="nav-tab" data-tab="matters">📁 Case Matters</div>
+    <div class="nav-tab" data-tab="hearings">🏛️ Court Hearings</div>
+    <div class="nav-tab" data-tab="cause-list">📋 Cause List</div>
+    <div class="nav-tab" data-tab="limitations">⏳ Limitation Radar</div>
+    <div class="nav-tab" data-tab="disbursements">💼 Case Disbursements</div>
+    <div class="nav-tab" data-tab="fee-notes">📜 Fee Notes & Billing</div>
+    <div class="nav-tab" data-tab="settings">⚙️ Settings & Setup</div>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+
+    <!-- KPI Strips -->
+    <section class="kpi-grid">
+      <div class="kpi-card" id="kpi-active-matters">
+        <div class="kpi-title">Active Matters</div>
+        <div class="kpi-val" id="val-active-matters">0</div>
+      </div>
+      <div class="kpi-card urgent" id="kpi-today-hearings">
+        <div class="kpi-title">Today's Hearings</div>
+        <div class="kpi-val" id="val-today-hearings">0</div>
+      </div>
+      <div class="kpi-card warning" id="kpi-tomorrow-hearings">
+        <div class="kpi-title">Tomorrow's Hearings</div>
+        <div class="kpi-val" id="val-tomorrow-hearings">0</div>
+      </div>
+      <div class="kpi-card urgent" id="kpi-urgent-limitations">
+        <div class="kpi-title">Urgent Limitations (&lt;15d)</div>
+        <div class="kpi-val" id="val-urgent-limitations">0</div>
+      </div>
+      <div class="kpi-card" id="kpi-unbilled-disb">
+        <div class="kpi-title">Unbilled Disbursements</div>
+        <div class="kpi-val" id="val-unbilled-disb">₹0</div>
+      </div>
+      <div class="kpi-card success" id="kpi-pending-fees">
+        <div class="kpi-title">Pending Fee Notes</div>
+        <div class="kpi-val" id="val-pending-fees">₹0</div>
+      </div>
+    </section>
+
+    <!-- Tab: Dashboard -->
+    <section class="tab-pane active" id="tab-dashboard">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🏛️ Today's Court Hearing Cause List</h2>
+          <button class="btn btn-subtle" onclick="openModal('new-hearing-modal')">+ Schedule Hearing</button>
+        </div>
+        <div class="table-container">
+          <table id="tbl-today-hearings">
+            <thead>
+              <tr>
+                <th>Serial</th>
+                <th>Case Number</th>
+                <th>Client / Matter</th>
+                <th>Courtroom &amp; Bench</th>
+                <th>Purpose</th>
+                <th>Attendance Counsel</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" class="empty-state">Loading today's hearings...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>⏳ Statutory Limitation &amp; Filing Radar (Urgent Deadlines)</h2>
+          <button class="btn btn-subtle" onclick="openModal('new-limitation-modal')">+ Add Limitation</button>
+        </div>
+        <div class="table-container">
+          <table id="tbl-limitation-radar">
+            <thead>
+              <tr>
+                <th>Case Number</th>
+                <th>Client</th>
+                <th>Statutory Filing Type</th>
+                <th>Expiry Date</th>
+                <th>Countdown</th>
+                <th>Current Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" class="empty-state">Loading limitation radar...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Matters -->
+    <section class="tab-pane" id="tab-matters">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📁 Case Matters Directory</h2>
+          <div style="display:flex; gap:0.5rem;">
+            <input type="text" id="matter-search" class="form-control" placeholder="Search case no, client..." style="width:240px;" oninput="filterMatters()">
+            <button class="btn btn-primary" onclick="openModal('new-matter-modal')">+ New Matter</button>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="tbl-matters">
+            <thead>
+              <tr>
+                <th>Case ID</th>
+                <th>Case Number</th>
+                <th>Client Name</th>
+                <th>Court / Forum</th>
+                <th>Case Type</th>
+                <th>Stage</th>
+                <th>Next Hearing</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="9" class="empty-state">Loading matters...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Hearings -->
+    <section class="tab-pane" id="tab-hearings">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🏛️ All Court Hearings</h2>
+          <button class="btn btn-primary" onclick="openModal('new-hearing-modal')">+ Schedule Hearing</button>
+        </div>
+        <div class="table-container">
+          <table id="tbl-hearings">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Case Number</th>
+                <th>Courtroom</th>
+                <th>Purpose</th>
+                <th>Counsel</th>
+                <th>Status</th>
+                <th>Outcome Notes</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="9" class="empty-state">Loading hearings...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Cause List -->
+    <section class="tab-pane" id="tab-cause-list">
+      <div class="panel">
+        <div class="panel-header cl-tools">
+          <h2>📋 Cause List</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label for="cl-date" style="font-weight:600;">Day</label>
+            <input type="date" id="cl-date" class="form-control" style="width:auto;" onchange="loadCauseList(this.value)">
+            <button class="btn btn-secondary" type="button" id="cl-next-day" onclick="loadCauseList('')">Next court day</button>
+            <button class="btn btn-primary" type="button" id="cl-print" onclick="printCauseList()">🖨️ Print</button>
+          </div>
+        </div>
+        <div id="cl-title" class="cl-title"></div>
+        <div id="cl-body"><div class="empty-state">Loading the cause list…</div></div>
+        <div id="cl-limits"></div>
+      </div>
+      <div class="panel cl-tools">
+        <div class="panel-header"><h2>⚠️ Matters without a next date</h2></div>
+        <p class="cl-note">Active matters whose last hearing has passed with no next date recorded. Find the date (court website, registry or the clerk) and log it on that hearing's outcome: it then appears on that day's cause list.</p>
+        <div id="cl-nonext"></div>
+      </div>
+    </section>
+
+    <!-- Tab: Limitations -->
+    <section class="tab-pane" id="tab-limitations">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>⏳ Statutory Limitation &amp; Deadline Tracker</h2>
+          <button class="btn btn-primary" onclick="openModal('new-limitation-modal')">+ Add Limitation Deadline</button>
+        </div>
+        <div class="table-container">
+          <table id="tbl-all-limitations">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Case Number</th>
+                <th>Filing Type</th>
+                <th>Expiry Date</th>
+                <th>Days Left</th>
+                <th>Alert Level</th>
+                <th>Status</th>
+                <th>Diary Number</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="9" class="empty-state">Loading limitations...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Disbursements -->
+    <section class="tab-pane" id="tab-disbursements">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>💼 Case Disbursements &amp; Expenses</h2>
+          <button class="btn btn-primary" onclick="openModal('new-disb-modal')">+ Log Disbursement</button>
+        </div>
+        <div class="table-container">
+          <table id="tbl-disbursements">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Date</th>
+                <th>Case Number</th>
+                <th>Category</th>
+                <th>Amount (₹)</th>
+                <th>Voucher / Ref</th>
+                <th>Billed Status</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="8" class="empty-state">Loading disbursements...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Fee Notes -->
+    <section class="tab-pane" id="tab-fee-notes">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📜 Professional Legal Fee Notes</h2>
+          <button class="btn btn-primary" onclick="openModal('new-fee-note-modal')">+ Generate Fee Note</button>
+        </div>
+        <div class="table-container">
+          <table id="tbl-fee-notes">
+            <thead>
+              <tr>
+                <th>Fee Note ID</th>
+                <th>Date</th>
+                <th>Client Name</th>
+                <th>Case Number</th>
+                <th>Prof. Fee</th>
+                <th>Disbursements</th>
+                <th>GST</th>
+                <th>Total</th>
+                <th>Balance Due</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="11" class="empty-state">Loading fee notes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Settings -->
+    <section class="tab-pane" id="tab-settings">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>⚙️ System Administration &amp; Automation</h2>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:1.25rem;">
+          <div>
+            <h3>🌱 Sample Demo Data</h3>
+            <p style="color:var(--text-muted); font-size:0.875rem; margin-top:0.25rem;">Seed realistic legal cases (High Court, DIAC Arbitration, NCLT, Supreme Court), hearings, statutory deadlines, disbursements, and fee notes.</p>
+            <button class="btn btn-subtle" style="margin-top:0.75rem;" onclick="seedSampleData()">Seed Sample Data</button>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--surface-border);">
+          <div>
+            <h3>⏰ Automations: the morning court diary and more</h3>
+            <p style="color:var(--text-muted); font-size:0.875rem; margin-top:0.25rem;">Every morning at 8: today's cause list and limitation deadlines. Also tomorrow's hearings, limitation dates approaching and fee notes unpaid. Choose which run, and when, under ⚡ at the top of the app.</p>
+            <button class="btn btn-primary" style="margin-top:0.75rem;" onclick="installTriggers()">Turn on automations</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modals -->
+  <!-- Modal: New Matter -->
+  <div class="modal-overlay" id="new-matter-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>+ Register New Legal Matter</h3>
+        <button class="modal-close" onclick="closeModal('new-matter-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-new-matter" onsubmit="handleCreateMatter(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Client Name *</label>
+              <input type="text" name="clientName" class="form-control" required placeholder="e.g. Apex Infrastructure Ltd">
+            </div>
+            <div class="form-group">
+              <label>Client Phone *</label>
+              <input type="tel" name="clientPhone" class="form-control" required placeholder="+919876543210">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Case Title *</label>
+            <input type="text" name="caseTitle" class="form-control" required placeholder="e.g. Apex Infra vs Metro Rail Corp">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Court / Forum *</label>
+              <input type="text" name="courtForum" class="form-control" required placeholder="e.g. High Court of Delhi / NCLT / Supreme Court">
+            </div>
+            <div class="form-group">
+              <label>Case / Filing Number *</label>
+              <input type="text" name="caseNumber" class="form-control" required placeholder="e.g. WP(C) 1245/2026">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Case Type</label>
+              <select name="caseType" class="form-control">
+                <option value="Civil">Civil</option>
+                <option value="Corporate">Corporate / NCLT</option>
+                <option value="Arbitration">Arbitration</option>
+                <option value="Criminal">Criminal</option>
+                <option value="Taxation">Taxation / GST</option>
+                <option value="Constitutional">Constitutional / Writ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Bench / Judge</label>
+              <input type="text" name="benchJudge" class="form-control" placeholder="Court 4, Hon Justice Sharma">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Opposing Party</label>
+              <input type="text" name="opposingParty" class="form-control" placeholder="e.g. State of Maharashtra">
+            </div>
+            <div class="form-group">
+              <label>Opposing Counsel</label>
+              <input type="text" name="opposingCounsel" class="form-control" placeholder="Adv. S. Sundaram">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Assigned Associate</label>
+              <input type="text" name="assignedAssociate" class="form-control" placeholder="Senior Adv. Rajesh Sharma">
+            </div>
+            <div class="form-group">
+              <label>Total Agreed Retainer / Fee (₹)</label>
+              <input type="number" name="totalAgreedFee" class="form-control" placeholder="250000">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('new-matter-modal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Matter</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Hearing -->
+  <div class="modal-overlay" id="new-hearing-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>+ Schedule Court Hearing</h3>
+        <button class="modal-close" onclick="closeModal('new-hearing-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-new-hearing" onsubmit="handleCreateHearing(event)">
+          <div class="form-group">
+            <label>Select Matter *</label>
+            <select name="matterId" id="hearing-matter-select" class="form-control" required></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Hearing Date *</label>
+              <input type="date" name="hearingDate" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label>Hearing Time</label>
+              <input type="text" name="hearingTime" class="form-control" value="10:30 AM">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Cause List Item / Serial No</label>
+              <input type="text" name="causeListSerial" class="form-control" placeholder="e.g. Item 14">
+            </div>
+            <div class="form-group">
+              <label>Courtroom Number</label>
+              <input type="text" name="courtroom" class="form-control" placeholder="Court 2 / Bench 5">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Purpose of Hearing *</label>
+            <input type="text" name="purpose" class="form-control" required placeholder="e.g. Final Arguments / Notice Returnable">
+          </div>
+          <div class="form-group">
+            <label>Attendance Counsel</label>
+            <input type="text" name="attendanceCounsel" class="form-control" placeholder="Senior Adv. + Associate">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('new-hearing-modal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Schedule Hearing</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Log Hearing Outcome -->
+  <div class="modal-overlay" id="outcome-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>⚖️ Log Court Hearing Outcome</h3>
+        <button class="modal-close" onclick="closeModal('outcome-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-outcome" onsubmit="handleRecordOutcome(event)">
+          <input type="hidden" name="hearingId" id="outcome-hearing-id">
+          <div class="form-group">
+            <label>Hearing Details</label>
+            <div id="outcome-hearing-info" style="font-weight:600; font-size:0.875rem; color:var(--text);"></div>
+          </div>
+          <div class="form-group">
+            <label>Hearing Outcome Notes *</label>
+            <textarea name="outcomeNotes" class="form-control" rows="3" required placeholder="What transpired in court today..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Next Hearing Date</label>
+              <input type="date" name="nextHearingDate" class="form-control">
+            </div>
+            <div class="form-group">
+              <label>Hearing Status</label>
+              <select name="status" class="form-control">
+                <option value="Attended">Attended</option>
+                <option value="Adjourned">Adjourned</option>
+                <option value="Order Passed">Order Passed</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('outcome-modal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Record Outcome</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Limitation -->
+  <div class="modal-overlay" id="new-limitation-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>⏳ Add Statutory Limitation Deadline</h3>
+        <button class="modal-close" onclick="closeModal('new-limitation-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-new-limitation" onsubmit="handleCreateLimitation(event)">
+          <div class="form-group">
+            <label>Select Matter *</label>
+            <select name="matterId" id="limitation-matter-select" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label>Statutory Filing Type *</label>
+            <input type="text" name="filingType" class="form-control" required placeholder="e.g. Special Leave Petition / Written Statement / Appeal">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Limitation Expiry Date *</label>
+              <input type="date" name="limitationExpiryDate" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label>Statutory Days Allowed</label>
+              <input type="number" name="statutoryDays" class="form-control" value="30">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Filing Stage</label>
+            <select name="filingStatus" class="form-control">
+              <option value="Drafting">Drafting</option>
+              <option value="Vetted by Senior">Vetted by Senior</option>
+              <option value="Court Fees Paid">Court Fees Paid</option>
+              <option value="Filed in Registry">Filed in Registry</option>
+              <option value="Listed">Listed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Notes / Limitation Grounds</label>
+            <input type="text" name="notes" class="form-control" placeholder="Order received on...">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('new-limitation-modal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Limitation Deadline</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Disbursement -->
+  <div class="modal-overlay" id="new-disb-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>💼 Log Case Disbursement Expense</h3>
+        <button class="modal-close" onclick="closeModal('new-disb-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-new-disb" onsubmit="handleCreateDisbursement(event)">
+          <div class="form-group">
+            <label>Select Matter *</label>
+            <select name="matterId" id="disb-matter-select" class="form-control" required></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Expense Date *</label>
+              <input type="date" name="expenseDate" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <select name="category" class="form-control" required>
+                <option value="Court / Tribunal Fees">Court / Tribunal Fees</option>
+                <option value="Senior Counsel Briefing">Senior Counsel Briefing</option>
+                <option value="Process & Service Fees">Process & Service Fees</option>
+                <option value="Stenography & Translation">Stenography & Translation</option>
+                <option value="Travel & Lodging">Travel & Lodging</option>
+                <option value="Certified Copies & Paperbook">Certified Copies & Paperbook</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Amount (₹) *</label>
+              <input type="number" name="amount" class="form-control" required placeholder="5000">
+            </div>
+            <div class="form-group">
+              <label>Voucher / Receipt Reference</label>
+              <input type="text" name="receiptRef" class="form-control" placeholder="VCH-102">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Expense Description / Purpose</label>
+            <input type="text" name="notes" class="form-control" placeholder="Details of expense...">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('new-disb-modal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Record Disbursement</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Fee Note -->
+  <div class="modal-overlay" id="new-fee-note-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📜 Generate Professional Legal Fee Note</h3>
+        <button class="modal-close" onclick="closeModal('new-fee-note-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-new-fee-note" onsubmit="handleCreateFeeNote(event)">
+          <div class="form-group">
+            <label>Select Matter *</label>
+            <select name="matterId" id="fee-note-matter-select" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label>Fee Note Description *</label>
+            <input type="text" name="description" class="form-control" required placeholder="e.g. Professional fee for drafting and final arguments">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Professional Fee (₹) *</label>
+              <input type="number" name="professionalFee" id="fn-prof-fee" class="form-control" required placeholder="50000" oninput="calcFeeNoteTotals()">
+            </div>
+            <div class="form-group">
+              <label>Disbursements (₹)</label>
+              <input type="number" name="disbursementsAmount" id="fn-disb-fee" class="form-control" placeholder="0" oninput="calcFeeNoteTotals()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+              <input type="checkbox" name="includeUnbilledDisbursements" id="fn-auto-disb" onchange="toggleAutoDisbursements()">
+              <span>Auto-include all unbilled case disbursements for this matter</span>
+            </label>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="checkbox" name="applyGst" id="fn-apply-gst" checked onchange="calcFeeNoteTotals()">
+                <span>Apply 18% GST</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label>Advance Deduction (₹)</label>
+              <input type="number" name="advanceDeducted" id="fn-advance" class="form-control" placeholder="0" oninput="calcFeeNoteTotals()">
+            </div>
+          </div>
+          <div class="panel" style="background:var(--surface-hover); padding:0.75rem; margin-top:0.5rem;">
+            <div style="display:flex; justify-content:space-between; font-size:0.875rem;">
+              <span>Subtotal:</span><strong id="fn-preview-subtotal">₹0</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.875rem; margin-top:0.25rem;">
+              <span>GST (18%):</span><strong id="fn-preview-gst">₹0</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.875rem; margin-top:0.25rem;">
+              <span>Total Bill Amount:</span><strong id="fn-preview-total">₹0</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:1rem; font-weight:700; color:var(--primary); margin-top:0.5rem; border-top:1px solid var(--surface-border); padding-top:0.5rem;">
+              <span>Balance Due:</span><span id="fn-preview-balance">₹0</span>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('new-fee-note-modal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Generate Fee Note</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: WhatsApp Draft -->
+  <div class="modal-overlay" id="wa-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>💬 1-Click WhatsApp Draft</h3>
+        <button class="modal-close" onclick="closeModal('wa-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Client Mobile</label>
+          <input type="text" id="wa-phone" class="form-control" readonly>
+        </div>
+        <div class="form-group">
+          <label>Pre-Drafted WhatsApp Message</label>
+          <pre class="wa-box" id="wa-text"></pre>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('wa-modal')">Close</button>
+        <button type="button" class="btn btn-subtle" onclick="copyWhatsAppText()">📋 Copy Text</button>
+        <button type="button" class="btn btn-whatsapp" onclick="openWhatsAppWeb()">Open WhatsApp Web &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Client JavaScript Logic -->
+  <script>
+    /** Text for HTML: every value from the server goes through this before it is put into a page template. */
+    function escHtml_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    /** A value for an inline handler (onclick="f(…)"): a JS string literal, escaped for the attribute. */
+    function jsArg_(v) { return escHtml_(JSON.stringify(v == null ? '' : v)); }
+
+    // Synchronous plain-file check
+    if (!window.__localindex && (!window.google || !window.google.script)) {
+      const banner = document.createElement('div');
+      banner.id = 'gas-not-connected';
+      banner.className = 'notice warn';
+      banner.setAttribute('role', 'alert');
+      banner.style.margin = '12px 16px 0';
+      banner.textContent = 'Not connected to Google Apps Script. Open localindex.html in this app folder for the local preview, or copy the published template.';
+      document.body.prepend(banner);
+    }
+
+    let currentData = {
+      dashboard: null,
+      matters: [],
+      hearings: [],
+      limitations: [],
+      disbursements: [],
+      feeNotes: []
+    };
+
+    // Tab Navigation
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        const paneId = 'tab-' + tab.dataset.tab;
+        const pane = document.getElementById(paneId);
+        if (pane) pane.classList.add('active');
+        if (tab.dataset.tab === 'cause-list') loadCauseList(document.getElementById('cl-date').value);
+      });
+    });
+
+    // Theme Toggle
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    });
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add('open');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    }
+
+    // Call API (works on Google Apps Script and local preview)
+    function callApi(endpoint, params = {}) {
+      return new Promise((resolve, reject) => {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(res => {
+              if (res && res.ok) resolve(res.data);
+              else reject(new Error(res && res.error ? res.error.message : 'Server error'));
+            })
+            .withFailureHandler(err => reject(err))
+            .api(endpoint, params);
+        } else if (typeof window.api === 'function') {
+          window.api(endpoint, params).then(res => {
+            if (res && res.ok) resolve(res.data);
+            else reject(new Error(res && res.error ? res.error.message : 'Local API error'));
+          }).catch(reject);
+        } else {
+          // In-browser mock fallback
+          resolve({ mock: true });
+        }
+      });
+    }
+
+    // ---- Cause list: the next court day's board, by court and item number, to print and carry to court
+    function clDay(d) {
+      const p = String(d || '').split('-').map(Number);
+      if (p.length !== 3 || !p[0]) return String(d || '');
+      return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    }
+    function loadCauseList(day) {
+      document.getElementById('cl-body').innerHTML = '<div class="empty-state">Loading the cause list…</div>';
+      return callApi('causeList.get', day ? { date: day } : {}).then(renderCauseList).catch(err => {
+        document.getElementById('cl-body').innerHTML = '<div class="empty-state">' + escHtml_('Could not load the cause list: ' + err.message) + '</div>';
+      });
+    }
+    function renderCauseList(cl) {
+      currentData.causeList = cl;
+      document.getElementById('cl-date').value = cl.date;
+      const practice = ((document.querySelector('.brand-info h1') || {}).textContent || '').trim();
+      document.getElementById('cl-title').innerHTML = '<strong>Cause list · ' + escHtml_(clDay(cl.date)) + '</strong>' +
+        (practice ? ' · ' + escHtml_(practice) : '') + ' · ' + cl.hearings.length + ' matter' + (cl.hearings.length === 1 ? '' : 's');
+      const body = document.getElementById('cl-body');
+      if (!cl.hearings.length) {
+        body.innerHTML = '<div class="empty-state">' + escHtml_('Nothing listed for ' + clDay(cl.date) + '.') + '</div>';
+      } else {
+        const groups = [];
+        cl.hearings.forEach(h => {
+          const key = (h.courtroom || 'Court not set') + (h.benchJudge ? ' · ' + h.benchJudge : '');
+          let g = groups.find(x => x.key === key);
+          if (!g) groups.push(g = { key: key, rows: [] });
+          g.rows.push(h);
+        });
+        body.innerHTML = groups.map(g => '<div class="cl-court">' + escHtml_(g.key) + '</div>' +
+          '<table class="cl-table"><thead><tr><th>Item</th><th>Case</th><th>Parties</th><th>Purpose</th><th>Time</th><th>Counsel</th></tr></thead><tbody>' +
+          g.rows.map(h => '<tr>' +
+            '<td class="cl-item">' + escHtml_(h.causeListSerial || '—') + '</td>' +
+            '<td><strong>' + escHtml_(h.caseNumber) + '</strong><div class="cl-sub">' + escHtml_(h.courtForum) + '</div></td>' +
+            '<td>' + escHtml_(h.caseTitle || h.clientName) + (h.opposingParty ? '<div class="cl-sub">vs ' + escHtml_(h.opposingParty) + '</div>' : '') +
+              '<div class="cl-sub">Client: ' + escHtml_(h.clientName) + '</div></td>' +
+            '<td>' + escHtml_(h.purpose) + (h.stage ? '<div class="cl-sub">' + escHtml_(h.stage) + '</div>' : '') + '</td>' +
+            '<td>' + escHtml_(h.hearingTime) + '</td>' +
+            '<td>' + escHtml_(h.attendanceCounsel) + '</td></tr>').join('') +
+          '</tbody></table>').join('');
+      }
+      document.getElementById('cl-limits').innerHTML = cl.limitations.length
+        ? '<div class="cl-court">⏳ Limitation deadlines of these matters (next 15 days)</div><table class="cl-table"><tbody>' +
+          cl.limitations.map(l => '<tr><td><strong>' + escHtml_(l.caseNumber) + '</strong></td><td>' + escHtml_(l.filingType) + '</td><td>' +
+            escHtml_(clDay(l.limitationExpiryDate)) + '</td><td><strong>' + escHtml_(l.daysRemaining < 0 ? 'Expired' : l.daysRemaining + ' days left') + '</strong></td></tr>').join('') +
+          '</tbody></table>'
+        : '';
+      document.getElementById('cl-nonext').innerHTML = cl.noNextDate.length
+        ? '<table class="cl-table"><thead><tr><th>Case</th><th>Client</th><th>Last hearing</th><th>What happened</th></tr></thead><tbody>' +
+          cl.noNextDate.map(m => '<tr><td><strong>' + escHtml_(m.caseNumber) + '</strong><div class="cl-sub">' + escHtml_(m.courtForum) + '</div></td><td>' +
+            escHtml_(m.clientName) + '</td><td>' + escHtml_(clDay(m.lastHearingDate)) + '<div class="cl-sub">' + escHtml_(m.daysSince + ' days ago') + '</div></td><td>' +
+            escHtml_(m.lastOutcome || 'No outcome logged') + '</td></tr>').join('') + '</tbody></table>'
+        : '<div class="empty-state">Every active matter has a next date.</div>';
+    }
+    function printCauseList() {
+      document.body.classList.add('print-cause-list');
+      try { window.print(); } finally { document.body.classList.remove('print-cause-list'); }
+    }
+
+    // Initial Load
+    function refreshAll() {
+      callApi('dashboard.get').then(dash => {
+        currentData.dashboard = dash;
+        renderDashboard(dash);
+      });
+      callApi('matters.list').then(matters => {
+        currentData.matters = matters;
+        renderMatters(matters);
+        populateMatterSelects(matters);
+      });
+      callApi('hearings.list').then(hearings => {
+        currentData.hearings = hearings;
+        renderHearings(hearings);
+      });
+      callApi('limitations.list').then(lim => {
+        currentData.limitations = lim;
+        renderLimitations(lim);
+      });
+      callApi('disbursements.list').then(disb => {
+        currentData.disbursements = disb;
+        renderDisbursements(disb);
+      });
+      callApi('feeNotes.list').then(fn => {
+        currentData.feeNotes = fn;
+        renderFeeNotes(fn);
+      });
+    }
+
+    function renderDashboard(dash) {
+      if (!dash || !dash.kpis) return;
+      document.getElementById('val-active-matters').textContent = dash.kpis.activeMattersCount || 0;
+      document.getElementById('val-today-hearings').textContent = dash.kpis.todayHearingsCount || 0;
+      document.getElementById('val-tomorrow-hearings').textContent = dash.kpis.tomorrowHearingsCount || 0;
+      document.getElementById('val-urgent-limitations').textContent = dash.kpis.urgentLimitationsCount || 0;
+      document.getElementById('val-unbilled-disb').textContent = '₹' + (dash.kpis.unbilledDisbursements || 0).toLocaleString('en-IN');
+      document.getElementById('val-pending-fees').textContent = '₹' + (dash.kpis.pendingFeeNotesBalance || 0).toLocaleString('en-IN');
+
+      // Today Hearings
+      const tbody = document.querySelector('#tbl-today-hearings tbody');
+      if (!dash.todayHearings || dash.todayHearings.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hearings listed on today\'s cause list.</td></tr>';
+      } else {
+        tbody.innerHTML = dash.todayHearings.map(h => `
+          <tr>
+            <td><strong>${escHtml_(h.causeListSerial || '—')}</strong></td>
+            <td><strong>${escHtml_(h.caseNumber)}</strong></td>
+            <td>${escHtml_(h.clientName)}</td>
+            <td>${escHtml_(h.courtroom || 'Courtroom')}</td>
+            <td>${escHtml_(h.purpose)}</td>
+            <td>${escHtml_(h.attendanceCounsel || 'Counsel')}</td>
+            <td>
+              <button class="btn btn-subtle" onclick="openOutcomeModal(${jsArg_(h.id)}, ${jsArg_(h.caseNumber)}, ${jsArg_(h.clientName)})">Log Outcome</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Limitation Radar
+      const limTbody = document.querySelector('#tbl-limitation-radar tbody');
+      if (!dash.limitationRadar || dash.limitationRadar.length === 0) {
+        limTbody.innerHTML = '<tr><td colspan="7" class="empty-state">No urgent limitation deadlines in the next 30 days.</td></tr>';
+      } else {
+        limTbody.innerHTML = dash.limitationRadar.map(l => {
+          let badgeClass = 'badge-slate';
+          if (l.alertLevel === 'Immediate_2d' || l.daysRemaining <= 2) badgeClass = 'badge-danger';
+          else if (l.alertLevel === 'Critical_7d' || l.daysRemaining <= 7) badgeClass = 'badge-danger';
+          else if (l.alertLevel === 'Urgent_15d' || l.daysRemaining <= 15) badgeClass = 'badge-warning';
+
+          return `
+            <tr>
+              <td><strong>${escHtml_(l.caseNumber)}</strong></td>
+              <td>${escHtml_(l.clientName)}</td>
+              <td>${escHtml_(l.filingType)}</td>
+              <td>${escHtml_(l.limitationExpiryDate)}</td>
+              <td><span class="badge ${badgeClass}">${escHtml_(l.daysRemaining)} days left</span></td>
+              <td><span class="badge badge-primary">${escHtml_(l.filingStatus)}</span></td>
+              <td>
+                <button class="btn btn-subtle" onclick="openWhatsAppModal(${jsArg_(l.id)}, 'limitation')">💬 Alert</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderMatters(matters) {
+      const tbody = document.querySelector('#tbl-matters tbody');
+      if (!Array.isArray(matters) || matters.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No matters registered yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = matters.map(m => `
+        <tr>
+          <td><span class="badge badge-slate">${escHtml_(m.id)}</span></td>
+          <td><strong>${escHtml_(m.caseNumber)}</strong></td>
+          <td>${escHtml_(m.clientName)}</td>
+          <td>${escHtml_(m.courtForum)}</td>
+          <td>${escHtml_(m.caseType)}</td>
+          <td><span class="badge badge-primary">${escHtml_(m.stage)}</span></td>
+          <td>${escHtml_(m.nextHearingDate || '—')}</td>
+          <td><span class="badge ${escHtml_(m.status === 'Active' ? 'badge-success' : 'badge-slate')}">${escHtml_(m.status)}</span></td>
+          <td>
+            <button class="btn btn-subtle" onclick="scheduleHearingForMatter(${jsArg_(m.id)})">+ Hearing</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderHearings(hearings) {
+      const tbody = document.querySelector('#tbl-hearings tbody');
+      if (!Array.isArray(hearings) || hearings.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No hearings scheduled.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = hearings.map(h => `
+        <tr>
+          <td>${escHtml_(h.hearingDate)}</td>
+          <td>${escHtml_(h.hearingTime || '10:30 AM')}</td>
+          <td><strong>${escHtml_(h.caseNumber)}</strong></td>
+          <td>${escHtml_(h.courtroom || '—')}</td>
+          <td>${escHtml_(h.purpose)}</td>
+          <td>${escHtml_(h.attendanceCounsel || '—')}</td>
+          <td><span class="badge ${escHtml_(h.status === 'Scheduled' ? 'badge-primary' : 'badge-success')}">${escHtml_(h.status)}</span></td>
+          <td>${escHtml_(h.outcomeNotes || '—')}</td>
+          <td>
+            <button class="btn btn-subtle" onclick="openOutcomeModal(${jsArg_(h.id)}, ${jsArg_(h.caseNumber)}, ${jsArg_(h.clientName)})">Outcome</button>
+            <button class="btn btn-whatsapp" onclick="openWhatsAppModal(${jsArg_(h.id)}, 'hearing')">WhatsApp</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLimitations(lim) {
+      const tbody = document.querySelector('#tbl-all-limitations tbody');
+      if (!Array.isArray(lim) || lim.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No limitations recorded.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lim.map(l => `
+        <tr>
+          <td><span class="badge badge-slate">${escHtml_(l.id)}</span></td>
+          <td><strong>${escHtml_(l.caseNumber)}</strong></td>
+          <td>${escHtml_(l.filingType)}</td>
+          <td>${escHtml_(l.limitationExpiryDate)}</td>
+          <td>${escHtml_(l.daysRemaining)} days</td>
+          <td><span class="badge ${escHtml_(l.daysRemaining <= 7 ? 'badge-danger' : 'badge-warning')}">${escHtml_(l.alertLevel)}</span></td>
+          <td><span class="badge badge-primary">${escHtml_(l.filingStatus)}</span></td>
+          <td>${escHtml_(l.diaryNumber || '—')}</td>
+          <td>
+            <button class="btn btn-subtle" onclick="openWhatsAppModal(${jsArg_(l.id)}, 'limitation')">💬 Alert</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDisbursements(disb) {
+      const tbody = document.querySelector('#tbl-disbursements tbody');
+      if (!Array.isArray(disb) || disb.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No disbursements logged.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = disb.map(d => `
+        <tr>
+          <td><span class="badge badge-slate">${escHtml_(d.id)}</span></td>
+          <td>${escHtml_(d.expenseDate)}</td>
+          <td><strong>${escHtml_(d.caseNumber)}</strong></td>
+          <td>${escHtml_(d.category)}</td>
+          <td><strong>₹${escHtml_((d.amount || 0).toLocaleString('en-IN'))}</strong></td>
+          <td>${escHtml_(d.receiptRef || '—')}</td>
+          <td><span class="badge ${escHtml_(d.billedStatus === 'Unbilled' ? 'badge-warning' : 'badge-success')}">${escHtml_(d.billedStatus)}</span></td>
+          <td>${escHtml_(d.notes || '—')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderFeeNotes(fn) {
+      const tbody = document.querySelector('#tbl-fee-notes tbody');
+      if (!Array.isArray(fn) || fn.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" class="empty-state">No fee notes generated.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = fn.map(f => `
+        <tr>
+          <td><strong>${escHtml_(f.id)}</strong></td>
+          <td>${escHtml_(f.feeNoteDate)}</td>
+          <td>${escHtml_(f.clientName)}</td>
+          <td>${escHtml_(f.caseNumber)}</td>
+          <td>₹${escHtml_((f.professionalFee || 0).toLocaleString('en-IN'))}</td>
+          <td>₹${escHtml_((f.disbursementsAmount || 0).toLocaleString('en-IN'))}</td>
+          <td>₹${escHtml_((f.gstAmount || 0).toLocaleString('en-IN'))}</td>
+          <td><strong>₹${escHtml_((f.totalAmount || 0).toLocaleString('en-IN'))}</strong></td>
+          <td><strong style="color:var(--accent);">₹${escHtml_((f.balanceDue || 0).toLocaleString('en-IN'))}</strong></td>
+          <td><span class="badge ${escHtml_(f.paymentStatus === 'Paid' ? 'badge-success' : 'badge-warning')}">${escHtml_(f.paymentStatus)}</span></td>
+          <td>
+            <button class="btn btn-whatsapp" onclick="openWhatsAppModal(${jsArg_(f.id)}, 'fee_note')">WhatsApp</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function populateMatterSelects(matters) {
+      if (!Array.isArray(matters)) return;
+      const selects = [
+        document.getElementById('hearing-matter-select'),
+        document.getElementById('limitation-matter-select'),
+        document.getElementById('disb-matter-select'),
+        document.getElementById('fee-note-matter-select')
+      ];
+      const options = matters.map(m => `<option value="${escHtml_(m.id)}">${escHtml_(m.caseNumber)} — ${escHtml_(m.clientName)} (${escHtml_(m.caseTitle)})</option>`).join('');
+      selects.forEach(s => {
+        if (s) s.innerHTML = options;
+      });
+    }
+
+    // Handlers
+    function handleCreateMatter(e) {
+      e.preventDefault();
+      const form = e.target;
+      const data = Object.fromEntries(new FormData(form).entries());
+      callApi('matters.create', data).then(() => {
+        closeModal('new-matter-modal');
+        form.reset();
+        refreshAll();
+      });
+    }
+
+    function handleCreateHearing(e) {
+      e.preventDefault();
+      const form = e.target;
+      const data = Object.fromEntries(new FormData(form).entries());
+      callApi('hearings.create', data).then(() => {
+        closeModal('new-hearing-modal');
+        form.reset();
+        refreshAll();
+      });
+    }
+
+    function scheduleHearingForMatter(matterId) {
+      const select = document.getElementById('hearing-matter-select');
+      if (select) select.value = matterId;
+      openModal('new-hearing-modal');
+    }
+
+    function openOutcomeModal(hearingId, caseNo, clientName) {
+      document.getElementById('outcome-hearing-id').value = hearingId;
+      document.getElementById('outcome-hearing-info').textContent = caseNo + ' (' + clientName + ')';
+      openModal('outcome-modal');
+    }
+
+    function handleRecordOutcome(e) {
+      e.preventDefault();
+      const form = e.target;
+      const data = Object.fromEntries(new FormData(form).entries());
+      callApi('hearings.recordOutcome', {
+        id: data.hearingId,
+        outcomeNotes: data.outcomeNotes,
+        nextHearingDate: data.nextHearingDate,
+        status: data.status
+      }).then(res => {
+        closeModal('outcome-modal');
+        form.reset();
+        refreshAll();
+        // Offer WhatsApp update
+        openWhatsAppModal(data.hearingId, 'hearing');
+      }).catch(err => alert('Outcome not saved: ' + err.message));
+    }
+
+    function handleCreateLimitation(e) {
+      e.preventDefault();
+      const form = e.target;
+      const data = Object.fromEntries(new FormData(form).entries());
+      callApi('limitations.create', data).then(() => {
+        closeModal('new-limitation-modal');
+        form.reset();
+        refreshAll();
+      });
+    }
+
+    function handleCreateDisbursement(e) {
+      e.preventDefault();
+      const form = e.target;
+      const data = Object.fromEntries(new FormData(form).entries());
+      callApi('disbursements.create', data).then(() => {
+        closeModal('new-disb-modal');
+        form.reset();
+        refreshAll();
+      });
+    }
+
+    function handleCreateFeeNote(e) {
+      e.preventDefault();
+      const form = e.target;
+      const fd = new FormData(form);
+      const data = Object.fromEntries(fd.entries());
+      data.includeUnbilledDisbursements = document.getElementById('fn-auto-disb').checked;
+      data.applyGst = document.getElementById('fn-apply-gst').checked;
+      callApi('feeNotes.create', data).then(res => {
+        closeModal('new-fee-note-modal');
+        form.reset();
+        refreshAll();
+        openWhatsAppModal(res.id, 'fee_note');
+      });
+    }
+
+    function calcFeeNoteTotals() {
+      const prof = Number(document.getElementById('fn-prof-fee').value) || 0;
+      const disb = Number(document.getElementById('fn-disb-fee').value) || 0;
+      const applyGst = document.getElementById('fn-apply-gst').checked;
+      const advance = Number(document.getElementById('fn-advance').value) || 0;
+
+      const subtotal = prof + disb;
+      const gst = applyGst ? Math.round(subtotal * 0.18) : 0;
+      const total = subtotal + gst;
+      const balance = Math.max(0, total - advance);
+
+      document.getElementById('fn-preview-subtotal').textContent = '₹' + subtotal.toLocaleString('en-IN');
+      document.getElementById('fn-preview-gst').textContent = '₹' + gst.toLocaleString('en-IN');
+      document.getElementById('fn-preview-total').textContent = '₹' + total.toLocaleString('en-IN');
+      document.getElementById('fn-preview-balance').textContent = '₹' + balance.toLocaleString('en-IN');
+    }
+
+    function toggleAutoDisbursements() {
+      const chk = document.getElementById('fn-auto-disb');
+      const matterId = document.getElementById('fee-note-matter-select').value;
+      if (chk.checked && matterId && currentData.disbursements) {
+        const unbilled = currentData.disbursements
+          .filter(d => d.matterId === matterId && d.billedStatus === 'Unbilled')
+          .reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
+        document.getElementById('fn-disb-fee').value = unbilled;
+      }
+      calcFeeNoteTotals();
+    }
+
+    // WhatsApp Modal
+    let waUrl = '';
+    function openWhatsAppModal(refId, type) {
+      callApi('whatsapp.template', { refId, type }).then(res => {
+        document.getElementById('wa-phone').value = res.phone || '';
+        document.getElementById('wa-text').textContent = res.text || '';
+        const cleanPhone = (res.phone || '').replace(/[^0-9]/g, '');
+        waUrl = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(res.text || '');
+        openModal('wa-modal');
+      });
+    }
+
+    function copyWhatsAppText() {
+      const text = document.getElementById('wa-text').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Copied WhatsApp message text to clipboard!');
+      });
+    }
+
+    function openWhatsAppWeb() {
+      if (waUrl) window.open(waUrl, '_blank');
+    }
+
+    function seedSampleData() {
+      if (confirm('Load realistic sample legal cases, hearings, limitation deadlines, disbursements, and fee notes?')) {
+        callApi('admin.seed').then(() => {
+          alert('Sample legal data seeded successfully!');
+          refreshAll();
+        }).catch((e) => alert('Could not seed sample data: ' + (e.message || e)));
+      }
+    }
+
+    function installTriggers() {
+      callApi('triggers.install').then(() => {
+        alert('Automations are on. Choose which run, and when, under ⚡ at the top of the app.');
+      }).catch((e) => alert('Could not turn on the automations: ' + (e.message || e)));
+    }
+
+    function filterMatters() {
+      const q = document.getElementById('matter-search').value.toLowerCase().trim();
+      if (!currentData.matters) return;
+      const filtered = currentData.matters.filter(m =>
+        String(m.caseNumber || '').toLowerCase().includes(q) ||
+        String(m.clientName || '').toLowerCase().includes(q) ||
+        String(m.caseTitle || '').toLowerCase().includes(q)
+      );
+      renderMatters(filtered);
+    }
+
+    // On Load
+    window.addEventListener('DOMContentLoaded', refreshAll);
+  </script>
+<!-- SHARED: ui/inbox.js (edit shared/ui/inbox.js, then run: npm run shared:sync) -->
+<script id="akc-inbox">
+/* AKcelerateHQ in-app inbox: a bell in the page header with the signed-in person's notifications.
+   Shared by every kit app. Edit it only here (shared/ui/inbox.js), then run: npm run shared:sync.
+
+   Server side: the shared Notifications module. Routes notifications.list and notifications.markRead (role
+   "customer" and up; everyone only ever sees their own rows). Daily digests, follow-up reminders and every
+   NotificationsModule.notify() call land here, as well as in e-mail.
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in with textContent only, never as markup.
+   - It mounts itself (a page needs no markup for it) and stays hidden for a visitor without a role. */
+(function () {
+  'use strict';
+  if (window.AKC_INBOX) return; // one inbox per page
+
+  var POLL_MS = 5 * 60 * 1000;
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var state = { show: 'unread', items: [], unread: 0, open: false, mounted: false, loading: false, view: 'list', prefs: null };
+  var el = {};
+  /** The events a person can choose channels for (NotificationsModule.EVENTS on the server). WhatsApp is not offered:
+      the server stores that preference but does not send by WhatsApp. */
+  var EVENT_LABELS = {
+    followup: 'Follow-ups and daily digests', approval: 'Approvals needed', booking: 'New bookings',
+    payment: 'Payments received', lowStock: 'Low stock', jobFailed: 'Background job failures'
+  };
+  var CHANNELS = [['inapp', 'In app'], ['email', 'E-mail']];
+
+  var CSS = [
+    '.akc-inbox{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-inbox.akc-floating{position:fixed;top:12px;right:16px;z-index:1000;margin:0}',
+    '.akc-inbox-btn{position:relative;width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);' +
+      'background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;' +
+      'display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-inbox-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-inbox-btn:focus-visible,.akc-inbox-panel button:focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-inbox-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;' +
+      'background:#e11d48;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}',
+    '.akc-inbox-badge[hidden]{display:none}',
+    // Fixed and attached to the body (not the header): a header's stacking context would let later page content
+    // (KPI tiles with their own stacking) paint over the panel. open() places it under the bell.
+    '.akc-inbox-panel{position:fixed;top:64px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);' +
+      'display:flex;flex-direction:column;background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);' +
+      'border:1px solid var(--ak-line,#e3e8f2);border-radius:var(--ak-radius,16px);overflow:hidden;z-index:10000;text-align:left;' +
+      'box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));font-size:14px}',
+    '.akc-inbox-panel[hidden]{display:none}',
+    '.akc-inbox-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-inbox-head strong{flex:1;font-size:15px}',
+    '.akc-inbox-seg{display:inline-flex;border:1px solid var(--ak-line,#e3e8f2);border-radius:999px;overflow:hidden}',
+    '.akc-inbox-seg button{border:0;background:transparent;color:inherit;padding:4px 10px;font-size:12px;cursor:pointer}',
+    '.akc-inbox-seg button[aria-pressed="true"]{background:var(--ak-brand-soft,#eef2ff);color:var(--ak-brand-strong,#4338ca);font-weight:600}',
+    '.akc-inbox-all{border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);font-size:12px;cursor:pointer;padding:4px 2px}',
+    '.akc-inbox-all[disabled]{opacity:.45;cursor:default}',
+    '.akc-inbox-list{overflow:auto;flex:1}',
+    '.akc-inbox-item{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;width:100%;padding:12px 14px;border:0;' +
+      'border-bottom:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}',
+    '.akc-inbox-item:hover{background:var(--ak-surface-2,#f7f8fc)}',
+    '.akc-inbox-item.akc-unread{background:var(--ak-brand-soft,#eef2ff)}',
+    '.akc-inbox-dot{width:8px;height:8px;margin-top:6px;border-radius:999px;background:var(--ak-brand,#4f46e5)}',
+    '.akc-inbox-item:not(.akc-unread) .akc-inbox-dot{visibility:hidden}',
+    '.akc-inbox-title{font-weight:600}',
+    '.akc-inbox-body{margin-top:2px;color:var(--ak-ink-2,#334155);white-space:pre-line;max-height:12em;overflow:auto;font-size:13px}',
+    '.akc-inbox-time{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-note{padding:22px 16px;text-align:center;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-note button{margin-left:6px;border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);cursor:pointer;font:inherit;text-decoration:underline}',
+    '.akc-inbox-gear{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:16px;cursor:pointer;padding:2px 4px;line-height:1}',
+    '.akc-inbox-gear[aria-pressed="true"]{color:var(--ak-brand-strong,#4338ca)}',
+    '.akc-inbox-prefs{padding:10px 14px 14px}',
+    '.akc-inbox-prefs table{width:100%;border-collapse:collapse;font-size:13px}',
+    '.akc-inbox-prefs th,.akc-inbox-prefs td{padding:7px 4px;border-bottom:1px solid var(--ak-line,#e3e8f2);text-align:left}',
+    '.akc-inbox-prefs th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-prefs .akc-c{text-align:center;width:64px}',
+    '.akc-inbox-prefs input{width:16px;height:16px;accent-color:var(--ak-brand,#4f46e5);cursor:pointer}',
+    '.akc-inbox-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:12px}',
+    '.akc-inbox-actions span{flex:1;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-back{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-inbox-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}',
+    '.akc-inbox-save[disabled]{opacity:.6;cursor:default}',
+    '@media (prefers-reduced-motion:no-preference){.akc-inbox-panel{animation:akcInboxIn .14s ease-out}}',
+    '@keyframes akcInboxIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) resolve(res.data);
+        else reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  /** The page's boot data (body data-boot), or null when the page has none. */
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function ago(at) {
+    var t = new Date(at).getTime();
+    if (!isFinite(t)) return '';
+    var s = Math.round((Date.now() - t) / 1000);
+    if (60 > s) return 'just now';
+    var m = Math.round(s / 60);
+    if (60 > m) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (24 > h) return h + ' h ago';
+    var d = Math.round(h / 24);
+    if (2 > d) return 'yesterday';
+    if (7 > d) return d + ' days ago';
+    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function setUnread(n) {
+    state.unread = Math.max(0, n || 0);
+    if (!el.badge) return;
+    el.badge.textContent = state.unread > 99 ? '99+' : String(state.unread);
+    el.badge.hidden = state.unread === 0;
+    el.btn.setAttribute('aria-label', state.unread ? 'Notifications, ' + state.unread + ' unread' : 'Notifications');
+    if (el.all) el.all.disabled = state.unread === 0;
+  }
+
+  /** Follows a stored link: '#view' opens that view through the page's own navigation, https:// a new tab. */
+  function follow(link) {
+    var s = String(link || '');
+    if (!s) return;
+    if (s.charAt(0) === '#') {
+      var name = s.slice(1);
+      var safe = window.CSS && window.CSS.escape ? window.CSS.escape(name) : name.replace(/[^A-Za-z0-9_-]/g, '');
+      var nav = safe && document.querySelector('[data-view="' + safe + '"], [data-page="' + safe + '"], [data-tab="' + safe + '"]');
+      if (nav && typeof nav.click === 'function') nav.click();
+      else window.location.hash = s;
+      return;
+    }
+    if (/^https:\/\//i.test(s)) { window.open(s, '_blank', 'noopener'); return; }
+    var b = boot();
+    if (s.charAt(0) === '?' && b && b.baseUrl) window.open(b.baseUrl + s, '_top');
+  }
+
+  function note(text, retry) {
+    var n = node('div', 'akc-inbox-note', text);
+    if (retry) {
+      var again = node('button', '', 'Try again');
+      again.type = 'button';
+      again.addEventListener('click', retry);
+      n.appendChild(again);
+    }
+    el.list.replaceChildren(n);
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setView(view) {
+    state.view = view;
+    if (el.gear) el.gear.setAttribute('aria-pressed', String(view === 'prefs'));
+  }
+
+  /** Delivery preferences: which events reach this person in the app and by e-mail. */
+  function showPrefs() {
+    setView('prefs');
+    note('Loading…');
+    run('notifications.prefs.get').then(function (prefs) {
+      if (state.view !== 'prefs') return;
+      state.prefs = prefs || {};
+      renderPrefs('');
+    }, function (err) {
+      if (state.view === 'prefs') note('Could not load your preferences. ' + message(err), showPrefs);
+    });
+  }
+
+  function renderPrefs(status) {
+    var box = node('div', 'akc-inbox-prefs');
+    var table = node('table');
+    var head = node('tr');
+    head.appendChild(node('th', '', 'Notify me about'));
+    CHANNELS.forEach(function (c) { head.appendChild(node('th', 'akc-c', c[1])); });
+    var thead = node('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var body = node('tbody');
+    Object.keys(state.prefs).forEach(function (ev) {
+      var label = EVENT_LABELS[ev] || ev;
+      var tr = node('tr');
+      tr.appendChild(node('td', '', label));
+      CHANNELS.forEach(function (c) {
+        var td = node('td', 'akc-c');
+        var cb = node('input');
+        cb.type = 'checkbox';
+        cb.checked = !!(state.prefs[ev] && state.prefs[ev][c[0]]);
+        cb.setAttribute('data-ev', ev);
+        cb.setAttribute('data-ch', c[0]);
+        cb.setAttribute('aria-label', label + ': ' + c[1]);
+        td.appendChild(cb);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+    var actions = node('div', 'akc-inbox-actions');
+    actions.appendChild(node('span', '', status || 'E-mails go to the address you sign in with.'));
+    var back = node('button', 'akc-inbox-back', 'Back');
+    back.type = 'button';
+    back.addEventListener('click', load);
+    var save = node('button', 'akc-inbox-save', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function () { savePrefs(save); });
+    actions.appendChild(back);
+    actions.appendChild(save);
+    box.appendChild(actions);
+    el.list.replaceChildren(box);
+  }
+
+  function savePrefs(button) {
+    // The server stores every event and channel from what it is sent (a missing one means "off"), so send the whole
+    // set as loaded, with only the ticked boxes changed: the WhatsApp choice is kept as it was.
+    var next = JSON.parse(JSON.stringify(state.prefs || {}));
+    el.list.querySelectorAll('input[data-ev]').forEach(function (cb) {
+      var ev = cb.getAttribute('data-ev');
+      next[ev] = next[ev] || {};
+      next[ev][cb.getAttribute('data-ch')] = cb.checked;
+    });
+    button.disabled = true;
+    run('notifications.prefs.save', { prefs: next }).then(function (saved) {
+      state.prefs = saved || next;
+      if (state.view === 'prefs') renderPrefs('Saved.');
+    }, function (err) {
+      button.disabled = false;
+      if (state.view === 'prefs') renderPrefs('Not saved: ' + message(err));
+    });
+  }
+
+  function render() {
+    var shown = state.show === 'unread' ? state.items.filter(function (n) { return !n.readAt; }) : state.items;
+    if (!shown.length) {
+      note(state.show === 'unread' ? 'You are all caught up.' : 'No notifications yet.');
+      return;
+    }
+    el.list.replaceChildren.apply(el.list, shown.map(function (n) {
+      var item = node('button', 'akc-inbox-item' + (n.readAt ? '' : ' akc-unread'));
+      item.type = 'button';
+      var text = node('div');
+      text.appendChild(node('div', 'akc-inbox-title', n.title || 'Notification'));
+      if (n.body) text.appendChild(node('div', 'akc-inbox-body', n.body));
+      text.appendChild(node('div', 'akc-inbox-time', ago(n.at)));
+      item.appendChild(node('span', 'akc-inbox-dot'));
+      item.appendChild(text);
+      item.addEventListener('click', function () { openItem(n); });
+      return item;
+    }));
+  }
+
+  function load() {
+    setView('list');
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length) note('Loading…');
+    run('notifications.list', { show: state.show }).then(function (list) {
+      state.loading = false;
+      state.items = list || [];
+      if (state.show === 'unread') setUnread(state.items.length);
+      if (state.view === 'list') render();
+    }, function (err) {
+      state.loading = false;
+      if (state.view === 'list') note('Could not load notifications. ' + message(err), load);
+    });
+  }
+
+  function openItem(n) {
+    var unread = !n.readAt;
+    if (unread) {
+      n.readAt = new Date().toISOString();
+      setUnread(state.unread - 1);
+      render();
+      run('notifications.markRead', { ids: [n.id] }).then(function (res) {
+        if (res && typeof res.unread === 'number') setUnread(res.unread);
+      }, function () { refreshCount(); });
+    }
+    if (n.link) { close(); follow(n.link); }
+  }
+
+  function markAll() {
+    el.all.disabled = true;
+    run('notifications.markRead', { all: true }).then(function () {
+      state.items.forEach(function (n) { if (!n.readAt) n.readAt = new Date().toISOString(); });
+      setUnread(0);
+      if (state.view === 'list') render();
+    }, function (err) {
+      el.all.disabled = false;
+      setView('list');
+      note('Could not mark them as read. ' + message(err), markAll);
+    });
+  }
+
+  /** Puts the panel just under the bell, its right edge in line with the bell's, inside the window. */
+  function place() {
+    var r = el.btn.getBoundingClientRect();
+    el.panel.style.top = Math.round(r.bottom + 8) + 'px';
+    el.panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    place();
+    el.panel.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+    el.panel.focus();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.panel.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function setShow(show) {
+    state.show = show;
+    el.seg.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-show') === show)); });
+    state.items = [];
+    load();
+  }
+
+  function refreshCount() {
+    if (!state.mounted || state.open || document.visibilityState === 'hidden') return;
+    run('notifications.list', { show: 'unread' }).then(function (list) { setUnread((list || []).length); }, function () {});
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-inbox-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-inbox-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-inbox' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-inbox-ui'; // not 'akc-inbox': that is the id of this script's own block in the page
+
+    el.btn = node('button', 'akc-inbox-btn', '🔔');
+    el.btn.type = 'button';
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.setAttribute('aria-controls', 'akc-inbox-panel');
+    el.badge = node('span', 'akc-inbox-badge');
+    el.badge.setAttribute('aria-hidden', 'true');
+    el.btn.appendChild(el.badge);
+
+    el.panel = node('div', 'akc-inbox-panel');
+    el.panel.id = 'akc-inbox-panel';
+    el.panel.hidden = true;
+    el.panel.tabIndex = -1;
+    el.panel.setAttribute('role', 'dialog');
+    el.panel.setAttribute('aria-label', 'Notifications');
+    var head = node('div', 'akc-inbox-head');
+    head.appendChild(node('strong', '', 'Notifications'));
+    var seg = node('div', 'akc-inbox-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Show');
+    el.seg = [['unread', 'Unread'], ['all', 'All']].map(function (pair) {
+      var b = node('button', '', pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-show', pair[0]);
+      b.setAttribute('aria-pressed', String(pair[0] === state.show));
+      b.addEventListener('click', function () { setShow(pair[0]); });
+      seg.appendChild(b);
+      return b;
+    });
+    head.appendChild(seg);
+    el.all = node('button', 'akc-inbox-all', 'Mark all read');
+    el.all.type = 'button';
+    el.all.addEventListener('click', markAll);
+    head.appendChild(el.all);
+    el.gear = node('button', 'akc-inbox-gear', '⚙');
+    el.gear.type = 'button';
+    el.gear.setAttribute('aria-label', 'Notification preferences');
+    el.gear.setAttribute('aria-pressed', 'false');
+    el.gear.addEventListener('click', function () { if (state.view === 'prefs') load(); else showPrefs(); });
+    head.appendChild(el.gear);
+    el.list = node('div', 'akc-inbox-list');
+    el.list.setAttribute('aria-live', 'polite');
+    el.panel.appendChild(head);
+    el.panel.appendChild(el.list);
+
+    wrap.appendChild(el.btn);
+    (host ? (host.querySelector(ACTIONS) || host) : document.body).appendChild(wrap);
+    document.body.appendChild(el.panel);
+
+    el.btn.addEventListener('click', function () { if (state.open) close(); else open(); });
+    document.addEventListener('mousedown', function (e) {
+      if (state.open && !wrap.contains(e.target) && !el.panel.contains(e.target)) close();
+    });
+    window.addEventListener('resize', function () { if (state.open) place(); });
+    window.addEventListener('scroll', function () { if (state.open) place(); }, true);
+    document.addEventListener('keydown', function (e) {
+      if (state.open && e.key === 'Escape') { close(); el.btn.focus(); }
+    });
+    document.addEventListener('visibilitychange', refreshCount);
+    setInterval(refreshCount, POLL_MS);
+    state.mounted = true;
+  }
+
+  function start() {
+    var b = boot();
+    // Who is signed in: the boot data, or session.get on a page without it (that route never fails, so a visitor
+    // without a role costs one quiet call instead of a refused one).
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) {
+      if (!user || !user.role || user.role === 'none') return; // not signed in with a role
+      run('notifications.list', { show: 'unread' }).then(function (list) {
+        mount();
+        state.items = list || [];
+        setUnread(state.items.length);
+      }, function () { /* no inbox for this visitor: the app has no Notifications module */ });
+    });
+  }
+
+  window.AKC_INBOX = {
+    open: open,
+    close: close,
+    refresh: refreshCount,
+    status: function () { return { mounted: state.mounted, open: state.open, unread: state.unread }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/inbox.js -->
+<!-- SHARED: ui/settings.js (edit shared/ui/settings.js, then run: npm run shared:sync) -->
+<script id="akc-settings">
+/* AKcelerateHQ business settings: a header button, for admins only, that opens the business's own details: the name
+   its customers see, address, tax ID, e-mail sender and brand colour. Shared by every kit app. Edit it only here
+   (shared/ui/settings.js), then run: npm run shared:sync.
+
+   Server side: the shared Settings module (routes settings.get and settings.save, admin only). It validates every
+   value and keeps it in Script Properties; Branding, Messaging and businessName_() read them, so messages, e-mails
+   and documents use the new details at once. A page with its own screen for these settings turns the button off
+   with the body attribute data-akc-settings="off".
+   Other shared panels may add a button to the dialog's header: window.AKC_SETTINGS_LINKS.push({ label, title,
+   onClick }) (automations.js does, for phones, where the page header has no room for another button).
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text or as an input's value, never as markup.
+   - Only the fields the admin changed are sent: an untouched default (the app's name from its code, the brand
+     colour) is never frozen into a Script Property. */
+(function () {
+  'use strict';
+  if (window.AKC_SETTINGS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var FIELDS = [
+    { key: 'businessName', label: 'Business name', hint: 'What your customers see in messages, e-mails and documents.', type: 'text', max: 120, required: true },
+    { key: 'appName', label: 'App name', hint: 'The title of these pages and of the spreadsheet menu.', type: 'text', max: 60 },
+    { key: 'companyAddress', label: 'Address', type: 'textarea', max: 300 },
+    { key: 'taxId', label: 'GSTIN / tax ID', type: 'text', max: 40 },
+    { key: 'supportEmail', label: 'Support e-mail', hint: 'Where customers can write to you.', type: 'email' },
+    { key: 'senderName', label: 'E-mail sender name', hint: 'The name your e-mails come from.', type: 'text', max: 80 },
+    { key: 'replyTo', label: 'Reply-to e-mail', hint: 'Where replies to your e-mails go.', type: 'email' },
+    { key: 'brandColor', label: 'Brand colour', hint: 'Reload the page after saving to see it.', type: 'color' }
+  ];
+  var state = { mounted: false, open: false, loaded: {}, appName: '' };
+  var el = {};
+
+  var CSS = [
+    '.akc-settings{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-settings.akc-floating{position:fixed;top:12px;right:64px;z-index:1000;margin:0}',
+    '.akc-settings-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-settings-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-settings-btn:focus-visible,.akc-settings-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-settings-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-settings-backdrop[hidden]{display:none}',
+    '.akc-settings-dialog{width:min(560px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-settings-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-settings-links{display:flex;gap:6px;flex-wrap:wrap}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-settings-backdrop{justify-content:flex-start}}',
+    '.akc-settings-link{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-settings-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-settings-body{padding:14px 20px 4px}',
+    '.akc-settings-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-settings-field{margin-bottom:12px}',
+    '.akc-settings-field label{display:block;font-weight:600;margin-bottom:4px}',
+    '.akc-settings-field label b{color:#e11d48;font-weight:700}',
+    '.akc-settings-field input,.akc-settings-field textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--ak-line-strong,#cbd3e3);' +
+      'border-radius:10px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-settings-field textarea{min-height:64px;resize:vertical}',
+    '.akc-settings-field input[type="color"]{width:72px;height:38px;padding:3px;cursor:pointer}',
+    '.akc-settings-field .akc-hint{margin-top:3px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-settings-field .akc-error{margin-top:3px;color:#e11d48;font-size:12px}',
+    '.akc-settings-field .akc-error:empty{display:none}',
+    '.akc-settings-field.akc-invalid input,.akc-settings-field.akc-invalid textarea{border-color:#e11d48}',
+    '.akc-settings-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}',
+    '.akc-settings-cancel{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}',
+    '.akc-settings-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit;font-weight:600}',
+    '.akc-settings-save[disabled]{opacity:.6;cursor:default}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data (errors keep their details). */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        var e = new Error((res && res.error && res.error.message) || 'Something went wrong.');
+        e.details = res && res.error && res.error.details;
+        reject(e);
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setStatus(text) {
+    el.status.textContent = text || '';
+  }
+
+  function setBusy(busy) {
+    el.save.disabled = !!busy;
+  }
+
+  function clearErrors() {
+    FIELDS.forEach(function (f) {
+      f.error.textContent = '';
+      f.box.classList.remove('akc-invalid');
+    });
+  }
+
+  function showError(key, text) {
+    var f = FIELDS.filter(function (x) { return x.key === key; })[0];
+    if (!f) return;
+    f.error.textContent = String(text || 'Check this value.');
+    f.box.classList.add('akc-invalid');
+  }
+
+  /** The values as the form shows them. Until a business name is saved the server answers with the app's own name:
+      that is never offered as the business's name. */
+  function fill(values, appName) {
+    state.loaded = {};
+    FIELDS.forEach(function (f) {
+      var v = values && values[f.key];
+      v = v === null || v === undefined ? '' : String(v);
+      if (f.key === 'businessName' && v === appName) v = '';
+      if (f.type === 'color') v = /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '#4f46e5';
+      f.input.value = v;
+      state.loaded[f.key] = v;
+    });
+  }
+
+  /** The buttons other shared panels registered (window.AKC_SETTINGS_LINKS), read at each open. */
+  function renderLinks() {
+    el.links.replaceChildren();
+    (window.AKC_SETTINGS_LINKS || []).forEach(function (l) {
+      if (!l || typeof l.onClick !== 'function') return;
+      var b = node('button', 'akc-settings-link', l.label);
+      b.type = 'button';
+      if (l.title) b.title = l.title;
+      b.addEventListener('click', function () { close(); l.onClick(); });
+      el.links.appendChild(b);
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    renderLinks();
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    clearErrors();
+    setBusy(true);
+    setStatus('Loading…');
+    run('settings.get').then(function (res) {
+      if (!state.open) return;
+      state.appName = (res && res.brand && res.brand.appName) || '';
+      fill(res && res.values, state.appName);
+      setBusy(false);
+      setStatus('');
+      FIELDS[0].input.focus();
+    }, function (err) {
+      setStatus('Could not load the settings. ' + message(err));
+    });
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function save() {
+    clearErrors();
+    var values = {};
+    FIELDS.forEach(function (f) {
+      var v = f.type === 'color' ? f.input.value.toLowerCase() : f.input.value.trim();
+      if (v !== state.loaded[f.key]) values[f.key] = v;
+    });
+    var changed = Object.keys(values);
+    if (!changed.length) { setStatus('Nothing changed.'); return; }
+    if (Object.prototype.hasOwnProperty.call(values, 'businessName') && !values.businessName) {
+      showError('businessName', 'Required.');
+      setStatus('Please fix the highlighted field.');
+      return;
+    }
+    setBusy(true);
+    setStatus('Saving…');
+    run('settings.save', { values: values }).then(function (saved) {
+      if (values.appName) state.appName = values.appName;
+      fill(saved, state.appName || '');
+      // The server's answer gives back defaults for empty fields; what the admin typed is what the form keeps.
+      changed.forEach(function (k) {
+        var f = FIELDS.filter(function (x) { return x.key === k; })[0];
+        if (f && f.type !== 'color') { f.input.value = values[k]; state.loaded[k] = values[k]; }
+      });
+      setBusy(false);
+      setStatus(values.brandColor ? 'Saved. Reload the page to see the new colour.' : 'Saved. Messages, e-mails and documents use these details now.');
+    }, function (err) {
+      setBusy(false);
+      if (err && err.details && typeof err.details === 'object') Object.keys(err.details).forEach(function (k) { showError(k, err.details[k]); });
+      setStatus(message(err) || 'Not saved.');
+    });
+  }
+
+  function field(f) {
+    var box = node('div', 'akc-settings-field');
+    var id = 'akc-settings-' + f.key;
+    var label = node('label', '', f.label);
+    label.setAttribute('for', id);
+    if (f.required) { label.appendChild(document.createTextNode(' ')); label.appendChild(node('b', '', '*')); }
+    var input = node(f.type === 'textarea' ? 'textarea' : 'input');
+    input.id = id;
+    input.name = f.key;
+    if (f.type !== 'textarea') input.type = f.type === 'color' ? 'color' : f.type === 'email' ? 'email' : 'text';
+    if (f.max) input.maxLength = f.max;
+    if (f.required) input.setAttribute('aria-required', 'true');
+    if (f.key === 'businessName') input.placeholder = 'Your business name';
+    var error = node('div', 'akc-error');
+    error.id = id + '-error';
+    error.setAttribute('aria-live', 'polite');
+    var described = [error.id];
+    box.appendChild(label);
+    box.appendChild(input);
+    if (f.hint) {
+      var hint = node('div', 'akc-hint', f.hint);
+      hint.id = id + '-hint';
+      described.unshift(hint.id);
+      box.appendChild(hint);
+    }
+    box.appendChild(error);
+    input.setAttribute('aria-describedby', described.join(' '));
+    f.box = box;
+    f.input = input;
+    f.error = error;
+    return box;
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-settings-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-settings-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-settings' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-settings-ui'; // not 'akc-settings': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-settings-btn', '⚙');
+    el.btn.type = 'button';
+    el.btn.title = 'Business settings';
+    el.btn.setAttribute('aria-label', 'Business settings');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var bell = document.getElementById('akc-inbox-ui');
+    if (bell && bell.parentNode === parent) parent.insertBefore(wrap, bell);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-settings-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('form', 'akc-settings-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-settings-title');
+    dialog.noValidate = true;
+    var head = node('div', 'akc-settings-head');
+    var title = node('h2', '', 'Business settings');
+    title.id = 'akc-settings-title';
+    var x = node('button', 'akc-settings-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    el.links = node('div', 'akc-settings-links');
+    head.appendChild(title);
+    head.appendChild(el.links);
+    head.appendChild(x);
+    var body = node('div', 'akc-settings-body');
+    body.appendChild(node('p', 'akc-settings-intro', 'Your own details: your customers see these in messages, e-mails and documents.'));
+    FIELDS.forEach(function (f) { body.appendChild(field(f)); });
+    var foot = node('div', 'akc-settings-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var cancel = node('button', 'akc-settings-cancel', 'Close');
+    cancel.type = 'button';
+    cancel.addEventListener('click', close);
+    el.save = node('button', 'akc-settings-save', 'Save');
+    el.save.type = 'submit';
+    foot.appendChild(el.status);
+    foot.appendChild(cancel);
+    foot.appendChild(el.save);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    dialog.addEventListener('submit', function (e) { e.preventDefault(); save(); });
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-settings') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_SETTINGS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/settings.js -->
+<!-- SHARED: ui/automations.js (edit shared/ui/automations.js, then run: npm run shared:sync) -->
+<script id="akc-automations">
+/* AKcelerateHQ automations: a header button (⚡), for admins only, that shows the jobs the app does by itself
+   (briefings, reminders, monthly routines) and lets the admin turn each one on or off, choose its time, run it now
+   and see what happened last time; with Google's limits for the account and how the app stays within them.
+   Shared by every kit app. Edit it only here (shared/ui/automations.js), then run: npm run shared:sync.
+
+   Server side: Automations in shared/kit/core/Triggers.gs (routes automations.list, .save, .run, .scheduler; admin
+   only). Every automation runs inside one hourly trigger (runAutomations), so turning more on never uses more of
+   Google's 20 triggers per person per app. A page with its own automations screen turns the button off with the
+   body attribute data-akc-automations="off".
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text, never as markup.
+   - Nothing is asked of the server until the admin opens the panel. */
+(function () {
+  'use strict';
+  if (window.AKC_AUTOMATIONS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var AUDIENCE = { team: 'For your team', customers: 'Reaches your customers', data: 'Updates your records' };
+  var state = { mounted: false, open: false, data: null, busy: false };
+  var el = {};
+
+  var CSS = [
+    '.akc-auto{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-auto.akc-floating{position:fixed;top:12px;right:116px;z-index:1000;margin:0}',
+    '@media (max-width:640px){.akc-auto.akc-auto-compact{display:none}}', // on a phone: ⚡ Automations in the settings dialog
+    '.akc-auto-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-auto-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-auto-btn:focus-visible,.akc-auto-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-auto-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-auto-backdrop[hidden]{display:none}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-auto-backdrop{justify-content:flex-start}}',
+    '.akc-auto-dialog{width:min(720px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-auto-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-auto-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-auto-body{padding:14px 20px 6px}',
+    '.akc-auto-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-sched{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:12px;' +
+      'background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-sched.akc-on{border-color:#86efac;background:#f0fdf4;color:#14532d}',
+    '.akc-auto-sched span{flex:1;min-width:220px}',
+    '.akc-auto-item{border:1px solid var(--ak-line,#e3e8f2);border-radius:12px;padding:10px 12px;margin-bottom:10px}',
+    '.akc-auto-item.akc-off{opacity:.72}',
+    '.akc-auto-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.akc-auto-top label{font-weight:650;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:200px}',
+    '.akc-auto-top input[type="checkbox"]{width:18px;height:18px;cursor:pointer}',
+    '.akc-auto-chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--ak-surface-2,#eef2ff);color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-chip.akc-customers{background:#fff1f2;color:#be123c}',
+    '.akc-auto-desc{margin:6px 0;color:var(--ak-ink-2,#334155);font-size:13px}',
+    '.akc-auto-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}',
+    '.akc-auto-ctl select{padding:5px 8px;border:1px solid var(--ak-line-strong,#cbd3e3);border-radius:8px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-auto-last{flex:1;min-width:180px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-last.akc-failed{color:#be123c}',
+    '.akc-auto-next{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-run,.akc-auto-sched button,.akc-auto-close{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-auto-sched button.akc-primary{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;font-weight:600}',
+    '.akc-auto-run[disabled],.akc-auto-sched button[disabled]{opacity:.6;cursor:default}',
+    '.akc-auto-limits{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-limits h3{margin:0 0 8px;font-size:14px}',
+    '.akc-auto-limits ul{margin:0;padding-left:18px}',
+    '.akc-auto-limits li{margin-bottom:7px;font-size:13px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-meter{height:6px;border-radius:999px;background:var(--ak-line,#e3e8f2);overflow:hidden;margin-top:4px;max-width:320px}',
+    '.akc-auto-meter i{display:block;height:100%;background:var(--ak-brand,#4f46e5)}',
+    '.akc-auto-meter.akc-high i{background:#e11d48}',
+    '.akc-auto-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function two(n) { return (n > 9 ? '' : '0') + n; }
+
+  function setStatus(text) { el.status.textContent = text || ''; }
+
+  function minutes(ms) { return Math.round((Number(ms) || 0) / 60000); }
+
+  /** "19 Nov, 08:03" from an ISO time, on the viewer's clock (the server records instants). */
+  function when(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  function lastLine(a) {
+    var l = a.last;
+    var m = a.lastManual;
+    var newest = l && m ? (m.at > l.at ? m : l) : (l || m);
+    if (!newest) return { text: 'Not run yet.', failed: false };
+    return { text: 'Last run ' + when(newest.at) + (newest.by === 'manual' ? ' (by hand)' : '') + ': ' + (newest.summary || 'Done'), failed: newest.ok === false };
+  }
+
+  function select(options, value, label) {
+    var s = node('select');
+    s.setAttribute('aria-label', label);
+    options.forEach(function (o) {
+      var opt = node('option', '', o[1]);
+      opt.value = String(o[0]);
+      if (String(o[0]) === String(value)) opt.selected = true;
+      s.appendChild(opt);
+    });
+    return s;
+  }
+
+  function save(id, change) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus('Saving…');
+    var payload = { id: id };
+    Object.keys(change).forEach(function (k) { payload[k] = change[k]; });
+    run('automations.save', payload).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(data && data.scheduler && data.scheduler.on ? 'Saved.' : 'Saved. Automations are off: turn them on above to let them run by themselves.');
+    }, function (err) {
+      state.busy = false;
+      setStatus('Not saved. ' + (err && err.message || ''));
+      load();
+    });
+  }
+
+  function runNow(a, button) {
+    if (state.busy) return;
+    if (a.audience === 'customers' && !window.confirm('Run "' + a.title + '" now? It sends messages to your customers.')) return;
+    state.busy = true;
+    button.disabled = true;
+    setStatus('Running "' + a.title + '"…');
+    run('automations.run', { id: a.id }).then(function (res) {
+      state.busy = false;
+      render(res.list);
+      setStatus(a.title + ': ' + ((res.result && res.result.summary) || 'Done'));
+    }, function (err) {
+      state.busy = false;
+      button.disabled = false;
+      setStatus('Did not run. ' + (err && err.message || ''));
+    });
+  }
+
+  function setScheduler(on) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus(on ? 'Turning automations on…' : 'Pausing automations…');
+    run('automations.scheduler', { on: on }).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(on ? 'Automations are on: the app checks every hour for what is due.' : 'Automations are paused.');
+    }, function (err) {
+      state.busy = false;
+      setStatus((err && err.message) || 'That did not work.');
+    });
+  }
+
+  function timeControls(a, ctl) {
+    if (a.schedule === 'weekly') {
+      ctl.appendChild(node('span', '', 'Every'));
+      var wd = select([1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, WEEKDAYS[d]]; }), a.day, 'Day of the week');
+      wd.addEventListener('change', function () { save(a.id, { day: Number(wd.value) }); });
+      ctl.appendChild(wd);
+    } else if (a.schedule === 'monthly') {
+      ctl.appendChild(node('span', '', 'On day'));
+      var days = [];
+      for (var d = 1; 28 >= d; d++) days.push([d, String(d)]);
+      var md = select(days, a.day, 'Day of the month');
+      md.addEventListener('change', function () { save(a.id, { day: Number(md.value) }); });
+      ctl.appendChild(md);
+    } else {
+      ctl.appendChild(node('span', '', 'Every day'));
+    }
+    ctl.appendChild(node('span', '', 'at'));
+    var hours = [];
+    for (var h = 0; 23 >= h; h++) hours.push([h, two(h) + ':00']);
+    var hs = select(hours, a.hour, 'Hour');
+    hs.addEventListener('change', function () { save(a.id, { hour: Number(hs.value) }); });
+    ctl.appendChild(hs);
+  }
+
+  function item(a) {
+    var box = node('div', 'akc-auto-item' + (a.on ? '' : ' akc-off'));
+    box.setAttribute('data-automation', a.id);
+    var top = node('div', 'akc-auto-top');
+    var label = node('label');
+    var check = node('input');
+    check.type = 'checkbox';
+    check.checked = !!a.on;
+    check.disabled = !!a.system;
+    check.setAttribute('aria-label', 'Run "' + a.title + '" by itself');
+    check.addEventListener('change', function () { save(a.id, { on: check.checked }); });
+    label.appendChild(check);
+    label.appendChild(document.createTextNode(a.title));
+    top.appendChild(label);
+    top.appendChild(node('span', 'akc-auto-chip' + (a.audience === 'customers' ? ' akc-customers' : ''), AUDIENCE[a.audience] || AUDIENCE.team));
+    box.appendChild(top);
+    if (a.description) box.appendChild(node('p', 'akc-auto-desc', a.description));
+
+    var ctl = node('div', 'akc-auto-ctl');
+    if (a.system || a.schedule === 'hourly') ctl.appendChild(node('span', '', a.when));
+    else timeControls(a, ctl);
+    var last = lastLine(a);
+    ctl.appendChild(node('span', 'akc-auto-last' + (last.failed ? ' akc-failed' : ''), last.text));
+    var go = node('button', 'akc-auto-run', 'Run now');
+    go.type = 'button';
+    go.addEventListener('click', function () { runNow(a, go); });
+    ctl.appendChild(go);
+    box.appendChild(ctl);
+    if (a.next) box.appendChild(node('div', 'akc-auto-next', a.next));
+    return box;
+  }
+
+  function meter(used, max) {
+    var m = node('div', 'akc-auto-meter' + (max && used / max * 100 >= 80 ? ' akc-high' : ''));
+    var fill = node('i');
+    fill.style.width = Math.min(100, max ? Math.round(used / max * 100) : 0) + '%';
+    m.appendChild(fill);
+    return m;
+  }
+
+  function limits(l) {
+    var box = node('div', 'akc-auto-limits');
+    box.appendChild(node('h3', '', 'Google\'s limits, and how this app stays within them'));
+    var ul = node('ul');
+    function li(text, used, max) {
+      var x = node('li', '', text);
+      if (max) x.appendChild(meter(used, max));
+      ul.appendChild(x);
+    }
+    li('Triggers: ' + l.triggersUsed + ' of ' + l.triggersMax + ' used by this app on your account. Every automation above runs inside one hourly check, so turning more of them on uses no more triggers.', l.triggersUsed, l.triggersMax);
+    li('Run time today: this app\'s automations ran ' + minutes(l.runtimeUsedMs) + ' minutes. Google allows ' + (l.gmail ? 'your Gmail account' : 'a free Google account') + ' 90 minutes a day' +
+      (l.gmail ? '' : ' (6 hours on Google Workspace)') + ' for all its apps and scripts together. If this app nears 90, automations wait until tomorrow; housekeeping still runs.', minutes(l.runtimeUsedMs), minutes(l.runtimeLimitMs));
+    if (l.emailsLeft !== null && l.emailsLeft !== undefined) {
+      li('E-mails left today: ' + l.emailsLeft + ' (Google allows about 100 a day on a free account, 1,500 on Google Workspace, for all your apps together). Briefings and reminders sent by e-mail count; notifications inside the app do not. Each person can keep these in the app only: bell, then preferences, "Follow-ups and daily digests".');
+    }
+    li('One run stops after ' + l.runMaxMinutes + ' minutes. Automations that do not fit run at the next hourly check.');
+    li('Times are a window, not a minute: Google runs the hourly check at a minute of its choosing, so an automation set for 08:00 runs between 08:00 and 09:00.');
+    li('Good habits: turn on what your team reads; keep monthly jobs at a quiet hour; several AKcelerateHQ apps on one Gmail account share these limits (a Google Workspace account has larger ones).');
+    box.appendChild(ul);
+    return box;
+  }
+
+  function schedulerBanner(data) {
+    var s = data.scheduler || {};
+    var box = node('div', 'akc-auto-sched' + (s.on ? ' akc-on' : ''));
+    var text;
+    if (s.on) {
+      text = 'Automations are on. The app checks every hour (' + (data.timeZone || 'your time zone') + ' time) for what is due.' +
+        (s.lastCheck ? ' Last check: ' + when(s.lastCheck) + '.' : ' The first check runs within the hour.');
+    } else if (s.installed) {
+      text = 'Automations are paused: nothing below runs by itself (housekeeping still does).';
+    } else {
+      text = 'Automations are not running yet: the hourly check is not set up for this app. Turning them on sets it up (it uses 1 of Google\'s 20 triggers).';
+    }
+    box.appendChild(node('span', '', text));
+    var toggle = node('button', s.on ? '' : 'akc-primary', s.on ? 'Pause all' : 'Turn on');
+    toggle.type = 'button';
+    toggle.addEventListener('click', function () { setScheduler(!s.on); });
+    box.appendChild(toggle);
+    return box;
+  }
+
+  function render(data) {
+    if (!data) return;
+    state.data = data;
+    el.list.replaceChildren();
+    el.list.appendChild(schedulerBanner(data));
+    (data.automations || []).forEach(function (a) { el.list.appendChild(item(a)); });
+    if (data.limits) el.list.appendChild(limits(data.limits));
+  }
+
+  function load() {
+    setStatus('Loading…');
+    return run('automations.list').then(function (data) {
+      if (!state.open) return;
+      render(data);
+      setStatus('');
+    }, function (err) {
+      setStatus('Could not load the automations. ' + (err && err.message || ''));
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-automations-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-automations-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    // On a phone the header has no room for another button: with the shared settings on this page, ⚡ moves into
+    // the settings dialog (shared/ui/settings.js reads window.AKC_SETTINGS_LINKS when it opens).
+    var viaSettings = document.body.getAttribute('data-akc-settings') !== 'off';
+    if (viaSettings) {
+      window.AKC_SETTINGS_LINKS = window.AKC_SETTINGS_LINKS || [];
+      window.AKC_SETTINGS_LINKS.push({ label: '⚡ Automations', title: 'What the app does by itself', onClick: open });
+    }
+    var wrap = node('div', 'akc-auto' + (host ? '' : ' akc-floating') + (viaSettings ? ' akc-auto-compact' : ''));
+    wrap.id = 'akc-automations-ui'; // not 'akc-automations': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-auto-btn', '⚡');
+    el.btn.type = 'button';
+    el.btn.title = 'Automations';
+    el.btn.setAttribute('aria-label', 'Automations');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var before = document.getElementById('akc-settings-ui') || document.getElementById('akc-inbox-ui');
+    if (before && before.parentNode === parent) parent.insertBefore(wrap, before);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-auto-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('div', 'akc-auto-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-automations-title');
+    var head = node('div', 'akc-auto-head');
+    var title = node('h2', '', 'Automations');
+    title.id = 'akc-automations-title';
+    var x = node('button', 'akc-auto-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    head.appendChild(title);
+    head.appendChild(x);
+    var body = node('div', 'akc-auto-body');
+    body.appendChild(node('p', 'akc-auto-intro', 'What this app does by itself: briefings for your team, reminders, monthly routines. Choose which ones run, and when. Ones that reach your customers stay off until you turn them on.'));
+    el.list = node('div');
+    body.appendChild(el.list);
+    var foot = node('div', 'akc-auto-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var done = node('button', 'akc-auto-close', 'Close');
+    done.type = 'button';
+    done.addEventListener('click', close);
+    foot.appendChild(el.status);
+    foot.appendChild(done);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-automations') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_AUTOMATIONS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open, loaded: !!state.data }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/automations.js -->
+</body>
+</html>

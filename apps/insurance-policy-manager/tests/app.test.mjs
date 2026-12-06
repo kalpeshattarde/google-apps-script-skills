@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGs } from './lib/load-gs.mjs';
+
+const FILES = ['src/Code.gs'];
+
+test('all files load in any order (no top-level cross-file references)', () => {
+  assert.doesNotThrow(() => loadGs(FILES));
+});
+
+test('setupDatabase creates the sheets and makes the first user admin', () => {
+  const { run } = loadGs(FILES, { activeUser: () => 'owner@example.com' });
+  run('setupDatabase()');
+  assert.equal(run("Auth.roleFor('owner@example.com')"), 'admin');
+  assert.equal(run("api('session.get').data.appName"), 'AKcelerateHQ Insurance Policy & Renewal Manager');
+});
+
+test('every page opens for an admin, with this app\'s branding', () => {
+  const { run, state } = loadGs(FILES, { activeUser: () => 'owner@example.com' });
+  run('setupDatabase()');
+  state.htmlFiles = new Set(['Index']);
+  const out = run('doGet({ parameter: {} })');
+  assert.equal(state.lastTemplate.name, 'Index');
+  const boot = JSON.parse(state.lastTemplate.bootJson);
+  assert.equal(boot.brand.appName, 'AKcelerateHQ Insurance Policy & Renewal Manager');
+  assert.equal(boot.brand.color, '#1d4ed8');
+  assert.ok(String(out.title).endsWith('AKcelerateHQ Insurance Policy & Renewal Manager'), 'Index title');
+});
+
+test('people not in _Users get no data', () => {
+  let user = 'owner@example.com';
+  const { run } = loadGs(FILES, { activeUser: () => user });
+  run('setupDatabase()');
+  user = 'stranger@example.com';
+  const resInternal = run("api('records.list', { table: '_Users' })");
+  assert.equal(resInternal.ok, false);
+  assert.equal(resInternal.error.code, 'NOT_FOUND');
+
+  const resTable = run("api('records.list', { table: 'Policies' })");
+  assert.equal(resTable.ok, false);
+  assert.equal(resTable.error.code, 'NOT_FOUND', 'its tables are internal: records.* serves none of them');
+});
+
+test('web-app visitors cannot run the set-up functions through google.script.run', () => {
+  let user = 'visitor@example.com';
+  const { run } = loadGs(FILES, { activeUser: () => user });
+  run('setupDatabase_()');
+  assert.throws(() => run('setupDatabase()'), (err) => err.code === 'FORBIDDEN');
+});

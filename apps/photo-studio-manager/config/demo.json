@@ -1,0 +1,7 @@
+{
+  "$comment": "DEMO: synthetic data, own Google resources, safe for public walkthroughs.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

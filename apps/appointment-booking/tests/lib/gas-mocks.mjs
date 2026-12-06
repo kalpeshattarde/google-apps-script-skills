@@ -1,0 +1,467 @@
+// In-memory fakes of the Apps Script services used by templates/.
+// They model documented behaviour that the templates depend on (2-D ranges,
+// '=' strings become formulas, leading apostrophe stores text, re-entrant
+// tryLock, CacheService limits, everyMinutes allowed values, no request
+// headers in doPost). They are NOT Apps Script: passing here means the logic
+// is consistent with these models, not that it runs unchanged in production.
+import crypto from 'node:crypto';
+
+// ------------------------------------------------------------------ Sheets
+class Cell {
+  constructor() { this.v = ''; this.f = ''; }
+}
+
+function storeValue(cell, value) {
+  if (typeof value === 'string' && value.startsWith("'")) { cell.v = value.slice(1); cell.f = ''; return; }
+  if (typeof value === 'string' && value.startsWith('=')) { cell.f = value; cell.v = '#FORMULA'; return; }
+  cell.f = '';
+  cell.v = value === undefined || value === null ? '' : value instanceof Date ? new Date(value.getTime()) : value;
+}
+
+function readValue(cell) {
+  if (cell.v instanceof Date) return new Date(cell.v.getTime());
+  return cell.v;
+}
+
+class FakeRange {
+  constructor(sheet, row, col, numRows, numCols) {
+    if (row < 1 || col < 1 || numRows < 1 || numCols < 1) {
+      throw new Error(`The coordinates of the range are outside the dimensions of the sheet. (${row},${col},${numRows},${numCols})`);
+    }
+    Object.assign(this, { sheet, row, col, numRows, numCols });
+    sheet.ss.stats.ranges++;
+  }
+  cell_(r, c) { return this.sheet.cell_(this.row + r, this.col + c); }
+  getValues() {
+    this.sheet.ss.stats.reads++;
+    const out = [];
+    for (let r = 0; r < this.numRows; r++) {
+      const row = [];
+      for (let c = 0; c < this.numCols; c++) row.push(readValue(this.sheet.peek_(this.row + r, this.col + c)));
+      out.push(row);
+    }
+    return out;
+  }
+  getDisplayValues() { return this.getValues().map(r => r.map(v => (v instanceof Date ? v.toISOString() : String(v)))); }
+  getFormulas() {
+    this.sheet.ss.stats.reads++;
+    const out = [];
+    for (let r = 0; r < this.numRows; r++) {
+      const row = [];
+      for (let c = 0; c < this.numCols; c++) row.push(this.sheet.peek_(this.row + r, this.col + c).f);
+      out.push(row);
+    }
+    return out;
+  }
+  getValue() { return this.getValues()[0][0]; }
+  setValues(values) {
+    if (!Array.isArray(values) || values.length !== this.numRows) {
+      throw new Error(`The number of rows in the data does not match the number of rows in the range. The data has ${values && values.length} but the range has ${this.numRows}.`);
+    }
+    values.forEach((row, r) => {
+      if (!Array.isArray(row) || row.length !== this.numCols) {
+        throw new Error(`The number of columns in the data does not match the number of columns in the range. The data has ${row && row.length} but the range has ${this.numCols}.`);
+      }
+      row.forEach((v, c) => {
+        if (typeof v === 'function' || (v && typeof v === 'object' && !(v instanceof Date))) throw new Error('Cannot convert object to cell value');
+        storeValue(this.cell_(r, c), v);
+      });
+    });
+    this.sheet.ss.stats.writes++;
+    return this;
+  }
+  setValue(v) { return this.setValues([[v]]); }
+  clearContent() {
+    for (let r = 0; r < this.numRows; r++) for (let c = 0; c < this.numCols; c++) storeValue(this.cell_(r, c), '');
+    this.sheet.ss.stats.writes++;
+    return this;
+  }
+  setNumberFormat(f) { this.sheet.formats.push({ row: this.row, col: this.col, f }); return this; }
+  setFontWeight() { return this; }
+  setBackground() { return this; }
+  setDataValidation(rule) { this.sheet.validations.push({ row: this.row, col: this.col, rule }); return this; }
+  getSheet() { return this.sheet; }
+  getRow() { return this.row; }
+  getColumn() { return this.col; }
+  getNumRows() { return this.numRows; }
+  getNumColumns() { return this.numCols; }
+}
+
+class FakeSheet {
+  constructor(ss, name) {
+    this.ss = ss; this.name = name; this.rows = []; this.frozen = 0; this.formats = []; this.validations = [];
+  }
+  getName() { return this.name; }
+  cell_(r, c) {
+    while (this.rows.length < r) this.rows.push([]);
+    const row = this.rows[r - 1];
+    while (row.length < c) row.push(new Cell());
+    return row[c - 1];
+  }
+  peek_(r, c) {
+    const row = this.rows[r - 1];
+    return (row && row[c - 1]) || new Cell();
+  }
+  hasContent_(cell) { return cell.f !== '' || (cell.v !== '' && cell.v !== null && cell.v !== undefined); }
+  getLastRow() {
+    for (let r = this.rows.length; r >= 1; r--) if (this.rows[r - 1].some(c => this.hasContent_(c))) return r;
+    return 0;
+  }
+  getLastColumn() {
+    let max = 0;
+    this.rows.forEach(row => row.forEach((c, i) => { if (this.hasContent_(c)) max = Math.max(max, i + 1); }));
+    return max;
+  }
+  getMaxRows() { return Math.max(1000, this.rows.length); }
+  getMaxColumns() { return Math.max(26, this.getLastColumn()); }
+  getRange(row, col, numRows = 1, numCols = 1) {
+    if (typeof row === 'string') throw new Error('A1 notation not supported by the fake');
+    return new FakeRange(this, row, col, numRows, numCols);
+  }
+  getDataRange() { return new FakeRange(this, 1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); }
+  appendRow(values) {
+    const r = this.getLastRow() + 1;
+    values.forEach((v, i) => storeValue(this.cell_(r, i + 1), v));
+    this.ss.stats.appends++;
+    return this;
+  }
+  deleteRow(r) { this.rows.splice(r - 1, 1); this.ss.stats.writes++; return this; }
+  deleteRows(start, n) { this.rows.splice(start - 1, n); this.ss.stats.writes++; return this; }
+  setFrozenRows(n) { this.frozen = n; return this; }
+  // Test helpers
+  toObjects() {
+    const v = this.getDataRange().getValues();
+    const h = v[0];
+    return v.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]])));
+  }
+}
+
+class FakeSpreadsheet {
+  constructor(id = 'fake-ss') {
+    this.id = id; this.sheets = new Map(); this.stats = { reads: 0, writes: 0, appends: 0, ranges: 0, flushes: 0 };
+  }
+  getId() { return this.id; }
+  getSheetByName(n) { return this.sheets.get(n) || null; }
+  insertSheet(n) {
+    if (this.sheets.has(n)) throw new Error(`A sheet with the name "${n}" already exists.`);
+    const s = new FakeSheet(this, n); this.sheets.set(n, s); return s;
+  }
+  getSheets() { return [...this.sheets.values()]; }
+  toast() {}
+  /** The user's selection (bound-script sidebar/dialog context). Set with select_(). */
+  getActiveRange() { return this.activeRange || null; }
+  // Test helper: simulate the user selecting a cell.
+  select_(sheetName, row, col = 1) {
+    const s = this.getSheetByName(sheetName);
+    this.activeRange = s ? new FakeRange(s, row, col, 1, 1) : null;
+    return this.activeRange;
+  }
+}
+
+/** Apps Script Byte[] (signed numbers, possibly from another VM realm) → Buffer; strings pass through. */
+function bytesOrString(v) {
+  return Array.isArray(v) ? Buffer.from(v.map(b => b & 0xff)) : v;
+}
+
+function validationBuilder() {
+  const rule = {};
+  const b = {
+    requireValueInList(list, show) { rule.list = list; rule.show = show; return b; },
+    requireCheckbox() { rule.checkbox = true; return b; },
+    setAllowInvalid(x) { rule.allowInvalid = x; return b; },
+    build() { return rule; }
+  };
+  return b;
+}
+
+// ---------------------------------------------------------- date helpers
+function tzParts(date, timeZone) {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    second: '2-digit', hourCycle: 'h23', weekday: 'short'
+  });
+  const parts = Object.fromEntries(fmt.formatToParts(date).map(p => [p.type, p.value]));
+  return parts;
+}
+
+function formatDate(date, timeZone, pattern) {
+  if (!(date instanceof Date) || isNaN(date)) throw new Error('Invalid argument: date');
+  const p = tzParts(date, timeZone);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const H = parseInt(p.hour, 10);
+  const tokens = {
+    yyyy: p.year, MMM: months[parseInt(p.month, 10) - 1], MM: p.month, dd: p.day, HH: p.hour.padStart(2, '0'),
+    mm: p.minute, ss: p.second, EEE: p.weekday, h: String(H % 12 === 0 ? 12 : H % 12), a: H < 12 ? 'AM' : 'PM',
+    d: String(parseInt(p.day, 10)) // day of the month without a leading zero, as Apps Script's formatDate ("Sat, 21 Nov")
+  };
+  let out = '';
+  for (let i = 0; i < pattern.length;) {
+    if (pattern[i] === "'") { const j = pattern.indexOf("'", i + 1); out += pattern.slice(i + 1, j); i = j + 1; continue; }
+    const tok = ['yyyy', 'MMM', 'MM', 'dd', 'd', 'HH', 'mm', 'ss', 'EEE', 'h', 'a'].find(t => pattern.startsWith(t, i));
+    if (tok) { out += tokens[tok]; i += tok.length; } else { out += pattern[i]; i++; }
+  }
+  return out;
+}
+
+function zonedToUtc(y, mo, d, h, mi, s, timeZone) {
+  let guess = Date.UTC(y, mo - 1, d, h, mi, s);
+  for (let k = 0; k < 2; k++) {
+    const p = tzParts(new Date(guess), timeZone);
+    const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+    guess += Date.UTC(y, mo - 1, d, h, mi, s) - asUtc;
+  }
+  return new Date(guess);
+}
+
+function parseDate(text, timeZone, pattern) {
+  const map = { 'yyyy-MM-dd': /^(\d{4})-(\d{2})-(\d{2})$/, "yyyy-MM-dd'T'HH:mm": /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/, 'yyyy-MM-dd HH:mm:ss': /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/ };
+  const re = map[pattern];
+  if (!re) throw new Error('Fake parseDate: unsupported pattern ' + pattern);
+  const m = re.exec(text);
+  if (!m) throw new Error('Unparseable date: "' + text + '"');
+  return zonedToUtc(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), timeZone);
+}
+
+// --------------------------------------------------------- environment
+export function createGasEnvironment(options = {}) {
+  const state = {
+    timeZone: options.timeZone || 'Asia/Kolkata',
+    activeUser: options.activeUser === undefined ? 'owner@example.com' : options.activeUser,
+    // The account the script runs as: the owner in a "execute as me" web app or the editor.
+    effectiveUser: options.effectiveUser === undefined ? 'owner@example.com' : options.effectiveUser,
+    spreadsheet: new FakeSpreadsheet(),
+    scriptProps: new Map(),
+    cache: new Map(),
+    lockHeld: false,
+    lockContention: false, // true → tryLock returns false, waitLock throws
+    lockAcquisitions: 0,
+    sleptMs: 0,
+    fetchCalls: [],
+    fetchResponder: () => ({ status: 200, body: '{}' }),
+    triggers: [],
+    nextTriggerId: 1,
+    mail: [],
+    mailQuota: 100,
+    calendarEvents: [],
+    logs: [],
+    flushes: 0
+  };
+
+  const props = {
+    getProperty: k => (state.scriptProps.has(k) ? state.scriptProps.get(k) : null),
+    setProperty(k, v) {
+      const s = String(v);
+      if (s.length > 9 * 1024) throw new Error('Argument too large: value');
+      state.scriptProps.set(k, s); return props;
+    },
+    deleteProperty(k) { state.scriptProps.delete(k); return props; },
+    getProperties: () => Object.fromEntries(state.scriptProps),
+    setProperties(obj) { Object.entries(obj).forEach(([k, v]) => props.setProperty(k, v)); return props; }
+  };
+
+  const cache = {
+    get: k => { const e = state.cache.get(k); return e ? e.v : null; },
+    put(k, v, ttl = 600) {
+      if (String(k).length > 250) throw new Error('Cache key too long');
+      if (String(v).length > 100 * 1024) throw new Error('Argument too large: value');
+      if (ttl < 1 || ttl > 21600) throw new Error('Invalid expiration');
+      state.cache.set(k, { v: String(v), ttl });
+    },
+    remove: k => { state.cache.delete(k); },
+    getAll: keys => Object.fromEntries(keys.filter(k => state.cache.has(k)).map(k => [k, state.cache.get(k).v])),
+    putAll(obj, ttl) { Object.entries(obj).forEach(([k, v]) => cache.put(k, v, ttl)); }
+  };
+
+  const lock = {
+    tryLock() {
+      if (state.lockHeld) return true; // documented: no effect if already acquired
+      if (state.lockContention) return false;
+      state.lockHeld = true; state.lockAcquisitions++; return true;
+    },
+    waitLock(ms) { if (!lock.tryLock(ms)) throw new Error('Lock timeout: another process was holding the lock for too long.'); },
+    releaseLock() { state.lockHeld = false; },
+    hasLock: () => state.lockHeld
+  };
+
+  function triggerBuilder(handler) {
+    const spec = { handler, kind: null };
+    const create = () => {
+      const t = {
+        id: 'trig-' + state.nextTriggerId++, spec,
+        getUniqueId() { return this.id; },
+        getHandlerFunction: () => handler,
+        getEventType: () => (spec.kind === 'clock' ? 'CLOCK' : String(spec.event || '').toUpperCase()),
+        getTriggerSource: () => (spec.kind === 'clock' ? 'CLOCK' : 'SPREADSHEETS')
+      };
+      state.triggers.push(t);
+      if (state.triggers.length > 20) { state.triggers.pop(); throw new Error('This script has too many triggers. Triggers must be deleted from the script before more can be added.'); }
+      return t;
+    };
+    const clock = {
+      everyMinutes(n) { if (![1, 5, 10, 15, 30].includes(n)) throw new Error('Invalid argument: minutes. Must be 1, 5, 10, 15 or 30'); spec.everyMinutes = n; return clock; },
+      everyHours(n) { spec.everyHours = n; return clock; },
+      everyDays(n) { spec.everyDays = n; return clock; },
+      everyWeeks(n) { spec.everyWeeks = n; return clock; },
+      atHour(h) { spec.atHour = h; return clock; },
+      nearMinute(m) { spec.nearMinute = m; return clock; },
+      onWeekDay(d) { if (!d) throw new Error('Invalid argument: day'); spec.weekDay = d; return clock; },
+      inTimezone(z) { spec.tz = z; return clock; },
+      after(ms) { spec.after = ms; return clock; },
+      at(date) { spec.at = date; return clock; },
+      create
+    };
+    return {
+      timeBased() { spec.kind = 'clock'; return clock; },
+      forSpreadsheet() {
+        spec.kind = 'spreadsheet';
+        const ev = {};
+        ['onEdit', 'onChange', 'onOpen', 'onFormSubmit'].forEach(name => { ev[name] = () => { spec.event = name; return { create }; }; });
+        return ev;
+      },
+      forForm() { spec.kind = 'form'; return { onFormSubmit: () => { spec.event = 'onFormSubmit'; return { create }; } }; }
+    };
+  }
+
+  function outputObject(content) {
+    const o = {
+      content, mime: 'TEXT', title: '', meta: {}, width: null, height: null, xfo: null, favicon: null,
+      setMimeType(m) { o.mime = m; return o; }, getContent: () => o.content, setTitle(t) { o.title = t; return o; },
+      setFaviconUrl(u) { o.favicon = u; return o; },
+      addMetaTag(n, c) { o.meta[n] = c; return o; }, setXFrameOptionsMode(m) { o.xfo = m; return o; },
+      setWidth(w) { o.width = w; return o; }, setHeight(h) { o.height = h; return o; }, setSandboxMode() { return o; }
+    };
+    return o;
+  }
+
+  state.driveFolders = new Map([['uploads', { id: 'uploads', files: [] }], ['elsewhere', { id: 'elsewhere', files: [] }]]);
+  state.driveFiles = new Map();
+  const iter = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
+  function fileObj(f) {
+    return {
+      getId: () => f.id, getName: () => f.name, getMimeType: () => f.mime, getSize: () => f.bytes.length,
+      getUrl: () => 'https://drive.google.com/file/d/' + f.id + '/view', getDateCreated: () => f.created,
+      setDescription: d => { f.description = d; }, isTrashed: () => f.trashed, setTrashed: v => { f.trashed = !!v; },
+      getParents: () => iter(f.parents.map(id => ({ getId: () => id })))
+    };
+  }
+  function folderObj(folder) {
+    return {
+      getId: () => folder.id,
+      createFile(blob) {
+        const f = { id: 'file' + (state.driveFiles.size + 1), name: blob.name, mime: blob.type, bytes: blob.data, parents: [folder.id], trashed: false, created: new Date(), description: '' };
+        state.driveFiles.set(f.id, f);
+        folder.files.push(f.id);
+        return fileObj(f);
+      },
+      getFiles: () => iter(folder.files.map(id => fileObj(state.driveFiles.get(id))))
+    };
+  }
+
+  const calendar = {
+    getId: () => 'primary',
+    getEvents: (start, end) => state.calendarEvents.filter(e => e.start < end && e.end > start).map(wrapEvent),
+    getEventById: (id) => { const ev = state.calendarEvents.find(e => e.id === id); return ev ? wrapEvent(ev) : null; },
+    createEvent(title, start, end, opts) {
+      const ev = { id: 'evt-' + (state.calendarEvents.length + 1) + '@google.com', title, start: new Date(start), end: new Date(end), opts };
+      state.calendarEvents.push(ev);
+      return wrapEvent(ev);
+    }
+  };
+  function wrapEvent(ev) {
+    return {
+      getId: () => ev.id, getTitle: () => ev.title, getStartTime: () => new Date(ev.start), getEndTime: () => new Date(ev.end),
+      deleteEvent: () => { state.calendarEvents = state.calendarEvents.filter(e => e !== ev); }
+    };
+  }
+
+  const globals = {
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => state.spreadsheet,
+      openById: () => state.spreadsheet,
+      flush: () => { state.flushes++; state.spreadsheet.stats.flushes++; },
+      newDataValidation: validationBuilder,
+      getUi: () => {
+        const menu = { addItem: () => menu, addSeparator: () => menu, addSubMenu: () => menu, addToUi: () => {} };
+        return { createMenu: () => menu, showSidebar: html => { state.sidebar = html; }, showModalDialog: (html, title) => { state.dialog = { html, title }; }, alert: () => 'OK' };
+      }
+    },
+    LockService: { getScriptLock: () => lock, getUserLock: () => lock, getDocumentLock: () => lock },
+    PropertiesService: { getScriptProperties: () => props, getUserProperties: () => props, getDocumentProperties: () => props },
+    CacheService: { getScriptCache: () => cache, getUserCache: () => cache, getDocumentCache: () => cache },
+    Utilities: {
+      getUuid: () => crypto.randomUUID(),
+      sleep: ms => { state.sleptMs += ms; },
+      formatDate,
+      parseDate,
+      // Both documented overloads: (String, String) and (Byte[], Byte[]) — Byte[] values are signed (-128…127).
+      computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', bytesOrString(key)).update(bytesOrString(value)).digest()).map(b => (b > 127 ? b - 256 : b)),
+      computeDigest: (alg, value) => Array.from(crypto.createHash(String(alg).toLowerCase().replace('_', '')).update(bytesOrString(value)).digest()).map(b => (b > 127 ? b - 256 : b)),
+      DigestAlgorithm: { SHA_256: 'sha256', MD5: 'md5', SHA_1: 'sha1' },
+      base64Encode: v => Buffer.from(typeof v === 'string' ? v : Uint8Array.from(v.map(b => b & 0xff))).toString('base64'),
+      base64Decode: s => Array.from(Buffer.from(s, 'base64')).map(b => (b > 127 ? b - 256 : b)),
+      newBlob: (data, type, name) => ({ data, type, name, getBytes: () => Buffer.from(String(data)), getDataAsString: () => String(data), setName(n) { this.name = n; return this; } })
+    },
+    Session: {
+      getScriptTimeZone: () => state.timeZone,
+      getActiveUser: () => ({ getEmail: () => (typeof state.activeUser === 'function' ? state.activeUser() : state.activeUser) || '' }),
+      getEffectiveUser: () => ({ getEmail: () => (typeof state.effectiveUser === 'function' ? state.effectiveUser() : state.effectiveUser) || '' })
+    },
+    Logger: { log: (...a) => state.logs.push(['Logger', ...a]) },
+    console: {
+      log: (...a) => state.logs.push(['log', ...a]), info: (...a) => state.logs.push(['info', ...a]),
+      warn: (...a) => state.logs.push(['warn', ...a]), error: (...a) => state.logs.push(['error', ...a])
+    },
+    UrlFetchApp: {
+      fetch(url, params = {}) {
+        state.fetchCalls.push({ url, params });
+        const r = state.fetchResponder(url, params, state.fetchCalls.length);
+        if (r instanceof Error) throw r;
+        const status = r.status || 200;
+        if (status >= 400 && !params.muteHttpExceptions) throw new Error(`Request failed for ${url} returned code ${status}`);
+        return { getResponseCode: () => status, getContentText: () => (typeof r.body === 'string' ? r.body : JSON.stringify(r.body)), getAllHeaders: () => r.headers || {}, getHeaders: () => r.headers || {} };
+      },
+      fetchAll(requests) { return requests.map(req => globals.UrlFetchApp.fetch(req.url, req)); }
+    },
+    ContentService: { createTextOutput: text => outputObject(text), MimeType: { TEXT: 'TEXT', JSON: 'JSON', CSV: 'CSV' } },
+    HtmlService: {
+      // state.htmlFiles (Set of names), when set, makes missing files throw like Apps Script does.
+      createTemplateFromFile: name => {
+        if (state.htmlFiles && !state.htmlFiles.has(name)) throw new Error('No HTML file named ' + name + ' was found.');
+        const t = { name, evaluate: () => outputObject('<template ' + name + '>') };
+        state.lastTemplate = t;
+        return t;
+      },
+      createHtmlOutputFromFile: name => outputObject('<file ' + name + '>'),
+      createHtmlOutput: html => outputObject(html),
+      XFrameOptionsMode: { DEFAULT: 'DEFAULT', ALLOWALL: 'ALLOWALL' }
+    },
+    ScriptApp: {
+      newTrigger: triggerBuilder,
+      getProjectTriggers: () => state.triggers.slice(),
+      deleteTrigger: t => { state.triggers = state.triggers.filter(x => x.id !== t.id); },
+      WeekDay: { MONDAY: 'MONDAY', TUESDAY: 'TUESDAY', WEDNESDAY: 'WEDNESDAY', THURSDAY: 'THURSDAY', FRIDAY: 'FRIDAY', SATURDAY: 'SATURDAY', SUNDAY: 'SUNDAY' },
+      getOAuthToken: () => 'fake-token',
+      getService: () => ({ getUrl: () => state.webAppUrl || '' })
+    },
+    MailApp: {
+      sendEmail: (...args) => { if (state.mailQuota <= 0) throw new Error('Service invoked too many times for one day: email.'); state.mailQuota--; state.mail.push(args.length === 1 ? args[0] : { to: args[0], subject: args[1], body: args[2], ...(args[3] || {}) }); },
+      getRemainingDailyQuota: () => state.mailQuota
+    },
+    CalendarApp: { getDefaultCalendar: () => calendar, getCalendarById: () => calendar },
+    DriveApp: {
+      getFolderById(id) {
+        const f = state.driveFolders.get(id);
+        if (!f) throw new Error('No item with the given ID could be found, or you do not have permission to access it.');
+        return folderObj(f);
+      },
+      getFileById(id) {
+        const f = state.driveFiles.get(id);
+        if (!f) throw new Error('No item with the given ID could be found, or you do not have permission to access it.');
+        return fileObj(f);
+      }
+    },
+    Buffer: undefined
+  };
+
+  return { globals, state };
+}

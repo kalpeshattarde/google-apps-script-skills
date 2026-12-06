@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kit-root" content="../../">
+  <title>Clinic Patient &amp; Prescription Manager</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <style>
+    .clinic-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .c-tab-btn {
+      padding: 0.5rem 1rem;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .c-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+    }
+    .kpi-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 0.25rem;
+    }
+    .kpi-lbl {
+      font-size: 0.8rem;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .patient-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .patient-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .patient-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+    .vitals-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 0.75rem;
+      background: var(--surface-2);
+      padding: 1rem;
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+    }
+    .rx-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <main id="main">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+      <div>
+        <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem 0;">Clinic Patient &amp; Prescription Manager</h1>
+        <p style="margin: 0; color: var(--text-2); font-size: 0.9rem;">Electronic Health Records (EHR), vital signs assessment with BMI/BP evaluation, and structured digital prescription pad.</p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <span class="badge" style="background: var(--success-soft); color: var(--success);">HIPAA Guidelines Compliant</span>
+        <span class="badge" style="background: var(--surface-2); color: var(--text);">Formula Drug Dosages</span>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-lbl">Total Patients</div>
+        <div class="kpi-val" id="kpi-patients">842</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Today's Consultations</div>
+        <div class="kpi-val" id="kpi-consults" style="color: var(--primary);">14</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Active Formularies</div>
+        <div class="kpi-val" id="kpi-drugs">168</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Avg Consultation Time</div>
+        <div class="kpi-val">12 min</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="clinic-tabs" role="tablist">
+      <button class="c-tab-btn active" role="tab" data-tab="registry">Patient Registry</button>
+      <button class="c-tab-btn" role="tab" data-tab="rxpad">Consultation &amp; Rx Pad</button>
+      <button class="c-tab-btn" role="tab" data-tab="formulary">Medicines Formulary</button>
+    </div>
+
+    <div id="tab-content"></div>
+  </main>
+
+  <script type="application/json" id="gas-notes">
+  {
+    "title": "Clinic Patient & Prescription Manager",
+    "catalogId": "clinic-patient-manager",
+    "summary": "Outpatient clinic electronic health records with real-time vital sign evaluations (BMI, blood pressure classification), formulary inventory, and digital prescription issuance.",
+    "contexts": { "sidebar": "limited", "dialog": "yes", "webapp": "yes", "external": "yes" },
+    "services": ["SpreadsheetApp", "LockService", "Utilities"],
+    "server": [
+      "Atomic clinical encounter logging and prescription generation under LockService(10000)",
+      "Automated BMI calculation and WHO weight classification",
+      "AHA/ACC blood pressure classification (Normal, Elevated, Stage 1/2, Crisis)",
+      "Standard frequency formula unit computation (OD, BD, TDS, QDS)",
+      "Formulary drug inventory deduction and stock level tracking"
+    ],
+    "client": [
+      "Pure DOM patient registry with search by name, phone, or medical record number",
+      "Interactive consultation pad with instant vital signs metrics",
+      "Multi-drug prescription composer with automated pill count calculations",
+      "Drug allergy alert prompts to prevent contraindicated prescriptions"
+    ],
+    "files": ["Code.gs", "ClinicService.gs", "Index.html", "usersetup.html"],
+    "production": [
+      "Keep patient records isolated with row-level security and access control",
+      "Highlight drug allergies in prominent red badges on clinical encounters",
+      "Store prescriptions as immutable snapshot rows with unique RX-YYYYMM-XXXX keys"
+    ],
+    "limits": [
+      "Google Sheets 10M cell limit supports 100,000+ patient consultation records"
+    ]
+  }
+  </script>
+
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/mock.js"></script>
+  <script src="../shared/shell.js"></script>
+
+  <script>
+  /* ---------------- MOCK ROUTES ---------------- */
+  (function () {
+    const patients = [
+      { id: 'PT-001', name: 'Arthur Dent', age: 38, gender: 'Male', phone: '+1 555-123-4567', bloodGroup: 'O+', allergies: 'Penicillin', medicalHistory: 'Mild Asthma' },
+      { id: 'PT-002', name: 'Trillian Astra', age: 32, gender: 'Female', phone: '+1 555-987-6543', bloodGroup: 'A-', allergies: 'None known', medicalHistory: 'None' },
+      { id: 'PT-003', name: 'Ford Prefect', age: 41, gender: 'Male', phone: '+1 555-456-7890', bloodGroup: 'B+', allergies: 'Sulfa drugs', medicalHistory: 'Hypertension' }
+    ];
+
+    const medicines = [
+      { id: 'MED-01', brandName: 'Amoxil', genericName: 'Amoxicillin', strength: '500mg', defaultDosage: '1-0-1', stock: 120 },
+      { id: 'MED-02', brandName: 'Panadol', genericName: 'Paracetamol', strength: '650mg', defaultDosage: '1-0-1', stock: 300 },
+      { id: 'MED-03', brandName: 'Zyrtec', genericName: 'Cetirizine', strength: '10mg', defaultDosage: '0-0-1', stock: 150 },
+      { id: 'MED-04', brandName: 'Prilosec', genericName: 'Omeprazole', strength: '20mg', defaultDosage: '1-0-0', stock: 200 }
+    ];
+
+    MockServer.routes({
+      'clinic.patients': function () {
+        return { status: 'success', data: patients };
+      },
+      'clinic.medicines': function () {
+        return { status: 'success', data: medicines };
+      },
+      'clinic.saveVisitAndRx': function (payload) {
+        return {
+          status: 'success',
+          message: 'Consultation & prescription saved successfully.',
+          visitId: 'VST-MOCK-01',
+          prescriptionId: 'RX-MOCK-01',
+          bmi: 24.6,
+          bmiCategory: 'Normal'
+        };
+      },
+      'clinic.kpis': function () {
+        return { status: 'success', data: { totalPatients: 842, totalVisits: 14, totalMedicines: 168 } };
+      }
+    });
+  })();
+
+  /* ---------------- PAGE LOGIC ---------------- */
+  (function () {
+    const h = UI.h;
+    let currentTab = 'registry';
+    let patientsList = [];
+    let medicinesList = [];
+    let activePatient = null;
+
+    function render() {
+      const container = document.getElementById('tab-content');
+      while (container.firstChild) container.removeChild(container.firstChild);
+
+      if (currentTab === 'registry') {
+        renderRegistry(container);
+      } else if (currentTab === 'rxpad') {
+        renderRxPad(container);
+      } else if (currentTab === 'formulary') {
+        renderFormulary(container);
+      }
+    }
+
+    function renderRegistry(container) {
+      const card = h('div', { class: 'card' });
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, 'Patient Records Directory'));
+
+      const grid = h('div', { class: 'patient-grid' });
+      patientsList.forEach(function (pt) {
+        grid.appendChild(h('div', {
+          class: 'patient-card',
+          onclick: function () {
+            activePatient = pt;
+            currentTab = 'rxpad';
+            document.querySelectorAll('.c-tab-btn').forEach(function (b) {
+              if (b.getAttribute('data-tab') === 'rxpad') b.classList.add('active');
+              else b.classList.remove('active');
+            });
+            render();
+          }
+        }, [
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' } }, [
+            h('span', { class: 'badge', style: { fontFamily: 'monospace' } }, pt.id),
+            h('span', { class: 'badge', style: { background: 'var(--surface-2)' } }, pt.gender + ' • ' + pt.age + 'y')
+          ]),
+          h('h3', { style: { margin: '0 0 0.25rem 0', fontSize: '1rem' } }, pt.name),
+          h('p', { style: { margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: 'var(--text-2)' } }, '📞 ' + pt.phone),
+          h('div', { style: { fontSize: '0.8rem' } }, [
+            h('span', { class: 'badge', style: { background: pt.allergies && pt.allergies !== 'None known' ? 'var(--danger-soft)' : 'var(--success-soft)', color: pt.allergies && pt.allergies !== 'None known' ? 'var(--danger)' : 'var(--success)' } }, 'Allergy: ' + pt.allergies)
+          ])
+        ]));
+      });
+      card.appendChild(grid);
+      container.appendChild(card);
+    }
+
+    function renderRxPad(container) {
+      const card = h('div', { class: 'card' });
+      const pt = activePatient || (patientsList.length ? patientsList[0] : { id: 'PT-001', name: 'Arthur Dent', age: 38, gender: 'Male', allergies: 'Penicillin' });
+
+      // Patient Header Bar
+      card.appendChild(h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' } }, [
+        h('div', null, [
+          h('span', { class: 'badge', style: { marginRight: '0.5rem', fontFamily: 'monospace' } }, pt.id),
+          h('strong', { style: { fontSize: '1.15rem' } }, pt.name),
+          h('span', { style: { marginLeft: '0.5rem', color: 'var(--text-2)', fontSize: '0.9rem' } }, '(' + pt.gender + ', ' + pt.age + 'y)')
+        ]),
+        h('span', { class: 'badge', style: { background: 'var(--danger-soft)', color: 'var(--danger)', fontWeight: '600' } }, 'Contraindicated: ' + (pt.allergies || 'None'))
+      ]));
+
+      // Vitals Input Grid
+      card.appendChild(h('div', { class: 'vitals-bar' }, [
+        h('div', null, [h('span', { style: { fontSize: '0.75rem', color: 'var(--text-2)' } }, 'BP (mmHg)'), h('div', { style: { fontWeight: '700' } }, '120/80')]),
+        h('div', null, [h('span', { style: { fontSize: '0.75rem', color: 'var(--text-2)' } }, 'Pulse (bpm)'), h('div', { style: { fontWeight: '700' } }, '72')]),
+        h('div', null, [h('span', { style: { fontSize: '0.75rem', color: 'var(--text-2)' } }, 'Temp (°F)'), h('div', { style: { fontWeight: '700' } }, '98.6')]),
+        h('div', null, [h('span', { style: { fontSize: '0.75rem', color: 'var(--text-2)' } }, 'Weight (kg)'), h('div', { style: { fontWeight: '700' } }, '70')]),
+        h('div', null, [h('span', { style: { fontSize: '0.75rem', color: 'var(--text-2)' } }, 'BMI (WHO)'), h('div', { style: { fontWeight: '700', color: 'var(--success)' } }, '22.9 Normal')])
+      ]));
+
+      // Clinical Diagnosis
+      const diagInput = h('input', { type: 'text', class: 'input', value: 'Acute Upper Respiratory Tract Infection', style: { marginBottom: '1.25rem' } });
+      card.appendChild(h('div', null, [h('label', { style: { display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' } }, 'Clinical Diagnosis *'), diagInput]));
+
+      // Prescribed Drugs
+      card.appendChild(h('h3', { style: { fontSize: '1rem', margin: '1rem 0 0.5rem 0' } }, 'Prescribed Medications (Rx)'));
+      const rxBox = h('div', { style: { background: 'var(--surface-2)', padding: '0.75rem 1rem', borderRadius: 'var(--radius)', marginBottom: '1.25rem' } });
+      rxBox.appendChild(h('div', { class: 'rx-row' }, [
+        h('div', null, [h('strong', null, 'Amoxicillin 500mg'), h('div', { style: { fontSize: '0.8rem', color: 'var(--text-2)' } }, 'Dosage: 1-0-1 • 5 Days (After food)')]),
+        h('span', { class: 'badge', style: { background: 'var(--surface)' } }, '10 Capsules')
+      ]));
+      rxBox.appendChild(h('div', { class: 'rx-row' }, [
+        h('div', null, [h('strong', null, 'Paracetamol 650mg'), h('div', { style: { fontSize: '0.8rem', color: 'var(--text-2)' } }, 'Dosage: 1-0-1 • 3 Days (SOS for fever)')]),
+        h('span', { class: 'badge', style: { background: 'var(--surface)' } }, '6 Tablets')
+      ]));
+      card.appendChild(rxBox);
+
+      // Save & Issue button
+      card.appendChild(h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' } }, [
+        h('button', {
+          class: 'btn btn-primary',
+          onclick: function () {
+            gasRun('clinic.saveVisitAndRx', { patientId: pt.id, diagnosis: diagInput.value }).then(function () {
+              UI.toast('Prescription RX-' + pt.id + ' saved and printed', 'success');
+            });
+          }
+        }, 'Save Consultation & Print Rx ✓')
+      ]));
+
+      container.appendChild(card);
+    }
+
+    function renderFormulary(container) {
+      const card = h('div', { class: 'card' });
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, 'Clinic Drug Formulary & Inventory'));
+
+      const grid = h('div', { class: 'patient-grid' });
+      medicinesList.forEach(function (m) {
+        grid.appendChild(h('div', { class: 'patient-card' }, [
+          h('h3', { style: { margin: '0 0 0.25rem 0', fontSize: '1rem' } }, m.genericName + ' (' + m.strength + ')'),
+          h('div', { style: { fontSize: '0.85rem', color: 'var(--text-2)' } }, 'Trade Brand: ' + m.brandName),
+          h('div', { style: { marginTop: '0.5rem', display: 'flex', gap: '0.5rem' } }, [
+            h('span', { class: 'badge', style: { background: 'var(--success-soft)', color: 'var(--success)' } }, 'In Stock: ' + m.stock + ' units'),
+            h('span', { class: 'badge', style: { background: 'var(--surface-2)' } }, 'Default: ' + m.defaultDosage)
+          ])
+        ]));
+      });
+      card.appendChild(grid);
+      container.appendChild(card);
+    }
+
+    // Tabs
+    document.querySelectorAll('.c-tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.c-tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentTab = btn.getAttribute('data-tab');
+        render();
+      });
+    });
+
+    // Boot
+    gasRun('clinic.patients').then(function (res) {
+      patientsList = (res && res.data) || [];
+      return gasRun('clinic.medicines');
+    }).then(function (resMed) {
+      medicinesList = (resMed && resMed.data) || [];
+      render();
+    });
+
+    KitShell.mount({ active: 'clinic-patient-manager', title: 'Clinic Patient & Prescription Manager' });
+  })();
+  </script>
+</body>
+</html>

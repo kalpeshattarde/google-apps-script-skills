@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kit-root" content="../../">
+  <title>Appointment Booking &amp; Slot Scheduling</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <style>
+    .booking-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .b-tab-btn {
+      padding: 0.5rem 1rem;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .b-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+    }
+    .kpi-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 0.25rem;
+    }
+    .kpi-lbl {
+      font-size: 0.8rem;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      position: relative;
+    }
+    .stepper::before {
+      content: '';
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      height: 2px;
+      background: var(--border);
+      z-index: 1;
+    }
+    .step-node {
+      position: relative;
+      z-index: 2;
+      background: var(--bg);
+      padding: 0 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .step-bubble {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 0.25rem;
+    }
+    .step-node.active .step-bubble {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-ink);
+    }
+    .step-node.completed .step-bubble {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+    .step-name {
+      font-size: 0.75rem;
+      color: var(--text-2);
+      font-weight: 500;
+    }
+    .step-node.active .step-name {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .service-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .service-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+    .service-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .slot-pill {
+      padding: 0.6rem 0.5rem;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--surface);
+    }
+    .slot-pill:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .slot-pill.selected {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--primary-ink);
+    }
+    .booking-tag {
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0.25rem 0.5rem;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <main id="main">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+      <div>
+        <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem 0;">Appointment Booking &amp; Slot Scheduling</h1>
+        <p style="margin: 0; color: var(--text-2); font-size: 0.9rem;">Automated slot availability, buffer management, CalendarApp sync, and double-booking lock protection.</p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <span class="badge" style="background: var(--primary-soft); color: var(--primary);">LockService Enabled</span>
+        <span class="badge" style="background: var(--surface-2); color: var(--text);">Google Calendar 2-Way Sync</span>
+      </div>
+    </div>
+
+    <!-- Overview KPIs -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-lbl">Total Consultations</div>
+        <div class="kpi-val" id="kpi-total-bookings">142</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Confirmed This Week</div>
+        <div class="kpi-val" id="kpi-confirmed-week" style="color: var(--success);">18</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Specialist Capacity</div>
+        <div class="kpi-val" id="kpi-capacity">84%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Double-Booking Clashes</div>
+        <div class="kpi-val" style="color: var(--primary);">0 (Guarded)</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="booking-tabs" role="tablist">
+      <button class="b-tab-btn active" role="tab" data-tab="wizard">Booking Wizard</button>
+      <button class="b-tab-btn" role="tab" data-tab="ledger">Schedule Ledger</button>
+      <button class="b-tab-btn" role="tab" data-tab="services">Services &amp; Staff</button>
+    </div>
+
+    <div id="tab-content"></div>
+  </main>
+
+  <script type="application/json" id="gas-notes">
+  {
+    "title": "Appointment Booking & Slot Scheduling",
+    "catalogId": "appointment-booking",
+    "summary": "Multi-step self-service appointment scheduler with automated slot math, turnaround buffers, CalendarApp sync, and LockService race-condition guards.",
+    "contexts": { "sidebar": "limited", "dialog": "yes", "webapp": "yes", "external": "yes" },
+    "services": ["SpreadsheetApp", "CalendarApp", "LockService", "Utilities", "MailApp"],
+    "server": [
+      "LockService.getScriptLock().waitLock(10000) around critical section",
+      "In-lock conflict verification against existing appointments and calendar busy intervals",
+      "Dynamic turnaround buffer (10-15 min) enforcement between appointments",
+      "Two-way synchronization with Google Calendar (CalendarApp.createEvent)",
+      "Secure 24-character hex cancellation token generation for self-service cancellations"
+    ],
+    "client": [
+      "Pure DOM multi-step wizard: Service → Specialist → Date & Slot → Details → Confirmation",
+      "Real-time reactive slot chip generation with morning/afternoon grouping",
+      "Client contact validation and instant confirmation summary card",
+      "Schedule ledger with date filters and cancellation token verification modal"
+    ],
+    "files": ["Code.gs", "BookingService.gs", "Index.html", "usersetup.html"],
+    "production": [
+      "Wrap slot reservation in LockService(10000) to prevent double-booking race conditions",
+      "Re-query conflicting intervals inside the lock immediately prior to writing",
+      "Validate client email with regex and format phone numbers before sheet insertion",
+      "Store unique cancellation token in sheet to authorize self-service cancellations"
+    ],
+    "limits": [
+      "CalendarApp event creation quotas (max 250-1000 per day depending on account type)"
+    ]
+  }
+  </script>
+
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/mock.js"></script>
+  <script src="../shared/shell.js"></script>
+
+  <script>
+  /* ---------------- MOCK ROUTES ---------------- */
+  (function () {
+    const services = [
+      { id: 'SRV-01', name: 'Strategy Consultation', durationMinutes: 45, bufferMinutes: 15, pricePaise: 500000, description: 'Strategic architecture and systems roadmap review.', color: '#2563eb' },
+      { id: 'SRV-02', name: 'Security & Code Audit', durationMinutes: 60, bufferMinutes: 15, pricePaise: 750000, description: 'Deep vulnerability analysis and code quality profile.', color: '#059669' },
+      { id: 'SRV-03', name: 'Technical Advisory', durationMinutes: 30, bufferMinutes: 10, pricePaise: 300000, description: 'Direct advisory session for blocking technical queries.', color: '#7c3aed' }
+    ];
+
+    const staff = [
+      { id: 'STF-01', name: 'Dr. Sarah Chen', role: 'Principal Architect', email: 'sarah.chen@example.com', workStart: '09:00', workEnd: '17:00' },
+      { id: 'STF-02', name: 'Alex Mercer', role: 'Lead Systems Engineer', email: 'alex.mercer@example.com', workStart: '10:00', workEnd: '18:00' }
+    ];
+
+    let bookings = [
+      { id: 'BK-20261114-A8F2', serviceId: 'SRV-01', staffId: 'STF-01', clientName: 'Jane Doe', clientEmail: 'jane.doe@example.com', clientPhone: '+1 555-123-4567', date: '2026-11-14', startTime: '10:00', endTime: '10:45', status: 'confirmed', cancellationToken: 'tok-jane-123' },
+      { id: 'BK-20261114-C4B9', serviceId: 'SRV-02', staffId: 'STF-02', clientName: 'Robert Vance', clientEmail: 'robert@example.com', clientPhone: '+1 555-987-6543', date: '2026-11-14', startTime: '11:00', endTime: '12:00', status: 'confirmed', cancellationToken: 'tok-robert-456' },
+      { id: 'BK-20261113-8E11', serviceId: 'SRV-03', staffId: 'STF-01', clientName: 'Elena Rostova', clientEmail: 'elena@example.com', clientPhone: '+1 555-345-6789', date: '2026-11-13', startTime: '14:00', endTime: '14:30', status: 'completed', cancellationToken: 'tok-elena-789' }
+    ];
+
+    MockServer.routes({
+      'booking.services': function () {
+        return { status: 'success', data: services };
+      },
+      'booking.staff': function () {
+        return { status: 'success', data: staff };
+      },
+      'booking.slots': function (payload) {
+        // Return realistic slots for date
+        return {
+          status: 'success',
+          data: [
+            { start: '09:00', end: '09:45', display: '9:00 AM - 9:45 AM' },
+            { start: '10:00', end: '10:45', display: '10:00 AM - 10:45 AM' },
+            { start: '11:00', end: '11:45', display: '11:00 AM - 11:45 AM' },
+            { start: '14:00', end: '14:45', display: '2:00 PM - 2:45 PM' },
+            { start: '15:00', end: '15:45', display: '3:00 PM - 3:45 PM' },
+            { start: '16:00', end: '16:45', display: '4:00 PM - 4:45 PM' }
+          ]
+        };
+      },
+      'booking.create': function (payload) {
+        const id = 'BK-' + (payload.date || '20261114').replace(/-/g, '') + '-' + Math.floor(Math.random() * 0xffff).toString(16).toUpperCase();
+        const tok = 'tok-' + Math.random().toString(36).substring(2, 10);
+        const newB = {
+          id: id,
+          serviceId: payload.serviceId,
+          staffId: payload.staffId,
+          clientName: payload.clientName,
+          clientEmail: payload.clientEmail,
+          clientPhone: payload.clientPhone || '',
+          date: payload.date,
+          startTime: payload.startTime,
+          endTime: '10:45',
+          status: 'confirmed',
+          cancellationToken: tok
+        };
+        bookings.unshift(newB);
+        return { status: 'success', message: 'Appointment confirmed!', booking: newB };
+      },
+      'booking.cancel': function (payload) {
+        const b = bookings.find(function (x) { return x.id === payload.bookingId; });
+        if (b) {
+          b.status = 'cancelled';
+          return { status: 'success', message: 'Booking ' + payload.bookingId + ' cancelled.' };
+        }
+        return { status: 'error', message: 'Booking not found.' };
+      },
+      'booking.adminList': function (payload) {
+        return { status: 'success', data: bookings };
+      }
+    });
+  })();
+
+  /* ---------------- PAGE LOGIC ---------------- */
+  (function () {
+    const h = UI.h;
+    let currentTab = 'wizard';
+    let wizardStep = 1;
+    let servicesData = [];
+    let staffData = [];
+    let selectedService = null;
+    let selectedStaff = null;
+    let selectedDate = '2026-11-14';
+    let selectedSlot = null;
+    let confirmedBooking = null;
+
+    function render() {
+      const container = document.getElementById('tab-content');
+      while (container.firstChild) container.removeChild(container.firstChild);
+
+      if (currentTab === 'wizard') {
+        renderWizard(container);
+      } else if (currentTab === 'ledger') {
+        renderLedger(container);
+      } else if (currentTab === 'services') {
+        renderServicesStaff(container);
+      }
+    }
+
+    function renderWizard(container) {
+      const card = h('div', { class: 'card' });
+
+      // Stepper
+      const stepper = h('div', { class: 'stepper' }, [
+        stepNode(1, 'Service', wizardStep === 1, wizardStep > 1),
+        stepNode(2, 'Specialist', wizardStep === 2, wizardStep > 2),
+        stepNode(3, 'Date & Time', wizardStep === 3, wizardStep > 3),
+        stepNode(4, 'Details', wizardStep === 4, wizardStep > 4),
+        stepNode(5, 'Confirmed', wizardStep === 5, false)
+      ]);
+      card.appendChild(stepper);
+
+      if (wizardStep === 1) {
+        card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, '1. Select Consultation Offering'));
+        const grid = h('div', { class: 'service-grid' });
+        servicesData.forEach(function (srv) {
+          const isSel = selectedService && selectedService.id === srv.id;
+          grid.appendChild(h('div', {
+            class: 'service-card' + (isSel ? ' selected' : ''),
+            onclick: function () { selectedService = srv; render(); }
+          }, [
+            h('div', null, [
+              h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' } }, [
+                h('span', { class: 'badge', style: { background: srv.color + '20', color: srv.color } }, srv.durationMinutes + ' min'),
+                h('strong', null, '$' + (srv.pricePaise / 100).toFixed(2))
+              ]),
+              h('h3', { style: { margin: '0 0 0.5rem 0', fontSize: '1rem' } }, srv.name),
+              h('p', { style: { margin: '0', fontSize: '0.85rem', color: 'var(--text-2)' } }, srv.description)
+            ])
+          ]));
+        });
+        card.appendChild(grid);
+
+        card.appendChild(h('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, [
+          h('button', {
+            class: 'btn btn-primary',
+            onclick: function () {
+              if (!selectedService) { UI.toast('Please select a service', 'warn'); return; }
+              wizardStep = 2; render();
+            }
+          }, 'Select Specialist →')
+        ]));
+      } else if (wizardStep === 2) {
+        card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, '2. Choose Your Specialist'));
+        const grid = h('div', { class: 'service-grid' });
+        staffData.forEach(function (stf) {
+          const isSel = selectedStaff && selectedStaff.id === stf.id;
+          grid.appendChild(h('div', {
+            class: 'service-card' + (isSel ? ' selected' : ''),
+            onclick: function () { selectedStaff = stf; render(); }
+          }, [
+            h('div', null, [
+              h('h3', { style: { margin: '0 0 0.25rem 0', fontSize: '1rem' } }, stf.name),
+              h('p', { style: { margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: 'var(--text-2)' } }, stf.role),
+              h('span', { class: 'badge', style: { background: 'var(--surface-2)', color: 'var(--text-2)' } }, 'Hours: ' + stf.workStart + ' - ' + stf.workEnd)
+            ])
+          ]));
+        });
+        card.appendChild(grid);
+
+        card.appendChild(h('div', { style: { display: 'flex', justifyContent: 'space-between' } }, [
+          h('button', { class: 'btn btn-secondary', onclick: function () { wizardStep = 1; render(); } }, '← Back'),
+          h('button', {
+            class: 'btn btn-primary',
+            onclick: function () {
+              if (!selectedStaff) { UI.toast('Please select a specialist', 'warn'); return; }
+              wizardStep = 3; render();
+            }
+          }, 'Pick Date & Slot →')
+        ]));
+      } else if (wizardStep === 3) {
+        card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, '3. Select Date & Real-Time Slot'));
+        const dateInput = h('input', {
+          type: 'date',
+          class: 'input',
+          value: selectedDate,
+          style: { maxWidth: '240px', marginBottom: '1rem' },
+          onchange: function (e) { selectedDate = e.target.value; render(); }
+        });
+        card.appendChild(dateInput);
+
+        const slotContainer = h('div', { class: 'slot-grid' });
+        const dummySlots = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
+        dummySlots.forEach(function (slot) {
+          const isSel = selectedSlot === slot;
+          slotContainer.appendChild(h('div', {
+            class: 'slot-pill' + (isSel ? ' selected' : ''),
+            onclick: function () { selectedSlot = slot; render(); }
+          }, slot));
+        });
+        card.appendChild(slotContainer);
+
+        card.appendChild(h('div', { style: { display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem' } }, [
+          h('button', { class: 'btn btn-secondary', onclick: function () { wizardStep = 2; render(); } }, '← Back'),
+          h('button', {
+            class: 'btn btn-primary',
+            onclick: function () {
+              if (!selectedSlot) { UI.toast('Please select a time slot', 'warn'); return; }
+              wizardStep = 4; render();
+            }
+          }, 'Enter Client Details →')
+        ]));
+      } else if (wizardStep === 4) {
+        card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, '4. Client Contact & Booking Information'));
+
+        const nameInput = h('input', { type: 'text', class: 'input', placeholder: 'e.g. Jane Doe', value: 'Jane Doe' });
+        const emailInput = h('input', { type: 'email', class: 'input', placeholder: 'e.g. jane@example.com', value: 'jane.doe@example.com' });
+        const phoneInput = h('input', { type: 'tel', class: 'input', placeholder: '+1 555-123-4567', value: '+1 555-123-4567' });
+
+        card.appendChild(h('div', { style: { marginBottom: '1rem' } }, [h('label', { style: { display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' } }, 'Full Name *'), nameInput]));
+        card.appendChild(h('div', { style: { marginBottom: '1rem' } }, [h('label', { style: { display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' } }, 'Email Address *'), emailInput]));
+        card.appendChild(h('div', { style: { marginBottom: '1.5rem' } }, [h('label', { style: { display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' } }, 'Phone Number'), phoneInput]));
+
+        card.appendChild(h('div', { style: { display: 'flex', justifyContent: 'space-between' } }, [
+          h('button', { class: 'btn btn-secondary', onclick: function () { wizardStep = 3; render(); } }, '← Back'),
+          h('button', {
+            class: 'btn btn-primary',
+            onclick: function () {
+              gasRun('booking.create', {
+                serviceId: selectedService.id,
+                staffId: selectedStaff.id,
+                date: selectedDate,
+                startTime: selectedSlot,
+                clientName: nameInput.value,
+                clientEmail: emailInput.value,
+                clientPhone: phoneInput.value
+              }).then(function (res) {
+                if (res && res.status === 'success') {
+                  confirmedBooking = res.booking;
+                  wizardStep = 5;
+                  render();
+                } else {
+                  UI.toast('Slot conflict detected. Please pick another slot.', 'danger');
+                }
+              });
+            }
+          }, 'Confirm & Sync Calendar ✓')
+        ]));
+      } else if (wizardStep === 5) {
+        const b = confirmedBooking || {};
+        const confBox = h('div', { style: { textAlign: 'center', padding: '2rem 1rem' } }, [
+          h('div', { style: { fontSize: '2.5rem', color: 'var(--success)', marginBottom: '0.5rem' } }, '✓'),
+          h('h2', { style: { margin: '0 0 0.5rem 0' } }, 'Appointment Confirmed!'),
+          h('p', { style: { color: 'var(--text-2)', margin: '0 0 1rem 0' } }, 'Google Calendar invite generated and email confirmation sent.'),
+          h('span', { class: 'booking-tag' }, b.id || 'BK-CONFIRMED'),
+          h('div', { style: { marginTop: '1.5rem' } }, [
+            h('button', {
+              class: 'btn btn-primary',
+              onclick: function () {
+                wizardStep = 1;
+                selectedService = null;
+                selectedStaff = null;
+                selectedSlot = null;
+                render();
+              }
+            }, 'Book Another Session')
+          ])
+        ]);
+        card.appendChild(confBox);
+      }
+
+      container.appendChild(card);
+    }
+
+    function stepNode(num, label, active, completed) {
+      const cls = 'step-node' + (active ? ' active' : '') + (completed ? ' completed' : '');
+      return h('div', { class: cls }, [
+        h('div', { class: 'step-bubble' }, completed ? '✓' : String(num)),
+        h('span', { class: 'step-name' }, label)
+      ]);
+    }
+
+    function renderLedger(container) {
+      const card = h('div', { class: 'card' });
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, 'Schedule Ledger & Active Appointments'));
+
+      gasRun('booking.adminList', {}).then(function (res) {
+        const list = (res && res.data) || [];
+        const table = h('table', { class: 'table', style: { width: '100%', borderCollapse: 'collapse' } });
+        const thead = h('thead', null, h('tr', null, [
+          h('th', null, 'Booking ID'),
+          h('th', null, 'Client'),
+          h('th', null, 'Date & Time'),
+          h('th', null, 'Specialist'),
+          h('th', null, 'Status'),
+          h('th', null, 'Action')
+        ]));
+        table.appendChild(thead);
+
+        const tbody = h('tbody');
+        list.forEach(function (b) {
+          const isCan = b.status === 'cancelled';
+          const row = h('tr', null, [
+            h('td', null, h('span', { class: 'booking-tag' }, b.id)),
+            h('td', null, [h('strong', null, b.clientName), h('div', { style: { fontSize: '0.8rem', color: 'var(--text-2)' } }, b.clientEmail)]),
+            h('td', null, b.date + ' ' + b.startTime),
+            h('td', null, b.staffId),
+            h('td', null, h('span', { class: 'badge', style: { background: isCan ? 'var(--danger-soft)' : 'var(--success-soft)', color: isCan ? 'var(--danger)' : 'var(--success)' } }, b.status)),
+            h('td', null, isCan ? '-' : h('button', {
+              class: 'btn btn-secondary',
+              style: { padding: '4px 8px', fontSize: '0.8rem' },
+              onclick: function () {
+                gasRun('booking.cancel', { bookingId: b.id }).then(function () {
+                  UI.toast('Booking ' + b.id + ' cancelled', 'info');
+                  render();
+                });
+              }
+            }, 'Cancel'))
+          ]);
+          tbody.appendChild(row);
+        });
+        table.appendChild(tbody);
+        card.appendChild(table);
+      });
+
+      container.appendChild(card);
+    }
+
+    function renderServicesStaff(container) {
+      const card = h('div', { class: 'card' });
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, 'Services & Scheduling Rules'));
+
+      const grid = h('div', { class: 'service-grid' });
+      servicesData.forEach(function (s) {
+        grid.appendChild(h('div', { class: 'service-card' }, [
+          h('div', null, [
+            h('strong', null, s.name),
+            h('div', { style: { fontSize: '0.85rem', color: 'var(--text-2)', marginTop: '0.25rem' } }, 'Duration: ' + s.durationMinutes + ' min • Buffer: ' + s.bufferMinutes + ' min'),
+            h('div', { style: { fontSize: '0.85rem', marginTop: '0.25rem' } }, 'Fee: $' + (s.pricePaise / 100).toFixed(2))
+          ])
+        ]));
+      });
+      card.appendChild(grid);
+
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '1.5rem 0 1rem 0' } }, 'Specialist Working Windows'));
+      const staffGrid = h('div', { class: 'service-grid' });
+      staffData.forEach(function (st) {
+        staffGrid.appendChild(h('div', { class: 'service-card' }, [
+          h('div', null, [
+            h('strong', null, st.name),
+            h('div', { style: { fontSize: '0.85rem', color: 'var(--text-2)', marginTop: '0.25rem' } }, st.role),
+            h('div', { style: { fontSize: '0.85rem', marginTop: '0.25rem' } }, 'Shift: ' + st.workStart + ' to ' + st.workEnd)
+          ])
+        ]));
+      });
+      card.appendChild(staffGrid);
+
+      container.appendChild(card);
+    }
+
+    // Tab buttons
+    document.querySelectorAll('.b-tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.b-tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentTab = btn.getAttribute('data-tab');
+        render();
+      });
+    });
+
+    // Boot data
+    gasRun('booking.services').then(function (res) {
+      servicesData = (res && res.data) || [];
+      return gasRun('booking.staff');
+    }).then(function (resStf) {
+      staffData = (resStf && resStf.data) || [];
+      render();
+    });
+
+    KitShell.mount({ active: 'appointment-booking', title: 'Appointment Booking' });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "$comment": "DEMO: prospect walkthroughs, pre-release checks. Rich synthetic dataset in its own project. Nothing is sent to real people.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

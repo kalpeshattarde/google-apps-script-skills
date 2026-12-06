@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Attendance &amp; Check-In Kiosk</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-hover: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --radius: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+  h1 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; cursor: pointer; text-decoration: none; font-size: 13px; }
+  .btn:hover { background: #f1f5f9; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-sm { padding: 4px 8px; font-size: 12px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+  .tag-success { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+  .tag-warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+  .tag-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+  .viewfinder { position: relative; background: #0f172a; border-radius: var(--radius); overflow: hidden; aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; max-height: 280px; margin-bottom: 12px; }
+  .scan-laser { position: absolute; top: 0; left: 10%; right: 10%; height: 3px; background: linear-gradient(90deg, transparent, #10b981, transparent); animation: scanLaser 2s infinite alternate; }
+  @keyframes scanLaser { 0% { top: 15%; } 100% { top: 85%; } }
+  .target-box { width: 140px; height: 140px; border: 2px dashed rgba(16, 185, 129, 0.6); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #10b981; font-size: 11px; font-weight: 700; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+  .table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .table th, .table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  .table th { background: #f8fafc; font-weight: 600; color: var(--muted); }
+  .badge-card { text-align: center; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); max-width: 340px; margin: 0 auto; }
+  .toast { position: fixed; bottom: 16px; right: 16px; padding: 10px 14px; background: #0f172a; color: #fff; border-radius: 4px; font-size: 12px; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 1000; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>📱 QR Attendance Kiosk</h1>
+    <div style="display:flex; gap:6px">
+      <button id="btn-mode" type="button" class="btn btn-sm">My Badge View</button>
+      <button id="btn-refresh" type="button" class="btn btn-sm">Refresh</button>
+    </div>
+  </div>
+
+  <div id="scanner-pane">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px">
+        <strong>Gate 1 Camera Scanner</strong>
+        <span class="tag tag-success">📍 Geofence Active (22m)</span>
+      </div>
+
+      <div class="viewfinder">
+        <div class="scan-laser"></div>
+        <div class="target-box">SCAN QR BADGE</div>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap">
+        <button id="btn-scan-1" type="button" class="btn btn-primary btn-sm">Scan Alice Smith (ENG)</button>
+        <button id="btn-scan-2" type="button" class="btn btn-sm">Scan Rahul Sharma (MKT)</button>
+        <button id="btn-scan-tampered" type="button" class="btn btn-sm" style="color:var(--danger)">Scan Bad Badge</button>
+      </div>
+
+      <div id="punch-result" style="margin-top:10px" hidden></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px">
+        <strong>Today's Punch Log</strong>
+        <span id="log-count" class="muted" style="font-size:12px">0 punches</span>
+      </div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Attendee</th>
+            <th>Dept</th>
+            <th>Time</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="log-tbody">
+          <tr><td colspan="4" style="text-align:center; color:var(--muted)">Loading punches...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="badge-pane" hidden>
+    <div class="badge-card">
+      <div style="width:48px; height:48px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; font-weight:bold">AS</div>
+      <h2 style="margin:0; font-size:16px">Alice Smith</h2>
+      <div class="muted" style="font-size:12px">Engineering Lead &bull; ID: EMP-101</div>
+
+      <div style="background:#fff; border:1px solid var(--border); padding:10px; border-radius:8px; display:inline-block; margin:14px 0">
+        <svg width="140" height="140" viewBox="0 0 100 100">
+          <rect width="100" height="100" fill="#ffffff" />
+          <path d="M10,10 h30 v30 h-30 z M15,15 v20 h20 v-20 z M20,20 h10 v10 h-10 z" fill="#0f172a" />
+          <path d="M60,10 h30 v30 h-30 z M65,15 v20 h20 v-20 z M70,20 h10 v10 h-10 z" fill="#0f172a" />
+          <path d="M10,60 h30 v30 h-30 z M15,65 v20 h20 v-20 z M20,70 h10 v10 h-10 z" fill="#0f172a" />
+          <rect x="45" y="15" width="8" height="8" fill="#0f172a" />
+          <rect x="45" y="45" width="18" height="18" fill="#0f766e" />
+          <rect x="75" y="75" width="15" height="15" fill="#0f172a" />
+        </svg>
+      </div>
+
+      <div>
+        <span class="tag tag-success">⏱️ Refreshes in <span id="badge-timer">54s</span></span>
+      </div>
+      <div class="muted" style="font-family:monospace; font-size:10px; margin-top:8px">sig: 8d2c...verified_hmac</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+  var isBadge = false;
+  var timerVal = 54;
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 3000);
+  }
+
+  function callServer(fn, args, cb, errCb) {
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(cb)
+        .withFailureHandler(errCb || function(err) { showToast(err.message); })[fn](args);
+    } else {
+      setTimeout(function() {
+        if (fn === 'getTodayLedger') {
+          cb({
+            records: [
+              { id: 'p1', name: 'Alice Smith', dept: 'Engineering', punchIn: '09:02 AM', status: 'On-Time' },
+              { id: 'p2', name: 'David Kim', dept: 'Operations', punchIn: '09:14 AM', status: 'On-Time' }
+            ],
+            stats: { total: 2, onTime: 2, late: 0 }
+          });
+        } else if (fn === 'recordAttendancePunch') {
+          if (args && args.token === 'INVALID_TOKEN') {
+            if (errCb) errCb(new Error('Integrity verification failed: Invalid HMAC signature'));
+            return;
+          }
+          cb({
+            status: 'success',
+            record: { name: args.name || 'Staff', dept: args.dept || 'Engineering', punchIn: '09:20 AM', status: 'On-Time' },
+            message: 'Check-in confirmed'
+          });
+        }
+      }, 300);
+    }
+  }
+
+  function loadLedger() {
+    callServer('getTodayLedger', 'all', function(res) {
+      var tbody = document.getElementById('log-tbody');
+      while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+
+      var countEl = document.getElementById('log-count');
+      countEl.textContent = (res.records ? res.records.length : 0) + ' punches';
+
+      if (!res.records || res.records.length === 0) {
+        var tr = document.createElement('tr');
+        var td = document.createElement('td');
+        td.colSpan = 4;
+        td.style.textAlign = 'center';
+        td.style.color = '#64748b';
+        td.textContent = 'No punches logged yet.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      res.records.forEach(function(r) {
+        var tr = document.createElement('tr');
+
+        var tdName = document.createElement('td');
+        tdName.style.fontWeight = 'bold';
+        tdName.textContent = r.name;
+        tr.appendChild(tdName);
+
+        var tdDept = document.createElement('td');
+        tdDept.textContent = r.dept;
+        tr.appendChild(tdDept);
+
+        var tdTime = document.createElement('td');
+        tdTime.textContent = r.punchIn;
+        tr.appendChild(tdTime);
+
+        var tdStatus = document.createElement('td');
+        var tag = document.createElement('span');
+        tag.className = 'tag ' + (r.status === 'On-Time' ? 'tag-success' : 'tag-warning');
+        tag.textContent = r.status;
+        tdStatus.appendChild(tag);
+        tr.appendChild(tdStatus);
+
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  function handleScan(name, dept, token) {
+    var resDiv = document.getElementById('punch-result');
+    callServer('recordAttendancePunch', { name: name, dept: dept, token: token }, function(res) {
+      resDiv.hidden = false;
+      resDiv.style.background = 'rgba(16, 185, 129, 0.1)';
+      resDiv.style.border = '1px solid #10b981';
+      resDiv.style.padding = '8px';
+      resDiv.style.borderRadius = '4px';
+      resDiv.style.fontSize = '12px';
+      resDiv.textContent = '✅ Punch Accepted: ' + res.record.name + ' (' + res.record.status + ' at ' + res.record.punchIn + ')';
+      showToast('Checked in: ' + res.record.name);
+      loadLedger();
+    }, function(err) {
+      resDiv.hidden = false;
+      resDiv.style.background = 'rgba(239, 68, 68, 0.1)';
+      resDiv.style.border = '1px solid #ef4444';
+      resDiv.style.padding = '8px';
+      resDiv.style.borderRadius = '4px';
+      resDiv.style.fontSize = '12px';
+      resDiv.textContent = '⛔ Rejected: ' + err.message;
+      showToast(err.message);
+    });
+  }
+
+  document.getElementById('btn-mode').addEventListener('click', function() {
+    isBadge = !isBadge;
+    document.getElementById('scanner-pane').hidden = isBadge;
+    document.getElementById('badge-pane').hidden = !isBadge;
+    this.textContent = isBadge ? 'Kiosk Scanner' : 'My Badge View';
+  });
+
+  document.getElementById('btn-refresh').addEventListener('click', loadLedger);
+
+  document.getElementById('btn-scan-1').addEventListener('click', function() {
+    handleScan('Alice Smith', 'Engineering', 'v1:EMP-101:alice@example.com:1730000000:sig_valid');
+  });
+
+  document.getElementById('btn-scan-2').addEventListener('click', function() {
+    handleScan('Rahul Sharma', 'Marketing', 'v1:EMP-102:rahul@example.com:1730000000:sig_valid');
+  });
+
+  document.getElementById('btn-scan-tampered').addEventListener('click', function() {
+    handleScan('Unknown Staff', 'Engineering', 'INVALID_TOKEN');
+  });
+
+  setInterval(function() {
+    timerVal--;
+    if (timerVal <= 0) timerVal = 60;
+    var timerEl = document.getElementById('badge-timer');
+    if (timerEl) timerEl.textContent = timerVal + 's';
+  }, 1000);
+
+  loadLedger();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+/* ==========================================================================
+   Identity: ATELIER (jewellers, goldsmiths, made-to-order luxury)
+
+   A jeweller's counter: ivory paper, a velvet sidebar with a gold hairline,
+   KPI tiles like velvet trays in a double gold frame with engraved serif
+   figures, gold buttons, wide-spaced small capitals. Quiet and expensive.
+
+   Comes after shared/ui/theme.css. The velvet takes its tint from the app's
+   --primary; the metal is always gold.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Didot", "Bodoni MT", "Playfair Display", "Cormorant Garamond", "Palatino Linotype", Georgia, serif;
+  --ak-gold: #c9a227;
+  --ak-gold-2: #f1d98a;
+  --ak-gold-ink: #7a5f0e;
+  --ak-velvet: color-mix(in oklab, var(--ak-brand) 16%, #130c09);
+  --ak-radius: 2px;
+  --ak-radius-sm: 2px;
+  --ak-tile-radius: 2px;
+  --ak-bg: #f9f4e8;
+  --ak-surface: #fffdf7;
+  --ak-surface-2: #fbf6ea;
+  --ak-surface-3: #f3ead6;
+  --ak-line: #eadfc4;
+  --ak-line-strong: #d6c79e;
+  --ak-grad-sidebar: radial-gradient(120% 50% at 0% 0%, rgba(255, 255, 255, .07) 0%, transparent 60%), linear-gradient(180deg, var(--ak-velvet) 0%, #0b0705 100%);
+  --ak-tile-ink: var(--ak-gold-2);
+  --ak-tile-label: #f5ecd6;
+  --ak-tile-foot: rgba(245, 236, 214, .74);
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #0c0907;
+  --ak-surface: #171210;
+  --ak-surface-2: #120e0c;
+  --ak-surface-3: #211a16;
+  --ak-line: #33291f;
+  --ak-line-strong: #4a3b2a;
+  --ak-gold-ink: var(--ak-gold-2);
+}
+body { background-image: none; }
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar { background-color: var(--ak-velvet); box-shadow: inset -1px 0 0 var(--ak-gold), 10px 0 30px -22px rgba(40, 20, 0, .6); }
+.app-sidebar :is(.brand-title, .brand-text, .sidebar-brand), .layout > .sidebar .brand b { font-family: var(--ak-font-display); letter-spacing: .03em; }
+.app-sidebar :is(.brand-badge, .sidebar-logo), .layout > .sidebar .mark { background: transparent; background-image: none; border-radius: 0; box-shadow: inset 0 0 0 1px var(--ak-gold); color: var(--ak-gold-2); }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 0; letter-spacing: .04em; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: rgba(201, 162, 39, .1);
+  color: var(--ak-gold-2);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px var(--ak-gold);
+}
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { background: var(--ak-surface); border-image: none; border-bottom: 1px solid var(--ak-gold); box-shadow: 0 3px 0 -2px var(--ak-line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.page-title, .main > .top h1, .top-header .header-title, .top-header :is(h1, h2) { font-family: var(--ak-font-display); font-weight: 600; letter-spacing: .03em; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-image: none;
+  border: 1px solid var(--ak-line-strong);
+  box-shadow: 0 0 0 4px var(--ak-surface), 0 0 0 5px var(--ak-line), 0 20px 28px -22px rgba(60, 40, 0, .55);
+}
+.card-header, .card-head { background: transparent; border-bottom: 1px solid color-mix(in srgb, var(--ak-gold) 60%, transparent); border-radius: 0; }
+.card-title { font-size: 19px; font-weight: 600; letter-spacing: .03em; }
+
+/* ----------------------------------------------------------- velvet trays */
+.kpi, .kpi-card, .card.kpi-card {
+  background-color: var(--ak-velvet);
+  background-image: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .09) 0%, transparent 62%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--ak-gold), inset 0 0 0 5px var(--ak-velvet), inset 0 0 0 6px color-mix(in srgb, var(--ak-gold) 55%, transparent), 0 18px 26px -18px rgba(40, 20, 0, .75);
+  padding: 20px 20px 18px;
+}
+.kpi[class]::after, .kpi-card[class]::after, .kpi[class]::before, .kpi-card[class]::before { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: inset 0 0 0 1px var(--ak-gold-2), inset 0 0 0 5px var(--ak-velvet), inset 0 0 0 6px var(--ak-gold), 0 24px 30px -18px rgba(40, 20, 0, .8); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) { font-size: 10.5px; letter-spacing: .16em; }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 31px; font-weight: 600; letter-spacing: .01em; text-shadow: none; }
+:is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #fda4af !important; }
+
+/* ------------------------------------------------ tables, buttons, labels */
+th, .table th { background: transparent; color: var(--ak-gold-ink); font-size: 10.5px; letter-spacing: .14em; border-bottom: 1px solid var(--ak-gold); }
+.btn, .btn-sm, .btn.small { border-radius: 1px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-gold);
+  background-image: linear-gradient(135deg, #e9cc68 0%, #c9a227 52%, #a8841a 100%);
+  color: #231a05;
+  text-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-size: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45), 0 12px 18px -12px rgba(138, 109, 18, .95);
+}
+.btn-primary:hover, .btn.primary:hover { background-color: var(--ak-gold); background-image: linear-gradient(135deg, #f3dc8a 0%, #d4af37 52%, #b8901c 100%); color: #231a05; filter: none; }
+.badge, .chip, .pill, .status-pill { border-radius: 0; text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
+.tabs .tab { border-radius: 0; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-velvet); color: var(--ak-gold-2); box-shadow: inset 0 0 0 1px var(--ak-gold); }
+.modal, .modal-box, .modal-card { border-radius: 2px; box-shadow: 0 0 0 1px var(--ak-gold), var(--ak-shadow-3); }
+.modal-head, .modal-header, .modal-box-header { border-radius: 0; background: var(--ak-surface-2); border-bottom: 1px solid var(--ak-gold); }
+.modal-title, .modal-head h2, .modal-header h2, .modal-header h3 { font-family: var(--ak-font-display); letter-spacing: .03em; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0; }
+.hero-banner {
+  background-color: var(--ak-velvet);
+  background-image: radial-gradient(90% 140% at 100% 0%, rgba(241, 217, 138, .16) 0%, transparent 60%);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--ak-gold), inset 0 0 0 6px var(--ak-velvet), inset 0 0 0 7px color-mix(in srgb, var(--ak-gold) 55%, transparent);
+}
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-display); color: var(--ak-gold-2); letter-spacing: .03em; }

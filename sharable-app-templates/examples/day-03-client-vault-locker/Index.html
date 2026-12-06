@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company Secret Vault</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-hover: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --danger: #ef4444;
+    --success: #10b981;
+    --radius: 8px;
+    --radius-sm: 4px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; cursor: pointer; text-decoration: none; font-size: 13px; }
+  .btn:hover { background: var(--surface-2); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-sm { padding: 4px 8px; font-size: 12px; }
+  .btn-ghost { background: transparent; border-color: transparent; }
+  .controls { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .input, .select { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; background: var(--surface); color: var(--text); }
+  .input { flex: 1; min-width: 200px; }
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+  th, td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  th { background: var(--surface-2); font-weight: 600; color: var(--text-muted); font-size: 12px; text-transform: uppercase; }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .badge-db { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
+  .badge-server { background: rgba(16, 185, 129, 0.15); color: #059669; }
+  .badge-saas { background: rgba(245, 158, 11, 0.15); color: #d97706; }
+  .badge-office { background: rgba(139, 92, 246, 0.15); color: #7c3aed; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #fff; padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1); opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  dialog { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--surface); color: var(--text); max-width: 420px; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+  dialog::backdrop { background: rgba(0,0,0,0.4); }
+  .dialog-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .dialog-hdr h2 { margin: 0; font-size: 16px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
+  .reveal-box { background: var(--surface-2); border: 1px dashed var(--primary); padding: 12px; border-radius: var(--radius-sm); text-align: center; margin-top: 12px; font-size: 12px; }
+  .timer { font-weight: bold; color: var(--danger); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🔐 Company Secret Vault</h1>
+    <div style="font-size:12px; color:var(--text-muted); margin-top:4px">Zero-trust AES-256 envelope encryption. Decrypted only in memory.</div>
+  </div>
+  <div>
+    <button type="button" class="btn btn-primary" id="btn-add">+ Add Credential</button>
+  </div>
+</div>
+
+<div class="controls">
+  <input type="search" class="input" id="search-box" placeholder="Search by title or username...">
+  <select class="select" id="filter-cat">
+    <option value="">All categories</option>
+    <option value="Database">Database</option>
+    <option value="Server / SSH">Server / SSH</option>
+    <option value="SaaS / API Key">SaaS / API Key</option>
+    <option value="Office Account">Office Account</option>
+  </select>
+  <select class="select" id="filter-dept">
+    <option value="">All departments</option>
+    <option value="Engineering">Engineering</option>
+    <option value="Marketing">Marketing</option>
+    <option value="Finance">Finance</option>
+    <option value="Operations">Operations</option>
+  </select>
+</div>
+
+<div class="table-card">
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Category</th>
+        <th>Username</th>
+        <th>Department</th>
+        <th>Last Rotated</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="vault-tbody">
+      <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted)">Loading credentials...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<dialog id="reveal-modal">
+  <div class="dialog-hdr">
+    <h2 id="modal-title">Decrypted Credential</h2>
+    <button type="button" class="btn btn-ghost btn-sm" id="btn-close-reveal">✕</button>
+  </div>
+  <div class="form-group">
+    <label>Username / Key</label>
+    <input type="text" class="input" id="modal-user" readonly style="font-family:monospace">
+  </div>
+  <div class="form-group">
+    <label>Password / Secret</label>
+    <div style="display:flex; gap:6px">
+      <input type="password" class="input" id="modal-pass" readonly style="font-family:monospace; font-weight:bold">
+      <button type="button" class="btn btn-sm" id="btn-copy">Copy</button>
+    </div>
+  </div>
+  <div class="reveal-box">
+    Auto-concealing in <span class="timer" id="modal-timer">15s</span>. Clipboard auto-clears in 30s.
+  </div>
+</dialog>
+
+<dialog id="edit-modal">
+  <form id="edit-form">
+    <div class="dialog-hdr">
+      <h2>Add Credential</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-close-edit">✕</button>
+    </div>
+    <div class="form-group">
+      <label for="f-title">Title</label>
+      <input type="text" class="input" id="f-title" required placeholder="e.g. AWS Production Key">
+    </div>
+    <div class="form-group" style="display:flex; gap:10px">
+      <div style="flex:1">
+        <label for="f-cat">Category</label>
+        <select class="select" id="f-cat" style="width:100%" required>
+          <option value="Database">Database</option>
+          <option value="Server / SSH">Server / SSH</option>
+          <option value="SaaS / API Key">SaaS / API Key</option>
+          <option value="Office Account">Office Account</option>
+        </select>
+      </div>
+      <div style="flex:1">
+        <label for="f-dept">Department</label>
+        <select class="select" id="f-dept" style="width:100%" required>
+          <option value="Engineering">Engineering</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Finance">Finance</option>
+          <option value="Operations">Operations</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="f-user">Username / Access ID</label>
+      <input type="text" class="input" id="f-user" placeholder="admin">
+    </div>
+    <div class="form-group">
+      <div style="display:flex; justify-content:space-between">
+        <label for="f-secret">Secret Password / Token</label>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-gen-pass" style="padding:0; font-size:11px; color:var(--primary)">Generate Strong</button>
+      </div>
+      <input type="text" class="input" id="f-secret" required style="font-family:monospace">
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px">
+      <button type="button" class="btn" id="btn-cancel-edit">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save & Encrypt</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  var revealInterval = null;
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 3000);
+  }
+
+  function callServer(fn, args, cb, errCb) {
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(cb)
+        .withFailureHandler(errCb || function(err) { showToast('Error: ' + err.message); })[fn](args);
+    } else {
+      // Mock fallback
+      setTimeout(function() {
+        if (fn === 'getCredentialsList') {
+          cb({
+            secrets: [
+              { id: 'sec_1', title: 'Production PostgreSQL DB', category: 'Database', username: 'postgres_admin', department: 'Engineering', lastRotatedAt: '2026-10-15' },
+              { id: 'sec_2', title: 'Stripe Live Payments Key', category: 'SaaS / API Key', username: 'sk_live_prod', department: 'Finance', lastRotatedAt: '2026-09-01' }
+            ]
+          });
+        } else if (fn === 'revealSecret') {
+          cb({ id: args, title: 'Sample DB', username: 'postgres_admin', department: 'Engineering', secret: 'pG_99#kLm$8829!xQ' });
+        } else if (fn === 'saveSecret') {
+          cb({ success: true });
+        }
+      }, 300);
+    }
+  }
+
+  function loadList() {
+    var search = document.getElementById('search-box').value;
+    var cat = document.getElementById('filter-cat').value;
+    var dept = document.getElementById('filter-dept').value;
+
+    callServer('getCredentialsList', search, function(res) {
+      var tbody = document.getElementById('vault-tbody');
+      while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+
+      var items = res.secrets || [];
+      if (cat) items = items.filter(function(s) { return s.category === cat; });
+      if (dept) items = items.filter(function(s) { return s.department === dept; });
+
+      if (!items.length) {
+        var trEmpty = document.createElement('tr');
+        var tdEmpty = document.createElement('td');
+        tdEmpty.colSpan = 6;
+        tdEmpty.style.textAlign = 'center';
+        tdEmpty.style.padding = '24px';
+        tdEmpty.style.color = 'var(--text-muted)';
+        tdEmpty.textContent = 'No credentials found';
+        trEmpty.appendChild(tdEmpty);
+        tbody.appendChild(trEmpty);
+        return;
+      }
+
+      items.forEach(function(item) {
+        var tr = document.createElement('tr');
+
+        var tdTitle = document.createElement('td');
+        var strong = document.createElement('strong');
+        strong.textContent = item.title;
+        tdTitle.appendChild(strong);
+
+        var tdCat = document.createElement('td');
+        var spanCat = document.createElement('span');
+        var catClass = item.category.indexOf('DB') !== -1 || item.category === 'Database' ? 'badge-db' :
+                       item.category.indexOf('SSH') !== -1 ? 'badge-server' :
+                       item.category.indexOf('API') !== -1 ? 'badge-saas' : 'badge-office';
+        spanCat.className = 'badge ' + catClass;
+        spanCat.textContent = item.category;
+        tdCat.appendChild(spanCat);
+
+        var tdUser = document.createElement('td');
+        var codeUser = document.createElement('code');
+        codeUser.textContent = item.username || '—';
+        tdUser.appendChild(codeUser);
+
+        var tdDept = document.createElement('td');
+        tdDept.textContent = item.department;
+
+        var tdDate = document.createElement('td');
+        tdDate.textContent = item.lastRotatedAt;
+
+        var tdActions = document.createElement('td');
+        var btnReveal = document.createElement('button');
+        btnReveal.className = 'btn btn-sm';
+        btnReveal.textContent = 'Reveal';
+        btnReveal.setAttribute('data-id', item.id);
+        btnReveal.addEventListener('click', function() { revealItem(item.id); });
+        tdActions.appendChild(btnReveal);
+
+        tr.appendChild(tdTitle);
+        tr.appendChild(tdCat);
+        tr.appendChild(tdUser);
+        tr.appendChild(tdDept);
+        tr.appendChild(tdDate);
+        tr.appendChild(tdActions);
+
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  function revealItem(id) {
+    callServer('revealSecret', id, function(res) {
+      document.getElementById('modal-title').textContent = res.title;
+      document.getElementById('modal-user').value = res.username;
+      var passField = document.getElementById('modal-pass');
+      passField.value = res.secret;
+      passField.type = 'text';
+
+      var modal = document.getElementById('reveal-modal');
+      if (modal.showModal) modal.showModal(); else modal.setAttribute('open', 'true');
+
+      var remaining = 15;
+      var timerElem = document.getElementById('modal-timer');
+      timerElem.textContent = remaining + 's';
+      if (revealInterval) clearInterval(revealInterval);
+
+      revealInterval = setInterval(function() {
+        remaining--;
+        if (remaining <= 0) {
+          clearInterval(revealInterval);
+          passField.value = '••••••••••••••••';
+          passField.type = 'password';
+          timerElem.textContent = 'Concealed';
+        } else {
+          timerElem.textContent = remaining + 's';
+        }
+      }, 1000);
+    });
+  }
+
+  document.getElementById('btn-close-reveal').addEventListener('click', function() {
+    if (revealInterval) clearInterval(revealInterval);
+    document.getElementById('reveal-modal').close();
+  });
+
+  document.getElementById('btn-copy').addEventListener('click', function() {
+    var passField = document.getElementById('modal-pass');
+    if (!passField.value || passField.type === 'password') return;
+    navigator.clipboard.writeText(passField.value).then(function() {
+      showToast('Copied! Clipboard will auto-clear in 30s.');
+      setTimeout(function() { navigator.clipboard.writeText(' '); }, 30000);
+    });
+  });
+
+  document.getElementById('btn-add').addEventListener('click', function() {
+    document.getElementById('edit-form').reset();
+    var modal = document.getElementById('edit-modal');
+    if (modal.showModal) modal.showModal(); else modal.setAttribute('open', 'true');
+  });
+
+  document.getElementById('btn-close-edit').addEventListener('click', function() { document.getElementById('edit-modal').close(); });
+  document.getElementById('btn-cancel-edit').addEventListener('click', function() { document.getElementById('edit-modal').close(); });
+
+  document.getElementById('btn-gen-pass').addEventListener('click', function() {
+    var chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%^&*()_+';
+    var pass = '';
+    for (var i = 0; i < 20; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
+    document.getElementById('f-secret').value = pass;
+  });
+
+  document.getElementById('edit-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var payload = {
+      title: document.getElementById('f-title').value,
+      category: document.getElementById('f-cat').value,
+      department: document.getElementById('f-dept').value,
+      username: document.getElementById('f-user').value,
+      secret: document.getElementById('f-secret').value
+    };
+    callServer('saveSecret', payload, function() {
+      document.getElementById('edit-modal').close();
+      showToast('Credential encrypted and saved');
+      loadList();
+    });
+  });
+
+  document.getElementById('search-box').addEventListener('input', loadList);
+  document.getElementById('filter-cat').addEventListener('change', loadList);
+  document.getElementById('filter-dept').addEventListener('change', loadList);
+
+  loadList();
+})();
+</script>
+</body>
+</html>

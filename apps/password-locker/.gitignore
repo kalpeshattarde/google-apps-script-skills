@@ -1,0 +1,4 @@
+# Deployment targets hold real script and spreadsheet IDs; the deploy tool's build output too.
+deployments/*.json
+!deployments/example.json
+.deploy/

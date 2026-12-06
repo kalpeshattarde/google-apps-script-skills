@@ -1,0 +1,160 @@
+/* ==========================================================================
+   Identity: CLINIC (clinics, OPD practices, appointment desks)
+
+   Calm and clean: a white sidebar with pill-shaped items, soft pastel "vitals"
+   tiles with a small medical cross, pill buttons, plain table headers and a
+   light banner. Nothing shouts; the numbers do the talking.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", var(--ak-font);
+  --ak-radius: 20px;
+  --ak-radius-sm: 12px;
+  --ak-tile-radius: 22px;
+  --ak-bg: #f2f8fa;
+  --ak-side-fg: #12303a;
+  --ak-grad-sidebar: linear-gradient(180deg, #ffffff 0%, color-mix(in oklab, var(--ak-brand) 7%, #ffffff) 100%);
+  --ak-nav-on: var(--ak-brand-strong);
+  --ak-tile-label: #3d5560;
+  --ak-tile-foot: #4f6570;
+  --ak-tile-mix: #0b1220;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #0a1418;
+  --ak-side-fg: #e6f4f8;
+  --ak-grad-sidebar: linear-gradient(180deg, #101e24 0%, #0b161b 100%);
+  --ak-nav-on: #d9f6ff;
+  --ak-tile-label: #b9d2da;
+  --ak-tile-foot: #a9c3cc;
+  --ak-tile-mix: #ffffff;
+}
+body {
+  background-image: radial-gradient(900px 420px at 100% -10%, color-mix(in oklab, var(--ak-brand) 11%, transparent) 0%, transparent 65%);
+}
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-surface);
+  box-shadow: inset -1px 0 0 var(--ak-line), 8px 0 30px -26px rgba(16, 24, 40, .4);
+}
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 999px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: var(--ak-brand-soft-2);
+  color: var(--ak-nav-on);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--ak-brand-line);
+}
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) { border-radius: 50%; background: var(--ak-brand-soft); box-shadow: none; }
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: var(--ak-brand-strong); color: #fff; }
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { border-image: none; border-bottom: 1px solid var(--ak-line); box-shadow: none; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-image: none;
+  border-color: var(--ak-line);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 18px 30px -26px rgba(16, 24, 40, .35);
+}
+.card-header, .card-head { background: transparent; border-bottom: 1px solid var(--ak-line); }
+
+/* ---------------------------------------------------------- vitals tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-tint: var(--ak-brand);
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(160deg, color-mix(in oklab, var(--ak-tint) 14%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-tint) 4%, var(--ak-surface)) 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 24%, var(--ak-line)), 0 16px 26px -24px color-mix(in oklab, var(--ak-tint) 80%, transparent);
+}
+/* Soft neighbours of the brand colour, one per tile. */
+@supports (color: oklch(from red l c h)) {
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-tint: oklch(from var(--ak-brand) l c calc(h - 50)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 55)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-tint: oklch(from var(--ak-brand) l c calc(h - 100)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 110)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 165)); }
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-tint: #e11d48; }
+/* A small medical cross in the corner of each tile. */
+.kpi::after, .kpi-card::after {
+  right: 14px; top: 14px;
+  width: 22px; height: 22px;
+  z-index: 0;
+  border-radius: 0;
+  box-shadow: none;
+  opacity: .3;
+  background:
+    linear-gradient(var(--ak-tint), var(--ak-tint)) center / 100% 6px no-repeat,
+    linear-gradient(var(--ak-tint), var(--ak-tint)) center / 6px 100% no-repeat;
+}
+.kpi:hover, .kpi-card:hover {
+  filter: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 40%, var(--ak-line)), 0 22px 30px -22px color-mix(in oklab, var(--ak-tint) 80%, transparent);
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: color-mix(in oklab, var(--ak-tint) 58%, var(--ak-tile-mix)) !important;
+  font-weight: 700;
+  text-shadow: none;
+}
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .eyebrow)::before {
+  content: "";
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--ak-tint);
+  vertical-align: baseline;
+}
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: color-mix(in oklab, var(--ak-tint) 16%, var(--ak-surface));
+  color: color-mix(in oklab, var(--ak-tint) 62%, var(--ak-tile-mix));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 30%, transparent);
+}
+
+/* ------------------------------------------------ buttons, tables, banner */
+.btn, .btn-sm, .btn.small { border-radius: 999px; }
+.btn-primary, .btn.primary {
+  background-image: none;
+  background-color: var(--ak-brand-strong);
+  text-shadow: none;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; }
+th, .table th { background: transparent; border-bottom: 2px solid var(--ak-line); }
+.tabs .tab.active { background-image: none; background-color: var(--ak-brand-strong); }
+.hero-banner {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(120deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  color: var(--ak-ink);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 1px var(--ak-brand-line), 0 18px 30px -28px var(--ak-brand-glow);
+}
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { color: var(--ak-nav-on); font-family: var(--ak-font-display); }
+.hero-banner p { color: var(--ak-ink-2); }
+.hero-banner .btn {
+  background: var(--ak-surface);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-nav-on);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hero-banner .btn:hover { background: var(--ak-brand-soft); border-color: var(--ak-brand-strong); color: var(--ak-nav-on); }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: var(--ak-brand-strong);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: var(--ak-brand-deep);
+  color: #fff;
+}
+.modal, .modal-box, .modal-card { border-radius: 24px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 24px 24px 0 0; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 24px 24px; }

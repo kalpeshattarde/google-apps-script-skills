@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE environment overrides: production data with live email/external messaging.",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": true,
+  "settings": {}
+}

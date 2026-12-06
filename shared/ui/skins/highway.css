@@ -1,0 +1,159 @@
+/* ==========================================================================
+   Identity: HIGHWAY (transport, dispatch, fleets)
+
+   Asphalt sidebar with lane markings, a double yellow line under the header,
+   KPI tiles shaped like roadside milestone stones (coloured cap, white stone,
+   black figures), number-plate squareness on buttons and badges, and a
+   signage typeface for titles and figures.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Roboto Condensed", "Arial Narrow", var(--ak-font);
+  --ak-road: #23262d;
+  --ak-road-2: #14161a;
+  --ak-road-line: #f6c915;
+  --ak-radius: 10px;
+  --ak-radius-sm: 6px;
+  --ak-tile-radius: 12px;
+  --ak-bg: #eceef1;
+  /* a milestone stone: the label sits in the coloured cap, the figure on the stone */
+  --ak-tile-ink: #101318;
+  --ak-tile-label: #fff;
+  --ak-tile-foot: #4b5563;
+  --ak-stone: #fff;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #0d0f13;
+  --ak-tile-ink: #f3f4f6;
+  --ak-tile-foot: #a3acba;
+  --ak-stone: #1b1f27;
+}
+
+/* The page is plain road-side grey: no aurora glow. */
+body { background-image: none; }
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-road);
+  /* a dashed lane line down the right side, then the yellow edge line */
+  background-image:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, .5) 0 22px, transparent 22px 52px),
+    linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 9%, var(--ak-road)) 0%, var(--ak-road-2) 100%);
+  background-size: 3px 100%, 100% 100%;
+  background-position: right 14px top, 0 0;
+  background-repeat: no-repeat;
+  box-shadow: inset -5px 0 0 var(--ak-road-line), 10px 0 30px -22px rgba(0, 0, 0, .7);
+}
+.app-sidebar .brand-title, .layout > .sidebar .brand b {
+  font-family: var(--ak-font-display);
+  font-size: 17px;
+  letter-spacing: .01em;
+}
+.app-sidebar .brand-badge, .layout > .sidebar .mark { border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85); }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 6px; margin-right: 14px; }
+/* The open page is a direction sign: solid colour inside a white keyline. */
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: var(--ak-brand-strong);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 8px 16px -10px #000;
+  font-family: var(--ak-font-display);
+  font-size: 15px;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) { border-radius: 5px; }
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top {
+  border-image: none;
+  border-bottom: 5px double var(--ak-road-line);
+  box-shadow: none;
+}
+.page-title, .main > .top h1 { font-size: 22px; letter-spacing: .01em; text-transform: uppercase; }
+@media (max-width: 640px) {
+  .page-title, .main > .top h1 { font-size: 16px; }
+}
+
+/* ------------------------------------------------------- milestone tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-cap: var(--ak-brand-strong);
+  background-color: var(--ak-stone);
+  background-image: linear-gradient(180deg, var(--ak-cap) 0 34px, transparent 34px);
+  border-radius: 40px 40px var(--ak-tile-radius) var(--ak-tile-radius) / 34px 34px var(--ak-tile-radius) var(--ak-tile-radius);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--ak-line-strong), 0 10px 0 -6px rgba(16, 19, 24, .14), 0 14px 22px -16px rgba(16, 19, 24, .5);
+  padding: 8px 12px 12px;
+  text-align: center;
+}
+/* Every second stone has a dark cap, like the district-road stones between the highway ones. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(even) { --ak-cap: var(--ak-road); }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-cap: #be123c; }
+.kpi::after, .kpi-card::after { display: none; }
+.kpi:hover, .kpi-card:hover {
+  filter: none;
+  box-shadow: inset 0 0 0 1px var(--ak-line-strong), 0 10px 0 -6px rgba(16, 19, 24, .2), 0 20px 26px -16px rgba(16, 19, 24, .55);
+}
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  display: block;
+  height: 20px;
+  line-height: 20px;
+  margin: 0 0 12px;
+  font-family: var(--ak-font-display);
+  font-size: 12.5px;
+  letter-spacing: .07em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.05;
+  text-shadow: none;
+}
+:is(.kpi, .kpi-card) :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .muted) { font-size: 12px; }
+:is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #be123c !important; }
+:root[data-theme="dark"] :is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #fb7185 !important; }
+
+/* ------------------------------------------------- cards, tables, buttons */
+.card-header, .card-head { background: var(--ak-surface); border-bottom: 2px dashed var(--ak-line-strong); }
+.card-title { font-size: 17px; letter-spacing: .02em; text-transform: uppercase; }
+th, .table th {
+  background: var(--ak-road);
+  color: #fff;
+  font-family: var(--ak-font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  border-bottom: 3px solid var(--ak-road-line);
+}
+.btn { border-radius: 6px; }
+.btn-primary, .btn.primary {
+  background-image: none;
+  background-color: var(--ak-brand-strong);
+  font-family: var(--ak-font-display);
+  font-size: 15px;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  text-shadow: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .28), 0 8px 16px -10px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; }
+.btn-sm.btn-primary, .btn.small.primary { font-size: 13px; }
+.badge, .chip, .pill, .status-pill { border-radius: 5px; letter-spacing: .02em; }
+.tabs .tab { border-radius: 6px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-road); box-shadow: inset 0 -3px 0 var(--ak-road-line); }
+.hero-banner { border-radius: 12px; }
+.modal, .modal-box, .modal-card { border-radius: 12px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 12px 12px 0 0; border-bottom: 5px double var(--ak-road-line); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 12px 12px; }
+
+@media print {
+  th, .table th { background: #fff; color: #000; }
+}

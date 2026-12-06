@@ -1,0 +1,12 @@
+{
+  "name": "gas-kit",
+  "description": "Google Apps Script Visual Skills Kit",
+  "owner": { "name": "Google Apps Script Visual Skills Kit Contributors" },
+  "plugins": [
+    {
+      "name": "gas",
+      "source": "./",
+      "description": "71 Google Apps Script skills with a visual UI catalog, tested templates, recipes, an app generator, and 32 business apps."
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Campaigns — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .cm { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--gap); align-items: start; }
+  .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--primary-ink); display: inline-grid; place-items: center; font-size: 13px; font-weight: 700; margin-right: 8px; }
+  .phone { border-radius: 28px; border: 8px solid var(--text); background: #e7ddd3; padding: 18px 12px; min-height: 360px; position: sticky; top: calc(var(--header-h) + 16px); }
+  [data-theme="dark"] .phone, :root:not([data-theme="light"]) .phone { background: #0b141a; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .phone { background: #e7ddd3; } }
+  .bubble { background: #fff; color: #111; border-radius: 10px 10px 10px 2px; padding: 8px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 1px 1px rgba(0,0,0,.15); white-space: pre-wrap; word-break: break-word; }
+  .bubble .hdr-img { height: 110px; border-radius: 6px; background: linear-gradient(135deg, #2dd4bf, #3b82f6); margin-bottom: 6px; display: grid; place-items: center; color: #fff; font-weight: 700; }
+  .bubble .time { display: block; text-align: right; font-size: 10px; color: #667; margin-top: 4px; }
+  .bubble .btn-wa { display: block; text-align: center; color: #0b7dda; border-top: 1px solid #eee; margin: 8px -10px -8px; padding: 8px; font-weight: 600; }
+  .var-row { display: grid; grid-template-columns: 48px 1fr 1fr; gap: 8px; align-items: center; }
+  .audience-count { font-size: 32px; font-weight: 700; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .stats div { background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px; }
+  .stats strong { display: block; font-size: 20px; }
+  @media (max-width: 1000px) { .cm { grid-template-columns: minmax(0, 1fr); } .phone { position: static; } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Operations</li><li aria-current="page">Campaigns</li></ol></nav>
+      <h1>New campaign</h1>
+      <p>WhatsApp template first, email fallback. Sends run as a background job that respects quotas and opt-outs.</p>
+    </div>
+  </div>
+  <div class="cm">
+    <form class="stack" id="form" novalidate>
+      <section class="card"><div class="card-header"><h2><span class="step-num">1</span>Audience</h2></div><div class="card-body stack-sm">
+        <div class="form-grid">
+          <div class="field"><label class="label" for="a-status">Customer status</label><select class="select" id="a-status" name="status"><option value="">Any</option><option>Active</option><option>Lead</option><option>Paused</option></select></div>
+          <div class="field"><label class="label" for="a-city">City</label><select class="select" id="a-city" name="city"><option value="">Any</option></select></div>
+          <div class="field"><label class="label" for="a-tag">Tag contains</label><input class="input" id="a-tag" name="tag" placeholder="e.g. renewal-due"></div>
+          <div class="field"><label class="label" for="a-days">Not paid in the last (days)</label><input class="input" id="a-days" name="notPaidDays" type="number" min="0" placeholder="Leave empty for any"></div>
+        </div>
+        <div class="row-between panel"><div><div class="audience-count num" id="count" aria-live="polite">—</div><div class="muted small" id="count-note"></div></div><div class="muted small" id="sample"></div></div>
+      </div></section>
+
+      <section class="card"><div class="card-header"><h2><span class="step-num">2</span>Message</h2></div><div class="card-body stack-sm">
+        <div class="field"><label class="label" for="tpl">Approved WhatsApp template</label><select class="select" id="tpl" name="template"></select><div class="help" id="tpl-help"></div></div>
+        <fieldset><legend class="label">Template variables</legend><div class="stack-sm" id="vars"></div></fieldset>
+        <details><summary class="small" style="cursor:pointer;font-weight:600">Email fallback (when WhatsApp fails or there is no phone)</summary>
+          <div class="stack-sm" style="margin-top:8px">
+            <div class="field"><label class="label" for="e-subject">Subject</label><input class="input" id="e-subject" name="emailSubject" value="Your renewal is coming up, {{name}}"></div>
+            <div class="field"><label class="label" for="e-body">Body</label><textarea class="textarea" id="e-body" name="emailBody" rows="4">Hi {{name}},&#10;&#10;Your {{plan}} renews on {{renewalDate}}. Reply to this email if you have questions.</textarea><div class="help">Values are HTML-escaped by Messaging.render().</div></div>
+          </div>
+        </details>
+      </div></section>
+
+      <section class="card"><div class="card-header"><h2><span class="step-num">3</span>Schedule & limits</h2></div><div class="card-body stack-sm">
+        <div class="segmented" role="radiogroup" aria-label="When" id="when"><button type="button" role="radio" aria-checked="true" aria-pressed="true" data-when="now">Send now</button><button type="button" role="radio" aria-checked="false" aria-pressed="false" data-when="later">Schedule</button></div>
+        <div class="field" id="at-field" hidden><label class="label" for="at">Send at (Asia/Kolkata)</label><input class="input" type="datetime-local" id="at" name="at" style="max-width:260px"></div>
+        <div class="field"><label class="label" for="rate">Throttle</label><select class="select" id="rate" name="rate" style="max-width:260px"><option value="20">20 messages / minute</option><option value="60" selected>60 messages / minute</option><option value="120">120 messages / minute</option></select><div class="help">Each job step sends a small batch and checkpoints, so a 6-minute execution never holds hundreds of sends.</div></div>
+        <div id="quota" class="alert alert-info"><span class="alert-icon">i</span><span id="quota-text">Checking quotas…</span></div>
+      </div></section>
+
+      <div class="row"><button type="submit" class="btn btn-primary btn-lg" id="launch">Review & launch</button><span class="muted small">Nothing is sent until you confirm.</span></div>
+      <section class="card" id="progress" hidden></section>
+    </form>
+
+    <aside aria-label="WhatsApp preview">
+      <div class="phone"><div class="bubble" id="bubble"></div></div>
+      <p class="muted small" style="text-align:center">Preview with the first matching contact</p>
+    </aside>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Campaign manager (WhatsApp + email) — implementation",
+  "catalogId": "campaign-messaging",
+  "summary": "Build an audience from sheet filters, map WhatsApp template variables to columns, preview, then launch a checkpointed background job that sends in throttled batches with email fallback and records delivery statuses from the webhook.",
+  "contexts": ["Admin web app or modal dialog"],
+  "services": ["Db.query for the audience (server-side filters; opt-out excluded server-side)", "WhatsApp.gs (Cloud API templates) + Webhook.gs statuses → _WhatsApp sheet", "Messaging.gs (MailApp fallback, HTML-escaped templates, recipient quota)", "Jobs.gs (sendCampaign handler: batch of N recipients per step, mark each row sent in the same step)", "Triggers.gs (scheduled start via a dispatcher, not one trigger per campaign)"],
+  "server": ["api('campaigns.audienceCount', { filters }) → { count, excludedOptOut, sample }", "api('campaigns.templates') → CampaignsModule.TEMPLATES (names/languages must match templates approved in Meta)", "api('campaigns.launch', { filters, template, variables, email, at, rate }) → { campaignId, jobId }", "api('campaigns.stats', { campaignId }) → { status, queued, accepted, delivered, read, failed, emailFallbacks } — delivered/read come from status webhooks (null without them)", "api('campaigns.quota') → { emailsLeft, whatsappTierPerDay (Script Property WHATSAPP_DAILY_LIMIT), sentToday }"],
+  "client": ["Debounced audience count", "Variable mapping UI: column or fixed text per {{n}}", "Preview rendered with textContent (no HTML injection from data)", "Progress polling with back-off until the job finishes"],
+  "files": ["modules/Campaigns.gs (routes + sendCampaign job; one CampaignSends row per recipient)", "Schemas.gs (Customers whatsappOptIn, Campaigns, CampaignSends)", "WhatsApp.gs", "Messaging.gs", "Jobs.gs (scheduled start via notBefore)", "Campaign.html"],
+  "production": ["Respect consent: only message contacts who opted in; honour opt-out replies (STOP) from the webhook", "Template name and language must match the approved template exactly", "Outside the 24-hour window only templates are allowed", "Make sends idempotent: store (campaignId, contactId) before/after each send so retries never double-send", "Pre-check quotas: MailApp.getRemainingDailyQuota(), WhatsApp messaging tier"],
+  "limits": ["Accepted ≠ delivered: delivery/read arrive later via webhook (if Meta can reach your endpoint)", "UrlFetch 20k/day consumer, 100k Workspace; trigger runtime 90 min/6 h per day", "Very large audiences (tens of thousands) are better sent from a dedicated messaging platform or a backend worker"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: Campaigns.gs) ---------------- */
+(function () {
+  const r = MockData.rng(71);
+  const contacts = MockData.people(420, 19).map(function (p, i) {
+    return Object.assign(p, { status: MockData.pick(r, ['Active', 'Active', 'Lead', 'Paused']), tags: MockData.pick(r, ['renewal-due', 'vip', 'corporate', '']), plan: MockData.pick(r, ['Quarterly program', 'Monthly coaching', 'Annual membership']),
+      lastPaidDays: MockData.int(r, 0, 200), whatsappOptIn: r() > 0.12, renewalDate: MockData.day(MockData.int(r, 3, 40)).slice(0, 10) });
+  });
+  const templates = [
+    { name: 'renewal_reminder', language: 'en', header: 'IMAGE', body: 'Hi {{1}}, your {{2}} renews on {{3}}. Tap below to renew and keep your sessions going.', button: 'Renew now', vars: 3 },
+    { name: 'payment_due', language: 'en', header: null, body: 'Hello {{1}}, a payment of {{2}} is due on {{3}}. Reply HELP if you need anything.', button: null, vars: 3 },
+    { name: 'workshop_invite', language: 'en_US', header: 'IMAGE', body: 'Hi {{1}}! Join our free breathwork workshop on {{2}} at {{3}}. Seats are limited.', button: 'Reserve a seat', vars: 3 }
+  ];
+  const match = function (f) {
+    return contacts.filter(function (c) { return (!f.status || c.status === f.status) && (!f.city || c.city === f.city) && (!f.tag || c.tags.indexOf(f.tag) !== -1) && (!f.notPaidDays || c.lastPaidDays >= Number(f.notPaidDays)); });
+  };
+  const campaigns = {};
+  MockServer.routes({
+    'campaigns.cities': function () { return MockData.cities; },
+    'campaigns.templates': function () { return templates; },
+    'campaigns.audienceCount': function (p, flags) {
+      const m = flags.empty ? [] : match(p.filters || {});
+      const ok = m.filter(function (c) { return c.whatsappOptIn; });
+      return { count: ok.length, excludedOptOut: m.length - ok.length, sample: ok.slice(0, 3).map(function (c) { return { name: c.name, plan: c.plan, renewalDate: c.renewalDate, city: c.city }; }) };
+    },
+    'campaigns.quota': function () { return { emailsLeft: 1287, whatsappTierPerDay: 1000, sentToday: 214 }; },
+    'campaigns.launch': function (p) {
+      const t = templates.find(function (x) { return x.name === p.template; });
+      if (!t) throw MockServer.error('VALIDATION', 'Choose a template.', { template: 'Required.' });
+      const missing = (p.variables || []).map(function (v, i) { return !v || !v.value ? i + 1 : null; }).filter(Boolean);
+      if (missing.length) throw MockServer.error('VALIDATION', 'Map every template variable (missing {{' + missing.join('}}, {{') + '}}).');
+      const total = match(p.filters || {}).filter(function (c) { return c.whatsappOptIn; }).length;
+      if (!total) throw MockServer.error('VALIDATION', 'The audience is empty.');
+      if (total > 1000 - 214) throw MockServer.error('RATE_LIMIT', 'This would exceed today\'s WhatsApp messaging limit (' + (1000 - 214) + ' left). Narrow the audience or schedule for tomorrow.');
+      const id = 'cmp_' + Math.random().toString(36).slice(2, 7);
+      campaigns[id] = { t0: Date.now(), total: total, rate: Number(p.rate) || 60, scheduled: p.when === 'later' ? p.at : null };
+      return { campaignId: id, jobId: 'job_' + id, total: total, scheduledFor: campaigns[id].scheduled };
+    },
+    'campaigns.stats': function (p) {
+      const c = campaigns[p.campaignId];
+      if (!c) throw MockServer.error('NOT_FOUND', 'Campaign not found.');
+      if (c.scheduled) return { status: 'SCHEDULED', total: c.total, queued: c.total, accepted: 0, delivered: 0, read: 0, failed: 0 };
+      const s = Math.max(0, (Date.now() - c.t0) / 1000 - 2);
+      const sent = Math.min(c.total, Math.floor(s * c.rate / 6));
+      const failed = Math.floor(sent * 0.03);
+      const delivered = Math.floor(Math.max(0, sent - failed) * Math.min(1, s / 12));
+      return { status: sent >= c.total ? 'DONE' : s === 0 ? 'QUEUED' : 'RUNNING', total: c.total, queued: c.total - sent, accepted: sent - failed, delivered: delivered, read: Math.floor(delivered * 0.62), failed: failed, emailFallbacks: Math.floor(failed * 0.7) };
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'campaign-manager', title: 'Campaigns' });
+  const $ = UI.$, h = UI.h;
+  const FIELDS = { name: 'First name', plan: 'Plan', renewalDate: 'Renewal date', city: 'City' };
+  let templates = [], sample = [], vars = [], when = 'now';
+
+  function filters() { const d = UI.formData($('#form')); return { status: d.status, city: d.city, tag: d.tag.trim(), notPaidDays: d.notPaidDays }; }
+  const refreshCount = UI.debounce(function () {
+    $('#count').classList.add('is-refreshing');
+    gasRun('campaigns.audienceCount', { filters: filters() }).then(function (res) {
+      UI.mount($('#count'), res.count.toLocaleString(UI.format.locale()) + ' contacts');
+      UI.mount($('#count-note'), res.excludedOptOut ? res.excludedOptOut + ' excluded (no WhatsApp opt-in)' : 'Everyone matching has opted in');
+      UI.mount($('#sample'), res.sample.length ? 'e.g. ' + res.sample.map(function (s) { return s.name; }).join(', ') : '');
+      sample = res.sample; preview();
+    }).catch(function (err) { UI.mount($('#count'), '—'); UI.toast(err.message, { type: 'danger' }); })
+      .finally(function () { $('#count').classList.remove('is-refreshing'); });
+  }, 350);
+
+  function tpl() { return templates.find(function (t) { return t.name === $('#tpl').value; }); }
+  function renderVars() {
+    const t = tpl();
+    UI.mount($('#tpl-help'), t ? 'Language ' + t.language + ' · ' + t.vars + ' variables' + (t.header ? ' · image header' : '') : '');
+    const defaults = [{ type: 'field', value: 'name' }, { type: 'field', value: 'plan' }, { type: 'field', value: 'renewalDate' }];
+    vars = Array.from({ length: t ? t.vars : 0 }, function (_, i) { return vars[i] || defaults[i] || { type: 'text', value: '' }; });
+    UI.mount($('#vars'), vars.map(function (v, i) {
+      const type = h('select', { class: 'select', 'aria-label': 'Source for variable ' + (i + 1) }, h('option', { value: 'field', selected: v.type === 'field' }, 'Column'), h('option', { value: 'text', selected: v.type === 'text' }, 'Fixed text'));
+      const val = v.type === 'field'
+        ? h('select', { class: 'select', 'aria-label': 'Column for variable ' + (i + 1) }, Object.keys(FIELDS).map(function (f) { return h('option', { value: f, selected: v.value === f }, FIELDS[f]); }))
+        : h('input', { class: 'input', value: v.value, placeholder: 'Text for {{' + (i + 1) + '}}', 'aria-label': 'Text for variable ' + (i + 1) });
+      type.addEventListener('change', function () { vars[i] = { type: type.value, value: type.value === 'field' ? 'name' : '' }; renderVars(); });
+      val.addEventListener('input', function () { vars[i].value = val.value; preview(); });
+      val.addEventListener('change', function () { vars[i].value = val.value; preview(); });
+      return h('div', { class: 'var-row' }, h('code', null, '{{' + (i + 1) + '}}'), type, val);
+    }));
+    preview();
+  }
+  function resolve(v, c) {
+    if (v.type === 'text') return v.value || '…';
+    if (!c) return '[' + FIELDS[v.value] + ']';
+    if (v.value === 'name') return c.name.split(' ')[0];
+    if (v.value === 'renewalDate') return UI.format.date(c.renewalDate);
+    return c[v.value];
+  }
+  function preview() {
+    const t = tpl();
+    const bubble = $('#bubble');
+    if (!t) { UI.mount(bubble, 'Choose a template'); return; }
+    const c = sample[0];
+    const text = t.body.replace(/\{\{(\d+)\}\}/g, function (m, n) { const v = vars[Number(n) - 1]; return v ? resolve(v, c) : m; });
+    UI.mount(bubble, t.header === 'IMAGE' ? h('div', { class: 'hdr-img' }, 'Header image') : null, text,
+      h('span', { class: 'time' }, new Date().toLocaleTimeString(UI.format.locale(), { hour: 'numeric', minute: '2-digit' })), t.button ? h('span', { class: 'btn-wa' }, t.button) : null);
+  }
+
+  function launch() {
+    const t = tpl();
+    const payload = { filters: filters(), template: t && t.name, variables: vars, email: { subject: $('#e-subject').value, body: $('#e-body').value }, when: when, at: $('#at').value, rate: $('#rate').value };
+    UI.confirm({ title: 'Launch “' + (t ? t.name : '') + '”?', message: $('#count').textContent + ' will receive a WhatsApp template' + (when === 'later' ? ' at ' + $('#at').value.replace('T', ' ') : ' starting within a minute') + '. Failed or missing phone numbers fall back to email.', confirmText: when === 'later' ? 'Schedule' : 'Launch now' })
+      .then(function (yes) {
+        if (!yes) return;
+        return UI.busy($('#launch'), gasRun('campaigns.launch', payload), 'Launching…').then(function (res) { track(res); });
+      }).catch(function (err) { UI.toast(err.message, { type: err.code === 'RATE_LIMIT' ? 'warning' : 'danger' }); });
+  }
+  function track(res) {
+    const box = $('#progress');
+    box.hidden = false;
+    let delay = 1500;
+    const draw = function (s) {
+      const pct = s.total ? Math.round((s.total - s.queued) / s.total * 100) : 0;
+      UI.mount(box, h('div', { class: 'card-header' }, h('h2', null, 'Campaign ' + res.campaignId), UI.badge(s.status, s.status === 'DONE' ? 'success' : s.status === 'SCHEDULED' ? 'warning' : 'info')),
+        h('div', { class: 'card-body stack-sm' },
+          h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Sending progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: { width: pct + '%' } })),
+          h('div', { class: 'stats' }, [['Accepted', s.accepted], ['Delivered', s.delivered], ['Read', s.read], ['Failed', s.failed]].map(function (x) { return h('div', null, h('strong', { class: 'num', title: x[1] === null ? 'Needs WhatsApp status webhooks' : null }, x[1] === null ? '—' : String(x[1])), h('span', { class: 'muted small' }, x[0])); })),
+          h('p', { class: 'muted small', style: { margin: 0 } }, s.status === 'SCHEDULED' ? 'Scheduled for ' + res.scheduledFor.replace('T', ' ') + ' (project time zone).' : 'Delivered/read update from the WhatsApp webhook. ' + (s.emailFallbacks ? s.emailFallbacks + ' sent by email instead.' : ''))));
+    };
+    (function poll() {
+      gasRun('campaigns.stats', { campaignId: res.campaignId }).then(function (s) {
+        draw(s);
+        if (s.status === 'DONE' && s.delivered >= s.accepted * 0.95) return;
+        if (s.status === 'SCHEDULED') return;
+        delay = Math.min(delay * 1.2, 5000); setTimeout(poll, delay);
+      }).catch(function () { delay = Math.min(delay * 2, 20000); setTimeout(poll, delay); });
+    })();
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  ['a-status', 'a-city', 'a-tag', 'a-days'].forEach(function (id) { $('#' + id).addEventListener('input', refreshCount); $('#' + id).addEventListener('change', refreshCount); });
+  $('#tpl').addEventListener('change', function () { vars = []; renderVars(); });
+  UI.$$('#when button').forEach(function (b) { b.addEventListener('click', function () {
+    when = b.dataset.when;
+    UI.$$('#when button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-checked', String(x === b)); });
+    $('#at-field').hidden = when !== 'later';
+    if (when === 'later' && !$('#at').value) { const d = new Date(Date.now() + 86400000); d.setHours(10, 0, 0, 0); $('#at').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+  }); });
+  $('#form').addEventListener('submit', function (e) { e.preventDefault(); launch(); });
+  document.addEventListener('mock:reload', refreshCount);
+
+  /** Templates, cities and quota; until they load, nothing can be launched. */
+  function init() {
+    $('#launch').disabled = true;
+    UI.mount($('#quota-text'), 'Checking quotas…');
+    Promise.all([gasRun('campaigns.templates'), gasRun('campaigns.cities'), gasRun('campaigns.quota')]).then(function (res) {
+      $('#launch').disabled = false;
+      templates = res[0];
+      UI.mount($('#tpl'), templates.map(function (t) { return h('option', { value: t.name }, t.name + ' (' + t.language + ')'); }));
+      res[1].forEach(function (c) { $('#a-city').appendChild(h('option', null, c)); });
+      const q = res[2];
+      UI.mount($('#quota-text'), 'Quota today: ' + (q.whatsappTierPerDay - q.sentToday) + ' WhatsApp conversations left in your tier, ' + q.emailsLeft + ' email recipients left.');
+      renderVars(); refreshCount();
+    }).catch(function (err) {
+      UI.mount($('#quota-text'), 'Could not load templates and quotas: ' + err.message);
+      UI.toast(err.message, { type: 'danger', action: { label: 'Retry', onClick: init } });
+    });
+  }
+  init();
+})();
+</script>
+</body>
+</html>

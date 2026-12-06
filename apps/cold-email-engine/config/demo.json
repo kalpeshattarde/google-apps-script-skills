@@ -1,0 +1,13 @@
+{
+  "$comment": "DEMO: its own Apps Script project, spreadsheet and Drive folder with SYNTHETIC leads (reserved domains only), for demos and pre-release checks. Test mode stays on, so every send is a preview to the operator. Not read by the runtime. IDs live in the git-ignored deployments/demo.json and the demo GitHub Environment.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {
+    "TEST_MODE": "TRUE",
+    "DAILY_SEND_LIMIT": "50",
+    "WARMUP_START_PER_DAY": "0",
+    "AI_DAILY_LIMIT": "10",
+    "SENDER_NAME": "AKcelerateHQ Outreach OS (Demo)"
+  }
+}

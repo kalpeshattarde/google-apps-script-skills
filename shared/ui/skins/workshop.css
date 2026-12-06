@@ -1,0 +1,185 @@
+/* ==========================================================================
+   Identity: WORKSHOP (garages, service bays, equipment and tool hire yards)
+
+   A shop floor: a carbon-black header with a yellow-and-black hazard stripe,
+   KPI tiles like riveted gauge plates with amber read-outs, steel-edged cards
+   with a hazard tick, dark table heads, chunky buttons you could press with
+   a glove on.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary;
+   the read-outs use the app's --accent (amber when it has none).
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", var(--ak-font);
+  --ak-font-num: "Cascadia Mono", "SFMono-Regular", Consolas, "Roboto Mono", ui-monospace, monospace;
+  --ak-carbon: #16181c;
+  --ak-carbon-2: #23262c;
+  --ak-hazard: var(--accent, #f5b800);
+  --ak-radius: 6px;
+  --ak-radius-sm: 4px;
+  --ak-tile-radius: 6px;
+  --ak-bg: #e8eaee;
+  --ak-line: #cfd4dc;
+  --ak-line-strong: #aab2be;
+  --ak-tile-ink: var(--ak-hazard);
+  --ak-tile-label: #d5dae2;
+  --ak-tile-foot: #a9b1bd;
+  --ak-grad-sidebar: linear-gradient(180deg, var(--ak-carbon-2) 0%, var(--ak-carbon) 100%);
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #0c0d10;
+  --ak-line: #2a2e36;
+  --ak-line-strong: #3c424d;
+}
+body { background-image: none; }
+
+/* ----------------------------------------- header: carbon + hazard stripe */
+body > header, header.topbar, .top-header, .main > .top {
+  background: var(--ak-carbon);
+  color: #fff;
+  border-bottom: 7px solid var(--ak-hazard);
+  border-image: repeating-linear-gradient(-45deg, var(--ak-hazard) 0 12px, var(--ak-carbon) 12px 24px) 7;
+  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, .7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body > header .brand, header.topbar .brand-title, .top-header .page-title, .main > .top h1 {
+  color: #fff;
+  font-family: var(--ak-font-display);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+header.topbar .brand-sub { color: var(--ak-hazard); }
+body > header .brand-icon, header.topbar .brand-badge { background: var(--ak-hazard); background-image: none; color: var(--ak-carbon); border-radius: 4px; box-shadow: none; }
+/* Navigation inside the dark header (the garage app). */
+body > header .nav-links { background: var(--ak-carbon-2); border-color: #3a3f48; border-radius: 6px; }
+body > header .nav-links .nav-item { color: rgba(255, 255, 255, .78); border-radius: 4px; }
+body > header .nav-links .nav-item:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+body > header .nav-links .nav-item.active {
+  background: var(--ak-hazard);
+  color: var(--ak-carbon);
+  font-weight: 700;
+  box-shadow: none;
+}
+body > header .btn, header.topbar .btn, body > header .theme-toggle {
+  background: var(--ak-carbon-2);
+  border-color: #474d58;
+  color: #fff;
+  box-shadow: none;
+}
+body > header .btn:hover, header.topbar .btn:hover { background: #2f333b; border-color: #fff; color: #fff; }
+body > header .btn-primary, header.topbar .btn-primary {
+  background-image: none;
+  background-color: var(--ak-hazard);
+  border-color: var(--ak-hazard);
+  color: var(--ak-carbon);
+  text-shadow: none;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .55);
+}
+body > header .btn-primary:hover, header.topbar .btn-primary:hover { background-image: none; background-color: #ffd23f; color: var(--ak-carbon); filter: none; }
+/* A side rail (the rental app, and any sidebar page). */
+.app-container > .sidebar, .app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-carbon);
+  background-image: var(--ak-grad-sidebar);
+  border-right: 0;
+  color: rgba(255, 255, 255, .78);
+  box-shadow: inset -4px 0 0 var(--ak-hazard);
+}
+.app-container > .sidebar .nav-item { color: rgba(255, 255, 255, .78); border-radius: 4px; border-color: transparent; }
+.app-container > .sidebar .nav-item:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.app-container > .sidebar .nav-item.active,
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: var(--ak-hazard);
+  color: var(--ak-carbon);
+  border-color: transparent;
+  border-radius: 4px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .5);
+}
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 4px; }
+
+/* ------------------------------------------------------------------ cards */
+.card, .table-card, .data-card {
+  background-image: none;
+  border: 1px solid var(--ak-line-strong);
+  border-left: 6px solid var(--ak-carbon-2);
+  box-shadow: 0 2px 0 var(--ak-line-strong), 0 16px 24px -22px rgba(0, 0, 0, .6);
+}
+.card-header, .card-head { background: transparent; border-bottom: 2px solid var(--ak-line); border-radius: 0; }
+.card-title { font-size: 17px; letter-spacing: .03em; text-transform: uppercase; }
+.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card { border-radius: 4px; }
+
+/* ------------------------------------------------------------ gauge plates */
+.kpi, .kpi-card, .card.kpi-card {
+  background-color: var(--ak-carbon);
+  /* four rivets, then brushed steel */
+  background-image:
+    radial-gradient(circle at 9px 9px, #8b93a1 0 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #8b93a1 0 2px, transparent 2.6px),
+    radial-gradient(circle at 9px calc(100% - 9px), #8b93a1 0 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #8b93a1 0 2px, transparent 2.6px),
+    linear-gradient(180deg, #2b2f37 0%, var(--ak-carbon) 100%);
+  border: 0;
+  border-left: 0;
+  box-shadow: inset 0 0 0 1px #474d58, inset 0 -4px 0 var(--ak-read, var(--ak-hazard)), 0 14px 22px -16px rgba(0, 0, 0, .8);
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-read: #fb7185; }
+.kpi::after, .kpi-card::after, .kpi::before, .kpi-card::before { display: none; }
+.kpi-card > .kpi-strip { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: inset 0 0 0 1px #6b7380, inset 0 -4px 0 var(--ak-read, var(--ak-hazard)), 0 20px 26px -16px rgba(0, 0, 0, .85); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) { font-family: var(--ak-font-display); font-size: 12.5px; letter-spacing: .08em; }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-read, var(--ak-hazard)) !important;
+  font-family: var(--ak-font-num);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-shadow: 0 0 14px color-mix(in oklab, var(--ak-read, var(--ak-hazard)) 45%, transparent);
+}
+.kpi-card .kpi-icon { background: rgba(255, 255, 255, .08); color: var(--ak-read, var(--ak-hazard)); border-radius: 4px; }
+
+/* ------------------------------------------------- tables, buttons, labels */
+th, .table th {
+  background: var(--ak-carbon-2);
+  color: #fff;
+  font-family: var(--ak-font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  border-bottom: 3px solid var(--ak-hazard);
+}
+.btn, .btn-sm, .btn.small { border-radius: 4px; }
+.btn-primary, .btn.primary {
+  background-image: none;
+  background-color: var(--ak-brand-strong);
+  text-shadow: none;
+  font-family: var(--ak-font-display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 var(--ak-brand-deep);
+}
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; box-shadow: 0 3px 0 var(--ak-brand-deep); }
+.btn-primary:active, .btn.primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ak-brand-deep); }
+.badge, .chip, .pill, .status-pill { border-radius: 3px; text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
+.tabs .tab { border-radius: 4px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-carbon); box-shadow: inset 0 -3px 0 var(--ak-hazard); }
+.modal, .modal-box, .modal-card, .modal-content { border-radius: 6px; }
+.modal-head, .modal-header, .modal-box-header {
+  border-radius: 6px 6px 0 0;
+  background: var(--ak-carbon);
+  color: #fff;
+  border-bottom: 5px solid var(--ak-hazard);
+  border-image: repeating-linear-gradient(-45deg, var(--ak-hazard) 0 10px, var(--ak-carbon) 10px 20px) 5;
+}
+:is(.modal-head, .modal-header, .modal-box-header) :is(h2, h3, .modal-title) { color: #fff; font-family: var(--ak-font-display); letter-spacing: .03em; text-transform: uppercase; }
+:is(.modal-head, .modal-header, .modal-box-header) :is(.modal-close, .btn-close, button) { color: #fff; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 6px 6px; }
+.hero-banner { border-radius: 6px; background-image: none; background-color: var(--ak-carbon); box-shadow: inset 0 -6px 0 var(--ak-hazard); }
+.hero-banner::before { display: none; }
+@media print {
+  body > header, header.topbar { background: #fff; color: #000; border-image: none; }
+  th, .table th { background: #fff; color: #000; }
+}

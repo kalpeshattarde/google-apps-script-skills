@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Identity: ROSE (salons, spas, beauty and wellness studios)
+
+   A salon's mirror wall: a blush page, frosted-glass cards and tiles with a
+   soft petal of colour in the corner, thin elegant figures, pill navigation
+   and buttons that fade from the brand colour into its partner.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary;
+   the partner colour is the app's --accent (orchid when it has none).
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", var(--ak-font);
+  --ak-orchid: var(--accent, #9333ea);
+  --ak-radius: 24px;
+  --ak-radius-sm: 14px;
+  --ak-tile-radius: 26px;
+  --ak-bg: #fff4f8;
+  --ak-glass: rgba(255, 255, 255, .68);
+  --ak-glass-line: rgba(255, 255, 255, .95);
+  --ak-tile-ink: var(--ak-brand-deep);
+  --ak-tile-label: #7a4a5e;
+  --ak-tile-foot: #8a6475;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #140b10;
+  --ak-glass: rgba(46, 24, 36, .62);
+  --ak-glass-line: rgba(255, 255, 255, .12);
+  --ak-tile-ink: #ffe3ee;
+  --ak-tile-label: #f0c2d4;
+  --ak-tile-foot: #d6a9bc;
+}
+body {
+  background-image:
+    radial-gradient(900px 520px at 100% -10%, color-mix(in oklab, var(--ak-brand) 20%, transparent) 0%, transparent 62%),
+    radial-gradient(800px 520px at -10% 110%, color-mix(in oklab, var(--ak-orchid) 16%, transparent) 0%, transparent 60%);
+}
+
+/* --------------------------------------------- chrome: header and pill nav */
+body > header, .top-header, .main > .top {
+  background: var(--ak-glass);
+  border-image: none;
+  border-bottom: 1px solid var(--ak-glass-line);
+  box-shadow: 0 14px 30px -26px color-mix(in oklab, var(--ak-brand) 70%, transparent);
+}
+body > header .brand-logo { border-radius: 50%; background-image: linear-gradient(135deg, var(--ak-brand-strong), var(--ak-orchid)); }
+body > nav { background: transparent; border-bottom: 0; padding-top: 12px; padding-bottom: 4px; gap: 8px; }
+body > nav .nav-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 16px;
+  background: var(--ak-glass);
+  color: var(--ak-tile-label);
+  box-shadow: inset 0 0 0 1px var(--ak-glass-line);
+}
+body > nav .nav-btn:hover { color: var(--ak-tile-ink); background: var(--ak-surface); }
+body > nav .nav-btn.active {
+  color: #fff;
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(120deg, var(--ak-brand-strong), var(--ak-orchid));
+  border-bottom-color: transparent;
+  box-shadow: 0 12px 20px -12px color-mix(in oklab, var(--ak-brand) 80%, transparent);
+}
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 999px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active { border-radius: 999px; background-image: linear-gradient(120deg, var(--ak-brand-strong), var(--ak-orchid)); }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-color: var(--ak-glass);
+  background-image: none;
+  border: 1px solid var(--ak-glass-line);
+  box-shadow: 0 24px 40px -30px color-mix(in oklab, var(--ak-brand) 65%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+:root[data-theme="dark"] :is(.card, .table-card, .data-card), body[data-theme="dark"] :is(.card, .table-card, .data-card) { background-image: none; border-color: var(--ak-glass-line); }
+.card-header, .card-head { background: transparent; border-bottom: 0; }
+.card-title { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) { background: transparent; border-color: var(--ak-glass-line); box-shadow: none; }
+
+/* ----------------------------------------------------------- glass tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  background-color: var(--ak-glass);
+  background-image:
+    radial-gradient(130px 96px at 100% 0%, color-mix(in oklab, var(--ak-petal, var(--ak-brand)) 30%, transparent) 0%, transparent 72%),
+    radial-gradient(150px 110px at 0% 100%, color-mix(in oklab, var(--ak-orchid) 16%, transparent) 0%, transparent 72%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--ak-glass-line), 0 20px 32px -24px color-mix(in oklab, var(--ak-brand) 70%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(even) { --ak-petal: var(--ak-orchid); }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-petal: #e11d48; }
+.kpi[class]::after, .kpi-card[class]::after, .kpi[class]::before, .kpi-card[class]::before { display: none; }
+.kpi-card > .kpi-strip { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: inset 0 0 0 1px var(--ak-glass-line), 0 28px 36px -24px color-mix(in oklab, var(--ak-brand) 75%, transparent); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) { font-size: 10.5px; letter-spacing: .14em; }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 38px; font-weight: 300; letter-spacing: -.03em; text-shadow: none; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: var(--ak-surface); color: var(--ak-tile-label); box-shadow: none; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th { background: transparent; color: var(--ak-tile-label); font-size: 10.5px; letter-spacing: .12em; border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line)); }
+.btn, .btn-sm, .btn.small { border-radius: 999px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(120deg, var(--ak-brand-strong), var(--ak-orchid));
+  text-shadow: none;
+}
+.btn-primary:hover, .btn.primary:hover { background-color: var(--ak-brand-strong); background-image: linear-gradient(120deg, var(--ak-brand-strong), var(--ak-orchid)); }
+.tabs .tab.active { background-image: linear-gradient(120deg, var(--ak-brand-strong), var(--ak-orchid)); }
+.modal, .modal-box, .modal-card, .modal-content { border-radius: 28px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 28px 28px 0 0; background: transparent; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 28px 28px; }
+.hero-banner { border-radius: 30px; background-image: linear-gradient(120deg, var(--ak-brand-strong), var(--ak-orchid)); }

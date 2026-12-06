@@ -1,0 +1,9 @@
+**/**
+!appsscript.json
+!Code.gs
+!Index.html
+!usersetup.html
+tests/**
+README.md
+.clasp.json.example
+.claspignore

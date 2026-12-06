@@ -1,0 +1,95 @@
+/* ==========================================================================
+   Identity: CAMPUS (coaching centres, tuition classes, academies)
+
+   A classroom: ruled notebook paper for the page, a chalkboard sidebar in a
+   wooden frame, KPI tiles like small slates with chalk figures, a pencil-
+   yellow line under card titles, chunky friendly buttons.
+
+   Comes after shared/ui/theme.css. The board takes its tint from the app's
+   --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-chalk: "Segoe Print", "Chalkboard SE", "Bradley Hand", "Comic Sans MS", var(--ak-font);
+  --ak-board: color-mix(in oklab, var(--ak-brand) 28%, #14201c);
+  --ak-wood: #a8743a;
+  --ak-wood-2: #7a4f22;
+  --ak-pencil: #fbbf24;
+  --ak-radius: 12px;
+  --ak-radius-sm: 10px;
+  --ak-tile-radius: 8px;
+  --ak-bg: #fbfdff;
+  --ak-rule: #dbe7fb;
+  --ak-grad-sidebar:
+    radial-gradient(220px 130px at 30% 18%, rgba(255, 255, 255, .07) 0%, transparent 70%),
+    radial-gradient(260px 170px at 80% 72%, rgba(255, 255, 255, .05) 0%, transparent 70%),
+    linear-gradient(180deg, var(--ak-board) 0%, color-mix(in oklab, var(--ak-board) 80%, #000) 100%);
+  --ak-tile-ink: #ffffff;
+  --ak-tile-label: #fde68a;
+  --ak-tile-foot: rgba(255, 255, 255, .82);
+}
+@supports (color: oklch(from red l c h)) {
+  :root { --ak-board: oklch(from var(--ak-brand) .3 .05 h); }
+}
+:root[data-theme="dark"], body[data-theme="dark"] { --ak-bg: #0a0f14; --ak-rule: #172233; }
+/* Ruled notebook paper that scrolls with the page. */
+body {
+  background-image: repeating-linear-gradient(180deg, transparent 0 29px, var(--ak-rule) 29px 30px);
+  background-attachment: scroll;
+}
+
+/* ------------------------------------------- sidebar: a framed chalkboard */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-board);
+  box-shadow: inset -8px 0 0 var(--ak-wood), inset -10px 0 0 var(--ak-wood-2), 10px 0 30px -22px rgba(40, 20, 0, .7);
+}
+.app-sidebar .brand-title, .layout > .sidebar .brand b { font-family: var(--ak-font-chalk); font-size: 16px; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 8px; margin-right: 14px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: rgba(255, 255, 255, .1);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .88);
+}
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { border-image: none; border-bottom: 3px solid var(--ak-pencil); box-shadow: none; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card { background-image: none; border-color: var(--ak-line); box-shadow: 0 2px 0 var(--ak-line), 0 18px 28px -24px rgba(16, 24, 40, .45); }
+.card-header, .card-head { background: transparent; border-bottom: 3px solid var(--ak-pencil); }
+
+/* ----------------------------------------------------------------- slates */
+.kpi, .kpi-card, .card.kpi-card {
+  background-color: var(--ak-board);
+  background-image:
+    radial-gradient(150px 90px at 22% 12%, rgba(255, 255, 255, .09) 0%, transparent 70%),
+    radial-gradient(160px 100px at 86% 88%, rgba(255, 255, 255, .05) 0%, transparent 70%);
+  border: 6px solid var(--ak-wood);
+  box-shadow: inset 0 0 0 1px var(--ak-wood-2), 0 3px 0 var(--ak-wood-2), 0 16px 22px -14px rgba(60, 30, 0, .7);
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-tile-ink: #fecaca; --ak-tile-label: #fca5a5; }
+.kpi[class]::after, .kpi-card[class]::after, .kpi[class]::before, .kpi-card[class]::before { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; border-color: var(--ak-wood); box-shadow: inset 0 0 0 1px var(--ak-wood-2), 0 3px 0 var(--ak-wood-2), 0 22px 26px -14px rgba(60, 30, 0, .75); }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-family: var(--ak-font-chalk); font-size: 28px; font-weight: 700; letter-spacing: 0; text-shadow: none; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th { background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface)); }
+.btn-primary, .btn.primary { background-image: none; background-color: var(--ak-brand-strong); text-shadow: none; box-shadow: 0 3px 0 var(--ak-brand-deep); }
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-strong); filter: brightness(1.08); box-shadow: 0 4px 0 var(--ak-brand-deep); }
+.btn-primary:active, .btn.primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ak-brand-deep); }
+.tabs .tab.active { background-image: none; background-color: var(--ak-board); box-shadow: inset 0 -3px 0 var(--ak-pencil); }
+.tab-btn.active { border-bottom-color: var(--ak-pencil); }
+.hero-banner {
+  background-color: var(--ak-board);
+  background-image: radial-gradient(340px 160px at 20% 10%, rgba(255, 255, 255, .09) 0%, transparent 70%);
+  border: 8px solid var(--ak-wood);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--ak-wood-2), 0 3px 0 var(--ak-wood-2), 0 22px 30px -20px rgba(60, 30, 0, .7);
+}
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-chalk); }
+@media print {
+  body { background-image: none; }
+}

@@ -1,0 +1,9 @@
+# Keep LF line endings in every working copy. The builds copy source text into generated files
+# and `--check` compares them byte for byte, so CRLF added by core.autocrlf on Windows made
+# fresh checkouts look stale.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.gif binary
+*.webp binary

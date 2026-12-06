@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Support SLA Helpdesk — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .desk-layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  @media (max-width: 860px) { .desk-layout { grid-template-columns: 1fr; } }
+  .ticket-list { display: flex; flex-direction: column; gap: 8px; max-height: 600px; overflow-y: auto; }
+  .ticket-card { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; transition: border-color .15s, background .15s; display: flex; flex-direction: column; gap: 6px; }
+  .ticket-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .ticket-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; }
+  .ticket-num { font-family: var(--mono); font-weight: 700; font-size: 11px; color: var(--text-2); }
+  .ticket-subject { font-weight: 600; font-size: 14px; color: var(--text); }
+  .ticket-cust { font-size: 12px; color: var(--text-2); }
+  .badge-p1 { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); border: 1px solid var(--danger); }
+  .badge-p2 { background: color-mix(in srgb, var(--warning) 15%, transparent); color: #b45309; border: 1px solid var(--warning); }
+  .badge-p3 { background: color-mix(in srgb, var(--info) 15%, transparent); color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .badge-p4 { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+  .msg-thread { display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+  .msg-bubble { padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+  .msg-customer { background: var(--surface); border-left: 3px solid #3b82f6; }
+  .msg-agent { background: var(--primary-soft); border-left: 3px solid var(--primary); }
+  .msg-internal { background: #fffbeb; border-left: 3px solid var(--warning); }
+  .msg-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Work</li><li aria-current="page">Support Helpdesk</li></ol></nav>
+      <h1>Support SLA Helpdesk & Ticket Portal</h1>
+      <p>Customer support queue with business-hours SLA countdowns, staff assignments, and private internal notes.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="btn-refresh">Refresh</button>
+      <button type="button" class="btn btn-primary" id="btn-new-ticket">+ New Ticket</button>
+    </div>
+  </div>
+
+  <div class="desk-layout">
+    <!-- Queue Panel -->
+    <div class="card">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>Support Queue</h3>
+        <span class="badge" id="ticket-count">0</span>
+      </div>
+      <div class="row" style="margin-bottom: 12px; gap: 8px;">
+        <select class="select" id="filter-status" style="flex: 1 1 120px;" aria-label="Filter status">
+          <option value="">All Statuses</option>
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Waiting Customer">Waiting Customer</option>
+          <option value="Resolved">Resolved</option>
+        </select>
+        <select class="select" id="filter-priority" style="flex: 1 1 100px;" aria-label="Filter priority">
+          <option value="">All Priorities</option>
+          <option value="P1">P1 - Critical</option>
+          <option value="P2">P2 - High</option>
+          <option value="P3">P3 - Medium</option>
+          <option value="P4">P4 - Low</option>
+        </select>
+      </div>
+      <div class="ticket-list" id="ticket-list" role="feed" aria-label="Ticket queue">
+        <p class="muted" style="text-align:center; padding: 24px 0;">Loading tickets…</p>
+      </div>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="card" id="detail-card">
+      <div id="no-selection" style="text-align: center; padding: 48px 16px; color: var(--text-2);">
+        <p style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">Select a ticket from the queue</p>
+        <p style="font-size: 13px;">View SLA resolution clocks, customer threads, private notes, and agent actions.</p>
+      </div>
+
+      <div id="ticket-detail" style="display: none; flex-direction: column; gap: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+              <span id="dtl-num" class="ticket-num"></span>
+              <span id="dtl-priority" class="badge"></span>
+              <span id="dtl-status" class="badge"></span>
+              <span id="dtl-sla" class="badge"></span>
+            </div>
+            <h2 id="dtl-subject" style="font-size: 18px; font-weight: 700;"></h2>
+            <div style="font-size: 12px; color: var(--text-2); margin-top: 4px;">
+              From: <strong id="dtl-cust-name"></strong> (<span id="dtl-cust-email"></span>) · Category: <span id="dtl-category"></span>
+            </div>
+          </div>
+          <div class="row" style="gap: 6px;">
+            <button type="button" class="btn btn-sm" id="btn-assign">Assign</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-resolve">Resolve</button>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; background: var(--surface-2); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 12px;">
+          <span>Assignee: <strong id="dtl-assignee"></strong></span>
+          <span>Resolution Deadline: <strong id="dtl-deadline"></strong></span>
+        </div>
+
+        <div class="msg-thread" id="msg-thread"></div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" id="reply-internal">
+            <span>Internal note (team only, hidden from customer)</span>
+          </label>
+          <textarea class="textarea" id="reply-body" rows="3" placeholder="Type your response or internal note…" aria-label="Reply body"></textarea>
+          <div style="display: flex; justify-content: flex-end;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-send-reply">Send Reply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Customer support SLA helpdesk & ticket portal",
+  "catalogId": "helpdesk-sla-portal",
+  "summary": "Customer support queue with business-hours SLA countdowns (skipping weekends and off-hours), staff assignments, public replies, and private internal notes under LockService concurrency.",
+  "contexts": ["Web app", "Sheets modal dialog (showModalDialog)"],
+  "services": [
+    "LockService.getScriptLock(10000) for concurrency protection during ticket creation and message appending",
+    "SpreadsheetApp for data persistence across Tickets, Messages, Agents, and Categories sheets",
+    "PropertiesService.getScriptProperties() for pinned IDs and company settings",
+    "Session.getScriptTimeZone() for localized SLA deadline calculations"
+  ],
+  "server": [
+    "helpdesk.list({ status, priority }) → returns active tickets with dynamic SLA calculations",
+    "helpdesk.get({ id }) → returns ticket details and chronologically sorted message thread",
+    "helpdesk.create({ subject, customerEmail, customerName, priority, category, initialMessage }) → atomic ticket creation under lock",
+    "helpdesk.reply({ ticketId, body, isInternal, sender, senderType }) → appends public reply or internal staff note",
+    "helpdesk.assign({ ticketId, agentName }) → updates assignee and flips Open to In Progress",
+    "helpdesk.resolve({ ticketId, csatRating }) → resolves ticket, records timestamp and customer satisfaction rating",
+    "helpdesk.agents() → lists active support team agents",
+    "helpdesk.categories() → returns support categories"
+  ],
+  "client": [
+    "100% pure DOM via UI.h, zero innerHTML with user data",
+    "Dynamic SLA countdown pill: Green on track, Red breached, with exact business-hour duration",
+    "Distinct styling for customer queries, agent responses, and private internal team notes (amber)",
+    "Queue filtering by ticket status and priority"
+  ],
+  "files": [
+    "sharable-app-templates/examples/day-10-helpdesk-sla-portal/Code.gs",
+    "sharable-app-templates/examples/day-10-helpdesk-sla-portal/HelpdeskService.gs",
+    "sharable-app-templates/examples/day-10-helpdesk-sla-portal/Index.html",
+    "sharable-app-templates/examples/day-10-helpdesk-sla-portal/usersetup.html"
+  ],
+  "production": "Production apps deploy as a container-bound script with 1-click auto-setup creating Tickets, Messages, Agents, and Categories tables.",
+  "limits": "Standard consumer accounts are limited to 100 emails/day; Google Workspace accounts allow up to 1,500/day. SLA calculations operate on business hours (09:00-18:00) Monday through Friday."
+}
+</script>
+
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+
+<script>
+// ------------------------------------------------------------- MOCK ROUTES
+(function () {
+  'use strict';
+
+  var mockTickets = [
+    {
+      id: 'TKT_1001',
+      ticketNumber: 'TKT-2026-0001',
+      subject: 'Payment gateway webhook failing with 400 Bad Request',
+      customerName: 'Vikram Mehta',
+      customerEmail: 'vikram@example.com',
+      priority: 'P1',
+      category: 'Bug / Technical Issue',
+      status: 'In Progress',
+      assignedTo: 'Priya Sharma',
+      slaResolution: new Date(Date.now() + 7200000).toISOString(), // 2 hrs left
+      slaStatus: { minutes: 120, isBreached: false, label: '2h 0m remaining' },
+      createdAt: new Date(Date.now() - 3600000).toISOString()
+    },
+    {
+      id: 'TKT_1002',
+      ticketNumber: 'TKT-2026-0002',
+      subject: 'Need invoice updated with GSTIN for October subscription',
+      customerName: 'Sunita Rao',
+      customerEmail: 'sunita@example.com',
+      priority: 'P2',
+      category: 'Billing & Invoicing',
+      status: 'Open',
+      assignedTo: 'Rahul Verma',
+      slaResolution: new Date(Date.now() + 14400000).toISOString(),
+      slaStatus: { minutes: 240, isBreached: false, label: '4h 0m remaining' },
+      createdAt: new Date(Date.now() - 7200000).toISOString()
+    },
+    {
+      id: 'TKT_1003',
+      ticketNumber: 'TKT-2026-0003',
+      subject: 'How do we configure multiple team members in one workspace?',
+      customerName: 'Amit Shah',
+      customerEmail: 'amit@example.com',
+      priority: 'P3',
+      category: 'Product Question',
+      status: 'Waiting Customer',
+      assignedTo: 'Ananya Patel',
+      slaResolution: new Date(Date.now() - 1800000).toISOString(), // 30m breached
+      slaStatus: { minutes: -30, isBreached: true, label: 'Breached by 30m' },
+      createdAt: new Date(Date.now() - 86400000).toISOString()
+    }
+  ];
+
+  var mockMessages = [
+    { id: 'MSG_1', ticketId: 'TKT_1001', sender: 'Vikram Mehta', senderType: 'customer', body: 'Since 2 PM today our automated Razorpay webhook has stopped receiving notifications.', isInternal: false, createdAt: new Date(Date.now() - 3600000).toISOString() },
+    { id: 'MSG_2', ticketId: 'TKT_1001', sender: 'Priya Sharma', senderType: 'agent', body: 'Verified server logs: checking signature header secret configuration now.', isInternal: true, createdAt: new Date(Date.now() - 2400000).toISOString() },
+    { id: 'MSG_3', ticketId: 'TKT_1001', sender: 'Priya Sharma', senderType: 'agent', body: 'Hi Vikram, we have identified the root cause and applied a patch to the endpoint. Please re-trigger the webhook verification.', isInternal: false, createdAt: new Date(Date.now() - 1200000).toISOString() }
+  ];
+
+  MockServer.routes({
+    'helpdesk.list': function (p) {
+      var filtered = mockTickets.filter(function (t) {
+        if (p.status && t.status !== p.status) return false;
+        if (p.priority && t.priority !== p.priority) return false;
+        return true;
+      });
+      return filtered;
+    },
+    'helpdesk.get': function (p) {
+      var t = mockTickets.find(function (x) { return x.id === p.id; });
+      if (!t) throw new Error('Ticket not found');
+      var msgs = mockMessages.filter(function (m) { return m.ticketId === t.id; });
+      return { ticket: t, messages: msgs };
+    },
+    'helpdesk.create': function (p) {
+      var id = 'TKT_' + (mockTickets.length + 1001);
+      var num = 'TKT-2026-000' + (mockTickets.length + 1);
+      var newTkt = {
+        id: id,
+        ticketNumber: num,
+        subject: p.subject,
+        customerName: p.customerName || p.customerEmail.split('@')[0],
+        customerEmail: p.customerEmail,
+        priority: p.priority || 'P3',
+        category: p.category || 'General Support',
+        status: 'Open',
+        assignedTo: 'Unassigned',
+        slaResolution: new Date(Date.now() + 14400000).toISOString(),
+        slaStatus: { minutes: 240, isBreached: false, label: '4h 0m remaining' },
+        createdAt: new Date().toISOString()
+      };
+      mockTickets.unshift(newTkt);
+      if (p.initialMessage) {
+        mockMessages.push({
+          id: 'MSG_' + Date.now(),
+          ticketId: id,
+          sender: newTkt.customerName,
+          senderType: 'customer',
+          body: p.initialMessage,
+          isInternal: false,
+          createdAt: new Date().toISOString()
+        });
+      }
+      return newTkt;
+    },
+    'helpdesk.reply': function (p) {
+      var newMsg = {
+        id: 'MSG_' + Date.now(),
+        ticketId: p.ticketId,
+        sender: p.sender || 'Support Team',
+        senderType: p.senderType || 'agent',
+        body: p.body,
+        isInternal: !!p.isInternal,
+        createdAt: new Date().toISOString()
+      };
+      mockMessages.push(newMsg);
+      var t = mockTickets.find(function (x) { return x.id === p.ticketId; });
+      if (t && p.senderType === 'agent' && !p.isInternal && t.status === 'Open') {
+        t.status = 'Waiting Customer';
+      }
+      return newMsg;
+    },
+    'helpdesk.assign': function (p) {
+      var t = mockTickets.find(function (x) { return x.id === p.ticketId; });
+      if (t) {
+        t.assignedTo = p.agentName;
+        if (t.status === 'Open') t.status = 'In Progress';
+      }
+      return { success: true };
+    },
+    'helpdesk.resolve': function (p) {
+      var t = mockTickets.find(function (x) { return x.id === p.ticketId; });
+      if (t) t.status = 'Resolved';
+      return { success: true };
+    },
+    'helpdesk.agents': function () {
+      return [
+        { id: 'AGT_1', name: 'Priya Sharma', department: 'Technical Support' },
+        { id: 'AGT_2', name: 'Rahul Verma', department: 'Billing & Accounts' },
+        { id: 'AGT_3', name: 'Ananya Patel', department: 'Customer Success' }
+      ];
+    },
+    'helpdesk.categories': function () {
+      return [
+        { id: 'CAT_1', name: 'Bug / Technical Issue' },
+        { id: 'CAT_2', name: 'Billing & Invoicing' },
+        { id: 'CAT_3', name: 'Product Question' },
+        { id: 'CAT_4', name: 'Feature Request' }
+      ];
+    }
+  });
+})();
+</script>
+
+<script>
+// ------------------------------------------------------------- PAGE LOGIC
+(function () {
+  'use strict';
+
+  var currentTickets = [];
+  var selectedTicket = null;
+
+  function loadTickets() {
+    var status = document.getElementById('filter-status').value;
+    var priority = document.getElementById('filter-priority').value;
+
+    gasRun('helpdesk.list', { status: status, priority: priority }).then(function (rows) {
+      currentTickets = rows || [];
+      renderTicketList();
+    }).catch(function (err) {
+      UI.toast(err.message, { type: 'danger' });
+    });
+  }
+
+  function renderTicketList() {
+    var container = document.getElementById('ticket-list');
+    while (container.firstChild) container.removeChild(container.firstChild);
+
+    document.getElementById('ticket-count').textContent = String(currentTickets.length);
+
+    if (currentTickets.length === 0) {
+      var empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.style.textAlign = 'center';
+      empty.style.padding = '32px 0';
+      empty.textContent = 'No tickets match the filters.';
+      container.appendChild(empty);
+      return;
+    }
+
+    currentTickets.forEach(function (t) {
+      var card = document.createElement('div');
+      card.className = 'ticket-card' + (selectedTicket && selectedTicket.id === t.id ? ' selected' : '');
+
+      var top = document.createElement('div');
+      top.className = 'card-top';
+
+      var num = document.createElement('span');
+      num.className = 'ticket-num';
+      num.textContent = t.ticketNumber || t.id;
+
+      var pBadge = document.createElement('span');
+      pBadge.className = 'badge badge-' + (t.priority || 'p3').toLowerCase();
+      pBadge.textContent = t.priority || 'P3';
+
+      top.appendChild(num);
+      top.appendChild(pBadge);
+
+      var sub = document.createElement('div');
+      sub.className = 'ticket-subject';
+      sub.textContent = t.subject || 'No Subject';
+
+      var bottom = document.createElement('div');
+      bottom.className = 'card-top';
+
+      var cust = document.createElement('span');
+      cust.className = 'ticket-cust';
+      cust.textContent = t.customerName || t.customerEmail;
+
+      var sla = document.createElement('span');
+      sla.className = 'badge ' + (t.slaStatus && t.slaStatus.isBreached ? 'badge-p1' : 'badge-p3');
+      sla.textContent = t.slaStatus ? t.slaStatus.label : 'On Track';
+
+      bottom.appendChild(cust);
+      bottom.appendChild(sla);
+
+      card.appendChild(top);
+      card.appendChild(sub);
+      card.appendChild(bottom);
+
+      card.addEventListener('click', function () {
+        selectTicket(t.id);
+      });
+
+      container.appendChild(card);
+    });
+  }
+
+  function selectTicket(id) {
+    gasRun('helpdesk.get', { id: id }).then(function (res) {
+      if (!res || !res.ticket) return;
+      selectedTicket = res.ticket;
+      renderTicketList();
+      renderDetail(res.ticket, res.messages || []);
+    }).catch(function (err) {
+      UI.toast(err.message, { type: 'danger' });
+    });
+  }
+
+  function renderDetail(ticket, messages) {
+    document.getElementById('no-selection').style.display = 'none';
+    var detail = document.getElementById('ticket-detail');
+    detail.style.display = 'flex';
+
+    document.getElementById('dtl-num').textContent = ticket.ticketNumber || ticket.id;
+    document.getElementById('dtl-subject').textContent = ticket.subject;
+    document.getElementById('dtl-cust-name').textContent = ticket.customerName;
+    document.getElementById('dtl-cust-email').textContent = ticket.customerEmail;
+    document.getElementById('dtl-category').textContent = ticket.category;
+    document.getElementById('dtl-assignee').textContent = ticket.assignedTo || 'Unassigned';
+
+    var pElem = document.getElementById('dtl-priority');
+    pElem.className = 'badge badge-' + (ticket.priority || 'p3').toLowerCase();
+    pElem.textContent = ticket.priority || 'P3';
+
+    var sElem = document.getElementById('dtl-status');
+    sElem.className = 'badge badge-p4';
+    sElem.textContent = ticket.status;
+
+    var slaElem = document.getElementById('dtl-sla');
+    slaElem.className = 'badge ' + (ticket.slaStatus && ticket.slaStatus.isBreached ? 'badge-p1' : 'badge-p3');
+    slaElem.textContent = ticket.slaStatus ? ticket.slaStatus.label : 'Active SLA';
+
+    var deadElem = document.getElementById('dtl-deadline');
+    deadElem.textContent = ticket.slaResolution ? new Date(ticket.slaResolution).toLocaleString() : 'N/A';
+
+    var thread = document.getElementById('msg-thread');
+    while (thread.firstChild) thread.removeChild(thread.firstChild);
+
+    if (messages.length === 0) {
+      var noMsg = document.createElement('p');
+      noMsg.className = 'muted';
+      noMsg.style.fontSize = '12px';
+      noMsg.textContent = 'No messages recorded yet.';
+      thread.appendChild(noMsg);
+    } else {
+      messages.forEach(function (m) {
+        var bubble = document.createElement('div');
+        var kind = m.isInternal ? 'msg-internal' : (m.senderType === 'agent' ? 'msg-agent' : 'msg-customer');
+        bubble.className = 'msg-bubble ' + kind;
+
+        var head = document.createElement('div');
+        head.className = 'msg-head';
+
+        var sender = document.createElement('strong');
+        sender.textContent = m.sender + (m.isInternal ? ' (Private Note)' : '');
+
+        var time = document.createElement('span');
+        time.textContent = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+
+        head.appendChild(sender);
+        head.appendChild(time);
+
+        var body = document.createElement('div');
+        body.style.fontSize = '13px';
+        body.style.whiteSpace = 'pre-wrap';
+        body.textContent = m.body;
+
+        bubble.appendChild(head);
+        bubble.appendChild(body);
+        thread.appendChild(bubble);
+      });
+    }
+  }
+
+  // Event Listeners
+  document.getElementById('btn-refresh').addEventListener('click', loadTickets);
+  document.getElementById('filter-status').addEventListener('change', loadTickets);
+  document.getElementById('filter-priority').addEventListener('change', loadTickets);
+
+  document.getElementById('btn-send-reply').addEventListener('click', function () {
+    if (!selectedTicket) return;
+    var body = document.getElementById('reply-body').value.trim();
+    if (!body) return UI.toast('Please enter a reply message.', { type: 'warning' });
+    var isInternal = document.getElementById('reply-internal').checked;
+
+    UI.busy(document.getElementById('btn-send-reply'), gasRun('helpdesk.reply', {
+      ticketId: selectedTicket.id,
+      body: body,
+      isInternal: isInternal,
+      sender: 'Support Team',
+      senderType: 'agent'
+    }), 'Sending…').then(function () {
+      document.getElementById('reply-body').value = '';
+      document.getElementById('reply-internal').checked = false;
+      selectTicket(selectedTicket.id);
+      UI.toast(isInternal ? 'Internal note added.' : 'Reply sent.', { type: 'success' });
+    }).catch(function (err) {
+      UI.toast(err.message, { type: 'danger' });
+    });
+  });
+
+  document.getElementById('btn-resolve').addEventListener('click', function () {
+    if (!selectedTicket) return;
+    UI.confirm({
+      title: 'Resolve ticket ' + (selectedTicket.ticketNumber || selectedTicket.id) + '?',
+      message: 'This marks the issue resolved and stops the SLA clock.',
+      confirmText: 'Resolve Ticket'
+    }).then(function (yes) {
+      if (!yes) return;
+      gasRun('helpdesk.resolve', { ticketId: selectedTicket.id }).then(function () {
+        UI.toast('Ticket marked as Resolved', { type: 'success' });
+        loadTickets();
+        selectTicket(selectedTicket.id);
+      }).catch(function (err) {
+        UI.toast(err.message, { type: 'danger' });
+      });
+    });
+  });
+
+  document.getElementById('btn-assign').addEventListener('click', function () {
+    if (!selectedTicket) return;
+    var name = prompt('Enter agent name to assign:', selectedTicket.assignedTo || '');
+    if (name) {
+      gasRun('helpdesk.assign', { ticketId: selectedTicket.id, agentName: name }).then(function () {
+        UI.toast('Ticket assigned to ' + name, { type: 'success' });
+        loadTickets();
+        selectTicket(selectedTicket.id);
+      }).catch(function (err) {
+        UI.toast(err.message, { type: 'danger' });
+      });
+    }
+  });
+
+  document.getElementById('btn-new-ticket').addEventListener('click', function () {
+    var subject = prompt('Ticket Subject:');
+    if (!subject) return;
+    var email = prompt('Customer Email:');
+    if (!email) return;
+    var priority = prompt('Priority (P1, P2, P3, P4):', 'P3') || 'P3';
+    var desc = prompt('Initial Issue Description:');
+
+    gasRun('helpdesk.create', {
+      subject: subject,
+      customerEmail: email,
+      customerName: email.split('@')[0],
+      priority: priority.toUpperCase(),
+      initialMessage: desc
+    }).then(function (t) {
+      UI.toast('Created ticket ' + t.ticketNumber, { type: 'success' });
+      loadTickets();
+      if (t && t.id) selectTicket(t.id);
+    }).catch(function (err) {
+      UI.toast(err.message, { type: 'danger' });
+    });
+  });
+
+  // Mount shell
+  KitShell.mount({ active: 'helpdesk-sla-portal', title: 'Support SLA Helpdesk' });
+  loadTickets();
+  if (currentTickets.length > 0) selectTicket(currentTickets[0].id);
+})();
+</script>
+</body>
+</html>

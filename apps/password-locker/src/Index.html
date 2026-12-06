@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><?= pageTitle ?></title>
+  <?!= include('Styles'); ?>
+  <style id="brand-style"></style>
+  <script>var BRAND = <?!= brandJson ?>;</script>
+<script>
+// Company brand colour: buttons, links and highlights follow it in day and night mode.
+// Text on a coloured background switches between white and ink, whichever has more contrast.
+var BRAND_DEFAULT_COLOR = '#0a6fa8';
+var WHITE_RGB = [255, 255, 255];
+var BLACK_RGB = [0, 0, 0];
+var INK_RGB = [15, 23, 42];
+var NIGHT_SURFACE_RGB = [17, 26, 44];
+
+function hexToRgb(hex) {
+  var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+}
+
+function mixRgb(rgb, target, amount) {
+  return rgb.map(function (c, i) { return Math.round(c + (target[i] - c) * amount); });
+}
+
+function rgbToHex(rgb) {
+  return '#' + rgb.map(function (c) {
+    var h = Math.max(0, Math.min(255, c)).toString(16);
+    return h.length < 2 ? '0' + h : h;
+  }).join('');
+}
+
+function rgbaOf(rgb, alpha) {
+  return 'rgba(' + rgb.join(', ') + ', ' + alpha + ')';
+}
+
+function luminanceOf(rgb) {
+  var c = rgb.map(function (v) {
+    var s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
+function contrastOf(a, b) {
+  var la = luminanceOf(a);
+  var lb = luminanceOf(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+// Moves a colour toward target in small steps until it reaches the contrast ratio against bg.
+function readableOn(rgb, bg, target, ratio) {
+  var out = rgb;
+  for (var i = 1; i <= 20 && contrastOf(out, bg) < ratio; i++) out = mixRgb(rgb, target, i / 20);
+  return out;
+}
+
+function textOn(rgb) {
+  return contrastOf(rgb, WHITE_RGB) >= contrastOf(rgb, INK_RGB) ? '#ffffff' : rgbToHex(INK_RGB);
+}
+
+function brandTokens(hex) {
+  var base = hexToRgb(hex) || hexToRgb(BRAND_DEFAULT_COLOR);
+  var daySoft = mixRgb(base, WHITE_RGB, 0.9);
+  var nightAccent = readableOn(base, NIGHT_SURFACE_RGB, WHITE_RGB, 2);
+  var nightText = readableOn(base, NIGHT_SURFACE_RGB, WHITE_RGB, 4.5);
+  return {
+    day: {
+      '--brand': rgbToHex(mixRgb(base, WHITE_RGB, 0.15)),
+      '--accent': rgbToHex(base),
+      '--accent-hover': rgbToHex(mixRgb(base, BLACK_RGB, 0.14)),
+      '--accent-fg': textOn(base),
+      '--accent-soft': rgbToHex(daySoft),
+      '--accent-soft-strong': rgbToHex(mixRgb(base, WHITE_RGB, 0.8)),
+      '--accent-text': rgbToHex(readableOn(base, daySoft, BLACK_RGB, 4.5)),
+      '--accent-shadow': rgbaOf(base, 0.25),
+      '--ring': rgbaOf(base, 0.32),
+      '--nav-active-bg': 'linear-gradient(135deg, ' + rgbToHex(mixRgb(base, WHITE_RGB, 0.08)) + ', ' + rgbToHex(base) + ')',
+      '--nav-active-fg': textOn(base),
+      '--nav-active-shadow': '0 6px 16px -6px ' + rgbaOf(base, 0.55),
+      '--auth-glow-1': rgbaOf(base, 0.16),
+      '--auth-glow-2': rgbaOf(base, 0.1)
+    },
+    night: {
+      '--brand': rgbToHex(nightText),
+      '--accent': rgbToHex(nightAccent),
+      '--accent-hover': rgbToHex(mixRgb(nightAccent, WHITE_RGB, 0.12)),
+      '--accent-fg': textOn(nightAccent),
+      '--accent-soft': rgbaOf(nightText, 0.13),
+      '--accent-soft-strong': rgbaOf(nightText, 0.22),
+      '--accent-text': rgbToHex(nightText),
+      '--accent-shadow': rgbaOf(nightAccent, 0.3),
+      '--ring': rgbaOf(nightText, 0.42),
+      '--nav-active-bg': 'linear-gradient(135deg, ' + rgbToHex(mixRgb(nightAccent, WHITE_RGB, 0.08)) + ', ' + rgbToHex(nightAccent) + ')',
+      '--nav-active-fg': textOn(nightAccent),
+      '--nav-active-shadow': '0 6px 18px -6px ' + rgbaOf(nightAccent, 0.65),
+      '--auth-glow-1': rgbaOf(nightText, 0.12),
+      '--auth-glow-2': rgbaOf(nightAccent, 0.1)
+    }
+  };
+}
+
+function applyBrandColor(hex) {
+  var t = brandTokens(hex);
+  var block = function (selector, vars) {
+    return selector + ' { ' + Object.keys(vars).map(function (k) { return k + ': ' + vars[k] + ';'; }).join(' ') + ' }';
+  };
+  var el = document.getElementById('brand-style');
+  if (el) el.textContent = block(':root', t.day) + '\n' + block('[data-theme="night"]', t.night);
+}
+
+(function () {
+  var pref = 'day';
+  try { pref = window.localStorage.getItem('pl_theme') || 'day'; } catch (e) {}
+  var night = pref === 'night' || (pref === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', night ? 'night' : 'day');
+  applyBrandColor(typeof BRAND !== 'undefined' && BRAND ? BRAND.brandColor : BRAND_DEFAULT_COLOR);
+})();
+</script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"></circle><path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"></path></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"></rect><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"></path></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"></path></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4"></path></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M1 1l22 22"></path></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"></path></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"></path></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></symbol>
+    <symbol id="i-log-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"></path></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"></path></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22 6 12 13 2 6"></polyline></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></symbol>
+    <symbol id="i-cloud-upload" viewBox="0 0 24 24"><path d="M16 16l-4-4-4 4M12 12v9"></path><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></symbol>
+    <symbol id="i-slash" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M4.93 4.93l14.14 14.14"></path></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M1 4v6h6"></path><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"></path></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></symbol>
+    <symbol id="i-google" viewBox="0 0 24 24"><path d="M21.35 11.1H12v3.2h5.35c-.5 2.4-2.6 3.9-5.35 3.9a6.2 6.2 0 0 1 0-12.4c1.55 0 2.95.55 4.05 1.5l2.4-2.4A9.6 9.6 0 0 0 12 2.4a9.6 9.6 0 1 0 0 19.2c5.55 0 9.25-3.9 9.25-9.4 0-.4-.05-.75-.1-1.1z"></path></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></symbol>
+  </svg>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+
+  <!-- Restoring a saved session -->
+  <div class="boot" id="screen-boot" hidden>
+    <div class="boot-inner">
+      <span class="brand-mark brand-mark-lg" data-brand-mark aria-hidden="true"></span>
+      <p>Opening your vault…</p>
+    </div>
+  </div>
+
+  <!-- Sign-in (company name, logo and contact come from Company profile) -->
+  <main class="auth" id="screen-auth" hidden>
+    <button type="button" class="icon-btn bordered auth-theme" data-action="toggle-theme" data-theme-toggle aria-label="Switch to night mode"></button>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark brand-mark-lg" data-brand-mark aria-hidden="true"></span>
+        <h1 data-brand-text="displayName"></h1>
+        <p data-brand-text="authSubtitle"></p>
+      </div>
+
+      <div class="form-error" id="auth-error" role="alert" hidden></div>
+
+      <button type="button" class="btn btn-secondary btn-block btn-lg" data-action="google-signin">
+        <svg class="i" aria-hidden="true"><use href="#i-google"></use></svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <div class="divider">or use your vault password</div>
+
+      <form class="stack-sm" data-form="login" novalidate>
+        <div class="field">
+          <label for="login-email">Work email</label>
+          <input class="input" id="login-email" name="email" type="email" autocomplete="username" placeholder="name@company.com" required>
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div class="input-wrap">
+            <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Your vault password" required>
+            <div class="input-actions">
+              <button type="button" class="icon-btn" data-action="toggle-visibility" aria-label="Show password"><svg class="i" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">
+          <svg class="i" aria-hidden="true"><use href="#i-log-in"></use></svg>
+          <span>Sign in</span>
+        </button>
+      </form>
+
+      <p class="auth-foot">
+        <svg class="i i-xs" aria-hidden="true"><use href="#i-shield"></use></svg>
+        <span data-brand-text="authFoot"></span>
+      </p>
+      <p class="auth-help" id="auth-help" hidden></p>
+    </div>
+  </main>
+
+  <!-- Application -->
+  <div class="app" id="screen-app" hidden>
+    <aside class="sidebar" aria-label="Main navigation">
+      <button type="button" class="brand" data-action="go" data-view="vault">
+        <span class="brand-mark" data-brand-mark aria-hidden="true"></span>
+        <span class="brand-text">
+          <span class="brand-name" data-brand-text="displayName"></span>
+          <span class="brand-sub" data-brand-text="sidebarSub"></span>
+        </span>
+      </button>
+
+      <nav class="nav">
+        <div class="nav-label">Workspace</div>
+        <button type="button" class="nav-item" data-action="go" data-view="apps">
+          <svg class="i" aria-hidden="true"><use href="#i-compass"></use></svg><span>Office Apps &amp; Tools</span><span class="count" id="count-apps"></span>
+        </button>
+        <button type="button" class="nav-item" data-action="go" data-view="vault">
+          <svg class="i" aria-hidden="true"><use href="#i-key"></use></svg><span>Vault</span><span class="count" id="count-vault"></span>
+        </button>
+        <button type="button" class="nav-item" data-action="go" data-view="departments">
+          <svg class="i" aria-hidden="true"><use href="#i-building"></use></svg><span>Departments</span><span class="count" id="count-departments"></span>
+        </button>
+        <button type="button" class="nav-item" data-action="go" data-view="people" data-perm="canViewPeople">
+          <svg class="i" aria-hidden="true"><use href="#i-users"></use></svg><span>People</span><span class="count" id="count-people"></span>
+        </button>
+        <button type="button" class="nav-item" data-action="go" data-view="audit" data-perm="canViewAudit">
+          <svg class="i" aria-hidden="true"><use href="#i-activity"></use></svg><span>Audit log</span>
+        </button>
+
+        <div class="nav-label">Account</div>
+        <button type="button" class="nav-item" data-action="go" data-view="profile">
+          <svg class="i" aria-hidden="true"><use href="#i-user"></use></svg><span>Profile &amp; backups</span>
+        </button>
+        <button type="button" class="nav-item" data-action="go" data-view="company" data-perm="canManageSettings">
+          <svg class="i" aria-hidden="true"><use href="#i-briefcase"></use></svg><span>Company profile</span>
+        </button>
+        <button type="button" class="nav-item" data-action="go" data-view="settings" data-perm="canManageSettings">
+          <svg class="i" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" class="me-card" data-action="go" data-view="profile">
+          <span id="me-avatar"></span>
+          <span class="me-text">
+            <span class="me-name" id="me-name"></span>
+            <span class="me-role" id="me-role"></span>
+          </span>
+        </button>
+        <button type="button" class="icon-btn" data-action="logout" aria-label="Sign out" title="Sign out">
+          <svg class="i" aria-hidden="true"><use href="#i-log-out"></use></svg>
+        </button>
+      </div>
+    </aside>
+    <div class="scrim" data-action="close-sidebar"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button type="button" class="icon-btn only-mobile" data-action="open-sidebar" aria-label="Open menu">
+          <svg class="i" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+        <div class="topbar-title">
+          <nav class="crumbs" id="crumbs" aria-label="Breadcrumb" hidden></nav>
+          <h1 class="page-title" id="page-title">Vault</h1>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn bordered" data-action="toggle-theme" data-theme-toggle aria-label="Switch to night mode"></button>
+          <button type="button" class="btn btn-primary" data-action="new-credential" data-perm="canCreateCredential">
+            <svg class="i" aria-hidden="true"><use href="#i-plus"></use></svg><span class="hide-md">New credential</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="env-banner" id="env-banner" hidden>
+        <svg class="i" aria-hidden="true"><use href="#i-alert"></use></svg>
+        <span>Prototype mode: demo data may be present. Switch to Production in Settings before real use.</span>
+      </div>
+
+      <div class="env-banner setup-banner" id="setup-banner" hidden>
+        <svg class="i" aria-hidden="true"><use href="#i-briefcase"></use></svg>
+        <span class="grow">Finish setup: add your company name, logo and colour so people recognise the sign-in page.</span>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="go" data-view="company">Open Company profile</button>
+      </div>
+
+      <section class="content">
+        <div class="view" id="view-apps" hidden></div>
+        <div class="view" id="view-vault" hidden></div>
+        <div class="view" id="view-departments" hidden></div>
+        <div class="view" id="view-department" hidden></div>
+        <div class="view" id="view-people" hidden></div>
+        <div class="view" id="view-person" hidden></div>
+        <div class="view" id="view-audit" hidden></div>
+        <div class="view" id="view-company" hidden></div>
+        <div class="view" id="view-settings" hidden></div>
+        <div class="view" id="view-profile" hidden></div>
+      </section>
+    </div>
+  </div>
+
+  <?!= include('App'); ?>
+</body>
+</html>

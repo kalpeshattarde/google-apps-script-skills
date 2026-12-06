@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE: customer production project. Real sends allowed only after the client approves.",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": true,
+  "settings": {}
+}

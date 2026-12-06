@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKcelerateHQ | Lead Finder</title>
+<style>
+  :root { --bg: #0f172a; --card: #111c33; --border: #23314f; --text: #e5e7eb; --muted: #94a3b8; --accent: #6366f1; --good: #10b981; --warn: #f59e0b; --bad: #ef4444; --input: #0b1428; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 22px; border-bottom: 1px solid var(--border); }
+  h1 { font-size: 19px; margin: 0; }
+  .muted { color: var(--muted); } .small { font-size: 12px; } .good { color: var(--good); } .bad { color: var(--bad); }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); }
+  .pill.on { border-color: var(--good); color: var(--good); }
+  .layout { display: grid; grid-template-columns: 320px 1fr; gap: 18px; padding: 18px 22px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 10px; }
+  label { display: block; margin: 9px 0 4px; font-size: 12px; color: var(--muted); }
+  input[type=text], select { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--input); color: var(--text); font-size: 13px; }
+  .check { display: flex; align-items: center; gap: 7px; margin: 5px 0; font-size: 13px; color: var(--text); cursor: pointer; }
+  .check input { margin: 0; }
+  .industries { max-height: 230px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+  .industries .check { font-size: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 7px; border: 1px solid var(--border); background: #1b2742; color: var(--text); font-size: 13px; cursor: pointer; text-decoration: none; }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 600; }
+  .btn.go { background: var(--good); border-color: var(--good); color: white; font-weight: 600; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .stats { margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--card); }
+  td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr.in-campaign td { opacity: .45; }
+  .score { display: inline-block; min-width: 28px; text-align: center; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: #1e293b; }
+  .score.hi { background: rgba(16,185,129,.18); color: var(--good); } .score.mid { background: rgba(245,158,11,.16); color: var(--warn); }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; margin: 1px 2px 1px 0; border-radius: 4px; background: #1e293b; color: var(--muted); }
+  .tag.ok { color: var(--good); }
+  .table-wrap { max-height: calc(100vh - 230px); overflow: auto; }
+  .empty { text-align: center; padding: 40px; color: var(--muted); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 12px; max-width: 760px; width: 100%; max-height: 90vh; overflow: auto; padding: 18px; }
+  pre { white-space: pre-wrap; background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  #toast { position: fixed; bottom: 22px; right: 22px; background: var(--good); color: white; padding: 10px 16px; border-radius: 8px; font-weight: 600; display: none; z-index: 20; max-width: 520px; }
+  #toast.error { background: var(--bad); }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🔎 AKcelerateHQ Lead Finder</h1>
+    <div class="small muted" id="dataLine">Loading…</div>
+  </div>
+  <div class="row">
+    <span class="pill" id="campaignPill">Campaign: not connected</span>
+    <button class="btn" id="connectBtn">🔗 Connect campaign</button>
+  </div>
+</header>
+
+<div class="layout">
+  <form class="card" id="filters" autocomplete="off">
+    <h2>Find leads</h2>
+    <label>Industries <span class="muted">(none ticked = all)</span></label>
+    <div class="industries" id="industries"></div>
+
+    <label for="keywords">Keywords in company, products or description</label>
+    <input type="text" id="keywords" placeholder="e.g. packaging box, corrugated">
+    <div class="small muted">Comma = any of these; words together = all of them.</div>
+
+    <label for="states">State(s)</label>
+    <input type="text" id="states" placeholder="e.g. Maharashtra, Gujarat">
+    <label for="cities">City or area(s)</label>
+    <input type="text" id="cities" placeholder="e.g. Mumbai, Pune, Surat">
+
+    <label for="email">Email</label>
+    <select id="email">
+      <option value="has">Has an email</option>
+      <option value="verified">Email verified by IndiaMart</option>
+      <option value="business">Company email (not Gmail/Yahoo…)</option>
+      <option value="businessVerified" selected>Company email + verified (best)</option>
+      <option value="any">Any (even without email)</option>
+    </select>
+
+    <label>Quality</label>
+    <label class="check"><input type="checkbox" id="paidOnly"> Paid IndiaMart members only</label>
+    <label class="check"><input type="checkbox" id="hasWebsite"> Has a website</label>
+    <label class="check"><input type="checkbox" id="hasName"> Has a contact name</label>
+    <label class="check"><input type="checkbox" id="decisionMaker"> Owner / Director / Founder only</label>
+    <label class="check"><input type="checkbox" id="mobileVerified"> Mobile verified</label>
+
+    <label for="minScore">Minimum quality score: <b id="minScoreVal">0</b> / 12</label>
+    <input type="range" id="minScore" min="0" max="12" value="0" style="width:100%">
+
+    <label for="limit">Show up to</label>
+    <select id="limit"><option>100</option><option selected>200</option><option>500</option><option>1000</option><option>2000</option></select>
+    <label class="check"><input type="checkbox" id="excludeCampaign" checked> Skip leads already in my campaign</label>
+
+    <div style="margin-top: 14px;"><button class="btn primary" type="submit" id="searchBtn" style="width:100%;justify-content:center;">Search</button></div>
+    <div class="small muted" style="margin-top: 10px;">Score: paid member +3 · verified email +2 · company email +2 · website, name, owner/director, verified mobile, product info +1 each.</div>
+  </form>
+
+  <div class="card">
+    <div class="row stats" style="justify-content: space-between;">
+      <div id="stats" class="small muted">Pick filters and press Search. Searching one industry takes a few seconds; all 2 million leads take under a minute.</div>
+      <div class="row">
+        <button class="btn" id="exportBtn" disabled>⬇ Export CSV</button>
+        <button class="btn go" id="pushBtn" disabled>➕ Add to campaign</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th><input type="checkbox" id="selectAll" aria-label="Select all"></th><th>Score</th><th>Company</th><th>Contact</th><th>Email</th><th>Mobile</th><th>Place</th><th></th></tr></thead>
+        <tbody id="results"><tr><td colspan="8" class="empty">No search yet.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal"><div class="modal">
+  <div class="row" style="justify-content: space-between;"><b id="m-title">—</b><button class="btn" id="m-close">✕ Close</button></div>
+  <div id="m-body"></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const state = { results: [], selected: new Set(), busy: false, meta: null };
+  const esc = s => String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const fmt = n => Number(n || 0).toLocaleString('en-IN');
+
+  async function api(path, body) {
+    const res = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Request failed');
+    return json.data;
+  }
+
+  function toast(msg, error) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = error ? 'error' : '';
+    t.style.display = 'block';
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => { t.style.display = 'none'; }, error ? 7000 : 4000);
+  }
+
+  function setBusy(b) {
+    state.busy = b;
+    ['searchBtn', 'exportBtn', 'pushBtn', 'connectBtn'].forEach(id => { $(id).disabled = b || ((id === 'exportBtn' || id === 'pushBtn') && !state.results.length); });
+  }
+
+  async function loadMeta() {
+    const m = state.meta = await api('/api/meta');
+    $('dataLine').textContent = m.dataFound
+      ? 'IndiaMart data: ' + m.dataDir + ' · ' + fmt(m.industries.reduce((n, i) => n + (i.count || 0), 0)) + ' leads in ' + m.industries.length + ' industries'
+      : '⚠ No IndiaMart data found at ' + m.dataDir;
+    $('industries').innerHTML = m.industries.map(i =>
+      '<label class="check"><input type="checkbox" value="' + esc(i.key) + '"> ' + esc(i.name) + (i.count ? ' <span class="muted">(' + fmt(i.count) + ')</span>' : '') + '</label>').join('');
+    renderCampaign();
+  }
+
+  function renderCampaign() {
+    const m = state.meta;
+    const pill = $('campaignPill');
+    pill.className = 'pill' + (m.campaignLinked ? ' on' : '');
+    pill.textContent = m.campaignLinked
+      ? 'Campaign connected' + (m.campaign ? ' · ' + fmt(m.campaign.leads) + ' leads in the Sheet' : '')
+      : 'Campaign: not connected';
+    $('connectBtn').textContent = m.campaignLinked ? '🔗 Change link' : '🔗 Connect campaign';
+  }
+
+  function filtersFromForm() {
+    return {
+      industries: Array.from(document.querySelectorAll('#industries input:checked')).map(i => i.value),
+      limit: Number($('limit').value),
+      excludeCampaign: $('excludeCampaign').checked,
+      filters: {
+        keywords: $('keywords').value, states: $('states').value, cities: $('cities').value, email: $('email').value,
+        paidOnly: $('paidOnly').checked, hasWebsite: $('hasWebsite').checked, hasName: $('hasName').checked,
+        decisionMaker: $('decisionMaker').checked, mobileVerified: $('mobileVerified').checked, minScore: Number($('minScore').value)
+      }
+    };
+  }
+
+  async function search(e) {
+    if (e) e.preventDefault();
+    setBusy(true);
+    $('stats').innerHTML = '<span class="spinner"></span> Searching…';
+    try {
+      const d = await api('/api/search', filtersFromForm());
+      state.results = d.results;
+      state.selected = new Set();
+      const s = d.stats;
+      $('stats').innerHTML = '<b>' + fmt(s.matched) + '</b> matching leads' + (s.matched > d.results.length ? ', best <b>' + fmt(d.results.length) + '</b> shown' : '') +
+        ' · scanned ' + fmt(s.scanned) + ' in ' + (s.ms / 1000).toFixed(1) + 's' + (s.alreadyInCampaign ? ' · ' + fmt(s.alreadyInCampaign) + ' skipped (already in campaign)' : '');
+      renderResults();
+    } catch (err) {
+      $('stats').textContent = 'Error: ' + err.message;
+      toast(err.message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function scoreClass(s) { return s >= 9 ? 'hi' : s >= 5 ? 'mid' : ''; }
+
+  function renderResults() {
+    if (!state.results.length) {
+      $('results').innerHTML = '<tr><td colspan="8" class="empty">No leads match. Loosen a filter.</td></tr>';
+    } else {
+      $('results').innerHTML = state.results.map(l =>
+        '<tr class="' + (l.inCampaign ? 'in-campaign' : '') + '">' +
+        '<td><input type="checkbox" data-key="' + esc(l.key) + '"' + (state.selected.has(l.key) ? ' checked' : '') + (l.inCampaign ? ' disabled' : '') + '></td>' +
+        '<td><span class="score ' + scoreClass(l.score) + '">' + l.score + '</span></td>' +
+        '<td><b>' + esc(l.company || '—') + '</b>' + (l.inCampaign ? ' <span class="tag ok">in campaign</span>' : '') +
+          '<div class="small muted">' + esc(l.industry) + '</div>' +
+          (l.product ? '<div class="small muted" title="' + esc(l.product) + '">' + esc(l.product.slice(0, 70)) + '</div>' : '') +
+          '<div>' + (l.paid ? '<span class="tag ok">paid member</span>' : '') + (l.website ? '<a class="tag" href="' + esc(/^https?:/i.test(l.website) ? l.website : 'http://' + l.website) + '" target="_blank" rel="noopener">website ↗</a>' : '') + '</div></td>' +
+        '<td>' + esc(l.contactName || '—') + '<div class="small muted">' + esc(l.designation) + '</div></td>' +
+        '<td>' + esc(l.email || '—') + '<div>' + (l.emailVerified ? '<span class="tag ok">verified</span>' : '') + (l.businessEmail ? '<span class="tag ok">company</span>' : (l.email ? '<span class="tag">personal</span>' : '')) + '</div></td>' +
+        '<td class="small">' + esc(l.mobile || '—') + (l.mobileVerified ? '<div><span class="tag ok">verified</span></div>' : '') + '</td>' +
+        '<td class="small">' + esc([l.city, l.state].filter(Boolean).join(', ')) + '</td>' +
+        '<td><button class="btn" data-preview="' + esc(l.key) + '" style="padding:4px 8px;font-size:12px;">✉ Preview</button></td></tr>').join('');
+    }
+    updateSelection();
+  }
+
+  function updateSelection() {
+    const n = state.selected.size;
+    $('pushBtn').textContent = '➕ Add ' + (n ? fmt(n) + ' ' : '') + 'to campaign';
+    $('exportBtn').textContent = '⬇ Export ' + (n ? fmt(n) + ' selected' : 'all shown') + ' (CSV)';
+    $('pushBtn').disabled = state.busy || n === 0;
+    $('exportBtn').disabled = state.busy || !state.results.length;
+    const selectable = state.results.filter(l => !l.inCampaign);
+    $('selectAll').checked = selectable.length > 0 && selectable.every(l => state.selected.has(l.key));
+  }
+
+  async function preview(key) {
+    try {
+      const p = await api('/api/preview', { key: key });
+      const lead = state.results.find(l => l.key === key);
+      $('m-title').textContent = (lead && lead.company) || key;
+      $('m-body').innerHTML =
+        '<div class="small muted" style="margin:8px 0;">' + esc(p.dossier) + '</div>' +
+        (p.problems.length ? '<div class="bad small">Copy check: ' + esc(p.problems.join('; ')) + '</div>' : '') +
+        '<div class="small"><b>Subject:</b> ' + esc(p.subject) + '</div><pre>' + esc(p.e1) + '</pre>' +
+        '<div class="small"><b>Bump (if no reply):</b></div><pre>' + esc(p.bump) + '</pre>' +
+        '<div class="small"><b>Cold DM / WhatsApp:</b></div><pre>' + esc(p.dm) + '</pre>';
+      $('modal').classList.add('open');
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  async function exportCsv() {
+    setBusy(true);
+    try {
+      const d = await api('/api/export', { keys: Array.from(state.selected) });
+      const blob = new Blob(['﻿' + d.csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'indiamart-leads-' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('Exported ' + fmt(d.count) + ' leads');
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      setBusy(false);
+      updateSelection();
+    }
+  }
+
+  async function push() {
+    const keys = Array.from(state.selected);
+    if (!state.meta.campaignLinked) { connect(); return; }
+    if (!confirm('Add ' + fmt(keys.length) + ' leads to your campaign Sheet as READY, with IndiaMart emails written for each?\n\nThey\'ll be emailed by the normal campaign rules (test mode, daily allowance, send window).')) return;
+    setBusy(true);
+    toast('Adding ' + fmt(keys.length) + ' leads…');
+    try {
+      const r = await api('/api/push', { keys: keys });
+      state.selected = new Set();
+      toast('Added ' + fmt(r.added) + ' leads to the campaign' + (r.skippedDuplicates ? ' · ' + fmt(r.skippedDuplicates) + ' were already there' : '') +
+        (r.copyProblems ? ' · ' + r.copyProblems + ' skipped (copy check)' : '') + ' · Sheet now has ' + fmt(r.totalLeads) + ' leads');
+      state.meta = await api('/api/meta');
+      renderCampaign();
+      renderResults();
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      setBusy(false);
+      updateSelection();
+    }
+  }
+
+  async function connect() {
+    const link = prompt('Paste your PRIVATE dashboard link.\n\nGet it from your leads Google Sheet: ⚡ AKcelerateHQ Outreach → 🔗 Dashboard Link (any browser). It looks like https://script.google.com/macros/s/…/exec?key=…');
+    if (!link) return;
+    setBusy(true);
+    try {
+      const r = await api('/api/link', { dashboardLink: link });
+      toast('Connected: ' + fmt(r.leads) + ' leads in the campaign; they\'ll be skipped in searches');
+      state.meta = await api('/api/meta');
+      renderCampaign();
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $('filters').addEventListener('submit', search);
+  $('minScore').addEventListener('input', e => { $('minScoreVal').textContent = e.target.value; });
+  $('exportBtn').addEventListener('click', exportCsv);
+  $('pushBtn').addEventListener('click', push);
+  $('connectBtn').addEventListener('click', connect);
+  $('selectAll').addEventListener('change', e => {
+    state.results.filter(l => !l.inCampaign).forEach(l => (e.target.checked ? state.selected.add(l.key) : state.selected.delete(l.key)));
+    renderResults();
+  });
+  $('results').addEventListener('change', e => {
+    const c = e.target.closest('[data-key]');
+    if (!c) return;
+    if (c.checked) state.selected.add(c.dataset.key); else state.selected.delete(c.dataset.key);
+    updateSelection();
+  });
+  $('results').addEventListener('click', e => {
+    const b = e.target.closest('[data-preview]');
+    if (b) preview(b.dataset.preview);
+  });
+  $('m-close').addEventListener('click', () => $('modal').classList.remove('open'));
+  $('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').classList.remove('open'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').classList.remove('open'); });
+
+  loadMeta().catch(err => { $('dataLine').textContent = 'Error: ' + err.message; });
+</script>
+</body>
+</html>

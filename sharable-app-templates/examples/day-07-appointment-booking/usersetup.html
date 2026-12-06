@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Appointment Hub — Operations Manual</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --surface: #ffffff;
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: #f8fafc;
+      line-height: 1.6;
+      padding: 1.5rem;
+    }
+    .container { max-width: 860px; margin: 0 auto; background: var(--surface); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); }
+    h1 { color: var(--primary); font-size: 1.5rem; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem; color: #1e293b; }
+    p { margin-bottom: 0.75rem; font-size: 0.95rem; }
+    ul, ol { margin-left: 1.5rem; margin-bottom: 1rem; font-size: 0.95rem; }
+    li { margin-bottom: 0.35rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.5rem; background: var(--primary-light); color: var(--primary); border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
+    .callout { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 0.75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin-bottom: 1rem; font-size: 0.9rem; }
+    .table-responsive { overflow-x: auto; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.5rem 0.75rem; border: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; }
+    code { background: #f1f5f9; padding: 0.15rem 0.35rem; border-radius: 4px; font-size: 0.85rem; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📅 Appointment Booking &amp; Slot Scheduling Hub</h1>
+    <p class="badge">AKcelerateHQ • 30 Apps in 30 Days • Day 7</p>
+
+    <div class="callout" style="margin-top: 1rem;">
+      <strong>Welcome!</strong> This operations manual guides consulting agencies, clinics, coaches, and professional services in configuring self-service appointment scheduling, automated slot calculation, Google Calendar integration, and race-condition double-booking prevention.
+    </div>
+
+    <h2>🚀 Quick Start (3-Step Setup)</h2>
+    <ol>
+      <li><strong>Run 1-Click Master Setup:</strong> Open the spreadsheet, navigate to the <code>📅 Appointment Hub</code> menu, and click <strong>1-Click Master Auto-Setup</strong>. This creates the 4 database sheets with pre-formatted headers and sample data.</li>
+      <li><strong>Configure Services &amp; Staff:</strong> Update the <code>Services</code> sheet with your consultation offerings, durations, prices, and buffer intervals. Update <code>Staff</code> with team member availability.</li>
+      <li><strong>Deploy Booking Web App:</strong> Deploy as a standalone Web App via <code>Extensions &gt; Apps Script &gt; Deploy &gt; New deployment</code> (select Web App, Execute as: Me, Access: Anyone). Share the generated link with clients. Clients can only book free slots and cancel their own booking with its code; the list of all bookings stays in your sheet and in the in-sheet portal.</li>
+    </ol>
+
+    <h2>🔒 Double-Booking Prevention &amp; Concurrency Architecture</h2>
+    <p>
+      In high-traffic scheduling environments, multiple clients may simultaneously attempt to reserve the same popular time slot. Standard spreadsheet writes without transactional locks lead to race conditions where two clients receive confirmation for the same specialist at the same time.
+    </p>
+    <p>
+      This template implements enterprise-grade concurrency locking using Google Apps Script's <code>LockService.getScriptLock()</code>:
+    </p>
+    <ul>
+      <li><strong>Lock Acquisition:</strong> Before the booking row is written, the server requests an exclusive script lock with a 10-second timeout.</li>
+      <li><strong>In-Lock Availability Re-verification:</strong> Inside the critical section, the server re-queries existing bookings to verify that the slot is still 100% available. If another client acquired the slot milliseconds prior, the request is safely rejected with an informative error message.</li>
+      <li><strong>Reservation, then Calendar:</strong> The booking row is appended and the lock released in a <code>finally</code> block. The Google Calendar event is created afterwards (a slow Calendar call never blocks other clients, and a failed row never leaves an orphan event). If Calendar fails, the booking stands and the owner adds the event by hand.</li>
+    </ul>
+
+    <h2>⏱️ Slot Generation &amp; Buffer Time Accounting</h2>
+    <p>
+      The <code>BookingService.computeAvailableSlots()</code> engine generates valid appointment slots based on:
+    </p>
+    <ul>
+      <li><strong>Specialist Working Hours:</strong> Defined per staff member (e.g. 09:00 to 17:00).</li>
+      <li><strong>Service Duration:</strong> Time required for the consultation (e.g. 45 minutes).</li>
+      <li><strong>Turnaround Buffer:</strong> Post-appointment prep or transition buffer (e.g. 15 minutes) ensuring back-to-back appointments never overlap.</li>
+      <li><strong>Dynamic Pruning:</strong> Confirmed bookings in the <code>Bookings</code> sheet remove conflicting slots, and today's slots that have already started are not offered. Other events in your Google Calendar are <em>not</em> read: block that time by adding a booking row or changing working hours.</li>
+    </ul>
+
+    <h2>📊 Data Dictionary</h2>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Sheet</th>
+            <th>Primary Keys / Fields</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Services</code></td>
+            <td><code>id</code>, <code>name</code>, <code>durationMinutes</code>, <code>bufferMinutes</code>, <code>pricePaise</code>, <code>color</code></td>
+            <td>Service catalog, durations, pricing, and scheduling rules</td>
+          </tr>
+          <tr>
+            <td><code>Staff</code></td>
+            <td><code>id</code>, <code>name</code>, <code>email</code>, <code>role</code>, <code>workStart</code>, <code>workEnd</code></td>
+            <td>Specialist directory and individual daily shift hours</td>
+          </tr>
+          <tr>
+            <td><code>Bookings</code></td>
+            <td><code>id</code>, <code>serviceId</code>, <code>staffId</code>, <code>clientName</code>, <code>clientEmail</code>, <code>date</code>, <code>startTime</code></td>
+            <td>Confirmed appointments, status tracking, and cancellation tokens</td>
+          </tr>
+          <tr>
+            <td><code>Settings</code></td>
+            <td><code>key</code>, <code>value</code>, <code>description</code></td>
+            <td>Global parameters including time zone and calendar sync</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

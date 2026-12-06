@@ -1,0 +1,52 @@
+{
+  "generatedBy": "google-apps-script-skills tools/create-app.mjs",
+  "date": "2026-10-20",
+  "blueprint": "starter",
+  "name": "CoachFlow",
+  "company": "AKcelerateHQ",
+  "color": "#334155",
+  "logo": "",
+  "locale": "en-IN",
+  "currency": "INR",
+  "timeZone": "Asia/Kolkata",
+  "auth": "google",
+  "executeAs": "USER_DEPLOYING",
+  "access": "DOMAIN",
+  "home": "Customers",
+  "pages": [
+    "Customers",
+    "Payments",
+    "Notifications",
+    "Users",
+    "Settings",
+    "Logs"
+  ],
+  "standalone": false,
+  "modules": [
+    "Accounts.gs",
+    "Notifications.gs",
+    "Payments.gs",
+    "People.gs",
+    "Settings.gs"
+  ],
+  "integrations": [
+    "Messaging.gs"
+  ],
+  "tables": [
+    "Customers",
+    "Payments",
+    "Attendance",
+    "Notifications",
+    "NotificationPrefs",
+    "Credentials",
+    "Sessions",
+    "Users"
+  ],
+  "scopes": [
+    "https://www.googleapis.com/auth/spreadsheets.currentonly",
+    "https://www.googleapis.com/auth/script.container.ui",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.send_mail",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ]
+}

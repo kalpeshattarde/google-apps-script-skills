@@ -1,0 +1,7 @@
+{
+  "$comment": "DEV: AKcelerateHQ's own test project, sample data only. Nothing is sent to real people.",
+  "environment": "dev",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

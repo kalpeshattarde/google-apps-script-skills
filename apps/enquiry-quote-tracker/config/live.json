@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE: production. Settings are owned by the operator in the LIVE spreadsheet; overriding them from git is a production change.",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": true,
+  "settings": {}
+}

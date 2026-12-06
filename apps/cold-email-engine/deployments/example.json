@@ -1,0 +1,5 @@
+{
+  "environment": "dev",
+  "scriptId": "THE_APPS_SCRIPT_PROJECT_ID_FROM_ITS_EDITOR_URL",
+  "webAppDeploymentId": "PASTE_THE_WEB_APP_DEPLOYMENT_ID_FROM_MANAGE_DEPLOYMENTS"
+}

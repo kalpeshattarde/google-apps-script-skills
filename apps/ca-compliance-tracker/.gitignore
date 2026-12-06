@@ -1,0 +1,8 @@
+node_modules/
+.clasp.json
+*.log
+.DS_Store
+.agents/skills/google-apps-script/
+.agents/skills/gas-*/
+.claude/skills/google-apps-script/
+.claude/skills/gas-*/

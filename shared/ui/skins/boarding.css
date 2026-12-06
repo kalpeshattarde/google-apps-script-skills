@@ -1,0 +1,110 @@
+/* ==========================================================================
+   Identity: BOARDING (travel agencies, tour operators, holiday planners)
+
+   A departure lounge: a night-sky sidebar with a few stars, KPI tiles cut like
+   boarding passes (colour band, notches, a tear line above the stub),
+   fixed-width captions like gate displays, pill buttons, airy cards.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-num: "Cascadia Mono", "SFMono-Regular", Consolas, "Roboto Mono", ui-monospace, monospace;
+  --ak-radius: 16px;
+  --ak-radius-sm: 10px;
+  --ak-tile-radius: 14px;
+  --ak-bg: #edf5fc;
+  --ak-grad-sidebar:
+    radial-gradient(circle at 18% 9%, rgba(255, 255, 255, .85) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 72% 16%, rgba(255, 255, 255, .7) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 40% 31%, rgba(255, 255, 255, .55) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 86% 47%, rgba(255, 255, 255, .7) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 26% 63%, rgba(255, 255, 255, .5) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 64% 82%, rgba(255, 255, 255, .6) 0 1px, transparent 1.6px),
+    radial-gradient(120% 50% at 100% 100%, color-mix(in oklab, var(--ak-brand) 46%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ak-brand-ink) 0%, var(--ak-brand-ink-2) 100%);
+  --ak-tile-ink: #0b1220;
+  --ak-tile-label: var(--ak-brand-strong);
+  --ak-tile-foot: #51607a;
+  --ak-pass: #fff;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #070d16;
+  --ak-tile-ink: #eef4ff;
+  --ak-tile-label: color-mix(in oklab, var(--ak-brand) 45%, #fff);
+  --ak-tile-foot: #a5b4cc;
+  --ak-pass: #131c2c;
+}
+body { background-image: none; }
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 999px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: #fff;
+  color: var(--ak-brand-deep);
+  border-radius: 999px;
+  box-shadow: 0 10px 18px -12px #000;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: var(--ak-brand-soft-2); }
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { border-image: none; border-bottom: 1px solid var(--ak-line); box-shadow: none; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card { background-image: none; border-color: var(--ak-line); box-shadow: 0 20px 34px -28px rgba(2, 50, 100, .55); }
+.card-header, .card-head { background: transparent; border-bottom: 1px dashed var(--ak-line-strong); }
+
+/* -------------------------------------------------------- boarding passes */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-band: var(--ak-brand-strong);
+  background-color: var(--ak-pass);
+  background-image:
+    linear-gradient(90deg, var(--ak-band), color-mix(in oklab, var(--ak-band) 70%, #fff)),
+    repeating-linear-gradient(90deg, var(--ak-line-strong) 0 6px, transparent 6px 12px);
+  background-size: 100% 8px, calc(100% - 28px) 1.5px;
+  background-position: 0 0, 14px calc(100% - 38px);
+  background-repeat: no-repeat;
+  border: 0;
+  box-shadow: 0 1px 0 var(--ak-line), 0 16px 26px -22px rgba(2, 50, 100, .7);
+  padding: 20px 18px 10px;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-band: #be123c; }
+/* The two notches where the stub tears off: page-coloured half circles on the edges. */
+.kpi[class]::before, .kpi-card[class]::before, .kpi[class]::after, .kpi-card[class]::after {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 1;
+  top: auto;
+  bottom: 28px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--ak-bg);
+  box-shadow: none;
+}
+.kpi[class]::before, .kpi-card[class]::before { left: -10px; right: auto; }
+.kpi[class]::after, .kpi-card[class]::after { right: -10px; left: auto; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: 0 1px 0 var(--ak-line), 0 24px 30px -22px rgba(2, 50, 100, .75); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .eyebrow, .label) { font-family: var(--ak-font-num); font-size: 10.5px; letter-spacing: .1em; }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 28px; font-weight: 800; text-shadow: none; margin-bottom: 14px; }
+/* The last line sits on the stub, under the tear line. */
+:is(.kpi, .kpi-card) > :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .small, .muted):last-child {
+  display: block;
+  min-height: 18px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: var(--ak-brand-soft-2); color: var(--ak-tile-label); box-shadow: none; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th { background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface)); font-family: var(--ak-font-num); font-size: 10.5px; letter-spacing: .08em; }
+.btn, .btn-sm, .btn.small { border-radius: 999px; }
+.hero-banner { border-radius: 22px; }
+.modal, .modal-box, .modal-card { border-radius: 22px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 22px 22px 0 0; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 22px 22px; }

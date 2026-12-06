@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Identity: CREATIVE (marketing, social-media and creative agencies)
+
+   A studio pin-board: a vivid sidebar that runs from the brand colour into
+   its neighbours, KPI cards pinned slightly askew inside a multi-colour
+   border, very heavy figures, pill buttons, big round corners.
+
+   Comes after shared/ui/theme.css. All three colours are worked out from the
+   app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Segoe UI Black", "Arial Black", "Helvetica Neue", var(--ak-font);
+  --ak-c1: var(--ak-brand-strong);
+  --ak-c2: #c026d3;
+  --ak-c3: #ea580c;
+  --ak-radius: 20px;
+  --ak-radius-sm: 12px;
+  --ak-tile-radius: 22px;
+  --ak-bg: #f7f6fb;
+  --ak-grad-sidebar: linear-gradient(165deg, var(--ak-brand-strong) 0%, var(--ak-brand-deep) 48%, color-mix(in oklab, var(--ak-c2) 45%, #0b0716) 100%);
+  --ak-tile-ink: var(--ak-ink);
+  --ak-tile-label: var(--ak-ink-2);
+  --ak-tile-foot: var(--ak-muted);
+}
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --ak-c2: oklch(from var(--ak-brand-strong) l c calc(h + 70));
+    --ak-c3: oklch(from var(--ak-brand-strong) l c calc(h - 65));
+  }
+}
+:root[data-theme="dark"], body[data-theme="dark"] { --ak-bg: #0a0912; }
+body {
+  background-image:
+    radial-gradient(700px 420px at 100% -8%, color-mix(in oklab, var(--ak-c2) 13%, transparent) 0%, transparent 62%),
+    radial-gradient(700px 420px at -6% 108%, color-mix(in oklab, var(--ak-c3) 11%, transparent) 0%, transparent 60%);
+}
+
+/* ------------------------------------------------------- sidebar, header */
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 999px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: #fff;
+  color: var(--ak-brand-deep);
+  border-radius: 999px;
+  font-weight: 800;
+  box-shadow: 0 10px 18px -12px #000;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: var(--ak-brand-soft-2); }
+.top-header, .main > .top {
+  border-bottom: 3px solid var(--ak-c1);
+  border-image: linear-gradient(90deg, var(--ak-c1), var(--ak-c2), var(--ak-c3)) 1;
+  box-shadow: none;
+}
+.page-title, .main > .top h1 { font-weight: 900; letter-spacing: -.03em; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card { background-image: none; border: 0; box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 24px 44px -32px rgba(16, 24, 40, .5); }
+.card-header, .card-head { background: transparent; border-bottom: 0; }
+.card-title { font-size: 19px; font-weight: 900; letter-spacing: -.03em; }
+
+/* ------------------------------------------------- pinned cards (the KPIs) */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-b1: var(--ak-c1);
+  --ak-b2: var(--ak-c2);
+  --ak-b3: var(--ak-c3);
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(var(--ak-surface), var(--ak-surface)), linear-gradient(120deg, var(--ak-b1), var(--ak-b2), var(--ak-b3));
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  border: 3px solid transparent;
+  box-shadow: 0 20px 30px -24px color-mix(in oklab, var(--ak-brand) 75%, transparent);
+  transform: rotate(-.9deg);
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(even) { transform: rotate(.9deg); }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-b1: #e11d48; --ak-b2: #be123c; --ak-b3: #f97316; }
+.kpi[class]::after, .kpi-card[class]::after, .kpi[class]::before, .kpi-card[class]::before { display: none; }
+.kpi:hover, .kpi-card:hover, :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(even):hover {
+  filter: none;
+  transform: rotate(0deg) translateY(-3px);
+  box-shadow: 0 28px 36px -24px color-mix(in oklab, var(--ak-brand) 80%, transparent);
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-b1) !important;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -.04em;
+  text-shadow: none;
+}
+:root[data-theme="dark"] :is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { color: color-mix(in oklab, var(--ak-b1) 45%, #fff) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: var(--ak-brand-soft-2); color: var(--ak-tile-label); box-shadow: none; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th { background: transparent; color: var(--ak-ink); border-bottom: 2px solid var(--ak-ink); }
+.btn, .btn-sm, .btn.small { border-radius: 999px; }
+.btn-primary, .btn.primary { background-color: var(--ak-c1); background-image: linear-gradient(120deg, var(--ak-c1), var(--ak-c2)); text-shadow: none; }
+.btn-primary:hover, .btn.primary:hover { background-color: var(--ak-c1); background-image: linear-gradient(120deg, var(--ak-c1), var(--ak-c2)); }
+.tabs .tab.active { background-image: linear-gradient(120deg, var(--ak-c1), var(--ak-c2)); }
+.hero-banner { border-radius: 26px; background-image: linear-gradient(120deg, var(--ak-c3), var(--ak-c1) 45%, var(--ak-c2)); }
+.modal, .modal-box, .modal-card { border-radius: 24px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 24px 24px 0 0; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 24px 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .kpi-card, .card.kpi-card, :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(even) { transform: none; }
+}

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Image library — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .img-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .img-tools .input { flex: 1 1 220px; max-width: 360px; }
+  .img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .img-card { display: flex; flex-direction: column; overflow: hidden; }
+  .img-card .ui-img-box { display: block; width: 100%; height: 160px; border-radius: 0; }
+  .img-card .card-body { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .img-card h3 { margin: 0; font-size: var(--fs); overflow-wrap: anywhere; }
+  .img-card .alt { margin: 0; color: var(--text-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+  .img-card .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+  .img-new { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .img-new .ui-img-box { display: block; width: 100%; height: 180px; }
+  @media (max-width: 640px) { .img-new { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Forms & files</li><li aria-current="page">Images</li></ol></nav>
+      <h1>Images</h1>
+      <p>Upload a photo once and use it anywhere in the app — product pictures, profile photos, pictures for documents. Each picture gets a link.</p>
+    </div>
+    <div class="row"><button type="button" class="btn btn-primary" id="add">Upload a picture</button></div>
+  </div>
+
+  <section class="card card-body stack-sm" id="new" hidden aria-labelledby="new-h">
+    <h2 id="new-h" style="margin:0;font-size:var(--fs-md)">New picture</h2>
+    <div class="img-new">
+      <div id="new-preview"></div>
+      <form class="stack-sm" id="new-form" novalidate>
+        <p class="muted small" id="new-info" style="margin:0" aria-live="polite"></p>
+        <div class="field"><label class="label" for="new-name">Name</label><input class="input" id="new-name" name="name" maxlength="100" required></div>
+        <div class="field"><label class="label" for="new-alt">Description (alt text)</label><input class="input" id="new-alt" name="alt" maxlength="250" placeholder="What the picture shows, for people who can't see it"></div>
+        <label class="check"><input type="checkbox" id="new-share" name="share"><span>Anyone with the link can view (a public link for emails, websites and Docs)</span></label>
+        <p class="help" style="margin:0">Off: the picture stays private and shows only inside this app, to people with a role. On: anyone who gets the link can see it; your Workspace admin may not allow it.</p>
+        <div class="row"><button type="submit" class="btn btn-primary" id="new-save">Upload</button><button type="button" class="btn btn-ghost" id="new-cancel">Cancel</button></div>
+      </form>
+    </div>
+  </section>
+
+  <div class="img-tools" style="margin:16px 0">
+    <label class="sr-only" for="q">Search pictures</label>
+    <input class="input" id="q" type="search" placeholder="Search by name or description">
+    <span class="muted small" id="count" aria-live="polite"></span>
+  </div>
+  <div id="list"></div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Image library — implementation",
+  "catalogId": "image-library",
+  "summary": "Upload photos (resized in the browser first), keep them private inside the app or give them a public link, and show any picture by URL or app-image reference with UI.image.",
+  "contexts": ["Web app or modal dialog; a sidebar can show and pick pictures (single column)", "External sites can only use pictures given a public link"],
+  "services": ["DriveApp: one folder (IMAGES_FOLDER_ID), Folder.createFile, File.getBlob, File.setSharing (scope: drive)", "Utilities.base64Decode / base64Encode", "Db (Images table) for names, alt text and sharing state"],
+  "server": ["api('images.upload', { name, mimeType, base64, alt, width, height, share }) → { id, name, alt, mimeType, bytes, width, height, shared, src, ref, createdAt } (shareError when Drive refused the link)", "api('images.list', { search }) → { rows, total }", "api('images.get', { id }) → { id, mimeType, alt, dataUri } — private pictures for signed-in roles", "api('images.update', { id, alt?, share? }) → picture", "api('images.delete', { id }) → { id } (admin)"],
+  "client": ["UI.pickImage / UI.prepareImage: scale to 1600 px and re-encode (WebP, JPEG or PNG) until ≤ 900 KB before sending", "UI.image(ref) shows https URLs, data:image URIs and app-image:<id> (fetched once per page); anything else shows a tile", "Pictures are shown through their app-image reference, so the page does not depend on the public link", "Copy link: the public link when shared, else the app-image reference"],
+  "files": ["modules/Images.gs", "Schemas.gs (Images)", "UiKit.html (UI.image, UI.prepareImage, UI.pickImage)", "PageImages.html"],
+  "production": ["Set IMAGES_FOLDER_ID to a folder only the app's account uses", "Keep pictures private unless they must appear outside the app", "Describe every picture (alt text)", "SVG is refused: it can carry script"],
+  "limits": ["Apps Script cannot serve image files from a web app (ContentService has no image MIME type): private pictures travel as data: URIs", "The public link uses drive.google.com/thumbnail?id=… — a community pattern, not documented by Google; test it on your account", "google.script.run's payload limit is not documented: the browser shrinks pictures first; the server accepts at most 2 MB", "Workspace admins can turn off link sharing"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: modules/Images.gs) ---------------- */
+(function () {
+  // Sample pictures drawn here (no files, no network): coloured tiles with a simple shape.
+  function sample(hue, shape) {
+    const c = document.createElement('canvas');
+    c.width = 480; c.height = 320;
+    const g = c.getContext('2d');
+    g.fillStyle = 'hsl(' + hue + ', 55%, 55%)'; g.fillRect(0, 0, 480, 320);
+    g.fillStyle = 'hsl(' + hue + ', 60%, 85%)';
+    g.beginPath();
+    if (shape === 'circle') g.arc(240, 160, 90, 0, Math.PI * 2); else { g.moveTo(240, 60); g.lineTo(350, 260); g.lineTo(130, 260); g.closePath(); }
+    g.fill();
+    return c.toDataURL('image/png');
+  }
+  const bytesOf = function (uri) { return Math.floor((uri.split(',')[1] || '').length * 3 / 4); };
+  const store = {}; // id → data URI (the "Drive file")
+  const pics = [];
+  [['Shop front', 'The shop entrance with the sign', 168, 'triangle', true], ['Lunch menu', 'Menu board for weekdays', 32, 'circle', false], ['Team photo', '', 260, 'circle', false]].forEach(function (s, i) {
+    const id = 'img_' + (i + 1);
+    store[id] = sample(s[2], s[3]);
+    pics.push({ id: id, name: s[0] + '.png', alt: s[1], mimeType: 'image/png', bytes: bytesOf(store[id]), width: 480, height: 320, shared: s[4],
+      src: s[4] ? 'https://drive.google.com/thumbnail?id=EXAMPLE' + (i + 1) + '&sz=w1600' : '', ref: 'app-image:' + id, createdAt: MockData.day(-3 + i) });
+  });
+  const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+  const find = function (id) { const p = pics.find(function (x) { return x.id === id; }); if (!p) throw MockServer.error('NOT_FOUND', 'Picture not found.'); return p; };
+  const share = function (p, on) { p.shared = on; p.src = on ? 'https://drive.google.com/thumbnail?id=EXAMPLE' + p.id + '&sz=w1600' : ''; return p; };
+  MockServer.routes({
+    'images.list': function (p, flags) {
+      const q = String((p && p.search) || '').toLowerCase();
+      const rows = flags.empty ? [] : pics.filter(function (x) { return !q || (x.name + ' ' + x.alt).toLowerCase().indexOf(q) !== -1; });
+      return { rows: rows, total: rows.length };
+    },
+    'images.get': function (p) { const x = find(p.id); return { id: x.id, mimeType: x.mimeType, alt: x.alt, dataUri: store[x.id] }; },
+    'images.upload': function (p) {
+      if (TYPES.indexOf(p.mimeType) === -1) throw MockServer.error('VALIDATION', 'Use a PNG, JPEG, WebP or GIF picture.');
+      const bytes = Math.floor(String(p.base64 || '').length * 3 / 4);
+      if (!bytes || bytes > 2 * 1024 * 1024) throw MockServer.error('VALIDATION', 'The picture must be 2 MB or smaller.');
+      const id = 'img_' + Math.random().toString(36).slice(2, 8);
+      store[id] = 'data:' + p.mimeType + ';base64,' + p.base64;
+      const x = { id: id, name: String(p.name || 'picture').slice(0, 100), alt: String(p.alt || '').trim().slice(0, 250), mimeType: p.mimeType, bytes: bytes,
+        width: p.width || null, height: p.height || null, shared: false, src: '', ref: 'app-image:' + id, createdAt: new Date().toISOString() };
+      pics.unshift(x);
+      return p.share === true ? share(x, true) : x;
+    },
+    'images.update': function (p) {
+      const x = find(p.id);
+      if (p.alt !== undefined) x.alt = String(p.alt || '').trim().slice(0, 250);
+      if (p.share === true || p.share === false) share(x, p.share);
+      return x;
+    },
+    'images.delete': function (p) { const x = find(p.id); pics.splice(pics.indexOf(x), 1); delete store[x.id]; return { id: x.id }; }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'image-library', title: 'Images' });
+  const $ = UI.$, h = UI.h;
+  const RANK = { none: 0, customer: 1, viewer: 2, editor: 3, admin: 4 };
+  const me = KitShell.user() || {};
+  const canEdit = (RANK[me.role] || 0) >= RANK.editor, canDelete = (RANK[me.role] || 0) >= RANK.admin;
+  const size = function (b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
+  const list = $('#list'), count = $('#count'), q = $('#q');
+  let seq = 0, picked = null;
+
+  if (!canEdit) $('#add').hidden = true;
+
+  function load() {
+    const mine = ++seq;
+    UI.mount(list, h('div', { class: 'img-grid', 'aria-busy': 'true' }, [1, 2, 3].map(function () { return h('div', { class: 'card skeleton', style: { height: '260px' } }); })));
+    gasRun('images.list', { search: q.value.trim() }).then(function (res) {
+      if (mine !== seq) return; // an older search answered late
+      count.textContent = res.total + (res.total === 1 ? ' picture' : ' pictures');
+      if (!res.rows.length) {
+        UI.mount(list, UI.emptyState(q.value.trim() ? 'No pictures match' : 'No pictures yet', q.value.trim() ? 'Try another word.' : 'Upload a photo to get a link you can use anywhere in the app.',
+          canEdit && !q.value.trim() ? { label: 'Upload a picture', onClick: start } : null));
+        return;
+      }
+      UI.mount(list, h('div', { class: 'img-grid' }, res.rows.map(card)));
+    }).catch(function (err) {
+      if (mine !== seq) return;
+      count.textContent = '';
+      UI.mount(list, UI.errorState(err, load));
+    });
+  }
+
+  function card(p) {
+    // Shown through its app-image reference: works for private and shared pictures alike.
+    const link = p.shared && p.src ? p.src : p.ref;
+    const actions = [h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { copy(link, p.shared ? 'Public link copied' : 'App link copied — it works inside this app'); } } }, UI.icon('copy'), 'Copy link')];
+    if (canEdit) {
+      const btn = h('button', { type: 'button', class: 'btn btn-sm btn-ghost' }, p.shared ? 'Make private' : 'Make public');
+      btn.addEventListener('click', function () {
+        UI.busy(btn, gasRun('images.update', { id: p.id, share: !p.shared }), 'Saving…').then(function () {
+          UI.toast(p.shared ? 'The picture is private now' : 'Anyone with the link can view it now', { type: 'success' }); load();
+        }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+      });
+      actions.push(btn);
+    }
+    if (canDelete) {
+      const del = h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': 'Delete ' + p.name }, UI.icon('trash'));
+      del.addEventListener('click', function () {
+        UI.confirm({ title: 'Delete this picture?', message: p.name + ' goes to the Drive trash. Pages and documents that use its link will show a blank tile.', confirmText: 'Delete', danger: true }).then(function (yes) {
+          if (!yes) return;
+          UI.busy(del, gasRun('images.delete', { id: p.id }), '').then(function () { UI.forgetImage(p.id); UI.toast('Picture deleted', { type: 'success' }); load(); })
+            .catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+        });
+      });
+      actions.push(del);
+    }
+    return h('article', { class: 'card img-card' },
+      UI.image(p.ref, { alt: p.alt || p.name, label: p.name }),
+      h('div', { class: 'card-body' },
+        h('h3', null, p.name),
+        h('div', { class: 'row', style: { gap: '6px' } }, UI.badge(p.shared ? 'Public link' : 'Private', p.shared ? 'warning' : 'success'),
+          h('span', { class: 'muted small' }, [p.mimeType.replace('image/', '').toUpperCase(), size(p.bytes), p.width && p.height ? p.width + '×' + p.height : null].filter(Boolean).join(' · '))),
+        p.alt ? h('p', { class: 'alt' }, p.alt) : h('p', { class: 'alt muted' }, 'No description yet'),
+        h('div', { class: 'actions' }, actions)));
+  }
+
+  // UI.copy falls back to a dialog with the link selected when the HtmlService frame blocks the clipboard.
+  function copy(text, done) { UI.copy(text, { success: done, label: 'Copy the link' }); }
+
+  // New picture: choose → shrink in the browser → describe → upload
+  function start() {
+    UI.pickImage({ maxSide: 1600, maxBytes: 900 * 1024 }).then(function (pic) {
+      if (!pic) return;
+      picked = pic;
+      $('#new').hidden = false;
+      UI.mount($('#new-preview'), UI.image(pic.dataUrl, { alt: 'Preview of the new picture' }));
+      $('#new-info').textContent = (pic.resized ? 'Resized to ' : 'Kept at ') + pic.width + '×' + pic.height + ' · ' + size(pic.bytes) + ' · ' + pic.mimeType.replace('image/', '').toUpperCase();
+      $('#new-name').value = pic.name.replace(/\.[a-z0-9]+$/i, '');
+      $('#new-alt').value = '';
+      $('#new-share').checked = false;
+      $('#new-name').focus();
+    }).catch(function (err) { UI.toast(err.message, { type: 'warning' }); });
+  }
+  $('#add').addEventListener('click', start);
+  $('#new-cancel').addEventListener('click', function () { picked = null; $('#new').hidden = true; $('#add').focus(); });
+  $('#new-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!picked) return;
+    const form = e.target;
+    UI.clearFieldErrors(form);
+    const name = $('#new-name').value.trim();
+    if (!name) { UI.showFieldErrors(form, { name: 'Give the picture a name.' }); return; }
+    UI.busy($('#new-save'), gasRun('images.upload', { name: name, mimeType: picked.mimeType, base64: picked.base64, alt: $('#new-alt').value.trim(),
+      width: picked.width, height: picked.height, share: $('#new-share').checked }), 'Uploading…').then(function (res) {
+      picked = null; $('#new').hidden = true;
+      if (res.shareError) UI.toast('Uploaded, but kept private: ' + res.shareError, { type: 'warning' });
+      else UI.toast(res.shared ? 'Uploaded — anyone with the link can view it' : 'Uploaded — private to this app', { type: 'success' });
+      load();
+    }).catch(function (err) {
+      if (err.details) UI.showFieldErrors(form, err.details);
+      UI.toast(err.message, { type: 'danger' });
+    });
+  });
+
+  q.addEventListener('input', UI.debounce(load, 250));
+  load();
+})();
+</script>
+</body>
+</html>

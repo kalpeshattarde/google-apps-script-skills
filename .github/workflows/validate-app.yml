@@ -1,0 +1,58 @@
+# Validate app: the full check for ONE app. deploy-dev.yml and release-app.yml run it first; you can also run it by
+# hand (Actions > Validate app > Run workflow). Read-only: no secrets, no Google account, no deployment.
+#
+# Repository checks, tool tests, the app's own tests, the release-package check and a secret scan of the whole history.
+# The repository-wide check on every push and pull request is validate.yml ("Validate").
+#
+# Keep the app list below equal to the enabled apps in deployment/manifests/apps.json (npm run validate checks it).
+name: Validate app
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: App ID from deployment/manifests/apps.json
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to validate
+        required: true
+        type: choice
+        options: [sales-crm, appointment-booking, invoice-manager, coaching-academy-manager, inventory-manager, order-manager, enquiry-quote-tracker, property-lead-tracker, agency-client-manager, ca-compliance-tracker, recruitment-pipeline, interior-project-tracker, travel-booking-tracker, membership-manager, clinic-patient-manager, logistics-dispatch-tracker, salon-spa-manager, car-service-manager, marketing-planner, password-locker, cold-email-engine, equipment-rental-tracker, legal-case-manager, photo-studio-manager, catering-event-manager, jewellery-order-tracker, construction-billing-tracker, insurance-policy-manager, tenant-lease-manager, solar-installation-tracker, security-staffing-manager, coworking-space-manager]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Repository checks
+        run: npm run validate
+
+      - name: Tool tests
+        run: npm run test:tools
+
+      - name: App tests
+        env:
+          APP: ${{ inputs.app }}
+        run: npm run test:apps -- --app "$APP"
+
+      - name: Release package check (builds it in memory, writes nothing)
+        env:
+          APP: ${{ inputs.app }}
+        run: node deployment/scripts/package-app.mjs --app "$APP" --dry-run
+
+      - name: Secret scan (gitleaks, pinned and checksum-verified)
+        run: bash deployment/tooling/gitleaks.sh git .

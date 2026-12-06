@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AKcelerateHQ | Lead Research & Outreach Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Dark Theme (Default) */
+      --bg: #0b0f19;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --purple: #8b5cf6;
+      --amber: #f59e0b;
+      --tag-bg: #1e293b;
+      --input-bg: #0d1322;
+      --code-bg: #090d16;
+      --dossier-bg: #1e2230;
+      --dossier-border: #2d3748;
+      --theme-toggle-bg: #1f2937;
+      --theme-toggle-border: #374151;
+      --theme-toggle-text: #f3f4f6;
+    }
+
+    [data-theme="light"] {
+      /* Day Theme */
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --purple: #7c3aed;
+      --amber: #d97706;
+      --tag-bg: #eff6ff;
+      --input-bg: #f8fafc;
+      --code-bg: #f1f5f9;
+      --dossier-bg: #f0fdf4;
+      --dossier-border: #bbf7d0;
+      --theme-toggle-bg: #e2e8f0;
+      --theme-toggle-border: #cbd5e1;
+      --theme-toggle-text: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      padding: 24px;
+      line-height: 1.5;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px;
+    }
+    .brand h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge-ak {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: white;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .brand p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .brand-links {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .brand-links a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .brand-links a:hover {
+      text-decoration: underline;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--theme-toggle-bg);
+      border: 1px solid var(--theme-toggle-border);
+      color: var(--theme-toggle-text);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .theme-toggle-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+    /* Stats Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .stat-val {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 4px;
+    }
+    /* Controls / Filters */
+    .controls {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 260px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    select {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-label input {
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+    }
+    /* Leads Grid */
+    .leads-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .lead-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      transition: border-color 0.15s ease;
+    }
+    @media(max-width: 1050px) {
+      .lead-card {
+        grid-template-columns: 1fr;
+      }
+    }
+    .lead-card:hover {
+      border-color: var(--primary);
+    }
+    /* Lead Info Side */
+    .lead-info {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-right: 1px solid var(--card-border);
+      padding-right: 20px;
+    }
+    @media(max-width: 1050px) {
+      .lead-info {
+        border-right: none;
+        border-bottom: 1px solid var(--card-border);
+        padding-right: 0;
+        padding-bottom: 16px;
+      }
+    }
+    .lead-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .lead-category-tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--tag-bg);
+      color: var(--primary);
+      font-weight: 600;
+      align-self: flex-start;
+    }
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .meta-row svg {
+      width: 15px;
+      height: 15px;
+      stroke: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .email-link {
+      color: var(--primary);
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .email-link:hover { text-decoration: underline; }
+    
+    /* Research Dossier Card */
+    .dossier-box {
+      background: var(--dossier-bg);
+      border: 1px solid var(--dossier-border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+    .dossier-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 10px;
+      color: var(--accent);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dossier-text {
+      color: var(--text-main);
+    }
+
+    .wa-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #065f46;
+      color: #a7f3d0;
+      padding: 6px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+      align-self: flex-start;
+      transition: background 0.15s ease;
+    }
+    .wa-btn:hover {
+      background: #047857;
+    }
+    /* Email Sequence Tabs */
+    .email-viewer {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: var(--tag-bg);
+    }
+    .tab-btn.active {
+      color: #fff;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .tab-btn.badge-dm {
+      background: #065f46;
+      color: #a7f3d0;
+    }
+    .tab-btn.badge-dm.active {
+      background: #059669;
+      color: white;
+    }
+    .tab-btn.badge-branch-yes {
+      border-left: 3px solid #10b981;
+    }
+    .tab-btn.badge-branch-no {
+      border-left: 3px solid #f59e0b;
+    }
+    .subject-line {
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--code-bg);
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .subject-text {
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .email-body {
+      background: var(--code-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 140px;
+    }
+    .email-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .btn {
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      transition: background 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--theme-toggle-bg);
+      color: var(--theme-toggle-text);
+      border-color: var(--theme-toggle-border);
+    }
+    .btn-secondary:hover {
+      opacity: 0.9;
+    }
+    .btn-send {
+      background: #059669;
+      color: white;
+      text-decoration: none;
+    }
+    .btn-send:hover {
+      background: #047857;
+    }
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 0;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .page-info {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .page-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #10b981;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 9999;
+    }
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <h1>AKcelerateHQ <span class="badge-ak">Deep Research & Outreach Engine</span></h1>
+      <p>Sender: <b>Alex Morgan</b> (AI Automation Engineer & Founder, Example Studio)</p>
+      <div class="brand-links">
+        <a href="https://example.com/work" target="_blank">🌐 example.com/work</a>
+        <span>•</span>
+        <a href="https://example.com/" target="_blank">⚡ example.com</a>
+        <span>•</span>
+        <span>WhatsApp: +91 55500 12345</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">
+        <span id="themeIcon">☀️</span> <span id="themeLabel">Day Mode</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-val" id="stat-total">—</div>
+      <div class="stat-label">Total Leads Researched</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color: #60a5fa;" id="stat-emails">—</div>
+      <div class="stat-label">Ready-To-Email Addresses</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color: #34d399;" id="stat-phones">—</div>
+      <div class="stat-label">WhatsApp-Ready Numbers</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color: #a78bfa;" id="stat-visible">0</div>
+      <div class="stat-label">Filtered Matches</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="filter-row">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search company name, niche, contact, anchor, email, or city...">
+      <select id="nicheFilter">
+        <option value="ALL">All Niches</option>
+      </select>
+      <select id="countryFilter">
+        <option value="ALL">All Countries</option>
+      </select>
+      <select id="channelFilter">
+        <option value="EMAIL">Has email</option>
+        <option value="WHATSAPP">Has WhatsApp</option>
+        <option value="WHATSAPP_ONLY">WhatsApp only (no email)</option>
+        <option value="ALL">All leads</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="leads-grid" id="leadsContainer"></div>
+
+  <div class="pagination">
+    <div class="page-info" id="pageInfo">Showing 0 of 0 leads</div>
+    <div class="page-buttons">
+      <button class="btn btn-secondary" id="prevPageBtn" onclick="changePage(-1)">← Previous</button>
+      <button class="btn btn-secondary" id="nextPageBtn" onclick="changePage(1)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Copied to clipboard!</div>
+
+<!-- Load leads database -->
+<script src="leads_data.js"></script>
+<!-- Same email-picking / WhatsApp-number logic the Apps Script engine uses -->
+<script src="../src/LeadUtils.gs"></script>
+
+<script>
+  const primaryEmail = typeof pickPrimaryEmail_ === 'function'
+    ? pickPrimaryEmail_
+    : raw => (String(raw || '').match(/[^\s;,]+@[^\s;,]+\.[a-z]{2,}/i) || [''])[0];
+  const whatsAppNumber = typeof normalizeWhatsAppNumber_ === 'function'
+    ? normalizeWhatsAppNumber_
+    : phone => {
+      const d = String(phone || '').split(/[;,/]/)[0].replace(/\.0+$/, '').replace(/\D/g, '');
+      return d.length === 10 ? '91' + d : d.length >= 11 ? d : '';
+    };
+
+  function initTheme() {
+    const saved = localStorage.getItem('ak_theme') || 'dark';
+    setTheme(saved);
+  }
+
+  function toggleTheme() {
+    const current = document.body.getAttribute('data-theme') || 'dark';
+    const next = current === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+  }
+
+  function setTheme(mode) {
+    document.body.setAttribute('data-theme', mode);
+    localStorage.setItem('ak_theme', mode);
+    const icon = document.getElementById('themeIcon');
+    const label = document.getElementById('themeLabel');
+    if (mode === 'light') {
+      icon.textContent = '🌙';
+      label.textContent = 'Night Mode';
+    } else {
+      icon.textContent = '☀️';
+      label.textContent = 'Day Mode';
+    }
+  }
+
+  initTheme();
+
+  // Lead data comes from build_sheet_import.js: one clean send-to address and a wa.me-ready number per lead.
+  const allLeads = (window.LEADS_DATA || []).map(l => Object.assign({}, l, {
+    email: primaryEmail(l.email),
+    wa: l.wa || (l.phone ? whatsAppNumber(l.phone, l.country) : ''),
+    niche: l.niche || l.category || 'General'
+  }));
+  let filteredLeads = [];
+  let currentPage = 1;
+  const pageSize = 25;
+  const activeTabs = {}; // lead id → index into TABS (default 0: Cold DM)
+
+  const TABS = [
+    { label: '⚡ Cold DM (LinkedIn/IG/WA)', cls: 'badge-dm', field: 'dm' },
+    { label: '1. Cold Email', field: 'e1' },
+    { label: '2. Bump', field: 'e_bump', reply: true },
+    { label: '3. "Tell Me More"', cls: 'badge-branch-yes', field: 'e_more', reply: true },
+    { label: '4. Said "No"', cls: 'badge-branch-no', field: 'e_no', reply: true },
+    { label: '5. Breakup', field: 'e_breakup', reply: true }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const searchInput = $('searchInput');
+  const nicheFilter = $('nicheFilter');
+  const countryFilter = $('countryFilter');
+  const channelFilter = $('channelFilter');
+  const leadsContainer = $('leadsContainer');
+  const pageInfo = $('pageInfo');
+
+  function showToast(text) {
+    const toast = $('toast');
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  function fillSelect(select, field) {
+    const counts = {};
+    allLeads.forEach(l => { const k = l[field] || 'Unknown'; counts[k] = (counts[k] || 0) + 1; });
+    Object.keys(counts).sort((a, b) => counts[b] - counts[a]).forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = k + ' (' + counts[k].toLocaleString() + ')';
+      select.appendChild(opt);
+    });
+  }
+
+  function applyFilters() {
+    const q = searchInput.value.toLowerCase().trim();
+    const niche = nicheFilter.value;
+    const country = countryFilter.value;
+    const channel = channelFilter.value;
+
+    filteredLeads = allLeads.filter(l => {
+      if (channel === 'EMAIL' && !l.email) return false;
+      if (channel === 'WHATSAPP' && !l.wa) return false;
+      if (channel === 'WHATSAPP_ONLY' && (!l.wa || l.email)) return false;
+      if (country !== 'ALL' && (l.country || 'Unknown') !== country) return false;
+      if (niche !== 'ALL' && l.niche !== niche) return false;
+      if (q) {
+        const hay = [l.id, l.name, l.rawName, l.email, l.contact, l.city, l.category, l.niche, l.anchor, l.dossier].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    $('stat-visible').textContent = filteredLeads.length.toLocaleString();
+    currentPage = 1;
+    renderPage();
+  }
+
+  function messageFor(l, tabIdx) {
+    const tab = TABS[tabIdx];
+    return {
+      isDM: tabIdx === 0,
+      subject: tab.reply ? 'Re: ' + l.subject : l.subject,
+      body: l[tab.field] || ''
+    };
+  }
+
+  const ICONS = {
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
+  };
+
+  function renderCard(l) {
+    const tabIdx = activeTabs[l.id] || 0;
+    const msg = messageFor(l, tabIdx);
+    const id = escapeHtml(l.id);
+    const mailtoUrl = l.email
+      ? 'mailto:' + encodeURIComponent(l.email) + '?subject=' + encodeURIComponent(msg.subject) + '&body=' + encodeURIComponent(msg.body)
+      : '';
+    const waText = msg.isDM ? msg.body : (l.dm || 'Hi ' + l.name + ', got 5 mins to chat?');
+    const waUrl = l.wa ? 'https://wa.me/' + l.wa + '?text=' + encodeURIComponent(waText) : '';
+    const extraEmails = l.allEmails && /[;,]/.test(l.allEmails) ? l.allEmails.split(/[;,]/).filter(Boolean).length - 1 : 0;
+
+    const info =
+      '<div class="lead-header-row"><div class="lead-name">' + escapeHtml(l.name) + '</div></div>' +
+      '<div><span class="lead-category-tag">' + escapeHtml(l.niche) + '</span> <span class="lead-category-tag">' + escapeHtml(l.country || 'Unknown') + '</span></div>' +
+      (l.contact ? '<div class="meta-row">' + ICONS.user + ' <span>Contact: <b>' + escapeHtml(l.contact) + '</b></span></div>' : '') +
+      (l.email
+        ? '<div class="meta-row">' + ICONS.mail + ' <a class="email-link" href="' + escapeHtml(mailtoUrl) + '">' + escapeHtml(l.email) + '</a>' +
+          (extraEmails ? ' <span style="color: var(--text-muted); font-size: 11px;" title="' + escapeHtml(l.allEmails) + '">+' + extraEmails + ' more</span>' : '') + '</div>'
+        : '<div class="meta-row" style="color: var(--text-muted);">No email listed</div>') +
+      (l.phone ? '<div class="meta-row">' + ICONS.phone + ' <span>' + escapeHtml(l.phone) + '</span></div>' : '') +
+      (l.city ? '<div class="meta-row">' + ICONS.pin + ' <span>' + escapeHtml(l.city) + '</span></div>' : '') +
+      '<div class="dossier-box"><div class="dossier-title">🔍 Operational Research Dossier</div>' +
+      '<div class="dossier-text">' + escapeHtml(l.dossier || 'Operational analysis completed.') + '</div></div>' +
+      (waUrl ? '<a class="wa-btn" href="' + escapeHtml(waUrl) + '" target="_blank" rel="noopener">💬 WhatsApp DM (Auto-filled)</a>' : '');
+
+    const tabs = TABS.map((t, i) =>
+      '<button class="tab-btn ' + (t.cls || '') + (i === tabIdx ? ' active' : '') + '" data-id="' + id + '" data-tab="' + i + '">' + t.label + '</button>').join('');
+
+    const header = msg.isDM
+      ? '<div class="subject-line" style="border-left: 3px solid #059669;"><span><b>Platform:</b> <span class="subject-text">LinkedIn InMail · Instagram DM · Twitter/X DM · WhatsApp</span></span>' +
+        '<span style="font-size: 11px; color: #10b981; font-weight: 700;">Short DM Hook</span></div>'
+      : '<div class="subject-line"><span><b>Subject:</b> <span class="subject-text">' + escapeHtml(msg.subject) + '</span></span>' +
+        '<button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" data-id="' + id + '" data-copy="subject">Copy Subject</button></div>';
+
+    const actions =
+      '<button class="btn btn-primary" data-id="' + id + '" data-copy="body">📋 Copy ' + (msg.isDM ? 'Cold DM' : 'Email Body') + '</button>' +
+      (!msg.isDM ? '<button class="btn btn-secondary" data-id="' + id + '" data-copy="full">📋 Copy Subject + Body</button>' : '') +
+      (mailtoUrl ? '<a class="btn btn-send" href="' + escapeHtml(mailtoUrl) + '">✉️ Open in Gmail / Mail App</a>' : '') +
+      (waUrl ? '<a class="btn btn-secondary" style="color: var(--accent);" href="' + escapeHtml(waUrl) + '" target="_blank" rel="noopener">💬 Send as WhatsApp DM</a>' : '');
+
+    return '<div class="lead-card" id="card-' + id + '">' +
+      '<div class="lead-info">' + info + '</div>' +
+      '<div class="email-viewer"><div class="tab-bar">' + tabs + '</div>' + header +
+      '<div class="email-body">' + escapeHtml(msg.body) + '</div>' +
+      '<div class="email-actions">' + actions + '</div></div>' +
+      '</div>';
+  }
+
+  function renderPage() {
+    const total = filteredLeads.length;
+    const totalPages = Math.ceil(total / pageSize) || 1;
+    currentPage = Math.min(Math.max(1, currentPage), totalPages);
+    const startIdx = (currentPage - 1) * pageSize;
+    const endIdx = Math.min(startIdx + pageSize, total);
+
+    pageInfo.textContent = total > 0
+      ? 'Showing ' + (startIdx + 1) + '–' + endIdx + ' of ' + total.toLocaleString() + ' leads (Page ' + currentPage + ' of ' + totalPages + ')'
+      : 'No leads found matching current filter.';
+    $('prevPageBtn').disabled = currentPage === 1;
+    $('nextPageBtn').disabled = currentPage === totalPages || total === 0;
+
+    leadsContainer.innerHTML = total === 0
+      ? '<div style="text-align: center; padding: 48px; color: var(--text-muted);">No leads found. Try loosening your search criteria.</div>'
+      : filteredLeads.slice(startIdx, endIdx).map(renderCard).join('');
+  }
+
+  function changePage(delta) {
+    currentPage += delta;
+    renderPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function copyText(text) {
+    const done = () => showToast('Copied to clipboard!');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { showToast('Error copying text'); }
+    ta.remove();
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  leadsContainer.addEventListener('click', e => {
+    const tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) {
+      activeTabs[tabBtn.dataset.id] = Number(tabBtn.dataset.tab);
+      renderPage();
+      return;
+    }
+    const copyBtn = e.target.closest('[data-copy]');
+    if (!copyBtn) return;
+    const lead = allLeads.find(l => String(l.id) === copyBtn.dataset.id);
+    if (!lead) return;
+    const msg = messageFor(lead, activeTabs[lead.id] || 0);
+    if (copyBtn.dataset.copy === 'subject') copyText(msg.subject);
+    else if (copyBtn.dataset.copy === 'full') copyText('Subject: ' + msg.subject + '\n\n' + msg.body);
+    else copyText(msg.body);
+  });
+
+  $('stat-total').textContent = allLeads.length.toLocaleString();
+  $('stat-emails').textContent = allLeads.filter(l => l.email).length.toLocaleString();
+  $('stat-phones').textContent = allLeads.filter(l => l.wa).length.toLocaleString();
+  fillSelect(nicheFilter, 'niche');
+  fillSelect(countryFilter, 'country');
+
+  let searchTimer = null;
+  searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(applyFilters, 150); });
+  nicheFilter.addEventListener('change', applyFilters);
+  countryFilter.addEventListener('change', applyFilters);
+  channelFilter.addEventListener('change', applyFilters);
+
+  applyFilters();
+</script>
+
+</body>
+</html>

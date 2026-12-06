@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Notifications — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .notif { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); align-items: start; text-decoration: none; color: inherit; }
+  .notif:hover { background: var(--surface-2); color: inherit; }
+  .notif.unread { background: color-mix(in srgb, var(--primary-soft) 55%, transparent); }
+  .notif .dot { margin-top: 8px; background: var(--primary); }
+  .notif:not(.unread) .dot { visibility: hidden; }
+  .notif .t { font-weight: 600; } .notif .b { color: var(--text-2); font-size: var(--fs-sm); }
+  .group { padding: 8px 16px; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); background: var(--surface-2); }
+  .prefs { width: 100%; border-collapse: collapse; }
+  .prefs th, .prefs td { padding: 8px; border-bottom: 1px solid var(--border); text-align: center; }
+  .prefs th:first-child, .prefs td:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Operations</li><li aria-current="page">Notifications</li></ol></nav>
+      <h1>Notifications</h1>
+      <p>In-app inbox and per-user delivery preferences.</p>
+    </div>
+  </div>
+  <div class="split">
+    <section class="card">
+      <div class="card-header">
+        <div class="segmented" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-show="unread">Unread</button><button type="button" aria-pressed="false" data-show="all">All</button></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="mark-all">Mark all as read</button>
+      </div>
+      <div id="inbox" aria-live="polite"></div>
+    </section>
+    <div class="stack">
+      <!-- MOCKUP ONLY: demo of the kit's feedback components; tools/lib/pages.mjs leaves it out of PageNotifications.html -->
+      <section class="card">
+        <div class="card-header"><h2>Feedback patterns (demo)</h2></div>
+        <div class="card-body stack-sm">
+          <div class="row">
+            <button type="button" class="btn btn-sm" data-toast="success">Success toast</button>
+            <button type="button" class="btn btn-sm" data-toast="info">Info toast</button>
+            <button type="button" class="btn btn-sm" data-toast="warning">Warning toast</button>
+            <button type="button" class="btn btn-sm" data-toast="danger">Error + Retry</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-sm" id="undo">Delete with Undo</button>
+            <button type="button" class="btn btn-sm" id="confirm">Confirm dialog</button>
+            <button type="button" class="btn btn-sm" id="banner">Show banner</button>
+          </div>
+          <div id="banners" class="stack-sm"></div>
+        </div>
+      </section>
+      <!-- /MOCKUP ONLY -->
+      <section class="card">
+        <div class="card-header"><h2>Delivery preferences</h2></div>
+        <div class="card-body">
+          <table class="prefs" id="prefs"><thead><tr><th>Event</th><th>In-app</th><th>Email</th><th>WhatsApp</th></tr></thead><tbody></tbody></table>
+          <div class="row" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm" id="save-prefs">Save preferences</button><span class="muted small">Stored per user (NotificationPrefs sheet).</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Notification center & feedback — implementation",
+  "catalogId": "notification-center",
+  "summary": "An in-app notification inbox backed by a _Notifications sheet (one row per recipient), standard feedback components, and per-user delivery preferences.",
+  "contexts": ["Any HTML Service surface; the bell + count fits a sidebar header"],
+  "services": ["Db (_Notifications: recipient, title, body, link, readAt)", "Db (_NotificationPrefs: one row per email) — not UserProperties: in an Execute-as-me web app those belong to the owner, so all visitors would share one set", "MailApp (Messaging.gs) for the email channel; the WhatsApp channel needs an approved template per event and is left to each project"],
+  "server": ["api('notifications.list', { show: 'unread'|'all' }) — rows where recipient = Session user", "api('notifications.markRead', { ids | all: true })", "api('notifications.prefs.get') / api('notifications.prefs.save', { prefs })", "notify_(recipient, event, title, body, link) — server helper other routes call"],
+  "client": ["Grouped by day; unread dot + background; aria-live for updates", "Toasts with action buttons (Undo/Retry); danger toasts use role=alert", "Undo = delay the server call 5 s, or soft-delete + restore"],
+  "files": ["modules/Notifications.gs (notifications.*, notify(), pruneNotifications trigger)", "Schemas.gs (Notifications, NotificationPrefs)", "Notifications.html"],
+  "production": ["Filter by the server-side identity, never a client-sent email", "Prune read notifications older than 90 days (dailyMaintenance)", "Badge counts: return a count with any page load instead of polling often"],
+  "limits": ["No push: the bell count updates on navigation or light polling", "Links are limited to #…, ?… and https:// so stored data can never become a javascript: URL"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES ---------------- */
+(function () {
+  const items = [
+    { id: 'n1', title: 'Payment received', body: 'Aarav Sharma paid ₹4,999 (Monthly coaching).', link: '../business/payment-tracker.html', at: new Date(Date.now() - 6 * 60000).toISOString(), readAt: null, kind: 'success' },
+    { id: 'n2', title: 'Approval needed', body: 'Ravi requested ₹8,994 for foam rollers.', link: '../business/approval-workflow.html', at: new Date(Date.now() - 52 * 60000).toISOString(), readAt: null, kind: 'info' },
+    { id: 'n3', title: 'Job failed', body: 'syncCalendar failed after 3 attempts (calendar quota).', link: '../automation/execution-logs-monitor.html', at: new Date(Date.now() - 3 * 3600000).toISOString(), readAt: null, kind: 'danger' },
+    { id: 'n4', title: 'New booking', body: 'Meera booked a Follow-up for tomorrow 10:00.', link: '../calendars/calendar-scheduler.html', at: new Date(Date.now() - 26 * 3600000).toISOString(), readAt: new Date().toISOString(), kind: 'info' },
+    { id: 'n5', title: 'Low stock', body: 'Cork block is down to 3 units.', link: '../business/inventory-management.html', at: new Date(Date.now() - 50 * 3600000).toISOString(), readAt: new Date().toISOString(), kind: 'warning' }
+  ];
+  let prefs = { payment: { inapp: true, email: true, whatsapp: false }, approval: { inapp: true, email: true, whatsapp: true }, jobFailed: { inapp: true, email: true, whatsapp: false }, booking: { inapp: true, email: false, whatsapp: false }, lowStock: { inapp: true, email: false, whatsapp: false } };
+  MockServer.routes({
+    'notifications.list': function (p, flags) { if (flags.empty) return []; return items.filter(function (n) { return p.show === 'all' || !n.readAt; }); },
+    'notifications.markRead': function (p) { items.forEach(function (n) { if (p.all || (p.ids || []).indexOf(n.id) !== -1) n.readAt = n.readAt || new Date().toISOString(); }); return { unread: items.filter(function (n) { return !n.readAt; }).length }; },
+    'notifications.prefs.get': function () { return prefs; },
+    'notifications.prefs.save': function (p) { prefs = p.prefs; return prefs; }
+  });
+})();
+
+/* Demo-only: the "Feedback patterns" card (between the MOCKUP ONLY comments) is not part of the production page. */
+(function () {
+  const $ = UI.$, h = UI.h;
+  const MSG = { success: 'Customer saved.', info: 'Sync started — this can take a minute.', warning: 'Email quota is below 10%.', danger: 'Could not save: the database is busy.' };
+  UI.$$('[data-toast]').forEach(function (b) { b.addEventListener('click', function () {
+    const t = b.dataset.toast;
+    UI.toast(MSG[t], { type: t, action: t === 'danger' ? { label: 'Retry', onClick: function () { UI.toast('Retried successfully', { type: 'success' }); } } : null });
+  }); });
+  $('#undo').addEventListener('click', function () {
+    let undone = false;
+    UI.toast('Deleted “Lotus Studio”.', { type: 'info', timeout: 5000, action: { label: 'Undo', onClick: function () { undone = true; UI.toast('Restored', { type: 'success' }); } } });
+    setTimeout(function () { if (!undone) UI.toast('Delete committed to the server (records.delete)', { timeout: 2500 }); }, 5200);
+  });
+  $('#confirm').addEventListener('click', function () {
+    UI.confirm({ title: 'Archive 12 customers?', message: 'They will be hidden from lists. You can restore them from the sheet.', confirmText: 'Archive', danger: true })
+      .then(function (yes) { UI.toast(yes ? 'Archived' : 'Cancelled', { type: yes ? 'success' : 'info' }); });
+  });
+  $('#banner').addEventListener('click', function () {
+    const close = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-label': 'Dismiss', style: { marginLeft: 'auto' } }, '×');
+    const b = h('div', { class: 'alert alert-warning', role: 'status' }, h('span', { class: 'alert-icon' }, '!'), h('span', null, 'Scheduled maintenance tonight 11 pm–11:30 pm: the app may be read-only.'), close);
+    close.addEventListener('click', function () { b.remove(); });
+    $('#banners').appendChild(b);
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'notification-center', title: 'Notifications' });
+  const $ = UI.$, h = UI.h;
+  let show = 'unread';
+  const EVENTS = { payment: 'Payment received', approval: 'Approval needed', jobFailed: 'Background job failed', booking: 'New booking', lowStock: 'Low stock' };
+
+  function load() {
+    UI.mount($('#inbox'), h('div', { class: 'card-body stack-sm' }, [1, 2, 3].map(function () { return h('span', { class: 'skeleton', style: { height: '48px' } }); })));
+    gasRun('notifications.list', { show: show }).then(function (list) {
+      if (!list.length) { UI.mount($('#inbox'), UI.emptyState(show === 'unread' ? 'You are all caught up' : 'No notifications', 'New activity will show up here.')); return; }
+      const today = new Date().toDateString();
+      const groups = { Today: [], Earlier: [] };
+      list.forEach(function (n) { groups[new Date(n.at).toDateString() === today ? 'Today' : 'Earlier'].push(n); });
+      UI.mount($('#inbox'), Object.keys(groups).filter(function (g) { return groups[g].length; }).map(function (g) {
+        return [h('div', { class: 'group' }, g), groups[g].map(function (n) {
+          const href = hrefFor(n.link);
+          const here = /^#/.test(href || '');
+          const open = function () {
+            // A link that leaves the page may unload it before this call finishes; the item then stays unread.
+            gasRun('notifications.markRead', { ids: [n.id] }).then(function () { if (here) load(); }, function (err) { if (here) UI.toast(err.message, { type: 'danger' }); });
+          };
+          return h(href ? 'a' : 'div', { class: 'notif' + (n.readAt ? '' : ' unread'), href: href, target: here ? '_self' : null, on: href ? { click: open } : null },
+            h('span', { class: 'dot', 'aria-hidden': 'true' }),
+            h('div', null, h('div', { class: 't' }, n.readAt ? null : h('span', { class: 'sr-only' }, 'Unread: '), n.title), h('div', { class: 'b' }, n.body)),
+            h('span', { class: 'muted small nowrap' }, UI.format.relative(n.at)));
+        })];
+      }));
+    }).catch(function (err) { UI.mount($('#inbox'), UI.errorState(err, load)); });
+  }
+
+  /**
+   * Stored links (Notifications.gs safeLink_) are '?page=…' (another page of this app), '#…' (this page)
+   * or https://…. Pages run in a sandboxed frame with <base target="_top">, so '?page=…' must become the
+   * full /exec URL (KitShell.url) — a relative one would resolve against the frame's own address.
+   */
+  function hrefFor(link) {
+    const s = String(link || '');
+    if (s.charAt(0) !== '?' || !KitShell.url) return s || null;
+    const q = new URLSearchParams(s.slice(1));
+    const page = q.get('page');
+    q.delete('page');
+    const params = {};
+    q.forEach(function (v, k) { params[k] = v; });
+    return page ? KitShell.url(page, params) : null;
+  }
+
+  function prefsTable() {
+    gasRun('notifications.prefs.get').then(function (prefs) {
+      UI.mount($('#prefs tbody'), Object.keys(EVENTS).map(function (ev) {
+        return h('tr', null, h('td', null, EVENTS[ev]), ['inapp', 'email', 'whatsapp'].map(function (ch) {
+          return h('td', null, h('input', { type: 'checkbox', checked: !!(prefs[ev] || {})[ch], dataset: { ev: ev, ch: ch }, 'aria-label': EVENTS[ev] + ' via ' + ch }));
+        }));
+      }));
+    }).catch(function (err) { UI.mount($('#prefs tbody'), h('tr', null, h('td', { colspan: 4 }, UI.errorState(err, prefsTable)))); });
+  }
+
+  UI.$$('[data-show]').forEach(function (b) { b.addEventListener('click', function () { show = b.dataset.show; UI.$$('[data-show]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); load(); }); });
+  $('#mark-all').addEventListener('click', function () {
+    UI.busy($('#mark-all'), gasRun('notifications.markRead', { all: true }), 'Marking…').then(function () { UI.toast('All caught up', { type: 'success' }); load(); })
+      .catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+  });
+  $('#save-prefs').addEventListener('click', function () {
+    const prefs = {};
+    UI.$$('#prefs input').forEach(function (cb) { prefs[cb.dataset.ev] = prefs[cb.dataset.ev] || {}; prefs[cb.dataset.ev][cb.dataset.ch] = cb.checked; });
+    UI.busy($('#save-prefs'), gasRun('notifications.prefs.save', { prefs: prefs }), 'Saving…').then(function () { UI.toast('Preferences saved', { type: 'success' }); }).catch(function (e) { UI.toast(e.message, { type: 'danger' }); });
+  });
+  document.addEventListener('mock:reload', load);
+  load(); prefsTable();
+})();
+</script>
+</body>
+</html>

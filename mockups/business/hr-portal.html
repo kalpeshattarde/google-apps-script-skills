@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>HR & Leave Portal — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .quota { display: flex; align-items: center; gap: 8px; }
+  .quota .progress { width: 100px; flex: none; }
+  .quota .progress.warn > span { background: var(--warning); }
+  .quota .progress.danger > span { background: var(--danger); }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Work</li><li aria-current="page">HR</li></ol></nav>
+      <h1>HR & Leave Portal</h1>
+      <p class="muted">Employee directory, annual leave quotas, and manager approval workflows.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="btn-onboard">Onboard employee</button>
+      <button type="button" class="btn btn-primary" id="btn-request">Request leave</button>
+    </div>
+  </div>
+
+  <section class="grid grid-4" aria-label="Staff and leave counts" style="margin-bottom:16px">
+    <article class="card kpi"><span class="kpi-label">Total staff</span><span class="kpi-value" id="k-staff">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Pending approvals</span><span class="kpi-value" id="k-pending">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Approved requests</span><span class="kpi-value" id="k-approved">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Departments</span><span class="kpi-value" id="k-depts">—</span></article>
+  </section>
+
+  <section class="card">
+    <div class="tabs" role="tablist" aria-label="HR views" style="padding:0 12px" id="tabs">
+      <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="hr-panel" data-tab="requests">Leave requests</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="hr-panel" data-tab="directory">Employee directory</button>
+    </div>
+    <div class="table-wrap" id="hr-panel" role="tabpanel">
+      <table class="table table-stack">
+        <caption class="sr-only" id="table-caption">Leave requests</caption>
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "HR & Leave Management — implementation",
+  "catalogId": "hr-portal",
+  "summary": "Employee directory with leave request lifecycle, quota balance tracking, and manager approvals.",
+  "contexts": ["Internal employee and manager portal", "Google Workspace domain restricted"],
+  "services": ["Db (Employees, LeaveRequests)", "LockService (Db.withLock_)", "Session (the signed-in employee)"],
+  "server": ["api('records.list', { table: 'Employees' | 'LeaveRequests', query: { pageSize: 500 } })", "api('hr.requestLeave', { employeeEmail?, leaveType, startDate, endDate, days, reason? }) — viewer, for themselves; another person's request needs editor", "api('hr.decideLeave', { requestId, decision: 'Approved'|'Rejected', notes? }) — editor", "api('hr.onboard', { name, email, department?, role?, quota? }) — editor", "api('hr.getBalance', { employeeEmail }) → { quota, used, remaining }"],
+  "client": ["Tabs (UI.tabs): leave requests and employee directory", "Leave quota progress bars", "Approve / reject dialog with a note", "Viewers get a request form for themselves; editors also file for others, onboard and decide"],
+  "files": ["HR.gs", "Schemas.gs (Employees, LeaveRequests)", "PageHr.html"],
+  "production": ["Annual leave quota reset background job (APP_JOB_HANDLERS)", "Sync approved leaves to team Google Calendar via CalendarSync", "Working days are typed in; derive them from the dates and your holiday calendar if you need that"],
+  "limits": ["Session identity requires Domain Workspace sign-in", "Lists show up to 500 rows per table"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: modules/HR.gs — same actions and payloads) ---------------- */
+(function () {
+  const ME = 'asha@example.com'; // KitShell.user() in mockups
+  const employees = [
+    { id: 'e1', employeeId: 'EMP-101', name: 'Asha Rao', email: 'asha@example.com', department: 'Engineering', role: 'Staff Engineer', status: 'Active', annualLeaveQuota: 20, leaveUsed: 8, joinedAt: '2024-01-15' },
+    { id: 'e2', employeeId: 'EMP-102', name: 'Kabir Mehta', email: 'kabir@example.com', department: 'Marketing', role: 'Growth Lead', status: 'Active', annualLeaveQuota: 20, leaveUsed: 14, joinedAt: '2024-03-01' },
+    { id: 'e3', employeeId: 'EMP-103', name: 'Ravi Kumar', email: 'ravi@example.com', department: 'Operations', role: 'Ops Specialist', status: 'Active', annualLeaveQuota: 18, leaveUsed: 4, joinedAt: '2025-02-10' }
+  ];
+  const leaveRequests = [
+    { id: 'lr1', employeeEmail: 'kabir@example.com', employeeName: 'Kabir Mehta', leaveType: 'Vacation', startDate: '2026-11-02', endDate: '2026-11-06', days: 5, reason: 'Family trip', status: 'Pending', createdAt: MockData.day(-1) },
+    { id: 'lr2', employeeEmail: 'asha@example.com', employeeName: 'Asha Rao', leaveType: 'Personal', startDate: '2026-10-14', endDate: '2026-10-15', days: 2, reason: 'Home renovation', status: 'Approved', decidedBy: 'admin@example.com', decidedAt: MockData.day(-5), createdAt: MockData.day(-7) }
+  ];
+  const byEmail = function (email) { return employees.find(function (e) { return e.email === email; }); };
+
+  MockServer.routes({
+    'records.list': function (p) {
+      const rows = p.table === 'Employees' ? employees : p.table === 'LeaveRequests' ? leaveRequests : [];
+      return { rows: rows, total: rows.length, page: 1, pages: 1 };
+    },
+    'hr.requestLeave': function (p) {
+      const email = String(p.employeeEmail || ME).toLowerCase();
+      const days = Number(p.days);
+      if (!(days > 0)) throw MockServer.error('VALIDATION', 'Valid employee email and positive days count are required.', { days: 'Enter a number of days above 0.' });
+      const emp = byEmail(email);
+      if (!emp) throw MockServer.error('NOT_FOUND', 'Employee record not found for ' + email);
+      if (days > emp.annualLeaveQuota - emp.leaveUsed) throw MockServer.error('VALIDATION', 'Insufficient leave balance. Remaining: ' + (emp.annualLeaveQuota - emp.leaveUsed) + ' days, requested: ' + days + ' days.');
+      const req = { id: 'lr' + (leaveRequests.length + 1), employeeEmail: email, employeeName: emp.name, leaveType: p.leaveType || 'Vacation', startDate: p.startDate, endDate: p.endDate,
+        days: days, reason: p.reason || '', status: 'Pending', createdAt: new Date().toISOString() };
+      leaveRequests.unshift(req);
+      return req;
+    },
+    'hr.decideLeave': function (p) {
+      const req = leaveRequests.find(function (x) { return x.id === p.requestId; });
+      if (!req) throw MockServer.error('NOT_FOUND', 'Leave request not found.');
+      if (req.status !== 'Pending') throw MockServer.error('CONFLICT', 'Leave request is already ' + req.status + '.');
+      req.status = p.decision;
+      req.decisionNotes = p.notes || '';
+      req.decidedBy = ME;
+      req.decidedAt = new Date().toISOString();
+      if (p.decision === 'Approved') { const emp = byEmail(req.employeeEmail); if (emp) emp.leaveUsed += req.days; }
+      return req;
+    },
+    'hr.onboard': function (p) {
+      const details = {};
+      if (!String(p.name || '').trim()) details.name = 'Enter a name.';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email || '')) details.email = 'Enter a valid email.';
+      if (Object.keys(details).length) throw MockServer.error('VALIDATION', 'Name and valid email are required.', details);
+      const emp = { id: 'e' + (employees.length + 1), employeeId: 'EMP-' + (100 + employees.length + 1), name: p.name, email: p.email.toLowerCase(), department: p.department || 'Engineering',
+        role: p.role || 'Team Member', status: 'Active', annualLeaveQuota: Number(p.quota) || 20, leaveUsed: 0, joinedAt: new Date().toISOString().slice(0, 10) };
+      employees.push(emp);
+      return emp;
+    },
+    'hr.getBalance': function (p) {
+      const emp = byEmail(String(p.employeeEmail || ME).toLowerCase());
+      if (!emp) throw MockServer.error('NOT_FOUND', 'Employee not found.');
+      return { quota: emp.annualLeaveQuota, used: emp.leaveUsed, remaining: emp.annualLeaveQuota - emp.leaveUsed };
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'hr-portal', title: 'HR & Leave' });
+  const $ = UI.$, h = UI.h;
+  const RANK = { none: 0, customer: 1, viewer: 2, editor: 3, admin: 4 };
+  const me = KitShell.user() || {};
+  const canManage = (RANK[me.role] || 0) >= RANK.editor; // only hides controls: HR.gs checks every call again
+  const LEAVE_TYPES = ['Vacation', 'Sick', 'Personal', 'Maternity/Paternity'];
+  const DEPARTMENTS = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Operations'];
+  let tab = 'requests', employees = [], leaveRequests = [], loaded = false, seq = 0;
+
+  if (!canManage) $('#btn-onboard').hidden = true;
+
+  function statusBadge(s) { return UI.badge(s || '—', { Approved: 'success', Pending: 'warning', Rejected: 'danger' }[s] || 'info'); }
+
+  /** A labelled field for the dialogs; name = the route's payload key, so UI.showFieldErrors can mark it. */
+  function field(name, label, input, help) {
+    input.id = 'hr-' + name;
+    input.name = name;
+    return h('div', { class: 'field' }, h('label', { class: 'label', for: input.id }, label), input, help ? h('div', { class: 'help' }, help) : null);
+  }
+
+  /** A dialog whose main button sends the form: busy while waiting, field errors on VALIDATION. */
+  function formDialog(title, form, submitLabel, send, variant) {
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    return UI.modal({ title: title, body: form, actions: [{ label: 'Cancel' }, { label: submitLabel, variant: variant || 'primary', onClick: function (close, button) {
+      UI.clearFieldErrors(form);
+      UI.busy(button, send(UI.formData(form)), 'Saving…').then(close).catch(function (err) {
+        if (err.code === 'VALIDATION' && err.details && Object.keys(err.details).length) UI.showFieldErrors(form, err.details);
+        else UI.toast(err.message, { type: 'danger' });
+      });
+    } }] });
+  }
+
+  function renderKpis() {
+    UI.mount($('#k-staff'), String(employees.length));
+    UI.mount($('#k-pending'), String(leaveRequests.filter(function (r) { return r.status === 'Pending'; }).length));
+    UI.mount($('#k-approved'), String(leaveRequests.filter(function (r) { return r.status === 'Approved'; }).length));
+    UI.mount($('#k-depts'), String(new Set(employees.map(function (e) { return e.department; }).filter(Boolean)).size));
+  }
+
+  function headRow(cols) { return h('tr', null, cols.map(function (c) { return h('th', { scope: 'col' }, c); })); }
+
+  function render() {
+    renderKpis();
+    const tbody = UI.clear($('#table-body'));
+    if (tab === 'requests') {
+      UI.mount($('#table-caption'), 'Leave requests');
+      UI.mount($('#table-head'), headRow(['Employee', 'Type', 'Dates', 'Days', 'Status', 'Actions']));
+      if (!leaveRequests.length) { tbody.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState('No leave requests', 'Leave requests appear here once someone files one.')))); return; }
+      leaveRequests.forEach(function (r) {
+        const who = r.employeeName || r.employeeEmail;
+        const actions = r.status === 'Pending' && canManage
+          ? h('div', { class: 'row' },
+              h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'aria-label': 'Approve leave for ' + who, on: { click: function () { decide(r, 'Approved'); } } }, 'Approve'),
+              h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': 'Reject leave for ' + who, on: { click: function () { decide(r, 'Rejected'); } } }, 'Reject'))
+          : h('span', { class: 'muted small' }, r.decidedBy ? 'Decided by ' + r.decidedBy : r.status === 'Pending' ? 'Waiting for a manager' : '—');
+        tbody.appendChild(h('tr', null,
+          h('td', { 'data-label': 'Employee' }, h('div', null, h('strong', null, who), h('div', { class: 'muted small' }, r.employeeEmail))),
+          h('td', { 'data-label': 'Type' }, r.leaveType || '—'),
+          h('td', { 'data-label': 'Dates' }, UI.format.date(r.startDate) + ' → ' + UI.format.date(r.endDate)),
+          h('td', { 'data-label': 'Days', class: 'num' }, String(r.days)),
+          h('td', { 'data-label': 'Status' }, statusBadge(r.status)),
+          h('td', { 'data-label': 'Actions' }, actions)));
+      });
+    } else {
+      UI.mount($('#table-caption'), 'Employee directory');
+      UI.mount($('#table-head'), headRow(['Employee ID', 'Name', 'Department', 'Role', 'Leave used', 'Status']));
+      if (!employees.length) { tbody.appendChild(h('tr', null, h('td', { colspan: 6 }, UI.emptyState('No employees yet', canManage ? 'Onboard employees to fill the directory.' : 'An editor adds employees with "Onboard employee".')))); return; }
+      employees.forEach(function (e) {
+        const quota = Number(e.annualLeaveQuota) || 20, used = Number(e.leaveUsed) || 0;
+        const pct = Math.min(100, Math.round((used / quota) * 100));
+        tbody.appendChild(h('tr', null,
+          h('td', { 'data-label': 'Employee ID' }, h('code', null, e.employeeId || '—')),
+          h('td', { 'data-label': 'Name' }, h('div', null, h('strong', null, e.name), h('div', { class: 'muted small' }, e.email))),
+          h('td', { 'data-label': 'Department' }, e.department || '—'),
+          h('td', { 'data-label': 'Role' }, e.role || '—'),
+          h('td', { 'data-label': 'Leave used' }, h('div', { class: 'quota' },
+            h('div', { class: 'progress' + (pct > 85 ? ' danger' : pct > 60 ? ' warn' : ''), role: 'progressbar', 'aria-label': 'Leave used by ' + e.name, 'aria-valuemin': '0', 'aria-valuemax': String(quota), 'aria-valuenow': String(used) }, h('span', { style: { width: pct + '%' } })),
+            h('span', { class: 'small num' }, used + ' / ' + quota + ' d'))),
+          h('td', { 'data-label': 'Status' }, UI.badge(e.status || '—', e.status === 'Active' ? 'success' : 'info'))));
+      });
+    }
+  }
+
+  function decide(r, decision) {
+    const approve = decision === 'Approved';
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      h('p', { style: { margin: 0 } }, (approve ? 'Approve ' : 'Reject ') + (r.employeeName || r.employeeEmail) + '’s ' + String(r.leaveType || 'leave').toLowerCase() + ' (' + r.days + ' days)?'),
+      field('notes', approve ? 'Note (optional)' : 'Reason', h('textarea', { class: 'textarea', rows: 2 })));
+    formDialog(approve ? 'Approve leave' : 'Reject leave', form, approve ? 'Approve' : 'Reject', function (d) {
+      return gasRun('hr.decideLeave', { requestId: r.id, decision: decision, notes: d.notes }).then(function () { UI.toast('Request ' + decision.toLowerCase(), { type: 'success' }); load(); });
+    }, approve ? 'primary' : 'danger');
+  }
+
+  $('#btn-request').addEventListener('click', function () {
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      canManage ? field('employeeEmail', 'Employee email', h('input', { class: 'input', type: 'email', placeholder: me.email || '' }), 'Leave empty to request leave for yourself.') : null,
+      field('leaveType', 'Leave type', h('select', { class: 'select' }, LEAVE_TYPES.map(function (t) { return h('option', null, t); }))),
+      h('div', { class: 'form-grid' },
+        field('startDate', 'Start date', h('input', { class: 'input', type: 'date', required: true })),
+        field('endDate', 'End date', h('input', { class: 'input', type: 'date', required: true }))),
+      field('days', 'Working days', h('input', { class: 'input', type: 'number', min: '1', step: '1', value: '1', inputmode: 'numeric' })),
+      field('reason', 'Reason', h('textarea', { class: 'textarea', rows: 2 })));
+    formDialog('Request leave', form, 'Submit request', function (d) {
+      return gasRun('hr.requestLeave', { employeeEmail: d.employeeEmail || '', leaveType: d.leaveType, startDate: d.startDate, endDate: d.endDate, days: Number(d.days), reason: d.reason })
+        .then(function () { UI.toast('Leave request submitted', { type: 'success' }); tab = 'requests'; tabs.select(tab); load(); });
+    });
+  });
+
+  $('#btn-onboard').addEventListener('click', function () {
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      field('name', 'Full name', h('input', { class: 'input', autocomplete: 'off', required: true })),
+      field('email', 'Work email', h('input', { class: 'input', type: 'email', required: true })),
+      field('department', 'Department', h('select', { class: 'select' }, DEPARTMENTS.map(function (d) { return h('option', null, d); }))),
+      field('role', 'Role / title', h('input', { class: 'input', placeholder: 'e.g. Frontend Engineer' })),
+      field('quota', 'Annual leave quota (days)', h('input', { class: 'input', type: 'number', min: '0', value: '20', inputmode: 'numeric' })));
+    formDialog('Onboard employee', form, 'Save employee', function (d) {
+      return gasRun('hr.onboard', { name: d.name, email: d.email, department: d.department, role: d.role, quota: Number(d.quota) })
+        .then(function () { UI.toast('Employee onboarded', { type: 'success' }); tab = 'directory'; tabs.select(tab); load(); });
+    });
+  });
+
+  const tabs = UI.tabs($('#tabs'), function (name) { tab = name; if (loaded) render(); });
+
+  function load() {
+    const my = ++seq; // google.script.run answers can arrive out of order
+    if (!loaded) UI.skeletonRows($('#table-body'), 4, 6);
+    Promise.all([
+      gasRun('records.list', { table: 'Employees', query: { pageSize: 500 } }),
+      gasRun('records.list', { table: 'LeaveRequests', query: { pageSize: 500 } })
+    ]).then(function (res) {
+      if (my !== seq) return;
+      employees = res[0].rows || [];
+      leaveRequests = res[1].rows || [];
+      loaded = true;
+      render();
+    }).catch(function (err) {
+      if (my !== seq) return;
+      UI.mount($('#table-body'), h('tr', null, h('td', { colspan: 6 }, UI.errorState(err, load))));
+    });
+  }
+
+  document.addEventListener('mock:reload', load);
+  load();
+})();
+</script>
+</body>
+</html>

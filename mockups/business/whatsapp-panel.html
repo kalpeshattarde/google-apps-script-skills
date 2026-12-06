@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>WhatsApp panel (OpenWA) — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .wa-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .wa-layout { grid-template-columns: 1fr; } }
+  .wa-status { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .wa-status .muted { font-size: var(--fs-sm); }
+  .chat-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); width: 100%; text-align: left; font: inherit; color: inherit; background: none; border-left: 0; border-right: 0; border-top: 0; cursor: pointer; }
+  .chat-row:hover, .chat-row[aria-current="true"] { background: var(--surface-2); }
+  .chat-row .title { font-weight: 600; }
+  .chat-row .meta { color: var(--text-3); font-size: var(--fs-sm); }
+  .chat-row .side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--text-3); font-size: 11px; white-space: nowrap; }
+  .thread { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding: 4px 2px 12px; }
+  .bubble { max-width: 85%; padding: 8px 12px; border-radius: var(--radius); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bubble.in { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
+  .bubble.out { align-self: flex-end; background: var(--primary-soft); color: var(--primary-soft-ink); border-bottom-right-radius: 2px; }
+  .bubble .who { display: block; font-weight: 600; font-size: 12px; margin-bottom: 2px; }
+  .bubble .when { display: block; font-size: 11px; opacity: .75; margin-top: 4px; text-align: right; }
+  .bubble.failed .when { color: var(--danger); opacity: 1; font-weight: 600; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Work</li><li aria-current="page">WhatsApp</li></ol></nav>
+      <h1>WhatsApp</h1>
+      <p class="muted">Chats through your own OpenWA gateway. Replies go out from the linked number.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="btn-refresh">Check for new messages</button>
+      <button type="button" class="btn btn-primary" id="btn-new">New message</button>
+    </div>
+  </div>
+
+  <section class="card card-body" id="status-card" aria-label="WhatsApp connection" style="margin-bottom:16px">
+    <span class="skeleton" style="height:24px"></span>
+  </section>
+
+  <div class="wa-layout">
+    <section class="card" aria-label="Chats">
+      <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
+        <label class="search"><input type="search" class="input" id="search-input" placeholder="Search name or number…" aria-label="Search chats" autocomplete="off"></label>
+      </div>
+      <div id="chat-list"></div>
+    </section>
+
+    <section class="card card-body" id="thread-card" aria-label="Conversation">
+      <p class="muted" style="text-align:center;padding:32px 0;margin:0">Choose a chat to read and reply.</p>
+    </section>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "WhatsApp panel (OpenWA) — implementation",
+  "catalogId": "whatsapp-panel",
+  "summary": "Read and answer WhatsApp chats from an Apps Script web app. A self-hosted OpenWA gateway keeps the WhatsApp session online; Apps Script stores the messages in a sheet, sends replies and enforces safe-sending rules.",
+  "contexts": ["Web app for staff (editor role and up)"],
+  "services": ["UrlFetchApp (OpenWA REST API, X-API-Key)", "Db (WaMessages)", "LockService (Db.withLock_)", "CacheService (sends per minute)", "Time-driven triggers (openwaPoll every 5 minutes, pruneWaMessages daily)"],
+  "server": ["api('wa.status') → { configured, missing, reachable, problem, status, ready, phone, name, polledAt, newChatsPerDay, newChatsLeft }", "api('wa.chats', { search? }) → chats newest first (title, number, unread, contacted, last message)", "api('wa.messages', { chatId }) → { title, number, contacted, more, messages } (oldest first, last 200)", "api('wa.seen', { chatId }) → { marked }", "api('wa.send', { to, text, key, confirmNew? }) → the sent message; a chat that never wrote needs confirmNew, and a daily cap applies", "api('wa.check', { phone }) → { exists, chatId }", "api('wa.refresh') → { stored, fromPhone, updated, busy }"],
+  "client": ["Connection card: session state, linked number, last check, new chats left today, set-up help when Script Properties are missing", "Chat list with unread counts and search; thread with sent/received bubbles", "Composer: one send key per message, so a retried send is never sent twice; confirmation before a first message to a new chat", "Each reply shows sent, delivered, read or not delivered; messages typed on the linked phone appear too ('from the phone')", "New message: number check first (wa.check)"],
+  "files": ["OpenWA.gs (integrations)", "WaPanel.gs (modules)", "Schemas.gs (WaMessages)", "PageWhatsApp.html"],
+  "production": ["Run your own OpenWA server (Docker) on https; link a dedicated number in its dashboard; create an operator key scoped to that session", "Script Properties: OPENWA_BASE_URL, OPENWA_API_KEY, OPENWA_SESSION_ID; optional OPENWA_NEW_CHATS_PER_DAY (5), OPENWA_SENDS_PER_MINUTE (6), OPENWA_KEEP_DAYS (90)", "Install the triggers (Automations page or Triggers.installAll) so new messages arrive every 5 minutes", "Media is not downloaded: a photo or file shows as its caption or type"],
+  "limits": ["OpenWA is unofficial (reverse-engineered WhatsApp Web): the number can be restricted or banned; use the official Cloud API (WhatsApp.gs) for regulated or large-scale messaging", "New messages appear within about 5 minutes (trigger) or on 'Check for new messages'", "Messages live in a sheet: pruned after OPENWA_KEEP_DAYS; a chat shows its last 200 messages", "Delivery and read receipts are followed for 48 hours after a message (every poll re-reads that window, up to 500 messages); 'sent' means handed to WhatsApp"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: modules/WaPanel.gs + integrations/OpenWA.gs — same actions and payloads) ---------------- */
+(function () {
+  const pick = MockServer.switches([
+    { name: 'session', label: 'Session', options: [['ready', 'Connected'], ['qr_ready', 'Waiting for QR scan'], ['down', 'Server down'], ['unset', 'Not set up']] }
+  ]);
+  const ME = 'asha@example.com'; // KitShell.user() in mockups
+  const people = MockData.people(4, 11);
+  const chatOf = function (p) { return p.phone + '@c.us'; };
+  const ago = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
+  const GROUP = '120363000000004321@g.us';
+  let n = 0;
+  const messages = [];
+  const add = function (chatId, direction, body, min, extra) {
+    messages.push(Object.assign({ id: 'm' + (++n), chatId: chatId, direction: direction, body: body, type: 'text', status: direction === 'incoming' ? 'received' : 'sent', at: ago(min), sentBy: direction === 'outgoing' ? ME : '', name: '', seenAt: null }, extra || {}));
+  };
+  add(chatOf(people[0]), 'incoming', 'Hi, is my order ready for pickup?', 42, { name: people[0].name });
+  add(chatOf(people[0]), 'outgoing', 'Yes — it is packed. You can come any time before 7 pm.', 38, { status: 'read' });
+  add(chatOf(people[0]), 'incoming', 'Great, thanks! Coming at 5.', 12, { name: people[0].name });
+  add(chatOf(people[1]), 'incoming', 'Can I change my booking to Friday?', 95, { name: people[1].name, seenAt: ago(90) });
+  add(chatOf(people[1]), 'outgoing', 'Done: Friday 11:00. See you then.', 88, { status: 'delivered' });
+  add(chatOf(people[1]), 'outgoing', 'PS: parking is behind the shop.', 86, { status: 'delivered', sentBy: '' }); // typed on the linked phone
+  add(GROUP, 'incoming', 'Stock count for aisle 3 is done.', 30, { name: people[2].name });
+  add(GROUP, 'incoming', '', 29, { name: people[2].name, type: 'image' });
+  add(chatOf(people[3]), 'outgoing', 'Hello, this is Example Shop with your delivery update.', 300, { status: 'failed' }); // we wrote first; never delivered
+  const sentKeys = {};
+  let arrived = false;
+
+  const title = function (chatId, name) { return /@g\.us$/.test(chatId) ? 'Group ' + chatId.split('@')[0].slice(-6) : (name || '+' + chatId.split('@')[0]); };
+  const number = function (chatId) { return /@c\.us$/.test(chatId) ? '+' + chatId.split('@')[0] : ''; };
+  const contacted = function (chatId) { return messages.some(function (m) { return m.chatId === chatId && m.direction === 'incoming'; }); };
+  const nameOf = function (chatId) { const named = messages.filter(function (m) { return m.chatId === chatId && m.name; }); return named.length ? named[named.length - 1].name : ''; };
+  const coldToday = function () {
+    const today = new Date().toDateString(), out = [];
+    messages.forEach(function (m) { if (m.direction === 'outgoing' && !contacted(m.chatId) && new Date(m.at).toDateString() === today && out.indexOf(m.chatId) === -1) out.push(m.chatId); });
+    return out;
+  };
+  const chatId = function (to) {
+    const s = String(to || '').trim();
+    if (/^[0-9][0-9-]{4,40}@(c\.us|g\.us|lid)$/.test(s)) return s;
+    let d = s.replace(/\D/g, '');
+    if (d.length === 10) d = '91' + d;
+    if (d.length < 8 || d.length > 15) throw MockServer.error('VALIDATION', 'Enter a phone number with country code, or a chat id.', { to: 'Invalid' });
+    return d + '@c.us';
+  };
+  const PER_DAY = 5;
+
+  MockServer.routes({
+    'wa.status': function () {
+      if (pick.session === 'unset') return { configured: false, missing: ['OPENWA_BASE_URL', 'OPENWA_API_KEY', 'OPENWA_SESSION_ID'], reachable: false, problem: '', status: 'unknown', ready: false, phone: '', name: '', lastError: '', restricted: false, polledAt: null, newChatsPerDay: PER_DAY, newChatsLeft: PER_DAY };
+      const base = { configured: true, missing: [], phone: '+910000099999', name: 'Example Shop', lastError: '', restricted: false, polledAt: ago(3), newChatsPerDay: PER_DAY, newChatsLeft: Math.max(0, PER_DAY - coldToday().length) };
+      if (pick.session === 'down') return Object.assign(base, { reachable: false, problem: 'Could not reach the OpenWA server. Check OPENWA_BASE_URL and that the server is running.', status: 'unknown', ready: false, phone: '', name: '' });
+      return Object.assign(base, { reachable: true, problem: '', status: pick.session, ready: pick.session === 'ready' });
+    },
+    'wa.chats': function (p) {
+      const term = String((p && p.search) || '').trim().toLowerCase();
+      const ids = [];
+      messages.forEach(function (m) { if (ids.indexOf(m.chatId) === -1) ids.push(m.chatId); });
+      return ids.map(function (id) {
+        const mine = messages.filter(function (m) { return m.chatId === id; });
+        const last = mine[mine.length - 1];
+        return { chatId: id, title: title(id, nameOf(id)), number: number(id), unread: mine.filter(function (m) { return m.direction === 'incoming' && !m.seenAt; }).length, contacted: contacted(id), count: mine.length,
+          last: { body: last.body.slice(0, 120), type: last.type, direction: last.direction, at: last.at } };
+      }).filter(function (c) { return !term || [c.title, c.number, c.chatId].some(function (v) { return v.toLowerCase().indexOf(term) !== -1; }); })
+        .sort(function (a, b) { return new Date(b.last.at) - new Date(a.last.at); });
+    },
+    'wa.messages': function (p) {
+      if (!/^[0-9][0-9-]{4,40}@(c\.us|g\.us|lid)$/.test(String(p.chatId || ''))) throw MockServer.error('VALIDATION', 'Unknown chat.', { chatId: 'Invalid' });
+      const mine = messages.filter(function (m) { return m.chatId === p.chatId; });
+      return { chatId: p.chatId, title: title(p.chatId, nameOf(p.chatId)), number: number(p.chatId), contacted: contacted(p.chatId), more: false,
+        messages: mine.map(function (m) { return { id: m.id, direction: m.direction, body: m.body, type: m.type, status: m.status, at: m.at, sentBy: m.sentBy, name: m.direction === 'incoming' ? m.name : '' }; }) };
+    },
+    'wa.seen': function (p) {
+      let marked = 0;
+      messages.forEach(function (m) { if (m.chatId === p.chatId && m.direction === 'incoming' && !m.seenAt) { m.seenAt = new Date().toISOString(); marked++; } });
+      return { marked: marked };
+    },
+    'wa.send': function (p) {
+      if (!String(p.text || '').trim()) throw MockServer.error('VALIDATION', 'Write a message first.', { text: 'Write a message first.' });
+      if (!/^[A-Za-z0-9-]{8,64}$/.test(String(p.key || ''))) throw MockServer.error('VALIDATION', 'This message has no send key. Reload the page and try again.');
+      const id = chatId(p.to);
+      if (!contacted(id)) {
+        if (p.confirmNew !== true) throw MockServer.error('VALIDATION', 'This number has never written to you. Send only if they expect your message.', { confirmNew: 'needed' });
+        const cold = coldToday();
+        if (cold.indexOf(id) === -1 && cold.length >= PER_DAY) throw MockServer.error('RATE_LIMIT', 'This app has already started ' + cold.length + ' new chats today, its daily limit (OPENWA_NEW_CHATS_PER_DAY).');
+      }
+      if (pick.session === 'unset') throw MockServer.error('CONFIG', 'Missing Script Property "OPENWA_BASE_URL". Add it in Project Settings → Script properties.');
+      if (pick.session === 'down') throw MockServer.error('UPSTREAM', 'Could not reach the OpenWA server. Check OPENWA_BASE_URL and that the server is running.');
+      if (pick.session !== 'ready') throw MockServer.error('BUSY', 'The WhatsApp session is not connected right now. Try again when it shows Ready.');
+      if (sentKeys[p.key]) return Object.assign({}, sentKeys[p.key], { replayed: true });
+      add(id, 'outgoing', String(p.text), 0);
+      const m = messages[messages.length - 1];
+      sentKeys[p.key] = { chatId: id, waId: 'OUT' + m.id, direction: 'outgoing', body: m.body, type: 'text', status: 'sent', at: m.at, sentBy: ME, replayed: false };
+      return sentKeys[p.key];
+    },
+    'wa.check': function (p) {
+      const id = chatId(p.phone);
+      if (pick.session !== 'ready') throw MockServer.error('BUSY', 'The WhatsApp session is not connected right now. Try again when it shows Ready.');
+      const exists = !/0@c\.us$/.test(id); // demo: numbers ending in 0 are not on WhatsApp
+      return { exists: exists, chatId: exists ? id : null };
+    },
+    'wa.refresh': function () {
+      if (pick.session === 'unset') throw MockServer.error('CONFIG', 'Missing Script Property "OPENWA_BASE_URL". Add it in Project Settings → Script properties.');
+      if (pick.session === 'down') throw MockServer.error('UPSTREAM', 'Could not reach the OpenWA server. Check OPENWA_BASE_URL and that the server is running.');
+      if (arrived) return { stored: 0, pages: 1, done: true, fromPhone: 0, updated: 0, busy: false };
+      arrived = true;
+      add(chatOf(people[1]), 'incoming', 'One more thing: can I bring a friend?', 0, { name: people[1].name });
+      messages.forEach(function (m) { if (m.direction === 'outgoing' && m.status === 'delivered') m.status = 'read'; }); // receipts arrive
+      return { stored: 1, pages: 1, done: true, fromPhone: 0, updated: 2, busy: false };
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'whatsapp-panel', title: 'WhatsApp' });
+  const $ = UI.$, h = UI.h;
+  const STATES = {
+    ready: ['Connected', 'success'], qr_ready: ['Scan the QR code in OpenWA', 'warning'], authenticating: ['Connecting', 'info'],
+    initializing: ['Connecting', 'info'], created: ['Not started', 'info'], disconnected: ['Disconnected', 'warning'],
+    action_required: ['Needs attention in OpenWA', 'warning'], failed: ['Failed', 'danger']
+  };
+  let status = null, chats = [], selected = null, draft = null, loaded = false;
+  let seq = 0, threadSeq = 0, statusSeq = 0;
+  let sendKey = newKey(), keyText = null; // one key per message: a retry of the same text is never sent twice
+
+  function newKey() {
+    const c = window.crypto;
+    return c && c.randomUUID ? c.randomUUID() : 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  }
+
+  /** Sending is possible unless set-up is missing or the gateway says the session is not ready. */
+  function canSend() {
+    if (!status || !status.configured) return false;
+    return status.reachable ? status.ready : true;
+  }
+
+  function code(text) { return h('code', null, text); }
+
+  function renderStatus() {
+    const s = status;
+    let body;
+    if (!s.configured) {
+      body = h('div', { class: 'alert alert-warning' }, h('span', { class: 'alert-icon' }, '!'),
+        h('span', null, 'WhatsApp is not set up yet. Add the Script Properties ', s.missing.map(function (k, i) { return [i ? ', ' : '', code(k)]; }),
+          ' (Project Settings → Script properties), then install the triggers on the Automations page.'));
+    } else {
+      const st = s.reachable ? (STATES[s.status] || [s.status, 'info']) : ['Server not reachable', 'danger'];
+      body = [
+        h('div', { class: 'wa-status' },
+          UI.badge(st[0], st[1]),
+          s.phone ? h('span', null, (s.name ? s.name + ' · ' : '') + s.phone) : null,
+          s.restricted ? UI.badge('Restricted by WhatsApp', 'danger') : null,
+          h('span', { class: 'muted' }, s.polledAt ? 'Last checked ' + UI.format.relative(s.polledAt) : 'Not checked yet'),
+          h('span', { class: 'muted' }, s.newChatsLeft + ' of ' + s.newChatsPerDay + ' new chats left today')),
+        s.problem ? h('div', { class: 'alert alert-danger', style: { marginTop: '10px' } }, h('span', { class: 'alert-icon' }, '!'), h('span', null, s.problem + ' Stored chats still open.')) : null,
+        s.lastError ? h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'OpenWA: ' + s.lastError) : null
+      ];
+    }
+    UI.mount($('#status-card'), body,
+      h('p', { class: 'muted small', style: { margin: '10px 0 0' } }, 'This number runs through an unofficial gateway. Message only people who expect to hear from you: unwanted messages can get the number banned.'));
+  }
+
+  function loadStatus() {
+    const my = ++statusSeq;
+    return gasRun('wa.status', {}).then(function (s) {
+      if (my !== statusSeq) return;
+      status = s;
+      renderStatus();
+      $('#btn-new').disabled = !canSend();
+      if (selected || draft) renderComposerState();
+    }).catch(function (err) {
+      if (my === statusSeq) UI.mount($('#status-card'), UI.errorState(err, loadStatus));
+    });
+  }
+
+  function preview(c) {
+    const last = c.last || {};
+    const text = last.body || (last.type && last.type !== 'text' ? '[' + last.type + ']' : '');
+    return (last.direction === 'outgoing' ? 'You: ' : '') + text;
+  }
+
+  function renderList() {
+    if (!chats.length) {
+      const q = $('#search-input').value.trim();
+      UI.mount($('#chat-list'), UI.emptyState(q ? 'No matching chats' : 'No chats yet', q ? 'Try another name or number.' : 'Messages people send to your WhatsApp number appear here.'));
+      return;
+    }
+    UI.mount($('#chat-list'), chats.map(function (c) {
+      return h('button', { type: 'button', class: 'chat-row', 'aria-current': c.chatId === selected ? 'true' : null, on: { click: function () { select(c.chatId); } } },
+        UI.avatar(c.number && c.title === c.number ? '#' : c.title),
+        h('div', { style: { minWidth: 0 } },
+          h('div', { class: 'title truncate' }, c.title),
+          h('div', { class: 'meta truncate' }, preview(c))),
+        h('div', { class: 'side' },
+          c.last ? h('span', null, UI.format.relative(c.last.at)) : null,
+          c.unread ? h('span', { class: 'badge badge-success', 'aria-label': c.unread + ' unread' }, String(c.unread)) : (!c.contacted ? UI.badge('New', 'warning') : null)));
+    }));
+  }
+
+  /** Loads the chat list; keeps the open chat open. */
+  function loadChats() {
+    const my = ++seq; // google.script.run answers can arrive out of order
+    if (!loaded) UI.mount($('#chat-list'), h('div', { class: 'card-body stack-sm' }, [1, 2, 3].map(function () { return h('span', { class: 'skeleton', style: { height: '48px' } }); })));
+    return gasRun('wa.chats', { search: $('#search-input').value.trim() }).then(function (rows) {
+      if (my !== seq) return;
+      chats = rows || [];
+      loaded = true;
+      renderList();
+      if (selected) loadThread(selected);
+    }).catch(function (err) {
+      if (my === seq) UI.mount($('#chat-list'), UI.errorState(err, loadChats));
+    });
+  }
+
+  function select(chatId) {
+    selected = chatId;
+    draft = null;
+    renderList();
+    loadThread(chatId);
+    if (window.matchMedia('(max-width: 900px)').matches) $('#thread-card').scrollIntoView({ block: 'start' });
+  }
+
+  const SENT = { sent: 'sent', delivered: 'delivered', read: 'read', failed: 'not delivered' };
+
+  function bubble(m, isGroup) {
+    const out = m.direction === 'outgoing';
+    const text = m.body || (m.type && m.type !== 'text' ? '[' + m.type + ']' : '');
+    return h('div', { class: 'bubble ' + (out ? 'out' : 'in') + (out && m.status === 'failed' ? ' failed' : '') },
+      !out && isGroup && m.name ? h('span', { class: 'who' }, m.name) : null,
+      text,
+      h('span', { class: 'when', title: UI.format.dateTime(m.at) }, UI.format.relative(m.at) + (out ? ' · ' + (m.sentBy || 'from the phone') + ' · ' + (SENT[m.status] || 'sent') : '')));
+  }
+
+  function renderThread(t) {
+    const isGroup = /@g\.us$/.test(t.chatId);
+    const log = h('div', { class: 'thread', role: 'log', 'aria-label': 'Messages with ' + t.title },
+      t.more ? h('p', { class: 'muted small', style: { margin: 0, textAlign: 'center' } }, 'Showing the last 200 messages.') : null,
+      t.messages.length ? t.messages.map(function (m) { return bubble(m, isGroup); }) : h('p', { class: 'muted', style: { margin: 0 } }, 'No messages yet.'));
+    UI.mount($('#thread-card'),
+      h('div', { class: 'row-between', style: { marginBottom: '12px', alignItems: 'flex-start' } },
+        h('div', { style: { minWidth: 0 } },
+          h('h2', { style: { margin: 0, fontSize: 'var(--fs-md)' } }, t.title),
+          t.number && t.number !== t.title ? h('p', { class: 'muted small', style: { margin: '4px 0 0' } }, t.number) : null)),
+      t.contacted ? null : h('div', { class: 'alert alert-warning', style: { marginBottom: '12px' } }, h('span', { class: 'alert-icon' }, '!'),
+        h('span', null, 'This number has not written to you. Your first message needs a confirmation, and only a few new chats can be started a day.')),
+      log, composer(t));
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function loadThread(chatId) {
+    const my = ++threadSeq; // a newer chat may be chosen before this answer arrives
+    if (!$('#thread-card .thread')) UI.mount($('#thread-card'), h('span', { class: 'skeleton', style: { height: '120px' } }));
+    gasRun('wa.messages', { chatId: chatId }).then(function (t) {
+      if (my !== threadSeq) return;
+      renderThread(t);
+      const c = chats.filter(function (x) { return x.chatId === chatId; })[0];
+      if (c && c.unread) {
+        gasRun('wa.seen', { chatId: chatId }).then(function () { c.unread = 0; renderList(); })
+          .catch(function () { /* the count stays until the next load; nothing for the person to do */ });
+      }
+    }).catch(function (err) {
+      if (my === threadSeq) UI.mount($('#thread-card'), UI.errorState(err, function () { loadThread(chatId); }));
+    });
+  }
+
+  function renderComposerState() {
+    const send = $('#wa-send'), hint = $('#wa-hint');
+    if (!send || !hint) return;
+    send.disabled = !canSend();
+    hint.hidden = canSend();
+  }
+
+  function composer(t) {
+    const text = h('textarea', { class: 'textarea', id: 'wa-text', name: 'text', rows: 3, maxlength: 4096, placeholder: 'Write a reply…' });
+    const send = h('button', { type: 'submit', class: 'btn btn-primary btn-sm', id: 'wa-send' }, 'Send');
+    const form = h('form', { class: 'stack-sm', novalidate: true, style: { borderTop: '1px solid var(--border)', paddingTop: '12px' } },
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'wa-text' }, 'Message'), text),
+      h('div', { class: 'row-between' },
+        h('span', { class: 'muted small', id: 'wa-hint', hidden: canSend() }, 'Sending is off until WhatsApp shows Connected.'),
+        send));
+    send.disabled = !canSend();
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submit(form, send, text, t, false);
+    });
+    text.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!send.disabled) submit(form, send, text, t, false); }
+    });
+    return form;
+  }
+
+  function submit(form, button, textarea, t, confirmNew) {
+    const text = textarea.value;
+    UI.clearFieldErrors(form);
+    if (!text.trim()) return UI.showFieldErrors(form, { text: 'Write a message first.' });
+    if (keyText !== null && keyText !== text) sendKey = newKey(); // changed text = a new message
+    keyText = text;
+    UI.busy(button, gasRun('wa.send', { to: t.chatId, text: text, key: sendKey, confirmNew: confirmNew }), 'Sending…').then(function (m) {
+      sendKey = newKey();
+      keyText = null;
+      textarea.value = '';
+      UI.toast(m.replayed ? 'Already sent' : 'Sent', { type: 'success' });
+      draft = null;
+      selected = m.chatId;
+      loadChats();
+      loadStatus();
+    }).catch(function (err) {
+      if (err.code === 'VALIDATION' && err.details && err.details.confirmNew === 'needed') {
+        UI.confirm({ title: 'Send to a new chat?', message: t.title + ' has never written to you. Send only if they expect your message: messages people did not ask for are the main reason WhatsApp bans numbers.', confirmText: 'Send anyway' })
+          .then(function (yes) { if (yes) submit(form, button, textarea, t, true); });
+        return;
+      }
+      if (err.code === 'VALIDATION' && err.details && err.details.text) return UI.showFieldErrors(form, { text: err.details.text });
+      UI.toast(err.message, { type: 'danger' }); // the key is kept: sending the same text again is safe
+      if (err.code === 'BUSY' || err.code === 'UPSTREAM') loadStatus();
+    });
+  }
+
+  /** New message: the number is checked first, then an empty chat opens with the composer. */
+  $('#btn-new').addEventListener('click', function () {
+    const input = h('input', { class: 'input', id: 'wa-phone', name: 'phone', type: 'tel', autocomplete: 'off', placeholder: '+91 00000 12345' });
+    const form = h('form', { class: 'stack-sm', novalidate: true },
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'wa-phone' }, 'Phone number with country code'), input,
+        h('div', { class: 'help' }, 'Only message people who expect to hear from you.')));
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    UI.modal({ title: 'New message', body: form, actions: [{ label: 'Cancel' }, { label: 'Check number', variant: 'primary', onClick: function (close, button) {
+      UI.clearFieldErrors(form);
+      if (!input.value.trim()) return UI.showFieldErrors(form, { phone: 'Enter a phone number.' });
+      UI.busy(button, gasRun('wa.check', { phone: input.value }), 'Checking…').then(function (r) {
+        if (!r.exists) return UI.showFieldErrors(form, { phone: 'This number is not on WhatsApp.' });
+        close();
+        const known = chats.filter(function (c) { return c.chatId === r.chatId; })[0];
+        if (known) return select(known.chatId);
+        selected = null;
+        draft = { chatId: r.chatId, title: '+' + r.chatId.split('@')[0], number: '', contacted: false, more: false, messages: [] };
+        renderList();
+        renderThread(draft);
+      }).catch(function (err) {
+        if (err.code === 'VALIDATION' && err.details && (err.details.phone || err.details.to)) UI.showFieldErrors(form, { phone: err.details.phone || 'Enter a phone number with country code.' });
+        else UI.toast(err.message, { type: 'danger' });
+      });
+    } }] });
+  });
+
+  $('#btn-refresh').addEventListener('click', function () {
+    UI.busy($('#btn-refresh'), gasRun('wa.refresh', {}), 'Checking…').then(function (r) {
+      UI.toast(r.busy ? 'Already checking in the background. Try again in a minute.' : (r.stored ? r.stored + ' new message' + (r.stored === 1 ? '' : 's') : 'No new messages'), { type: r.stored ? 'success' : 'info' });
+      loadChats();
+      loadStatus();
+    }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+  });
+
+  $('#search-input').addEventListener('input', UI.debounce(loadChats, 250));
+
+  document.addEventListener('mock:reload', function () { loadStatus(); loadChats(); });
+  loadStatus();
+  loadChats();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Locker — Emergency Offline Recovery Toolkit</title>
+  <style>
+    :root {
+      --bg-base: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-raised: #f1f5f9;
+      --border: #e2e8f0;
+      --border-focus: #0f766e;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-faint: #94a3b8;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-light: #ccfbf1;
+      --primary-text: #042f2e;
+      --danger: #e11d48;
+      --danger-light: #ffe4e6;
+      --danger-text: #881337;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --success-text: #064e3b;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --warning-text: #78350f;
+      --code-bg: #1e293b;
+      --code-text: #f8fafc;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+    }
+
+    [data-theme="dark"] {
+      --bg-base: #0b1120;
+      --bg-surface: #1e293b;
+      --bg-surface-raised: #334155;
+      --border: #334155;
+      --border-focus: #14b8a6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+      --primary: #14b8a6;
+      --primary-hover: #2dd4bf;
+      --primary-light: #134e4a;
+      --primary-text: #ccfbf1;
+      --danger: #f43f5e;
+      --danger-light: #4c0519;
+      --danger-text: #fecdd3;
+      --success: #10b981;
+      --success-light: #064e3b;
+      --success-text: #a7f3d0;
+      --warning: #f59e0b;
+      --warning-light: #451a03;
+      --warning-text: #fde68a;
+      --code-bg: #030712;
+      --code-text: #f3f4f6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Top Air-Gapped Notice Bar */
+    .airgap-banner {
+      background: var(--success-light);
+      border: 1px solid var(--success);
+      color: var(--success-text);
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .airgap-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--success);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #0f766e, #14b8a6);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+    }
+    .brand-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .theme-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .theme-btn:hover { background: var(--bg-surface-raised); }
+
+    /* Master Credentials Configuration Card */
+    .config-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 14px;
+      align-items: end;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-text {
+      width: 100%;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 36px 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-family: monospace;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .input-text:focus {
+      border-color: var(--border-focus);
+    }
+    .input-toggle-btn {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      font-size: 14px;
+    }
+    .input-toggle-btn:hover { color: var(--text-main); }
+    .btn-clear {
+      background: var(--danger-light);
+      border: 1px solid var(--danger);
+      color: var(--danger-text);
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+    .btn-clear:hover { opacity: 0.9; }
+
+    /* Tabs Navigation */
+    .tabs-nav {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 12px 18px;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text-main); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Tab Content Areas */
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px 24px;
+      text-align: center;
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 24px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .dropzone-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+      color: var(--primary);
+    }
+    .dropzone-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text-main);
+    }
+    .dropzone-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .btn-browse {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-browse:hover { background: var(--primary-hover); }
+
+    /* Single Form Styles */
+    .form-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .textarea-box {
+      width: 100%;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-family: monospace;
+      outline: none;
+      min-height: 80px;
+      resize: vertical;
+    }
+    .textarea-box:focus { border-color: var(--border-focus); }
+    .btn-action {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s ease;
+    }
+    .btn-action:hover { background: var(--primary-hover); }
+
+    /* Results Card */
+    .result-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-sm);
+      display: none;
+      margin-bottom: 24px;
+    }
+    .result-card.visible { display: block; }
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 9999px;
+    }
+    .badge-success { background: var(--success-light); color: var(--success-text); }
+    .badge-danger { background: var(--danger-light); color: var(--danger-text); }
+    .password-display-box {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      font-family: monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .btn-copy {
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .btn-copy:hover { background: rgba(255, 255, 255, 0.25); }
+
+    /* Decrypted Data Table */
+    .table-container {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+      display: none;
+    }
+    .table-container.visible { display: block; }
+    .table-toolbar {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      width: 260px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--border-focus); }
+    .btn-export {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-export:hover { background: var(--bg-surface-raised); }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .data-table th {
+      background: var(--bg-surface-raised);
+      color: var(--text-muted);
+      font-weight: 600;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .data-table tr:hover { background: var(--bg-surface-raised); }
+    .tag-tier {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-sm);
+      letter-spacing: 0.3px;
+    }
+    .tag-general { background: #e0f2fe; color: #0369a1; }
+    .tag-confidential { background: #fef3c7; color: #92400e; }
+    .tag-restricted { background: #ffedd5; color: #9a3412; }
+    .tag-critical { background: #ffe4e6; color: #9f1239; }
+
+    .masked-pw {
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .cell-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-cell-icon {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      padding: 4px 7px;
+      cursor: pointer;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .btn-cell-icon:hover { color: var(--text-main); border-color: var(--text-muted); }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-faint);
+      margin-top: 40px;
+    }
+
+    @media (max-width: 768px) {
+      .config-grid { grid-template-columns: 1fr; }
+      body { padding: 14px; }
+      .airgap-banner { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  
+  <!-- Air-Gapped Zero Network Notice -->
+  <div class="airgap-banner">
+    <div style="display:flex; align-items:center; gap: 10px;">
+      <span class="airgap-badge">🔒 Air-Gapped & Offline</span>
+      <span>100% Client-Side. No network calls are made. Master keys and passwords never leave your browser.</span>
+    </div>
+    <span style="font-size: 12px; opacity: 0.85;">Standalone Emergency Recovery</span>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-logo">PL</div>
+      <div>
+        <h1 class="brand-title">Password Locker — Emergency Recovery Panel</h1>
+        <p class="brand-sub">Internal Vault • Offline Disaster Decryptor & Password Verifier</p>
+      </div>
+    </div>
+    <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode</span>
+    </button>
+  </header>
+
+  <!-- Master Key Configuration Card -->
+  <div class="config-card">
+    <div class="card-title">
+      <span>🔑</span> Master Encryption Key & Auth Pepper
+    </div>
+    <p class="card-desc">
+      Obtain these values from your Google Apps Script Project Settings (<strong>Project Settings → Script Properties</strong>).
+      They remain securely in your local browser memory only.
+    </p>
+
+    <div class="config-grid">
+      <div class="field-group">
+        <label class="field-label" for="masterKeyInput">Master Encryption Key (PASSLOCKER_MASTER_ENCRYPTION_KEY_V1)</label>
+        <div class="input-wrapper">
+          <input type="password" id="masterKeyInput" class="input-text" placeholder="64-character hexadecimal key..." autocomplete="off">
+          <button class="input-toggle-btn" type="button" onclick="togglePasswordVisibility('masterKeyInput', this)">👁️</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="authPepperInput">Auth Pepper (PASSLOCKER_AUTH_PEPPER_V1) — Optional for Staff Hashes</label>
+        <div class="input-wrapper">
+          <input type="password" id="authPepperInput" class="input-text" placeholder="64-character hexadecimal pepper..." autocomplete="off">
+          <button class="input-toggle-btn" type="button" onclick="togglePasswordVisibility('authPepperInput', this)">👁️</button>
+        </div>
+      </div>
+
+      <div>
+        <button class="btn-clear" type="button" onclick="clearKeys()">Clear Keys from Memory</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <nav class="tabs-nav">
+    <button class="tab-btn active" onclick="switchTab('bulk-tab', this)">
+      <span>📂</span> Bulk Drive Backup Decryptor (CSV)
+    </button>
+    <button class="tab-btn" onclick="switchTab('single-tab', this)">
+      <span>🔑</span> Single Credential Decryptor
+    </button>
+    <button class="tab-btn" onclick="switchTab('staff-tab', this)">
+      <span>👤</span> Staff Password Verifier
+    </button>
+  </nav>
+
+  <!-- TAB 1: BULK CSV DECRYPTOR -->
+  <div id="bulk-tab" class="tab-pane active">
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+      <div class="dropzone-icon">📥</div>
+      <h3 class="dropzone-title">Drop Google Drive Backup CSV Here</h3>
+      <p class="dropzone-sub">
+        Drag and drop <strong>Credentials.csv</strong> or <strong>OfficeApps.csv</strong> from your <em>Password Locker Backups</em> folder in Drive.
+      </p>
+      <button class="btn-browse" type="button">Select Backup CSV File</button>
+      <input type="file" id="fileInput" accept=".csv" style="display:none;" onchange="handleFileSelect(event)">
+    </div>
+
+    <div class="table-container" id="bulkTableContainer">
+      <div class="table-toolbar">
+        <div style="display:flex; align-items:center; gap: 12px;">
+          <input type="text" id="tableSearch" class="search-input" placeholder="Search by title, username, email..." oninput="filterTable()">
+          <span id="recordCountBadge" style="font-size: 13px; color: var(--text-muted); font-weight: 600;"></span>
+        </div>
+        <div style="display:flex; gap: 8px;">
+          <button class="btn-export" onclick="exportDecryptedCsv()">💾 Export Decrypted CSV</button>
+        </div>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="data-table" id="decryptedTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Service / Tool</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Decrypted Password</th>
+              <th>Dept</th>
+              <th>Tier</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="decryptedTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SINGLE CREDENTIAL DECRYPTOR -->
+  <div id="single-tab" class="tab-pane">
+    <div class="form-card">
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label" for="singleCredId">Credential ID (AAD Binding Context)</label>
+          <input type="text" id="singleCredId" class="input-text" placeholder="e.g. CRED-MDO01 or CRED-TECH03">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="singleEnvelope">Encrypted Secret Envelope (JSON from _Credentials.encryptedSecret)</label>
+          <textarea id="singleEnvelope" class="textarea-box" placeholder='{"v":1,"kv":"wv-v1","iv":"...","ct":"...","mac":"..."}'></textarea>
+        </div>
+      </div>
+
+      <button class="btn-action" type="button" onclick="decryptSingleCredential()">
+        <span>🔓</span> Decrypt Password
+      </button>
+    </div>
+
+    <div class="result-card" id="singleResultCard">
+      <div class="result-header">
+        <span class="badge-status badge-success" id="singleResultBadge">✓ Authenticity Verified (HMAC-SHA256 EtM)</span>
+        <span style="font-size: 12px; color: var(--text-muted);" id="singleCredIdLabel"></span>
+      </div>
+
+      <div class="password-display-box">
+        <span id="singleCleartextPw"></span>
+        <button class="btn-copy" type="button" onclick="copyToClipboard('singleCleartextPw', this)">Copy Password</button>
+      </div>
+
+      <p style="font-size: 12px; color: var(--text-muted);">
+        🔒 <strong>AAD Protection:</strong> This password was cryptographically bound to its unique Credential ID, preventing cross-record substitution.
+      </p>
+    </div>
+  </div>
+
+  <!-- TAB 3: STAFF PASSWORD VERIFIER -->
+  <div id="staff-tab" class="tab-pane">
+    <div class="form-card">
+      <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px;">
+        ℹ️ <strong>Staff sign-in passwords are one-way PBKDF2 hashes</strong> and cannot be mathematically reversed or decrypted into cleartext.
+        Use this tool to test whether a candidate password matches a stored hash from <strong>Users.csv</strong>. To reset a forgotten password,
+        use the Google Sheet menu: <em>Pass-Locker → Set a person's password</em>.
+      </p>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label" for="staffHashInput">Stored PBKDF2 Password Hash (_Users.passwordHash)</label>
+          <input type="text" id="staffHashInput" class="input-text" placeholder="pbkdf2:sha256:1000:<salt>:<hash>">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="staffCandidateInput">Candidate Password to Test</label>
+          <input type="text" id="staffCandidateInput" class="input-text" placeholder="e.g. alex@12 or jordan@12">
+        </div>
+      </div>
+
+      <button class="btn-action" type="button" onclick="verifyStaffPassword()">
+        <span>🔍</span> Verify Password Match
+      </button>
+    </div>
+
+    <div class="result-card" id="staffResultCard">
+      <div class="result-header">
+        <span class="badge-status" id="staffResultBadge"></span>
+        <span style="font-size: 12px; color: var(--text-muted);">PBKDF2-HMAC-SHA256 Result</span>
+      </div>
+      <p id="staffResultText" style="font-size: 14px; font-weight: 600; margin-bottom: 8px;"></p>
+      <p style="font-size: 12.5px; color: var(--text-muted);" id="staffResultSub"></p>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Password Locker Internal Security Toolkit • Strictly Confidential • Zero Cloud Logging
+  </footer>
+
+</div>
+
+<!-- EMBEDDED PURE-JS CRYPTOGRAPHIC ENGINE (ZERO EXTERNAL DEPENDENCIES) -->
+<script>
+(function() {
+  'use strict';
+
+  // --- AES-256 S-BOX & Constants ---
+  var S_BOX = [
+    0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
+    0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0, 0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0,
+    0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc, 0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,
+    0x04, 0xc7, 0x23, 0xc3, 0x18, 0x96, 0x05, 0x9a, 0x07, 0x12, 0x80, 0xe2, 0xeb, 0x27, 0xb2, 0x75,
+    0x09, 0x83, 0x2c, 0x1a, 0x1b, 0x6e, 0x5a, 0xa0, 0x52, 0x3b, 0xd6, 0xb3, 0x29, 0xe3, 0x2f, 0x84,
+    0x53, 0xd1, 0x00, 0xed, 0x20, 0xfc, 0xb1, 0x5b, 0x6a, 0xcb, 0xbe, 0x39, 0x4a, 0x4c, 0x58, 0xcf,
+    0xd0, 0xef, 0xaa, 0xfb, 0x43, 0x4d, 0x33, 0x85, 0x45, 0xf9, 0x02, 0x7f, 0x50, 0x3c, 0x9f, 0xa8,
+    0x51, 0xa3, 0x40, 0x8f, 0x92, 0x9d, 0x38, 0xf5, 0xbc, 0xb6, 0xda, 0x21, 0x10, 0xff, 0xf3, 0xd2,
+    0xcd, 0x0c, 0x13, 0xec, 0x5f, 0x97, 0x44, 0x17, 0xc4, 0xa7, 0x7e, 0x3d, 0x64, 0x5d, 0x19, 0x73,
+    0x60, 0x81, 0x4f, 0xdc, 0x22, 0x2a, 0x90, 0x88, 0x46, 0xee, 0xb8, 0x14, 0xde, 0x5e, 0x0b, 0xdb,
+    0xe0, 0x32, 0x3a, 0x0a, 0x49, 0x06, 0x24, 0x5c, 0xc2, 0xd3, 0xac, 0x62, 0x91, 0x95, 0xe4, 0x79,
+    0xe7, 0xc8, 0x37, 0x6d, 0x8d, 0xd5, 0x4e, 0xa9, 0x6c, 0x56, 0xf4, 0xea, 0x65, 0x7a, 0xae, 0x08,
+    0xba, 0x78, 0x25, 0x2e, 0x1c, 0xa6, 0xb4, 0xc6, 0xe8, 0xdd, 0x74, 0x1f, 0x4b, 0xbd, 0x8b, 0x8a,
+    0x70, 0x3e, 0xb5, 0x66, 0x48, 0x03, 0xf6, 0x0e, 0x61, 0x35, 0x57, 0xb9, 0x86, 0xc1, 0x1d, 0x9e,
+    0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
+    0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16
+  ];
+  var INV_S_BOX = new Array(256);
+  for (var i = 0; i < 256; i++) INV_S_BOX[S_BOX[i]] = i;
+  var RCON = [0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
+
+  function hexToBytes(hex) {
+    var str = String(hex || '').trim().replace(/^0x/i, '');
+    var bytes = [];
+    for (var c = 0; c < str.length; c += 2) {
+      bytes.push(parseInt(str.substr(c, 2), 16));
+    }
+    return bytes;
+  }
+
+  function bytesToHex(bytes) {
+    var hex = [];
+    for (var i = 0; i < bytes.length; i++) {
+      var h = (bytes[i] & 0xff).toString(16);
+      hex.push(h.length === 1 ? '0' + h : h);
+    }
+    return hex.join('');
+  }
+
+  function stringToUtf8Bytes(str) {
+    return Array.from(new TextEncoder().encode(String(str || '')));
+  }
+
+  function utf8BytesToString(bytes) {
+    return new TextDecoder().decode(new Uint8Array(bytes));
+  }
+
+  function bytesToBase64(bytes) {
+    var binary = '';
+    var len = bytes.length;
+    for (var i = 0; i < len; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+
+  function base64ToBytes(b64) {
+    var binary = atob(String(b64 || '').trim());
+    var bytes = new Array(binary.length);
+    for (var i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  function safeEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string') return false;
+    if (a.length !== b.length) return false;
+    var result = 0;
+    for (var i = 0; i < a.length; i++) {
+      result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return result === 0;
+  }
+
+  // --- Pure JS SHA-256 (Bit-exact FIPS 180-4) ---
+  var K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+
+  function computeSha256(bytes) {
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var l = bytes.length;
+    var bitLenHigh = Math.floor((l * 8) / 0x100000000);
+    var bitLenLow = (l * 8) >>> 0;
+    var padded = bytes.slice();
+    padded.push(0x80);
+    while ((padded.length % 64) !== 56) padded.push(0);
+    for (var i = 3; i >= 0; i--) padded.push((bitLenHigh >>> (i * 8)) & 0xff);
+    for (var i = 3; i >= 0; i--) padded.push((bitLenLow >>> (i * 8)) & 0xff);
+
+    var W = new Int32Array(64);
+    for (var chunk = 0; chunk < padded.length; chunk += 64) {
+      for (var i = 0; i < 16; i++) {
+        W[i] = (padded[chunk + i * 4] << 24) | (padded[chunk + i * 4 + 1] << 16) | (padded[chunk + i * 4 + 2] << 8) | (padded[chunk + i * 4 + 3]);
+      }
+      for (var i = 16; i < 64; i++) {
+        var s0 = (rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3));
+        var s1 = (rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10));
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (var i = 0; i < 64; i++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ ((~e) & g);
+        var temp1 = (h + S1 + ch + K[i] + W[i]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + temp1) | 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = [];
+    for (var i = 0; i < 8; i++) {
+      out.push((H[i] >>> 24) & 0xff, (H[i] >>> 16) & 0xff, (H[i] >>> 8) & 0xff, H[i] & 0xff);
+    }
+    return out;
+  }
+
+  // --- Pure JS HMAC-SHA256 ---
+  function computeHmacSha256(messageBytes, keyBytes) {
+    var key = keyBytes.slice();
+    if (key.length > 64) key = computeSha256(key);
+    while (key.length < 64) key.push(0);
+
+    var oKeyPad = new Array(64);
+    var iKeyPad = new Array(64);
+    for (var i = 0; i < 64; i++) {
+      oKeyPad[i] = key[i] ^ 0x5c;
+      iKeyPad[i] = key[i] ^ 0x36;
+    }
+
+    var innerHash = computeSha256(iKeyPad.concat(messageBytes));
+    return computeSha256(oKeyPad.concat(innerHash));
+  }
+
+  // --- AES-256-CBC Decryption ---
+  function keyExpansion256(key) {
+    var w = new Array(60);
+    for (var i = 0; i < 8; i++) w[i] = [key[4 * i], key[4 * i + 1], key[4 * i + 2], key[4 * i + 3]];
+    for (var i = 8; i < 60; i++) {
+      var temp = [w[i - 1][0], w[i - 1][1], w[i - 1][2], w[i - 1][3]];
+      if (i % 8 === 0) {
+        var t = temp[0]; temp[0] = temp[1]; temp[1] = temp[2]; temp[2] = temp[3]; temp[3] = t;
+        temp[0] = S_BOX[temp[0]] ^ RCON[i / 8];
+        temp[1] = S_BOX[temp[1]]; temp[2] = S_BOX[temp[2]]; temp[3] = S_BOX[temp[3]];
+      } else if (i % 8 === 4) {
+        temp[0] = S_BOX[temp[0]]; temp[1] = S_BOX[temp[1]]; temp[2] = S_BOX[temp[2]]; temp[3] = S_BOX[temp[3]];
+      }
+      w[i] = [w[i - 8][0] ^ temp[0], w[i - 8][1] ^ temp[1], w[i - 8][2] ^ temp[2], w[i - 8][3] ^ temp[3]];
+    }
+    return w;
+  }
+
+  function gmul(a, b) {
+    var p = 0;
+    for (var counter = 0; counter < 8; counter++) {
+      if ((b & 1) !== 0) p ^= a;
+      var hi = (a & 0x80) !== 0; a = (a << 1) & 0xff;
+      if (hi) a ^= 0x1b;
+      b >>= 1;
+    }
+    return p;
+  }
+
+  function decryptBlock(state, w) {
+    for (var c = 0; c < 4; c++) {
+      state[0][c] ^= w[56 + c][0]; state[1][c] ^= w[56 + c][1]; state[2][c] ^= w[56 + c][2]; state[3][c] ^= w[56 + c][3];
+    }
+    for (var round = 13; round > 0; round--) {
+      var t1 = state[1][3]; state[1][3] = state[1][2]; state[1][2] = state[1][1]; state[1][1] = state[1][0]; state[1][0] = t1;
+      var t2a = state[2][0], t2b = state[2][1]; state[2][0] = state[2][2]; state[2][1] = state[2][3]; state[2][2] = t2a; state[2][3] = t2b;
+      var t3 = state[3][0]; state[3][0] = state[3][1]; state[3][1] = state[3][2]; state[3][2] = state[3][3]; state[3][3] = t3;
+      for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) state[r][c] = INV_S_BOX[state[r][c]];
+      for (var c = 0; c < 4; c++) {
+        state[0][c] ^= w[round * 4 + c][0]; state[1][c] ^= w[round * 4 + c][1]; state[2][c] ^= w[round * 4 + c][2]; state[3][c] ^= w[round * 4 + c][3];
+      }
+      for (var c = 0; c < 4; c++) {
+        var s0 = state[0][c], s1 = state[1][c], s2 = state[2][c], s3 = state[3][c];
+        state[0][c] = gmul(s0, 0x0e) ^ gmul(s1, 0x0b) ^ gmul(s2, 0x0d) ^ gmul(s3, 0x09);
+        state[1][c] = gmul(s0, 0x09) ^ gmul(s1, 0x0e) ^ gmul(s2, 0x0b) ^ gmul(s3, 0x0d);
+        state[2][c] = gmul(s0, 0x0d) ^ gmul(s1, 0x09) ^ gmul(s2, 0x0e) ^ gmul(s3, 0x0b);
+        state[3][c] = gmul(s0, 0x0b) ^ gmul(s1, 0x0d) ^ gmul(s2, 0x09) ^ gmul(s3, 0x0e);
+      }
+    }
+    var t1 = state[1][3]; state[1][3] = state[1][2]; state[1][2] = state[1][1]; state[1][1] = state[1][0]; state[1][0] = t1;
+    var t2a = state[2][0], t2b = state[2][1]; state[2][0] = state[2][2]; state[2][1] = state[2][3]; state[2][2] = t2a; state[2][3] = t2b;
+    var t3 = state[3][0]; state[3][0] = state[3][1]; state[3][1] = state[3][2]; state[3][2] = state[3][3]; state[3][3] = t3;
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) state[r][c] = INV_S_BOX[state[r][c]];
+    for (var c = 0; c < 4; c++) {
+      state[0][c] ^= w[c][0]; state[1][c] ^= w[c][1]; state[2][c] ^= w[c][2]; state[3][c] ^= w[c][3];
+    }
+  }
+
+  function decryptCbc256(ciphertextBytes, keyBytes, ivBytes) {
+    var w = keyExpansion256(keyBytes);
+    var plaintext = new Array(ciphertextBytes.length);
+    var prevBlock = ivBytes.slice(0, 16);
+
+    for (var b = 0; b < ciphertextBytes.length; b += 16) {
+      var currentCipherBlock = ciphertextBytes.slice(b, b + 16);
+      var state = [
+        [currentCipherBlock[0], currentCipherBlock[4], currentCipherBlock[8],  currentCipherBlock[12]],
+        [currentCipherBlock[1], currentCipherBlock[5], currentCipherBlock[9],  currentCipherBlock[13]],
+        [currentCipherBlock[2], currentCipherBlock[6], currentCipherBlock[10], currentCipherBlock[14]],
+        [currentCipherBlock[3], currentCipherBlock[7], currentCipherBlock[11], currentCipherBlock[15]]
+      ];
+
+      decryptBlock(state, w);
+
+      for (var r = 0; r < 4; r++) {
+        for (var c = 0; c < 4; c++) {
+          plaintext[b + c * 4 + r] = state[r][c] ^ prevBlock[c * 4 + r];
+        }
+      }
+      prevBlock = currentCipherBlock;
+    }
+
+    // PKCS#7 Unpadding
+    var padLen = plaintext[plaintext.length - 1];
+    if (padLen < 1 || padLen > 16) throw new Error('Decryption failed: invalid PKCS#7 padding');
+    for (var i = plaintext.length - padLen; i < plaintext.length; i++) {
+      if (plaintext[i] !== padLen) throw new Error('Decryption failed: corrupted PKCS#7 padding');
+    }
+
+    return plaintext.slice(0, plaintext.length - padLen);
+  }
+
+  // --- Secret Envelope Decryption with AAD Verification ---
+  window.decryptEnvelope = function(envelopeStr, credentialId, masterKeyHex) {
+    if (!masterKeyHex) throw new Error('Please enter your Master Encryption Key.');
+    var env;
+    try {
+      env = typeof envelopeStr === 'string' ? JSON.parse(envelopeStr) : envelopeStr;
+    } catch (e) {
+      throw new Error('Corrupted secret payload: invalid envelope JSON format');
+    }
+
+    if (!env || env.v !== 1 || !env.iv || !env.ct || !env.mac) {
+      throw new Error('Corrupted secret payload: missing envelope headers (iv, ct, or mac)');
+    }
+
+    var kv = env.kv || 'wv-v1';
+    var aad = String(credentialId || 'DEFAULT_AAD');
+    var masterKeyBytes = hexToBytes(masterKeyHex);
+
+    // Derive subkeys (HKDF-style key expansion)
+    var encKeyInfo = stringToUtf8Bytes('PASSLOCKER_AES256_ENC_KEY_V1');
+    var macKeyInfo = stringToUtf8Bytes('PASSLOCKER_HMAC_MAC_KEY_V1');
+    var encKey = computeHmacSha256(encKeyInfo, masterKeyBytes);
+    var macKey = computeHmacSha256(macKeyInfo, masterKeyBytes);
+
+    // Verify HMAC-SHA256 EtM bound to AAD
+    var macInput = stringToUtf8Bytes('v1:' + kv + ':' + env.iv + ':' + env.ct + ':' + aad);
+    var expectedMacBytes = computeHmacSha256(macInput, macKey);
+    var expectedMacB64 = bytesToBase64(expectedMacBytes);
+
+    if (!safeEqual(env.mac, expectedMacB64)) {
+      var legEnc = computeHmacSha256(stringToUtf8Bytes('WELLNESS_VIBE_AES256_ENC_KEY_V1'), masterKeyBytes);
+      var legMac = computeHmacSha256(stringToUtf8Bytes('WELLNESS_VIBE_HMAC_MAC_KEY_V1'), masterKeyBytes);
+      var legExp = bytesToBase64(computeHmacSha256(macInput, legMac));
+      if (safeEqual(env.mac, legExp)) {
+        encKey = legEnc;
+      } else {
+        throw new Error('SECURITY_ALERT: Tampered ciphertext, wrong Credential ID, or incorrect Master Key.');
+      }
+    }
+
+    var ctBytes = base64ToBytes(env.ct);
+    var ivBytes = base64ToBytes(env.iv);
+    var ptBytes = decryptCbc256(ctBytes, encKey, ivBytes);
+
+    return utf8BytesToString(ptBytes);
+  };
+
+  // --- PBKDF2 Password Verification ---
+  window.verifyPBKDF2 = function(candidate, hashStr, pepperHex) {
+    if (!pepperHex) throw new Error('Please enter your Auth Pepper (PASSLOCKER_AUTH_PEPPER_V1).');
+    var parts = String(hashStr || '').trim().split(':');
+    if (parts.length !== 5 || parts[0] !== 'pbkdf2' || parts[1] !== 'sha256') {
+      throw new Error('Invalid PBKDF2 format. Expected "pbkdf2:sha256:<iters>:<salt>:<hash>"');
+    }
+
+    var iters = parseInt(parts[2], 10);
+    var saltBytes = hexToBytes(parts[3]);
+    var expectedHashHex = parts[4];
+
+    var pwPeppered = computeHmacSha256(stringToUtf8Bytes(candidate), stringToUtf8Bytes(pepperHex));
+    var sAnd1 = saltBytes.concat([0x00, 0x00, 0x00, 0x01]);
+    var u = computeHmacSha256(sAnd1, pwPeppered);
+    var t = u.slice(0);
+
+    for (var i = 1; i < iters; i++) {
+      u = computeHmacSha256(u, pwPeppered);
+      for (var j = 0; j < t.length; j++) {
+        t[j] ^= u[j];
+      }
+    }
+
+    return safeEqual(bytesToHex(t), expectedHashHex);
+  };
+
+  // --- RFC 4180 CSV Parser ---
+  window.parseCSV = function(text) {
+    var p = '', row = [''], rows = [row], i = 0, r = 0, s = !0, l;
+    var clean = String(text || '').replace(/^\uFEFF/, '');
+    for (l of clean) {
+      if ('"' === l) {
+        if (s && l === p) row[i] += l;
+        s = !s;
+      } else if (',' === l && s) l = row[++i] = '';
+      else if ('\n' === l && s) {
+        if ('\r' === p) row[i] = row[i].slice(0, -1);
+        row = [l = '']; i = 0; r++; rows[r] = row;
+      } else row[i] += l;
+      p = l;
+    }
+    return rows.filter(function(r) { return r.some(function(c) { return String(c || '').trim().length > 0; }); });
+  };
+
+})();
+
+// --- UI Interaction Logic ---
+var decryptedRecords = [];
+
+function toggleTheme() {
+  var isDark = document.body.getAttribute('data-theme') === 'dark';
+  document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeIcon').textContent = isDark ? '🌙' : '☀️';
+  document.getElementById('themeLabel').textContent = isDark ? 'Dark Mode' : 'Day Mode';
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  var el = document.getElementById(inputId);
+  if (el.type === 'password') {
+    el.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    el.type = 'password';
+    btn.textContent = '👁️';
+  }
+}
+
+function clearKeys() {
+  document.getElementById('masterKeyInput').value = '';
+  document.getElementById('authPepperInput').value = '';
+  alert('Master Key & Pepper wiped from local browser memory.');
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+}
+
+// Single Credential Decryption
+function decryptSingleCredential() {
+  var masterKey = document.getElementById('masterKeyInput').value.trim();
+  var credId = document.getElementById('singleCredId').value.trim();
+  var envelope = document.getElementById('singleEnvelope').value.trim();
+  var card = document.getElementById('singleResultCard');
+  var badge = document.getElementById('singleResultBadge');
+  var pwEl = document.getElementById('singleCleartextPw');
+  var idLabel = document.getElementById('singleCredIdLabel');
+
+  if (!masterKey) {
+    alert('Please enter your 64-character Master Encryption Key in the top configuration box.');
+    return;
+  }
+  if (!credId) {
+    alert('Please enter the Credential ID (e.g. CRED-MDO01).');
+    return;
+  }
+  if (!envelope) {
+    alert('Please paste the Encrypted Secret Envelope JSON.');
+    return;
+  }
+
+  try {
+    var cleartext = window.decryptEnvelope(envelope, credId, masterKey);
+    card.classList.add('visible');
+    badge.className = 'badge-status badge-success';
+    badge.textContent = '✓ Authenticity Verified (HMAC-SHA256 EtM)';
+    idLabel.textContent = 'Context: ' + credId;
+    pwEl.textContent = cleartext;
+  } catch (err) {
+    card.classList.add('visible');
+    badge.className = 'badge-status badge-danger';
+    badge.textContent = '✗ Decryption Failed';
+    idLabel.textContent = 'Error';
+    pwEl.textContent = err.message || 'Ciphertext verification failed.';
+  }
+}
+
+// Staff Password Verification
+function verifyStaffPassword() {
+  var pepper = document.getElementById('authPepperInput').value.trim();
+  var hash = document.getElementById('staffHashInput').value.trim();
+  var candidate = document.getElementById('staffCandidateInput').value.trim();
+  var card = document.getElementById('staffResultCard');
+  var badge = document.getElementById('staffResultBadge');
+  var text = document.getElementById('staffResultText');
+  var sub = document.getElementById('staffResultSub');
+
+  if (!pepper) {
+    alert('Please enter your 64-character Auth Pepper (PASSLOCKER_AUTH_PEPPER_V1) in the top configuration box.');
+    return;
+  }
+  if (!hash) {
+    alert('Please enter the stored password hash.');
+    return;
+  }
+  if (!candidate) {
+    alert('Please enter candidate password to test.');
+    return;
+  }
+
+  try {
+    var matches = window.verifyPBKDF2(candidate, hash, pepper);
+    card.classList.add('visible');
+    if (matches) {
+      badge.className = 'badge-status badge-success';
+      badge.textContent = '✓ MATCH CONFIRMED';
+      text.textContent = 'Valid Password! Candidate matches stored hash.';
+      text.style.color = 'var(--success)';
+      sub.textContent = 'The tested password "' + candidate + '" is the correct sign-in password for this account.';
+    } else {
+      badge.className = 'badge-status badge-danger';
+      badge.textContent = '✗ MISMATCH';
+      text.textContent = 'Password Incorrect.';
+      text.style.color = 'var(--danger)';
+      sub.textContent = 'The candidate password does not produce the stored hash. Reset it via the Google Sheet menu.';
+    }
+  } catch (err) {
+    card.classList.add('visible');
+    badge.className = 'badge-status badge-danger';
+    badge.textContent = '✗ ERROR';
+    text.textContent = err.message || 'Verification error.';
+    text.style.color = 'var(--danger)';
+    sub.textContent = '';
+  }
+}
+
+// Bulk File Handling
+var dropzone = document.getElementById('dropzone');
+['dragenter', 'dragover'].forEach(function(evt) {
+  dropzone.addEventListener(evt, function(e) { e.preventDefault(); dropzone.classList.add('dragover'); });
+});
+['dragleave', 'drop'].forEach(function(evt) {
+  dropzone.addEventListener(evt, function(e) { e.preventDefault(); dropzone.classList.remove('dragover'); });
+});
+dropzone.addEventListener('drop', function(e) {
+  var dt = e.dataTransfer;
+  if (dt && dt.files && dt.files.length) processCsvFile(dt.files[0]);
+});
+
+function handleFileSelect(event) {
+  if (event.target.files && event.target.files.length) {
+    processCsvFile(event.target.files[0]);
+  }
+}
+
+function processCsvFile(file) {
+  var masterKey = document.getElementById('masterKeyInput').value.trim();
+  if (!masterKey) {
+    alert('Please enter your 64-character Master Encryption Key in the top configuration box before loading CSV files.');
+    return;
+  }
+
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var text = e.target.result;
+    var rows = window.parseCSV(text);
+    if (!rows || rows.length < 2) {
+      alert('CSV file appears empty or missing header row.');
+      return;
+    }
+
+    var headers = rows[0].map(function(h) { return String(h || '').trim(); });
+    var headerMap = {};
+    headers.forEach(function(h, idx) { headerMap[h] = idx; });
+
+    var idCol = headerMap['credId'] !== undefined ? headerMap['credId'] : headerMap['appId'];
+    var secCol = headerMap['encryptedSecret'];
+    var titleCol = headerMap['title'];
+    var userCol = headerMap['username'];
+    var emailCol = headerMap['email'];
+    var deptCol = headerMap['departmentId'];
+    var tierCol = headerMap['sensitivityTier'];
+
+    if (idCol === undefined || secCol === undefined) {
+      alert('Missing required columns: "credId" (or "appId") and "encryptedSecret" not found in CSV header.');
+      return;
+    }
+
+    decryptedRecords = [];
+    var decryptedCount = 0;
+    var failedCount = 0;
+
+    for (var r = 1; r < rows.length; r++) {
+      var row = rows[r];
+      var id = row[idCol] || ('ROW-' + r);
+      var encSec = row[secCol] || '';
+      var title = titleCol !== undefined ? (row[titleCol] || '') : '';
+      var username = userCol !== undefined ? (row[userCol] || '') : '';
+      var email = emailCol !== undefined ? (row[emailCol] || '') : '';
+      var dept = deptCol !== undefined ? (row[deptCol] || '') : '';
+      var tier = tierCol !== undefined ? (row[tierCol] || 'GENERAL') : 'GENERAL';
+
+      var cleartext = '';
+      var status = 'OK';
+
+      if (encSec && encSec.indexOf('"v":1') !== -1) {
+        try {
+          cleartext = window.decryptEnvelope(encSec, id, masterKey);
+          decryptedCount++;
+        } catch (err) {
+          cleartext = '[Decryption Failed]';
+          status = 'ERROR';
+          failedCount++;
+        }
+      } else {
+        cleartext = '[No Encrypted Secret]';
+      }
+
+      decryptedRecords.push({
+        id: id,
+        title: title,
+        username: username,
+        email: email,
+        password: cleartext,
+        dept: dept,
+        tier: tier,
+        status: status
+      });
+    }
+
+    renderDecryptedTable(decryptedRecords);
+    document.getElementById('bulkTableContainer').classList.add('visible');
+    document.getElementById('recordCountBadge').textContent =
+      decryptedRecords.length + ' Total Records (' + decryptedCount + ' Decrypted, ' + failedCount + ' Errors)';
+  };
+  reader.readAsText(file);
+}
+
+function renderDecryptedTable(records) {
+  var tbody = document.getElementById('decryptedTableBody');
+  tbody.innerHTML = '';
+
+  records.forEach(function(rec, idx) {
+    var tr = document.createElement('tr');
+
+    var tierClass = 'tag-' + String(rec.tier || 'general').toLowerCase();
+
+    tr.innerHTML =
+      '<td style="font-family:monospace; font-weight:600;">' + escapeHtml(rec.id) + '</td>' +
+      '<td><strong>' + escapeHtml(rec.title || 'Untitled') + '</strong></td>' +
+      '<td style="font-family:monospace;">' + escapeHtml(rec.username || '—') + '</td>' +
+      '<td style="font-family:monospace;">' + escapeHtml(rec.email || '—') + '</td>' +
+      '<td>' +
+        '<div style="display:flex; align-items:center; gap:8px;">' +
+          '<span class="masked-pw" id="pw-cell-' + idx + '" data-real="' + escapeHtml(rec.password) + '">••••••••••••</span>' +
+          '<button class="btn-cell-icon" onclick="toggleCellPassword(' + idx + ', this)">👁️</button>' +
+          '<button class="btn-cell-icon" onclick="copyCellPassword(' + idx + ', this)">📋</button>' +
+        '</div>' +
+      '</td>' +
+      '<td><span style="font-size:12px; font-weight:600;">' + escapeHtml(rec.dept || '—') + '</span></td>' +
+      '<td><span class="tag-tier ' + tierClass + '">' + escapeHtml(rec.tier || 'GENERAL') + '</span></td>' +
+      '<td>' +
+        '<button class="btn-cell-icon" onclick="copyRowDetails(' + idx + ', this)">Copy All</button>' +
+      '</td>';
+
+    tbody.appendChild(tr);
+  });
+}
+
+function toggleCellPassword(idx, btn) {
+  var span = document.getElementById('pw-cell-' + idx);
+  var real = span.getAttribute('data-real');
+  if (span.textContent === '••••••••••••') {
+    span.textContent = real;
+    btn.textContent = '🙈';
+  } else {
+    span.textContent = '••••••••••••';
+    btn.textContent = '👁️';
+  }
+}
+
+function copyCellPassword(idx, btn) {
+  var span = document.getElementById('pw-cell-' + idx);
+  var real = span.getAttribute('data-real');
+  navigator.clipboard.writeText(real).then(function() {
+    var old = btn.textContent;
+    btn.textContent = '✓';
+    setTimeout(function() { btn.textContent = old; }, 1200);
+  });
+}
+
+function copyRowDetails(idx, btn) {
+  var r = decryptedRecords[idx];
+  var text = 'Title: ' + r.title + '\nUsername: ' + r.username + '\nEmail: ' + r.email + '\nPassword: ' + r.password + '\nDept: ' + r.dept;
+  navigator.clipboard.writeText(text).then(function() {
+    var old = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(function() { btn.textContent = old; }, 1200);
+  });
+}
+
+function filterTable() {
+  var q = document.getElementById('tableSearch').value.toLowerCase();
+  var filtered = decryptedRecords.filter(function(r) {
+    return (r.title && r.title.toLowerCase().indexOf(q) !== -1) ||
+           (r.username && r.username.toLowerCase().indexOf(q) !== -1) ||
+           (r.email && r.email.toLowerCase().indexOf(q) !== -1) ||
+           (r.id && r.id.toLowerCase().indexOf(q) !== -1) ||
+           (r.dept && r.dept.toLowerCase().indexOf(q) !== -1);
+  });
+  renderDecryptedTable(filtered);
+}
+
+function exportDecryptedCsv() {
+  if (!decryptedRecords || !decryptedRecords.length) return;
+  var headers = ['credId', 'title', 'username', 'email', 'decryptedPassword', 'departmentId', 'sensitivityTier'];
+  var rows = [headers.join(',')];
+
+  decryptedRecords.forEach(function(r) {
+    var row = [
+      escapeCsv(r.id),
+      escapeCsv(r.title),
+      escapeCsv(r.username),
+      escapeCsv(r.email),
+      escapeCsv(r.password),
+      escapeCsv(r.dept),
+      escapeCsv(r.tier)
+    ];
+    rows.push(row.join(','));
+  });
+
+  var blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'password-locker-decrypted-credentials-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function copyToClipboard(id, btn) {
+  var text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(function() {
+    var old = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(function() { btn.textContent = old; }, 1500);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function escapeCsv(val) {
+  var s = String(val === undefined || val === null ? '' : val);
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+</script>
+
+</body>
+</html>

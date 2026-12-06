@@ -1,0 +1,27 @@
+{
+  "$comment": "What this app is and needs, in one place. Read by tools/validate (id, version and srcDir must match deployment/manifests/apps.json). Not read by the Apps Script runtime. Scopes and web-app settings are copied from src/appsscript.json: change them there.",
+  "id": "enquiry-quote-tracker",
+  "name": "AKcelerateHQ Enquiry & Quote Tracker",
+  "version": "0.2.1",
+  "srcDir": "src",
+  "runtime": "Apps Script V8",
+  "binding": "Bound to the spreadsheet that holds its data (Extensions > Apps Script).",
+  "webApp": {
+    "executeAs": "USER_DEPLOYING",
+    "access": "DOMAIN"
+  },
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets.currentonly",
+    "https://www.googleapis.com/auth/script.container.ui",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.send_mail",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ],
+  "advancedServices": [],
+  "deployTool": null,
+  "docs": {
+    "readme": "README.md",
+    "changes": "docs/CHANGES.md",
+    "continuation": "docs/CONTINUATION.md"
+  }
+}

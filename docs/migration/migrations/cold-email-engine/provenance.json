@@ -1,0 +1,943 @@
+{
+  "$comment": "Written by tools/migration/import-app.mjs. Verify with: node tools/migration/verify-provenance.mjs cold-email-engine [--source <clone>]. Hashes are SHA-256 of the content with CRLF normalised to LF.",
+  "slug": "cold-email-engine",
+  "source": {
+    "repository": "https://github.com/example-org/legacy-cold-email-engine",
+    "branch": "main",
+    "commit": "310bfbba13ef80368736286060aff9be9f22a90a"
+  },
+  "target": "apps/cold-email-engine",
+  "importedAt": "2026-11-05",
+  "counts": {
+    "sourceFiles": 145,
+    "included": 66,
+    "rewritten": 21,
+    "verbatim": 35,
+    "edited": 4,
+    "pseudonymized": 6,
+    "excluded": 79,
+    "added": 11
+  },
+  "files": [
+    {
+      "target": ".clasp.json.example",
+      "source": ".clasp.json.example",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "486946201ac001a452a3e2a637a9249dd74b5cd6218f29f0f11963a238e683d8",
+      "targetSha256": "a2e5aab5324766332e3aea39a2c19cb65c474f110fcdb78dd204be8a56c47cb4"
+    },
+    {
+      "target": ".claspignore",
+      "source": ".claspignore",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "7f51177a87f3d5cd451086d31404576a37c8967e343b2d9ca62af7737137e60c",
+      "targetSha256": "7f51177a87f3d5cd451086d31404576a37c8967e343b2d9ca62af7737137e60c"
+    },
+    {
+      "target": ".gitattributes",
+      "source": ".gitattributes",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "1c78482f61d51d505488a90657b9ac6ba9a58c485a5a435762fa0928f89fdcff",
+      "targetSha256": "1c78482f61d51d505488a90657b9ac6ba9a58c485a5a435762fa0928f89fdcff"
+    },
+    {
+      "target": ".gitignore",
+      "source": ".gitignore",
+      "mode": "edited",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        },
+        {
+          "id": "tests-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "45fa71f630ec122c7db6f34636b59ecdeb7869ec6f00b13e8b95bfe67a8d6535",
+      "targetSha256": null
+    },
+    {
+      "target": "AGENTS.md",
+      "source": "AGENTS.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 6
+        },
+        {
+          "id": "tests-path",
+          "count": 1
+        },
+        {
+          "id": "release-target",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "24f74e46cb81341dfca6fcf45418839c4fa2070c2af3ee80acf4197db5878f81",
+      "targetSha256": "ea62a8302ab0ccb9532a61eab13b7a1c7d4a3e016c2236612b306830d75e258c"
+    },
+    {
+      "target": "GEMINI.md",
+      "source": "GEMINI.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        },
+        {
+          "id": "release-target",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "54f624594cb48c811d2fdf93078feac9ad12aa054ce6c674e9d81db1e98d6e54",
+      "targetSha256": "cf812d942f7493595de85bb3fd0e7f8fafa1450864da9eebab1ee9ce24aa8581"
+    },
+    {
+      "target": "README.md",
+      "source": "README.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 5
+        },
+        {
+          "id": "tests-path",
+          "count": 1
+        },
+        {
+          "id": "release-target",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "38a697d97fe1bdd564945b338f5c0154a701e36d7a370fa6ad70e7c7bd180ebd",
+      "targetSha256": "beaf04775e7e1a9405fd80c7e830a11e81429f5373580dc3e3625e7a35c3c63f"
+    },
+    {
+      "target": "docs/AGENT-SETUP.md",
+      "source": "docs/AGENT-SETUP.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        },
+        {
+          "id": "release-target",
+          "count": 2
+        }
+      ],
+      "sourceSha256": "dbd86cd3d2790b209fba1e4c17922f72616d3f49eb6e01c58681c842162cde91",
+      "targetSha256": "409c473e3101b4defe13ce84bd0e8b5b82fee4ebfbe666843ca4f18c08a89de4"
+    },
+    {
+      "target": "docs/APP-FLOWS.md",
+      "source": "docs/APP-FLOWS.md",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "ae0c06f3fe2202680dc3426a3d549e62f4db3ade15709ece3954cf122e88456b",
+      "targetSha256": "ae0c06f3fe2202680dc3426a3d549e62f4db3ade15709ece3954cf122e88456b"
+    },
+    {
+      "target": "docs/APPS-SCRIPT-SKILLS.md",
+      "source": "docs/APPS-SCRIPT-SKILLS.md",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "29338d3c3e7b3b8cda31811be7bf4846721a10fdda10aa9e1269be3902707d45",
+      "targetSha256": "29338d3c3e7b3b8cda31811be7bf4846721a10fdda10aa9e1269be3902707d45"
+    },
+    {
+      "target": "docs/CHANGES.md",
+      "source": "docs/CHANGES.md",
+      "mode": "edited",
+      "rewrites": [],
+      "sourceSha256": "250543238545be130242fdd9e335c3bc60e6dffa35502cdaf1a4b72f9b9c9fb3",
+      "targetSha256": null
+    },
+    {
+      "target": "docs/CONNECTED_SHEETS.md",
+      "source": "docs/CONNECTED_SHEETS.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        }
+      ],
+      "sourceSha256": "e4c623e8ece1891a6f2664a71a61eee5dea82e2fbfced5ed3bc619d4e2915b7d",
+      "targetSha256": "785e9f5325ec44a409d3224fbb705d1504f25a608581e555dedb19cc9621e936"
+    },
+    {
+      "target": "docs/CONTEXT.md",
+      "source": "docs/CONTEXT.md",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "5d66352e8cc93f7ddbaca9920d3646310756bb41b8c5436a6efcaf9e6d119b5e",
+      "targetSha256": "5d66352e8cc93f7ddbaca9920d3646310756bb41b8c5436a6efcaf9e6d119b5e"
+    },
+    {
+      "target": "docs/CONTINUATION.md",
+      "source": "docs/CONTINUATION.md",
+      "mode": "edited",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        },
+        {
+          "id": "tests-path",
+          "count": 6
+        },
+        {
+          "id": "release-target",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "fa583abb877c1dd08a1ce090677928a7a0095bda30cbeb4f76e4e45e0d15ffc1",
+      "targetSha256": null
+    },
+    {
+      "target": "docs/MEMORY.md",
+      "source": "docs/MEMORY.md",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "61f476b5b18a2e6b88fbde6e272f1db7ac52674eb876902b7e8398dc28cbb0c4",
+      "targetSha256": "61f476b5b18a2e6b88fbde6e272f1db7ac52674eb876902b7e8398dc28cbb0c4"
+    },
+    {
+      "target": "docs/PROJECT-STRUCTURE.md",
+      "source": "docs/PROJECT-STRUCTURE.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 8
+        },
+        {
+          "id": "tests-path",
+          "count": 4
+        }
+      ],
+      "sourceSha256": "9d46208e5e32ac542dc1f8b306dafe7e9dacc1da13277403e04f8f0834524a9f",
+      "targetSha256": "63bf2c12bd75788dfa292d05ddbf8aaa9576ed01a073cd8174ceca5fedad954c"
+    },
+    {
+      "target": "docs/PROMPT-GUIDE.md",
+      "source": "docs/PROMPT-GUIDE.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "0eca6b12e8e04a435cda63c6dc95e7d5855ff332f45b5af711fe67f23a325f52",
+      "targetSha256": "10c6dcbf032ad52f15fd2be3d318c9f249494d1934aafa069e26aa8ea0f93e0a"
+    },
+    {
+      "target": "docs/ROADMAP.md",
+      "source": "docs/ROADMAP.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        },
+        {
+          "id": "tests-path",
+          "count": 1
+        },
+        {
+          "id": "release-target",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "b81c309c857e55ea29dc8ef7841a26b17b7947293990901f70a4df283c4a49c5",
+      "targetSha256": "6b771c311c822254d7c864c66d36a4df70a324b3b561d5eef6e393e93252109b"
+    },
+    {
+      "target": "docs/SKILL-AND-RECIPE-GUIDE.md",
+      "source": "docs/SKILL-AND-RECIPE-GUIDE.md",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "166a89efb3075e4c78d5a433afe11b90a79d1f0f53e4b0746d842bbe844b89c2",
+      "targetSha256": "166a89efb3075e4c78d5a433afe11b90a79d1f0f53e4b0746d842bbe844b89c2"
+    },
+    {
+      "target": "docs/SKILL.md",
+      "source": "docs/SKILL.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 3
+        },
+        {
+          "id": "release-target",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "d7dff067e6f69130d661d0bf5140221eac3299128c5ab6a18944b0821af6b76d",
+      "targetSha256": "c979653b5d6bef1be1f00cc178922c8bbd758af663b3d92385921b0d252a2ed6"
+    },
+    {
+      "target": "docs/USER-GUIDE.md",
+      "source": "docs/USER-GUIDE.md",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "8a480a11bd79c30c8f20425574e26a424c81787b2f91c6e2540648a760540a8b",
+      "targetSha256": "8a480a11bd79c30c8f20425574e26a424c81787b2f91c6e2540648a760540a8b"
+    },
+    {
+      "target": "docs/VALIDATION-REPORT.md",
+      "source": "docs/VALIDATION-REPORT.md",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "f3a5371686d421d5b05043af6f98bca82666be0b0383d6cd0950ce6a8042e3b5",
+      "targetSha256": "f3a5371686d421d5b05043af6f98bca82666be0b0383d6cd0950ce6a8042e3b5"
+    },
+    {
+      "target": "docs/strategy.md",
+      "source": "docs/strategy.md",
+      "mode": "pseudonymized",
+      "rewrites": [],
+      "pseudonymized": 5,
+      "sourceSha256": "e07ae5aab6e6df67c04468e453577f7c2238319f6a4bd67316f93318c9835eae",
+      "targetSha256": "ab7eb971cb0b2755d67b26d290c5b756c44babd4bf0e9a5307bfb73fcacf7f2b"
+    },
+    {
+      "target": "src/AiCopywriter.gs",
+      "source": "gas-cold-email-system/AiCopywriter.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "ff2d7d16743423ce435d9afddc7e8c4c35a0acca92f6be1865914e86f0c40905",
+      "targetSha256": "ff2d7d16743423ce435d9afddc7e8c4c35a0acca92f6be1865914e86f0c40905"
+    },
+    {
+      "target": "src/AiWriter.gs",
+      "source": "gas-cold-email-system/AiWriter.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "38a92757e901e454a2f03ea7bec82561724755a5bdc9ef5fdff03b7ffbcf4fcb",
+      "targetSha256": "38a92757e901e454a2f03ea7bec82561724755a5bdc9ef5fdff03b7ffbcf4fcb"
+    },
+    {
+      "target": "src/CampaignEngine.gs",
+      "source": "gas-cold-email-system/CampaignEngine.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "5360c5095ba99df6c89910a04daf09eb36baeb4b617009406b37620c662ddb12",
+      "targetSha256": "5360c5095ba99df6c89910a04daf09eb36baeb4b617009406b37620c662ddb12"
+    },
+    {
+      "target": "src/Code.gs",
+      "source": "gas-cold-email-system/Code.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "6f8e9eb03dc06efab5c2f23f63424ec5000c075f97fc4c24dcbc76b476b4d853",
+      "targetSha256": "6f8e9eb03dc06efab5c2f23f63424ec5000c075f97fc4c24dcbc76b476b4d853"
+    },
+    {
+      "target": "src/Config.gs",
+      "source": "gas-cold-email-system/Config.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "3443b60015ee319ef6dc17f68743e990eb6865097b23e950d1855aeeb65f8e50",
+      "targetSha256": "3443b60015ee319ef6dc17f68743e990eb6865097b23e950d1855aeeb65f8e50"
+    },
+    {
+      "target": "src/Controls.gs",
+      "source": "gas-cold-email-system/Controls.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "2d23fdd6cc9436aae0959ce5c2811719862446ae994f6ae59fea016656c669a7",
+      "targetSha256": "2d23fdd6cc9436aae0959ce5c2811719862446ae994f6ae59fea016656c669a7"
+    },
+    {
+      "target": "src/CopyUpdate.gs",
+      "source": "gas-cold-email-system/CopyUpdate.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "5dd775ceba106cd1ebac364d289a28a553ac67188b44f2e154de0602770402ea",
+      "targetSha256": "5dd775ceba106cd1ebac364d289a28a553ac67188b44f2e154de0602770402ea"
+    },
+    {
+      "target": "src/DmTracking.gs",
+      "source": "gas-cold-email-system/DmTracking.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "a84a7e4a2fd511abaeb63ac69f782c5d01caa6352ec12ada3df2ba669d46c48b",
+      "targetSha256": "a84a7e4a2fd511abaeb63ac69f782c5d01caa6352ec12ada3df2ba669d46c48b"
+    },
+    {
+      "target": "src/HostingerMail.gs",
+      "source": "gas-cold-email-system/HostingerMail.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "275bb20095a87de3561769569cbfec27705cb4b7f5bc219e0caa70f5ec01802c",
+      "targetSha256": "275bb20095a87de3561769569cbfec27705cb4b7f5bc219e0caa70f5ec01802c"
+    },
+    {
+      "target": "src/LeadUtils.gs",
+      "source": "gas-cold-email-system/LeadUtils.gs",
+      "mode": "pseudonymized",
+      "rewrites": [],
+      "pseudonymized": 4,
+      "sourceSha256": "77d9b89d8ec03d11c91c37cf1ab76e4a277789defff7124fac1f5d8645cc32ef",
+      "targetSha256": "791b11d0764ac02d7a2bec3238ec6721daa369ee34ebec0d2e02e1451389a2c3"
+    },
+    {
+      "target": "src/Mailer.gs",
+      "source": "gas-cold-email-system/Mailer.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "b33527fbe7ad1b526cd40255f6307d0df879c2f55e887fef10e6bbe7e1def095",
+      "targetSha256": "b33527fbe7ad1b526cd40255f6307d0df879c2f55e887fef10e6bbe7e1def095"
+    },
+    {
+      "target": "src/Pipeline.gs",
+      "source": "gas-cold-email-system/Pipeline.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "b7e0ced46589562115748d592ec5700ebae29ac3aadf3452aa9dfbf855aa6e1e",
+      "targetSha256": "b7e0ced46589562115748d592ec5700ebae29ac3aadf3452aa9dfbf855aa6e1e"
+    },
+    {
+      "target": "src/README.md",
+      "source": "gas-cold-email-system/README.md",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        },
+        {
+          "id": "tests-path",
+          "count": 1
+        },
+        {
+          "id": "release-target",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "d443884691a0b6c6eb312a00c67bdd9705f33b9abb0dee3d8f72aed5c9598500",
+      "targetSha256": "8eed9b101f21968040811d44f888c39666bca2e4d11bc28e3a2e52f27e32b165"
+    },
+    {
+      "target": "src/ReplyScanner.gs",
+      "source": "gas-cold-email-system/ReplyScanner.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "e75fec59d95fc288bfbdd7784d36d61c70563c701c05661421ec604ebf06b3e7",
+      "targetSha256": "e75fec59d95fc288bfbdd7784d36d61c70563c701c05661421ec604ebf06b3e7"
+    },
+    {
+      "target": "src/Setup.gs",
+      "source": "gas-cold-email-system/Setup.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "881b9825344dc7a74186943929ff2e49b0790544a5cd4479a7aedf34e797d91f",
+      "targetSha256": "881b9825344dc7a74186943929ff2e49b0790544a5cd4479a7aedf34e797d91f"
+    },
+    {
+      "target": "src/Suppression.gs",
+      "source": "gas-cold-email-system/Suppression.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "9abdfa75bdfb18038aed2bd83edf154cd70a65d4b884f3ab62a9aa676af1650b",
+      "targetSha256": "9abdfa75bdfb18038aed2bd83edf154cd70a65d4b884f3ab62a9aa676af1650b"
+    },
+    {
+      "target": "src/Verify.gs",
+      "source": "gas-cold-email-system/Verify.gs",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "9ac823c2045f6a64aa564faf5ac2575bfbb9c10e5519e30847c00030f9877284",
+      "targetSha256": "9ac823c2045f6a64aa564faf5ac2575bfbb9c10e5519e30847c00030f9877284"
+    },
+    {
+      "target": "src/WebApp.html",
+      "source": "gas-cold-email-system/WebApp.html",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "d77fee4a4ab57cda1f67e3df2b00b4ff4ec268db497d1c406ef031f6f0cf6190",
+      "targetSha256": "d77fee4a4ab57cda1f67e3df2b00b4ff4ec268db497d1c406ef031f6f0cf6190"
+    },
+    {
+      "target": "src/appsscript.json",
+      "source": "gas-cold-email-system/appsscript.json",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "f44968a37ce46878c84c19923bcc4effb8bf1590636cbc8ceed93f7d957b2dad",
+      "targetSha256": "f44968a37ce46878c84c19923bcc4effb8bf1590636cbc8ceed93f7d957b2dad"
+    },
+    {
+      "target": "lead-finder/README.md",
+      "source": "lead-finder/README.md",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "f4ca93a9b2bc4c80009e9572fd0200bfe3e49746d7a8114cc5c1c17896f83e0b",
+      "targetSha256": "f4ca93a9b2bc4c80009e9572fd0200bfe3e49746d7a8114cc5c1c17896f83e0b"
+    },
+    {
+      "target": "lead-finder/lib/finder.js",
+      "source": "lead-finder/lib/finder.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "7468423e26bb5b01d82556e183b82a2bd684701d3c17ddb5f63e105eddc28360",
+      "targetSha256": "0eb53e977c39184f1b8ad3da73e055757a4c11db2dfeb9fea7e35fe714ffb44b"
+    },
+    {
+      "target": "lead-finder/public/index.html",
+      "source": "lead-finder/public/index.html",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "1d2b2217a35257b32b03b49f12ac976782636d6cf2a3ddaa94cb330f7e63b57e",
+      "targetSha256": "1d2b2217a35257b32b03b49f12ac976782636d6cf2a3ddaa94cb330f7e63b57e"
+    },
+    {
+      "target": "lead-finder/server.js",
+      "source": "lead-finder/server.js",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "25999b7ce8fb0da106e821e8ebc3bbc154278b7baa3971943c729c6d76b2facf",
+      "targetSha256": "25999b7ce8fb0da106e821e8ebc3bbc154278b7baa3971943c729c6d76b2facf"
+    },
+    {
+      "target": "lib/copywriter.js",
+      "source": "lib/copywriter.js",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "3ea1497e2953397ae06aeb6e47adda11106d9820d4a268020bae2203dc7093ea",
+      "targetSha256": "3ea1497e2953397ae06aeb6e47adda11106d9820d4a268020bae2203dc7093ea"
+    },
+    {
+      "target": "package-lock.json",
+      "source": "package-lock.json",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "aec24362fe1f6e429f012420822af1c1218d00322c9a18e8336f4262ba896bab",
+      "targetSha256": "aec24362fe1f6e429f012420822af1c1218d00322c9a18e8336f4262ba896bab"
+    },
+    {
+      "target": "package.json",
+      "source": "package.json",
+      "mode": "edited",
+      "rewrites": [
+        {
+          "id": "tests-path",
+          "count": 2
+        }
+      ],
+      "sourceSha256": "dab318c207bab2d9a9473cbe70a4118c93f73414535753cc4fb7994e73cd0bbe",
+      "targetSha256": null
+    },
+    {
+      "target": "portal/AKcelerateHQ-Cold-Email-Portal.html",
+      "source": "portal/AKcelerateHQ-Cold-Email-Portal.html",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "3188e09334df64b9a1f3026a1a7eb03d5de5b4315af3dcd225f0867532f010bb",
+      "targetSha256": "9401f01c30f833df32aadd485d84d96c14cbb6a84a4a694fca371b44743be4f7"
+    },
+    {
+      "target": "portal/AKcelerateHQ-GAS-Pricing-Updated.html",
+      "source": "portal/AKcelerateHQ-GAS-Pricing-Updated.html",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "7867f7d7fc74a24efd4f6a72875395746f45fac3d17f65c9b4b5ac9dd62710ca",
+      "targetSha256": "7867f7d7fc74a24efd4f6a72875395746f45fac3d17f65c9b4b5ac9dd62710ca"
+    },
+    {
+      "target": "portal/index.html",
+      "source": "portal/index.html",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "b1d248d9d9c246501d51f548fd1948bcd5645913839f572a292c58c31adbf193",
+      "targetSha256": "b1d248d9d9c246501d51f548fd1948bcd5645913839f572a292c58c31adbf193"
+    },
+    {
+      "target": "scripts/build_sheet_import.js",
+      "source": "scripts/build_sheet_import.js",
+      "mode": "pseudonymized",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        }
+      ],
+      "pseudonymized": 1,
+      "sourceSha256": "7c93768280475f0b3b6ee6d06c99291cc5ac87002379b19bdb99f1b061cfdfa5",
+      "targetSha256": "d9868ebc22d10fc52e3584083df965e9e05e820fd84f3ff059818509dce538ce"
+    },
+    {
+      "target": "scripts/make_seed.js",
+      "source": "scripts/make_seed.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        }
+      ],
+      "sourceSha256": "b5ab50a290d93cddd7dabb8d4e32051f4b685b33333418963f52c94a6fcdb640",
+      "targetSha256": "a4b0b92c57f616903673b4079c6f34233bb068e6c4363d0b133c601929168588"
+    },
+    {
+      "target": "scripts/upload_sheet.js",
+      "source": "scripts/upload_sheet.js",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "fc92f82aae518d7b17fab0a40f1c10f0f980ce9b31a28c5ce8746ae786eea931",
+      "targetSha256": "fc92f82aae518d7b17fab0a40f1c10f0f980ce9b31a28c5ce8746ae786eea931"
+    },
+    {
+      "target": "tests/ai-writer.test.js",
+      "source": "test/ai-writer.test.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "452c96b4e6bc7e79c2aaf91d1adcaa920dd67e08ebf99eeee82e86f9fe6f591a",
+      "targetSha256": "5c31d66e2020c67048fa8e80eb44be8bf24996ca02cab520b7ab4ffba0812223"
+    },
+    {
+      "target": "tests/copy.test.js",
+      "source": "test/copy.test.js",
+      "mode": "pseudonymized",
+      "rewrites": [],
+      "pseudonymized": 26,
+      "sourceSha256": "1e1b3fc20761240af16f57533180931c90f84fe6b990b193a9d7b52cd6ffd431",
+      "targetSha256": "922f79f937bdfb4020e508e1982af9b01d39081b6fb0688ca409338ea1b2c13d"
+    },
+    {
+      "target": "tests/engine.test.js",
+      "source": "test/engine.test.js",
+      "mode": "pseudonymized",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        }
+      ],
+      "pseudonymized": 4,
+      "sourceSha256": "10c0d903aab15de731f929b6596240e31debcb8ba6c40b2f7d616a442be5c0ac",
+      "targetSha256": "ab16a67f168de506375a7a5346a557cd5f844ccc1eeda94a5e1e01d701c1e060"
+    },
+    {
+      "target": "tests/gas-mock.js",
+      "source": "test/gas-mock.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "e544adf7955e963f18e88659ab3f29c3e5268c4121f010d96ce8c511989246f0",
+      "targetSha256": "4da79cf30f81404a8147614f0c853eb14c76fe0283e67b4f26d2b7834a91d9e9"
+    },
+    {
+      "target": "tests/lead-finder.test.js",
+      "source": "test/lead-finder.test.js",
+      "mode": "verbatim",
+      "rewrites": [],
+      "sourceSha256": "ec16d96a64fc3a80a7f994c3275b4c781f24a8bdd91fde21f537d738aa9037c3",
+      "targetSha256": "ec16d96a64fc3a80a7f994c3275b4c781f24a8bdd91fde21f537d738aa9037c3"
+    },
+    {
+      "target": "tests/lead-utils.test.js",
+      "source": "test/lead-utils.test.js",
+      "mode": "pseudonymized",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        }
+      ],
+      "pseudonymized": 38,
+      "sourceSha256": "912bdd0aa11a2e536ecc6fc9723bc54a07f7415e90a04dcfc1947fe42121bd9f",
+      "targetSha256": "488a5510dbc10130d752906fa5b8d1b61db9539c6a035ccc48c4705ceb039962"
+    },
+    {
+      "target": "tests/pipeline.test.js",
+      "source": "test/pipeline.test.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "fe789408deb32ba2cc8ab4c7a6277a7ed93127b57f60632c128f5920ddf98e48",
+      "targetSha256": "0c3070a0e4297d6dcfcf3380fdb45b01bfacff573211f5ee376f6ef8f0e190ad"
+    },
+    {
+      "target": "tests/suppression.test.js",
+      "source": "test/suppression.test.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "578882f792b8e01a89383e7180b093878adc922dc1880de6bf3d2d8fc81127c2",
+      "targetSha256": "51349adcbe3db3cacc4e60da32a4b4bc79321e81995e6ec301667f993fe2653b"
+    },
+    {
+      "target": "tests/ui-check.js",
+      "source": "test/ui-check.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 2
+        },
+        {
+          "id": "tests-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "5f3a25279159fe5097ff88ce387f9613a17a6afde3da5db039c8284b72df8cb6",
+      "targetSha256": "b5c8da91f3f57bf2a13548812d102fa376c53267610c386fea6ac9d63830cf96"
+    },
+    {
+      "target": "tests/verify.test.js",
+      "source": "test/verify.test.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "141ef94037f264911604754e6a690012c1aad0e20d35f68b26c9fa49b771d045",
+      "targetSha256": "5a58ab6aa1f5f163707fd6ddb0a02ed2a8374297bc67e6b76935569f5f986c85"
+    },
+    {
+      "target": "tests/whatsapp.test.js",
+      "source": "test/whatsapp.test.js",
+      "mode": "rewritten",
+      "rewrites": [
+        {
+          "id": "src-path",
+          "count": 1
+        }
+      ],
+      "sourceSha256": "03dfe8444d6d65f79e5de6529bdbb90e4ec44529bd0bceaa0bf094b7a1799be7",
+      "targetSha256": "4cb23568b769a8120f20fcd816891b155c6c0b1a70340dac81cf539efd0f5c8b"
+    }
+  ],
+  "edited": [
+    {
+      "path": "package.json",
+      "reason": "gas:release ran clasp update-deployment with the LIVE web-app deployment ID written into the file. It now runs scripts/gas-release.js, which reads the ID from a git-ignored deployments/<target>.json and refuses LIVE until this migration is accepted. Test paths follow test/ → tests/."
+    },
+    {
+      "path": ".gitignore",
+      "reason": "Adds the master-repository rules: data/ and portal/leads_data.js (personal data), .clasp.json, deployments/*.json except example.json, and !.env.example. Paths follow the src/ and tests/ renames."
+    },
+    {
+      "path": "docs/CHANGES.md",
+      "reason": "Migration entry prepended. The history below it is unchanged."
+    },
+    {
+      "path": "docs/CONTINUATION.md",
+      "reason": "Migration status section prepended: until acceptance, LIVE is released from the legacy repository only. The rest is the source text with path rewrites."
+    }
+  ],
+  "added": [
+    {
+      "path": "app.config.json",
+      "reason": "Standard app descriptor (id, version, layout, binding, triggers, Script Property names, integrations, deviations)."
+    },
+    {
+      "path": "config/defaults.json",
+      "reason": "Standard environment config: Settings-sheet keys with the defaults from src/Config.gs, and Script Property names (never values)."
+    },
+    {
+      "path": "config/dev.json",
+      "reason": "DEV overrides: synthetic data, test mode, no real sends."
+    },
+    {
+      "path": "config/demo.json",
+      "reason": "DEMO overrides: synthetic data, test mode, no real sends."
+    },
+    {
+      "path": "config/live.json",
+      "reason": "LIVE: no overrides; the operator owns LIVE settings in the LIVE spreadsheet."
+    },
+    {
+      "path": ".env.example",
+      "reason": "Placeholders only. It existed in the source clone's working tree but was never committed (the source ignored .env.*)."
+    },
+    {
+      "path": "deployments/example.json",
+      "reason": "Shape of a git-ignored deployment target, read by scripts/gas-release.js."
+    },
+    {
+      "path": "scripts/gas-release.js",
+      "reason": "Replaces the hardcoded LIVE deployment ID in the old gas:release script; guards LIVE during the migration."
+    },
+    {
+      "path": "tests/gas-release.test.js",
+      "reason": "Tests for scripts/gas-release.js (target validation, the LIVE guard)."
+    },
+    {
+      "path": "tests/config.test.js",
+      "reason": "Checks config/*.json against src/Config.gs, so the documented settings can't drift from the code."
+    },
+    {
+      "path": "docs/MIGRATION.md",
+      "reason": "Where this app came from, what changed, what was left behind, and how it is released during and after the migration."
+    }
+  ],
+  "excluded": [
+    {
+      "path": ".clasp.json",
+      "reason": "Local clasp project file holding the LIVE Script ID and its spreadsheet (parentId). Not a credential, but it ties the code to the production project. LIVE IDs go in git-ignored deployments/live.json (and GitHub secrets) only when LIVE is released from this repository.",
+      "files": [
+        ".clasp.json"
+      ]
+    },
+    {
+      "path": ".gas-sync/",
+      "reason": "Vendored third-party typings (@types/google-apps-script, MIT, about 2.5 MB) and an editor undo file, used only for VS Code autocomplete. Not part of the app; reinstall with npm i -D @types/google-apps-script if wanted.",
+      "files": [
+        ".gas-sync/autocomplete-undo.json",
+        ".gas-sync/typings/google-apps-script/LICENSE",
+        ".gas-sync/typings/google-apps-script/README.md",
+        ".gas-sync/typings/google-apps-script/addons/google-apps-script.addon-event-objects.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/adsense_v1_4.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/analytics_v3.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/analyticsreporting_v4.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/appsactivity_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/bigquery_v2.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/calendar_v3.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/classroom_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/content_v2.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/dfareporting_v3_3.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/directory_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/docs_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/drive_v2.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/drive_v3.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/driveactivity_v2.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/gmail_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/groupsmigration_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/groupssettings_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/licensing_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/mirror_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/peopleapi_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/reports_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/reseller_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/sheets_v4.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/slides_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/tagmanager_v2.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/tasks_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/youtube_v3.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/youtubeanalytics_v2.d.ts",
+        ".gas-sync/typings/google-apps-script/apis/youtubepartner_v1.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script-events.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.base.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.cache.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.calendar.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.card-service.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.charts.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.conference-data.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.contacts.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.content.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.data-studio.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.document.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.drive.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.forms.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.gmail.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.groups.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.html.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.jdbc.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.language.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.lock.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.mail.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.maps.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.optimization.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.properties.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.script.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.sites.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.slides.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.spreadsheet.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.types.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.url-fetch.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.utilities.d.ts",
+        ".gas-sync/typings/google-apps-script/google-apps-script.xml-service.d.ts",
+        ".gas-sync/typings/google-apps-script/index.d.ts",
+        ".gas-sync/typings/google-apps-script/package.json"
+      ]
+    },
+    {
+      "path": ".vscode/",
+      "reason": "Editor settings that only hide .gas-sync and jsconfig.json. The master repository ignores .vscode/.",
+      "files": [
+        ".vscode/settings.json"
+      ]
+    },
+    {
+      "path": "data/",
+      "reason": "Lead workbook (data/Combined_All_Leads_Final.xlsx, 43 MB) and its JSON export (data/leads_emails_data.json): 6,348 people's names, e-mail addresses, phone and WhatsApp numbers and research notes. Personal data never enters the master repository (docs/migration/SECURITY_AUDIT.md). It stays in the legacy archive; working copies stay outside git.",
+      "files": [
+        "data/Combined_All_Leads_Final.xlsx",
+        "data/leads_emails_data.json"
+      ]
+    },
+    {
+      "path": "jsconfig.json",
+      "reason": "Editor config that only points at the excluded .gas-sync typings.",
+      "files": [
+        "jsconfig.json"
+      ]
+    },
+    {
+      "path": "portal/leads_data.js",
+      "reason": "The same 6,348 lead records bundled as JavaScript for the local portal (personal data, 17.7 MB). Rebuilt locally by npm run build:sheet; never committed.",
+      "files": [
+        "portal/leads_data.js"
+      ]
+    },
+    {
+      "path": "scripts/legacy/",
+      "reason": "Superseded one-off scripts (its own README says so); one enriches the lead workbook with research. Not used by the engine, its tests or any npm script. Kept in the legacy archive.",
+      "files": [
+        "scripts/legacy/README.md",
+        "scripts/legacy/build_data_js.js",
+        "scripts/legacy/enrich_all_leads_with_research.js",
+        "scripts/legacy/generate_emails.js",
+        "scripts/legacy/generate_emails_v2.js",
+        "scripts/legacy/standardize_country_and_update.js",
+        "scripts/legacy/test_niche_extractor.js"
+      ]
+    }
+  ]
+}

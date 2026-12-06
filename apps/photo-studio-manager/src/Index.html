@@ -1,0 +1,3845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AKcelerateHQ Photography & Studio Shoot Manager</title>
+  <style>
+    :root {
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --primary-subtle: rgba(124, 58, 237, 0.08);
+      --primary-border: rgba(124, 58, 237, 0.25);
+      --primary-grad: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-subtle: rgba(245, 158, 11, 0.1);
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --surface-border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --card-shadow: 0 4px 20px -2px rgba(124, 58, 237, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b0f19;
+      --surface: #141c2e;
+      --surface-hover: #1e293b;
+      --surface-border: #243048;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-light: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 0.875rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary-grad);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .brand-info h1 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .brand-info p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .nav-tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-border);
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.5rem 1.5rem 0 1.5rem;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      padding: 0.625rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover {
+      color: var(--primary);
+    }
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 1.5rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--primary);
+    }
+    .kpi-card.urgent::before { background: #ef4444; }
+    .kpi-card.warning::before { background: #f59e0b; }
+    .kpi-card.success::before { background: #10b981; }
+    .kpi-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .kpi-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      box-shadow: var(--card-shadow);
+      margin-bottom: 1.5rem;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--surface-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .panel-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-subtle {
+      background: var(--primary-subtle);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+    .btn-subtle:hover {
+      background: rgba(124, 58, 237, 0.15);
+    }
+    .btn-whatsapp {
+      background: #25d366;
+      color: #fff;
+    }
+    .btn-whatsapp:hover {
+      background: #20bd5a;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--surface-border);
+      color: var(--text);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+    th {
+      background: var(--surface-hover);
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--surface-border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid var(--surface-border);
+      color: var(--text);
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:hover td {
+      background: var(--surface-hover);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.625rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-primary { background: rgba(124, 58, 237, 0.12); color: var(--primary); }
+    .badge-success { background: #dcfce7; color: #15803d; }
+    .badge-warning { background: #fef3c7; color: #b45309; }
+    .badge-danger { background: #fee2e2; color: #b91c1c; }
+    .badge-info { background: #e0e7ff; color: #4338ca; }
+    .badge-neutral { background: #f1f5f9; color: #475569; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+      border: 1px solid var(--surface-border);
+    }
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--surface-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 {
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+    .modal-body {
+      padding: 1.5rem;
+    }
+    .modal-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--surface-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      background: var(--surface-hover);
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      margin-bottom: 0.375rem;
+      color: var(--text);
+    }
+    .form-control {
+      width: 100%;
+      padding: 0.625rem 0.875rem;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    #gas-not-connected {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 0.75rem 1rem;
+      margin: 1rem 1.5rem 0 1.5rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+    }
+
+    .empty-state {
+      padding: 3rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+.dbk-body{padding:14px 20px 20px}
+@media (max-width: 700px){.top-bar{flex-wrap:wrap;gap:10px;padding:0.75rem 1rem}.top-bar #app-subtitle{display:none}.top-bar .top-actions{flex-wrap:wrap;gap:6px}}
+.dbk-intro{margin:0 0 12px;font-size:13px;color:var(--ak-muted,#6b7280);line-height:1.5}
+.dbk-check{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.dbk-answer{font-size:14px;margin:0 0 16px;padding:10px 12px;border-radius:10px;background:var(--ak-surface-2,#f3f4f6);color:var(--ak-ink,#111827)}
+.dbk-answer:empty{display:none}
+.dbk-days{display:flex;flex-direction:column;gap:10px}
+.dbk-day{display:grid;grid-template-columns:96px 1fr;gap:12px;border:1px solid var(--ak-line,#e5e7eb);border-radius:12px;padding:10px 12px;background:var(--ak-surface,#fff)}
+.dbk-date{font-weight:800;color:var(--ak-ink,#111827);line-height:1.2}
+.dbk-date small{display:block;font-weight:600;color:var(--ak-muted,#6b7280)}
+.dbk-shoot{font-size:13px;color:var(--ak-ink,#111827);padding:3px 0}
+.dbk-shoot b{color:var(--ak-brand-strong,#7c2d12)}
+.dbk-warn{color:#be123c;font-weight:650;font-size:12.5px}
+.dbk-free{font-size:12px;color:var(--ak-muted,#6b7280);margin-top:4px}
+.dbk-empty{padding:20px;text-align:center;color:var(--ak-muted,#6b7280)}
+@media (max-width: 600px){.dbk-day{grid-template-columns:1fr}}
+[data-theme="dark"] .dbk-warn{color:#fda4af}
+  </style>
+<!-- SHARED: ui/theme.css (edit shared/ui/theme.css, then run: npm run shared:sync) -->
+<style id="akc-theme">
+/* ==========================================================================
+   AKcelerateHQ shared visual theme ("Aurora")
+
+   One look for every kit app: a deep brand-tinted sidebar, gradient KPI tiles,
+   layered cards, gradient buttons, a soft aurora page background.
+
+   EDIT ONLY HERE (shared/ui/theme.css), then run `npm run shared:sync`: it
+   writes this block into every kit app's src/Index.html and rebuilds the
+   previews. `npm run validate` fails on a copy edited inside an app.
+
+   How it works
+   - It comes after the app's own style element, so at equal specificity it wins.
+   - Never write an angle bracket in this file, not even in a comment: the preview
+     builder and the browser both look for tags in the page (a test enforces it).
+   - Every colour derives from the app's brand colour, --primary, which admins
+     change in Settings -> Branding. Never hard-code a brand colour here.
+   - It restyles the class names the two page families already use
+     (app-layout/app-sidebar/top-header/content-wrap and layout/sidebar/top/content).
+     An app needs no markup change to get the look.
+   - White text only ever sits on colours clamped dark enough to read
+     (--ak-brand-strong and darker: at least 4.5:1 against white).
+   - An identity (shared/ui/skins/NAME.css, one per kind of business) comes after
+     this block and gives an app its own shapes, tiles, type and sidebar. The
+     tokens marked "identity" below are the ones identities change most.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --ak-brand: var(--primary, #4f46e5);
+
+  /* Fallbacks (color-mix). The @supports block below refines them where the browser can shift hue. */
+  --ak-brand-strong: color-mix(in oklab, var(--ak-brand) 84%, #000);
+  --ak-brand-2: color-mix(in oklab, var(--ak-brand) 72%, #4f46e5);
+  --ak-brand-deep: color-mix(in oklab, var(--ak-brand) 56%, #05060f);
+  --ak-brand-ink: color-mix(in oklab, var(--ak-brand) 26%, #0b1020);
+  --ak-brand-ink-2: color-mix(in oklab, var(--ak-brand) 10%, #070a14);
+
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 8%, #fff);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 16%, #fff);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 28%, #fff);
+  --ak-brand-glow: color-mix(in oklab, var(--ak-brand) 55%, transparent);
+
+  --ak-ink: #0b1220;
+  --ak-ink-2: #334155;
+  --ak-muted: #64748b;
+  --ak-bg: #f2f4fa;
+  --ak-surface: #ffffff;
+  --ak-surface-2: #f7f8fc;
+  --ak-surface-3: #eef1f8;
+  --ak-line: #e3e8f2;
+  --ak-line-strong: #cbd3e3;
+
+  --ak-radius: 16px;
+  --ak-radius-sm: 10px;
+  --ak-shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --ak-shadow-2: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -14px rgba(16, 24, 40, .22);
+  --ak-shadow-3: 0 28px 70px -18px rgba(8, 12, 28, .45), 0 8px 20px -12px rgba(8, 12, 28, .3);
+  --ak-shadow-brand: 0 12px 24px -12px var(--ak-brand-glow);
+
+  --ak-grad-brand: linear-gradient(135deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 50%, var(--ak-brand-deep) 100%);
+  --ak-grad-sidebar:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in oklab, var(--ak-brand) 50%, transparent) 0%, transparent 64%),
+    radial-gradient(100% 45% at 100% 100%, color-mix(in oklab, var(--ak-brand-2) 34%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ak-brand-ink) 0%, var(--ak-brand-ink-2) 100%);
+
+  --ak-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --ak-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* identity: what a skin usually changes */
+  --ak-font-display: var(--ak-font);        /* page title, card titles, tile numbers */
+  --ak-side-fg: #fff;                       /* text and icons on the sidebar */
+  --ak-tile-ink: #fff;                      /* the number on a KPI tile */
+  --ak-tile-label: rgba(255, 255, 255, .9); /* its label */
+  --ak-tile-foot: rgba(255, 255, 255, .84); /* its small print */
+  --ak-tile-radius: 18px;
+}
+
+/* Hue-shifted, lightness-clamped brand ramp (relative colours: Chrome 119+, Safari 16.4+, Firefox 128+).
+   The gradient partner sits 30 degrees *before* the brand hue: orange gains red, blue gains cyan, teal gains
+   green. Going the other way pushes warm brands into a muddy olive. Lightness .56 keeps white text at 4.5:1. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --ak-brand-strong: oklch(from var(--ak-brand) min(l, .56) c h);
+    --ak-brand-2: oklch(from var(--ak-brand) min(l, .56) c calc(h - 30));
+    --ak-brand-deep: oklch(from var(--ak-brand) min(calc(l - .15), .38) calc(c * .9) calc(h + 10));
+    --ak-brand-ink: oklch(from var(--ak-brand) .25 min(c, .08) h);
+    --ak-brand-ink-2: oklch(from var(--ak-brand) .15 min(c, .05) calc(h + 18));
+  }
+}
+
+/* Dark surfaces (apps that have a theme switch set data-theme on the html or the body element). */
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-ink: #eef2ff;
+  --ak-ink-2: #c7d0e4;
+  --ak-muted: #97a3ba;
+  --ak-bg: #090d18;
+  --ak-surface: #121a2c;
+  --ak-surface-2: #0e1525;
+  --ak-surface-3: #1a2439;
+  --ak-line: #24304a;
+  --ak-line-strong: #344363;
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 16%, #121a2c);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 26%, #121a2c);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 44%, #121a2c);
+  --ak-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --ak-shadow-2: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -14px rgba(0, 0, 0, .7);
+}
+
+/* The apps' own variable names, pointed at the tokens above, so their existing rules follow the theme.
+   Both selectors on purpose: the second outranks an app's own :root[data-theme=dark] block. */
+:root, :root[data-theme] {
+  /* family A (app-layout) */
+  --primary-hover: var(--ak-brand-deep);
+  --primary-soft: var(--ak-brand-soft);
+  --surface: var(--ak-surface);
+  --surface-2: var(--ak-surface-2);
+  --surface-3: var(--ak-surface-3);
+  --border: var(--ak-line);
+  --border-strong: var(--ak-line-strong);
+  --text: var(--ak-ink);
+  --text-muted: var(--ak-muted);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: var(--ak-shadow-1);
+  --shadow: var(--ak-shadow-2);
+  --shadow-lg: var(--ak-shadow-3);
+  --font: var(--ak-font);
+  /* family B (layout) */
+  --primary-light: var(--ak-brand-2);
+  --primary-dark: var(--ak-brand-deep);
+  --primary-grad: var(--ak-grad-brand);
+  --primary-glow: var(--ak-shadow-brand);
+  --card-grad: linear-gradient(160deg, var(--ak-surface) 0%, var(--ak-surface-2) 100%);
+  --ink: var(--ak-ink);
+  --muted: var(--ak-muted);
+  --bg: var(--ak-bg);
+  --panel: var(--ak-surface);
+  --soft: var(--ak-brand-soft);
+  --line: var(--ak-line);
+  --line-subtle: color-mix(in oklab, var(--ak-line) 55%, var(--ak-surface));
+  /* pages that name their colours --color-* (the construction app): without these, their dark switch
+     leaves dark text on a dark card */
+  --color-bg: var(--ak-bg);
+  --color-surface: var(--ak-surface);
+  --color-text: var(--ak-ink);
+  --color-text-muted: var(--ak-muted);
+  --color-border: var(--ak-line);
+}
+
+/* -------------------------------------------------------------------- base */
+body {
+  font-family: var(--ak-font);
+  color: var(--ak-ink);
+  background-color: var(--ak-bg);
+  background-image:
+    radial-gradient(1100px 520px at 104% -8%, color-mix(in oklab, var(--ak-brand) 15%, transparent) 0%, transparent 62%),
+    radial-gradient(900px 480px at -6% 108%, color-mix(in oklab, var(--ak-brand-2) 12%, transparent) 0%, transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--ak-brand) 26%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ak-muted) 45%, transparent) transparent; }
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--ak-brand-strong); }
+a { color: var(--ak-brand-strong); }
+
+/* ----------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-brand-ink);
+  background-image: var(--ak-grad-sidebar);
+  border-right: 0;
+  border-bottom: 0;
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ak-side-fg) 5%, transparent), 10px 0 40px -24px rgba(8, 12, 28, .55);
+  position: relative;
+  z-index: 3;
+}
+.app-sidebar .app-brand, .layout > .sidebar .brand { border-bottom: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent); }
+.layout > .sidebar .brand { padding-bottom: 18px; }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { color: var(--ak-side-fg); letter-spacing: -.01em; }
+.app-sidebar .brand-sub,
+.layout > .sidebar .brand .muted,
+.layout > .sidebar .brand .small,
+.layout > .sidebar .brand .eyebrow,
+.layout > .sidebar .brand span { color: color-mix(in srgb, var(--ak-side-fg) 58%, transparent); }
+.app-sidebar .brand-badge, .layout > .sidebar .mark {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 60%), var(--ak-grad-brand);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 20px -10px var(--ak-brand-glow);
+}
+.app-sidebar .nav-section-title { color: color-mix(in srgb, var(--ak-side-fg) 46%, transparent); letter-spacing: .09em; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item {
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  border-left: 0;
+  border-radius: 11px;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s var(--ak-ease);
+}
+.app-sidebar .nav-item:hover, .layout > .sidebar .nav-item:hover {
+  background: color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+  color: var(--ak-side-fg);
+}
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--ak-brand-2), var(--ak-brand-strong));
+  color: #fff;
+  font-weight: 650;
+  border-left: 0;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 22px -12px var(--ak-brand-glow);
+}
+.app-sidebar .nav-item:focus-visible, .layout > .sidebar .nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ak-side-fg) 70%, transparent);
+  outline-offset: 2px;
+}
+/* The small icon in front of a nav label sits in a soft glass tile. */
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) {
+  width: 28px; height: 28px; flex: 0 0 28px;
+  display: inline-grid; place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ak-side-fg) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ak-side-fg) 12%, transparent);
+  font-size: 14px; line-height: 1;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: rgba(255, 255, 255, .24); }
+.nav-count { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ak-side-fg) 16%, transparent); }
+.layout > .sidebar .sidebar-foot {
+  color: color-mix(in srgb, var(--ak-side-fg) 54%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+}
+.layout > .sidebar .sidebar-foot .btn {
+  background: color-mix(in srgb, var(--ak-side-fg) 8%, transparent);
+  border-color: color-mix(in srgb, var(--ak-side-fg) 16%, transparent);
+  color: var(--ak-side-fg);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- top header */
+.top-header, .main > .top {
+  background: color-mix(in oklab, var(--ak-surface) 80%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(14px);
+  backdrop-filter: saturate(170%) blur(14px);
+  border-bottom: 1px solid var(--ak-line);
+  box-shadow: 0 10px 24px -22px rgba(16, 24, 40, .5);
+}
+/* A brand hairline under the header: fades out to the right. */
+.top-header, .main > .top {
+  border-image: linear-gradient(90deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 22%, var(--ak-line) 60%) 1;
+  border-bottom-width: 2px;
+}
+.page-title, .main > .top h1 {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ak-ink);
+}
+.user-pill, .main > .top .user {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+
+/* ------------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 97%, var(--ak-brand-soft-2)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px color-mix(in oklab, var(--ak-brand) 8%, rgba(16, 24, 40, .14));
+  position: relative;
+  transition: transform .2s var(--ak-ease), box-shadow .2s ease, border-color .2s ease;
+}
+/* Not the KPI tiles that are also cards (class="card kpi"): they keep the tile background. */
+:root[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card),
+body[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card) {
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 96%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) {
+  background: var(--ak-surface);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px rgba(16, 24, 40, .12);
+  overflow-x: auto;
+}
+:root[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)),
+body[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)) {
+  background: var(--ak-surface);
+  border-color: color-mix(in oklab, var(--ak-brand) 20%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.card-header, .card-head {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 12%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-brand-2) 6%, var(--ak-surface)) 55%, var(--ak-surface) 100%);
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius) var(--ak-radius) 0 0;
+  padding: 16px 22px;
+}
+:root[data-theme="dark"] :is(.card-header, .card-head),
+body[data-theme="dark"] :is(.card-header, .card-head) {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface)) 0%, var(--ak-surface) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+.card-title {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.015em;
+  color: var(--ak-ink);
+}
+.card-subtitle {
+  color: var(--ak-muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+/* Item cards inside boards or grids */
+.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 98%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius-sm);
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 8px rgba(16, 24, 40, .04);
+  transition: transform .18s var(--ak-ease), box-shadow .18s ease, border-color .18s ease;
+}
+.work-card:hover, .bay-jobcard:hover, .fleet-card:hover, .doc-card:hover, .checkin-card:hover, .plan-card:hover, .item-card:hover, .lead-card:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 12px 28px -8px color-mix(in oklab, var(--ak-brand) 16%, rgba(16, 24, 40, .16));
+  border-color: var(--ak-brand-line);
+}
+:root[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card),
+body[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card) {
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px -4px rgba(0, 0, 0, .5);
+}
+
+/* -------------------------------------------------------- kanban and columns */
+.board, .kanban-board {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.column, .kanban-col {
+  background: color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2));
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  padding: 16px;
+  min-height: 220px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 16px -8px rgba(16, 24, 40, .06);
+}
+:root[data-theme="dark"] :is(.column, .kanban-col),
+body[data-theme="dark"] :is(.column, .kanban-col) {
+  background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface-2));
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.column-head, .kanban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  padding: 4px 4px 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+}
+.column-head span:last-child, .kanban-head span:last-child {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--ak-muted);
+}
+
+/* --------------------------------------------------------------- KPI tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-k1: var(--ak-brand-2);
+  --ak-k2: var(--ak-brand-strong);
+  --ak-k3: var(--ak-brand-deep);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--ak-k2);
+  background-image: linear-gradient(135deg, var(--ak-k1) 0%, var(--ak-k2) 52%, var(--ak-k3) 100%);
+  color: var(--ak-tile-ink);
+  border: 0;
+  border-radius: var(--ak-tile-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 16px 28px -16px color-mix(in oklab, var(--ak-k2) 80%, transparent);
+  transition: transform .22s var(--ak-ease), box-shadow .22s ease, filter .22s ease;
+}
+/* Tile 1 carries the brand. Tiles 2-6 are fixed hues; every first stop reads with white text at 4.5:1.
+   Order: fuchsia, emerald, blue, burnt orange, cyan. Fuchsia is second because no app's brand colour is
+   near it, so the tile beside the brand tile never looks like a repeat of it. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-k1: #c026d3; --ak-k2: #a21caf; --ak-k3: #701a75; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-k1: #088457; --ak-k2: #047857; --ak-k3: #064e3b; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-k1: #3567ea; --ak-k2: #1d4ed8; --ak-k3: #1e3a8a; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-k1: #c94d0c; --ak-k2: #b4400c; --ak-k3: #7c2d12; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-k1: #0d7d99; --ak-k2: #0e7490; --ak-k3: #164e63; }
+/* A tile that reports a problem turns rose, wherever it sits. The first selector matches the position rules
+   above in specificity and comes after them, so it wins over a tile's position colour. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-k1: #e02348; --ak-k2: #be123c; --ak-k3: #881337; }
+/* One row on a wide screen: a grid that auto-fits leaves the last tile alone on a second row. */
+@media (min-width: 1280px) {
+  :is(.kpis, .kpi-grid):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(7):last-child),
+  :is(.kpis, .kpi-grid):has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Soft light and rings in the top-right corner, away from the label. */
+.kpi::after, .kpi-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -38px; top: -50px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 62%);
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, .06), 0 0 0 54px rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+.kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08) brightness(1.05);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 22px 34px -16px color-mix(in oklab, var(--ak-k2) 85%, transparent);
+}
+.kpi-card.is-active, .kpi.is-active, .kpi.active {
+  background-color: var(--ak-k2);
+  outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff);
+  outline-offset: 2px;
+}
+/* Text on a tile follows the tile tokens (white by default): !important because apps colour these with inline
+   styles and state classes (.value.warn, style="color:…") that were written for a white card. */
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  color: var(--ak-tile-label) !important;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-tile-ink) !important;
+  font-family: var(--ak-font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+}
+:is(.kpi, .kpi-card) :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .muted) { color: var(--ak-tile-foot) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: rgba(255, 255, 255, .18);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+}
+.kpi:focus-visible, .kpi-card:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff); outline-offset: 2px; }
+
+/* ----------------------------------------------------------------- buttons */
+.btn {
+  border-radius: var(--ak-radius-sm);
+  font-weight: 600;
+  border: 1px solid var(--ak-line-strong);
+  background: var(--ak-surface);
+  color: var(--ak-ink);
+  box-shadow: 0 1px 1px rgba(16, 24, 40, .04);
+  transition: transform .16s var(--ak-ease), box-shadow .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease, filter .16s ease;
+}
+.btn:hover {
+  background: var(--ak-brand-soft);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -10px rgba(16, 24, 40, .35);
+}
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-brand) 36%, transparent); outline-offset: 2px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 22px -12px var(--ak-brand-glow), 0 2px 4px -2px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08) saturate(1.06);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 16px 26px -12px var(--ak-brand-glow);
+}
+.btn-wa, .btn-success {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 12px 22px -12px rgba(21, 128, 61, .7);
+}
+.btn-wa:hover, .btn-success:hover {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08);
+}
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--ak-brand-soft); border-color: transparent; box-shadow: none; }
+.btn-danger:hover, .btn.danger:hover { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.btn-sm, .btn.small { border-radius: 8px; }
+.btn[disabled], .btn:disabled { transform: none; filter: none; box-shadow: none; }
+
+/* --------------------------------------------------------- badges and chips */
+.badge, .chip, .pill, .status-pill, [class*="role-badge"] {
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 11px;
+  padding: 3px 9px;
+  line-height: 1.35;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
+}
+.chip {
+  background: linear-gradient(135deg, var(--ak-brand-soft) 0%, var(--ak-brand-soft-2) 100%);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+}
+/* Vibrant status gradients for chips and badges */
+:is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #b45309;
+  border: 1px solid #fde68a;
+  box-shadow: 0 1px 2px rgba(245, 158, 11, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  box-shadow: 0 1px 2px rgba(239, 68, 68, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 1px 2px rgba(59, 130, 246, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, rgba(5, 150, 105, .28) 0%, rgba(5, 150, 105, .14) 100%);
+  color: #6ee7b7;
+  border-color: rgba(5, 150, 105, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, rgba(217, 119, 6, .28) 0%, rgba(217, 119, 6, .14) 100%);
+  color: #fde68a;
+  border-color: rgba(217, 119, 6, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, rgba(220, 38, 38, .28) 0%, rgba(220, 38, 38, .14) 100%);
+  color: #fca5a5;
+  border-color: rgba(220, 38, 38, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, rgba(37, 99, 235, .28) 0%, rgba(37, 99, 235, .14) 100%);
+  color: #93c5fd;
+  border-color: rgba(37, 99, 235, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, rgba(148, 163, 184, .2) 0%, rgba(148, 163, 184, .08) 100%);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, .3);
+}
+
+/* -------------------------------------------------------------------- tabs */
+.tab-btn { border-radius: 10px 10px 0 0; font-weight: 600; transition: color .15s ease, background-color .15s ease; }
+.tab-btn:hover { background: var(--ak-surface-2); }
+.tab-btn.active {
+  color: var(--ak-brand-strong);
+  background: linear-gradient(180deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 100%);
+  border-bottom-color: var(--ak-brand-strong);
+}
+.tabs .tab {
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  padding: 6px 14px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tabs .tab:hover { border-color: var(--ak-brand-line); background: var(--ak-brand-soft); }
+.tabs .tab.active {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+
+/* ------------------------------------------------------------------ tables */
+table, .data-table { font-variant-numeric: tabular-nums; }
+th, .table th, .data-table th {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface-2)) 0%, color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2)) 100%);
+  color: var(--ak-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  padding: 13px 18px;
+}
+:root[data-theme="dark"] :is(th, .table th, .data-table th),
+body[data-theme="dark"] :is(th, .table th, .data-table th) {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface-2)) 0%, var(--ak-surface-2) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+td, .table td, .data-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-line) 75%, transparent);
+}
+tbody tr { transition: background-color .14s ease; }
+tbody tr:hover > td, .table tr:hover td, .data-table tr:hover td, tr.clickable:hover td {
+  background: color-mix(in oklab, var(--ak-brand) 6%, var(--ak-surface));
+}
+
+/* ------------------------------------------------------------------- forms */
+.input, .select, .textarea, .search, .form-control,
+.field input, .field select, .field textarea,
+.toolbar input, .toolbar select, .item-row input, .item-row select {
+  border: 1px solid var(--ak-line-strong);
+  border-radius: var(--ak-radius-sm);
+  background-color: var(--ak-surface);
+  color: var(--ak-ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:hover, .select:hover, .textarea:hover, .search:hover, .form-control:hover,
+.field input:hover, .field select:hover, .field textarea:hover,
+.toolbar input:hover, .toolbar select:hover {
+  border-color: color-mix(in oklab, var(--ak-brand) 42%, var(--ak-line-strong));
+}
+.input:focus, .select:focus, .textarea:focus, .search:focus, .form-control:focus,
+.field input:focus, .field select:focus, .field textarea:focus,
+.toolbar input:focus, .toolbar select:focus, .item-row input:focus, .item-row select:focus {
+  outline: none;
+  border-color: var(--ak-brand-strong);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ak-brand) 18%, transparent);
+}
+.field input[type="checkbox"], .field input[type="radio"] { box-shadow: none; }
+
+/* ------------------------------------------------------- modals and drawers */
+.modal-overlay, .modal-backdrop, .modal-shade, .drawer-overlay {
+  background: rgba(9, 13, 26, .58);
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+  backdrop-filter: blur(7px) saturate(120%);
+}
+.modal, .modal-box, .modal-card {
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  box-shadow: var(--ak-shadow-3);
+}
+.drawer-panel { box-shadow: var(--ak-shadow-3); border-left: 1px solid var(--ak-line); }
+.modal-head, .modal-header, .modal-box-header, .drawer-header {
+  background: linear-gradient(135deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  border-bottom: 1px solid var(--ak-line);
+}
+.modal-head, .modal-header, .modal-box-header { border-radius: 20px 20px 0 0; }
+.modal-title, .modal-head h2, .modal-header h2 { font-weight: 750; letter-spacing: -.01em; }
+.modal-foot, .modal-footer, .modal-box-footer, .drawer-footer { background: var(--ak-surface-2); border-top: 1px solid var(--ak-line); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 20px 20px; }
+
+/* ------------------------------------------------------------- hero banner */
+.hero-banner {
+  background-color: var(--ak-brand-strong);
+  background-image:
+    radial-gradient(60% 130% at 100% 0%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(55% 100% at 0% 100%, rgba(0, 0, 0, .26) 0%, rgba(0, 0, 0, 0) 60%),
+    var(--ak-grad-brand);
+  color: #fff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 26px 48px -26px var(--ak-brand-glow);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+}
+.hero-banner h1, .hero-banner h2, .hero-banner h3, .hero-banner p { color: #fff; }
+/* On the banner: the first (or primary) button is solid white, the others are glass. */
+.hero-banner .btn {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .4);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hero-banner .btn:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .6); color: #fff; filter: none; }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: #fff;
+  border-color: transparent;
+  color: var(--ak-brand-deep);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .45);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: #fff;
+  color: var(--ak-brand-strong);
+}
+
+/* ----------------------------------------------- notices, toasts and empties */
+.notice {
+  border-radius: 14px;
+  border: 1px solid var(--ak-brand-line);
+  border-left: 4px solid var(--ak-brand-strong);
+  background: linear-gradient(90deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 45%, var(--ak-surface) 100%);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+.notice-info { border-color: #bfdbfe; border-left-color: #2563eb; background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 45%, var(--ak-surface) 100%); color: #1e3a8a; }
+.notice-warn { border-color: #fde68a; border-left-color: #d97706; background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 45%, var(--ak-surface) 100%); color: #78350f; }
+.notice.danger, .notice-danger { border-color: #fecaca; border-left-color: #dc2626; background: linear-gradient(90deg, #fee2e2 0%, #fef2f2 45%, var(--ak-surface) 100%); color: #7f1d1d; }
+:root[data-theme="dark"] .notice { color: var(--ak-ink-2); }
+:root[data-theme="dark"] .notice-info { border-color: rgba(59, 130, 246, .38); border-left-color: #3b82f6; background: linear-gradient(90deg, rgba(37, 99, 235, .24) 0%, rgba(37, 99, 235, .08) 55%, transparent 100%); color: #bfdbfe; }
+:root[data-theme="dark"] .notice-warn { border-color: rgba(217, 119, 6, .42); border-left-color: #f59e0b; background: linear-gradient(90deg, rgba(217, 119, 6, .24) 0%, rgba(217, 119, 6, .08) 55%, transparent 100%); color: #fde68a; }
+:root[data-theme="dark"] :is(.notice.danger, .notice-danger) { border-color: rgba(244, 63, 94, .42); border-left-color: #f43f5e; background: linear-gradient(90deg, rgba(225, 29, 72, .24) 0%, rgba(225, 29, 72, .08) 55%, transparent 100%); color: #fecdd3; }
+:root[data-theme="dark"] .notice a { color: inherit; text-decoration: underline; }
+.toast, .toast-msg { border-radius: 12px; box-shadow: var(--ak-shadow-3); }
+.empty { color: var(--ak-muted); }
+
+/* ------------------------------------------------------------------ motion */
+@keyframes ak-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop.open > .modal, .modal-shade.open > .modal, .modal-overlay > .modal-box, .modal-overlay > .modal-card { animation: ak-pop .2s var(--ak-ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .kpi-card, .btn, .nav-item { transition: none; }
+  .kpi:hover, .kpi-card:hover, .btn:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------------- print */
+@media print {
+  body { background: #fff; }
+  .app-sidebar, .layout > .sidebar { background: #fff; color: #000; box-shadow: none; }
+}
+</style>
+<!-- /SHARED: ui/theme.css -->
+<!-- SHARED: ui/skins/darkroom.css (edit shared/ui/skins/darkroom.css, then run: npm run shared:sync) -->
+<style id="akc-darkroom">
+/* ==========================================================================
+   Identity: DARKROOM (photographers, studios, film and media production)
+
+   A studio: a film-black top bar and tab strip, a pale backdrop with one soft
+   light from above, KPI tiles like frames of 35 mm film (sprocket holes,
+   amber frame captions, thin white figures), black table heads.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary;
+   the captions use the app's --accent (safelight amber when it has none).
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Segoe UI Variable Display", "Helvetica Neue", "Segoe UI", var(--ak-font);
+  --ak-font-num: "Cascadia Mono", "SFMono-Regular", Consolas, "Roboto Mono", ui-monospace, monospace;
+  --ak-film: #111113;
+  --ak-film-2: #1d1d21;
+  --ak-safe: var(--accent, #f59e0b);
+  --ak-radius: 6px;
+  --ak-radius-sm: 4px;
+  --ak-tile-radius: 4px;
+  --ak-bg: #e9e9ed;
+  --ak-tile-ink: #fff;
+  --ak-tile-label: var(--ak-safe);
+  --ak-tile-foot: rgba(255, 255, 255, .72);
+  --ak-grad-sidebar: linear-gradient(180deg, var(--ak-film-2) 0%, var(--ak-film) 100%);
+}
+:root[data-theme="dark"], body[data-theme="dark"] { --ak-bg: #08080a; }
+body { background-image: radial-gradient(900px 440px at 50% -14%, #fff 0%, transparent 70%); }
+:root[data-theme="dark"] body, body[data-theme="dark"] { background-image: radial-gradient(900px 440px at 50% -14%, rgba(255, 255, 255, .09) 0%, transparent 70%); }
+
+/* ------------------------------------------- chrome: top bar, tabs, sidebar */
+.top-bar, .top-header, .main > .top {
+  background: var(--ak-film);
+  color: #fff;
+  border-image: none;
+  border-bottom: 1px solid #2c2c31;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.top-bar :is(h1, h2, .brand-info, .brand-info *, .page-title), .top-header .page-title, .main > .top h1 { color: #fff; font-weight: 300; letter-spacing: .02em; }
+.top-bar .brand-info :is(small, span, p, .brand-sub) { color: var(--ak-safe); font-family: var(--ak-font-num); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.top-bar .brand-icon { background: transparent; background-image: none; border-radius: 50%; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 6px var(--ak-film), inset 0 0 0 8px var(--ak-safe); color: #fff; }
+.top-bar .btn, .top-header .btn, .main > .top .btn { background: var(--ak-film-2); border-color: #3b3b42; color: #fff; box-shadow: none; }
+.top-bar .btn:hover, .top-header .btn:hover, .main > .top .btn:hover { background: #2a2a30; border-color: #fff; color: #fff; }
+.top-bar .btn-primary, .top-header .btn-primary, .main > .top .btn.primary { background-image: none; background-color: var(--ak-brand-strong); border-color: transparent; }
+.nav-tabs { background: var(--ak-film-2); border-bottom: 0; gap: 2px; box-shadow: inset 0 -1px 0 #2c2c31; }
+.nav-tabs .nav-tab {
+  color: rgba(255, 255, 255, .68);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--ak-font-num);
+  font-size: 11.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.nav-tabs .nav-tab:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.nav-tabs .nav-tab.active { color: #fff; background: transparent; box-shadow: inset 0 -3px 0 var(--ak-safe); }
+.app-sidebar, .layout > .sidebar { background-color: var(--ak-film); box-shadow: inset -1px 0 0 #2c2c31; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 0; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active { background-image: none; background-color: rgba(255, 255, 255, .08); border-radius: 0; box-shadow: inset 3px 0 0 var(--ak-safe); }
+
+/* ------------------------------------------------------- cards and panels */
+.card, .table-card, .data-card, .panel {
+  background-color: var(--ak-surface);
+  background-image: none;
+  border: 1px solid var(--ak-line);
+  border-radius: var(--ak-radius);
+  box-shadow: 0 24px 40px -32px rgba(0, 0, 0, .55);
+}
+.card-header, .card-head, .panel-header { background: transparent; border-bottom: 1px solid var(--ak-line); border-radius: 0; }
+.card-title, .panel-header :is(h2, h3, .panel-title) { font-weight: 600; letter-spacing: -.01em; }
+
+/* ----------------------------------------------------------- film frames */
+.kpi, .kpi-card, .card.kpi-card {
+  background-color: var(--ak-film);
+  /* sprocket holes along the top and bottom edge */
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 7px, rgba(255, 255, 255, .85) 7px 15px, transparent 15px 22px),
+    repeating-linear-gradient(90deg, transparent 0 7px, rgba(255, 255, 255, .85) 7px 15px, transparent 15px 22px);
+  background-size: 100% 6px, 100% 6px;
+  background-position: 0 6px, 0 calc(100% - 6px);
+  background-repeat: no-repeat;
+  border: 0;
+  box-shadow: 0 16px 24px -16px rgba(0, 0, 0, .85);
+  padding: 26px 16px 24px;
+}
+.kpi[class]::after, .kpi-card[class]::after, .kpi[class]::before, .kpi-card[class]::before { display: none; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent),
+:is(.kpi, .kpi-card):is(.alert, .is-alert, .urgent) { --ak-tile-label: #fb7185; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: 0 0 0 2px var(--ak-safe), 0 22px 28px -16px rgba(0, 0, 0, .9); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) { font-family: var(--ak-font-num); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 34px; font-weight: 300; letter-spacing: -.02em; text-shadow: none; }
+
+/* ------------------------------------------------ tables, buttons, labels */
+th, .table th { background: var(--ak-film); color: #fff; font-family: var(--ak-font-num); font-size: 10.5px; letter-spacing: .1em; border-bottom: 2px solid var(--ak-safe); }
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) { border-radius: var(--ak-radius); }
+.btn, .btn-sm, .btn.small { border-radius: 4px; }
+.btn-primary, .btn.primary { background-image: none; background-color: var(--ak-brand-strong); text-shadow: none; box-shadow: 0 10px 18px -12px var(--ak-brand-glow); }
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; }
+.badge, .chip, .pill, .status-pill { border-radius: 3px; font-family: var(--ak-font-num); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.tabs .tab { border-radius: 4px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-film); box-shadow: inset 0 -3px 0 var(--ak-safe); }
+.modal, .modal-box, .modal-card { border-radius: 6px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 6px 6px 0 0; background: var(--ak-film); color: #fff; border-bottom: 2px solid var(--ak-safe); }
+:is(.modal-head, .modal-header, .modal-box-header) :is(h2, h3, .modal-title) { color: #fff; font-weight: 300; letter-spacing: .02em; }
+:is(.modal-head, .modal-header, .modal-box-header) :is(.modal-close, .btn-close, button) { color: #fff; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 6px 6px; }
+.hero-banner { border-radius: 6px; background-image: none; background-color: var(--ak-film); box-shadow: inset 0 -3px 0 var(--ak-safe); }
+.hero-banner::before { display: none; }
+@media print {
+  .top-bar, .nav-tabs { background: #fff; color: #000; }
+  th, .table th { background: #fff; color: #000; }
+}
+</style>
+<!-- /SHARED: ui/skins/darkroom.css -->
+</head>
+<body data-boot="<?= bootJson ?>">
+
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-icon">📸</div>
+      <div class="brand-info">
+        <h1 id="app-title">AKcelerateHQ Photography &amp; Studio Shoot Manager</h1>
+        <p id="app-subtitle">Commercial Studio, Shoot Call Sheets, Gear Checkout &amp; Client Proofing</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-secondary" id="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">🌓</button>
+      <button class="btn btn-subtle" onclick="openSeedModal()">🌱 Seed Demo Data</button>
+      <button class="btn btn-primary" onclick="openModal('new-shoot-modal')">+ New Shoot</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs">
+    <div class="nav-tab active" data-tab="dashboard">📸 Dashboard &amp; Call Sheets</div>
+    <div class="nav-tab" data-tab="shoots">🎬 Shoots Directory</div>
+    <div class="nav-tab" data-tab="datebook">📅 Date Book</div>
+    <div class="nav-tab" data-tab="gear">🎒 Gear Checklists</div>
+    <div class="nav-tab" data-tab="shots">📋 Location Shot Lists</div>
+    <div class="nav-tab" data-tab="proofing">🖼️ Proofing Galleries</div>
+    <div class="nav-tab" data-tab="payments">💳 Milestone Billing</div>
+    <div class="nav-tab" data-tab="settings">⚙️ Settings &amp; Setup</div>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+
+    <!-- KPI Strips -->
+    <section class="kpi-grid">
+      <div class="kpi-card" id="kpi-active-shoots">
+        <div class="kpi-title">Active Shoots</div>
+        <div class="kpi-val" id="val-active-shoots">0</div>
+      </div>
+      <div class="kpi-card urgent" id="kpi-today-shoots">
+        <div class="kpi-title">Today's Shoots</div>
+        <div class="kpi-val" id="val-today-shoots">0</div>
+      </div>
+      <div class="kpi-card warning" id="kpi-upcoming-shoots">
+        <div class="kpi-title">Upcoming (7 Days)</div>
+        <div class="kpi-val" id="val-upcoming-shoots">0</div>
+      </div>
+      <div class="kpi-card urgent" id="kpi-pending-proofing">
+        <div class="kpi-title">Pending Proofing</div>
+        <div class="kpi-val" id="val-pending-proofing">0</div>
+      </div>
+      <div class="kpi-card warning" id="kpi-pending-gear">
+        <div class="kpi-title">Pending Gear Checks</div>
+        <div class="kpi-val" id="val-pending-gear">0</div>
+      </div>
+      <div class="kpi-card success" id="kpi-total-outstanding">
+        <div class="kpi-title">Outstanding Balance Due</div>
+        <div class="kpi-val" id="val-total-outstanding">₹0</div>
+      </div>
+    </section>
+
+    <!-- Tab: Dashboard -->
+    <section class="tab-pane active" id="tab-dashboard">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📅 Today's Scheduled Shoots &amp; Call Sheets</h2>
+          <button class="btn btn-subtle" onclick="openModal('new-shoot-modal')">+ Book Shoot</button>
+        </div>
+        <div class="table-container">
+          <table id="tbl-today-shoots">
+            <thead>
+              <tr>
+                <th>Booking Code</th>
+                <th>Client / Shoot Title</th>
+                <th>Shoot Type</th>
+                <th>Call Time</th>
+                <th>Venue / Location</th>
+                <th>Lead Photographer</th>
+                <th>Current Stage</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="8" class="empty-state">Loading today's call sheets...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🖼️ Client Proofing Gallery Attention Radar</h2>
+        </div>
+        <div class="table-container">
+          <table id="tbl-proofing-radar">
+            <thead>
+              <tr>
+                <th>Shoot Code</th>
+                <th>Client Name</th>
+                <th>Raw Uploads</th>
+                <th>Client Picks Count</th>
+                <th>Target Quota</th>
+                <th>Selection Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" class="empty-state">Loading proofing radar...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Shoots Directory -->
+    <section class="tab-pane" id="tab-datebook">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📅 Date Book</h2>
+          <button class="btn btn-secondary" onclick="loadDateBook()">Refresh</button>
+        </div>
+        <div class="dbk-body">
+        <p class="dbk-intro">Every booked day in the next 45 days, with the photographers still free. A photographer is booked once a day; a second, shorter shoot that day is booked only when you say so.</p>
+        <div class="dbk-check">
+          <label for="dbk-date"><b>Is a date free?</b></label>
+          <input type="date" id="dbk-date" class="form-control" style="max-width:190px;" onchange="loadDateBook()">
+        </div>
+        <div class="dbk-answer" id="dbk-answer" role="status"></div>
+        <div class="dbk-days" id="dbk-days"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-pane" id="tab-shoots">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🎬 All Shoot Bookings &amp; Production Pipeline</h2>
+          <div style="display:flex; gap:0.5rem;">
+            <input type="text" id="shoot-search" class="form-control" placeholder="Search shoot code, client, venue..." style="width:240px;" oninput="filterShoots()">
+            <button class="btn btn-primary" onclick="openModal('new-shoot-modal')">+ New Shoot</button>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="tbl-all-shoots">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Client Name</th>
+                <th>Contact</th>
+                <th>Shoot Type</th>
+                <th>Shoot Date</th>
+                <th>Venue</th>
+                <th>Total Fee</th>
+                <th>Balance Due</th>
+                <th>Stage</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="10" class="empty-state">Loading shoots...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Gear Checklists -->
+    <section class="tab-pane" id="tab-gear">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🎒 Production Gear &amp; Equipment Checklists</h2>
+          <div style="display:flex; gap:0.5rem;">
+            <select id="gear-shoot-filter" class="form-control" style="width:220px;" onchange="loadGearList()">
+              <option value="">All Shoots</option>
+            </select>
+            <button class="btn btn-primary" onclick="openModal('add-gear-modal')">+ Add Gear Item</button>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="tbl-gear">
+            <thead>
+              <tr>
+                <th>Gear ID</th>
+                <th>Shoot Code</th>
+                <th>Equipment Name</th>
+                <th>Category</th>
+                <th>Serial / Asset No.</th>
+                <th>Pre-Departure Check</th>
+                <th>Post-Shoot Return</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="8" class="empty-state">Loading gear checklists...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Location Shot Lists -->
+    <section class="tab-pane" id="tab-shots">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📋 Mandatory Scene &amp; Shot Lists</h2>
+          <div style="display:flex; gap:0.5rem;">
+            <select id="shots-shoot-filter" class="form-control" style="width:220px;" onchange="loadShotsList()">
+              <option value="">All Shoots</option>
+            </select>
+            <button class="btn btn-primary" onclick="openModal('add-shot-modal')">+ Add Shot</button>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="tbl-shots">
+            <thead>
+              <tr>
+                <th>Shot ID</th>
+                <th>Shoot Code</th>
+                <th>Scene / Key Moment</th>
+                <th>Priority</th>
+                <th>Props &amp; Styling Guide</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" class="empty-state">Loading shot lists...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Proofing Galleries -->
+    <section class="tab-pane" id="tab-proofing">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🖼️ Client Cloud Proofing Galleries &amp; Lock</h2>
+        </div>
+        <div class="table-container">
+          <table id="tbl-proofing">
+            <thead>
+              <tr>
+                <th>Gallery ID</th>
+                <th>Shoot Code</th>
+                <th>Gallery Link</th>
+                <th>Passcode</th>
+                <th>Raw Uploaded</th>
+                <th>Client Picks</th>
+                <th>Target Quota</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="9" class="empty-state">Loading proofing galleries...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Milestone Payments -->
+    <section class="tab-pane" id="tab-payments">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>💳 3-Tier Milestone Payments &amp; Delivery Releases</h2>
+          <select id="pmt-shoot-filter" class="form-control" style="width:220px;" onchange="loadPaymentsList()">
+            <option value="">All Shoots</option>
+          </select>
+        </div>
+        <div class="table-container">
+          <table id="tbl-payments">
+            <thead>
+              <tr>
+                <th>Receipt No</th>
+                <th>Shoot Code</th>
+                <th>Milestone Stage</th>
+                <th>Amount (₹)</th>
+                <th>Payment Date</th>
+                <th>Payment Mode</th>
+                <th>Payment Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="8" class="empty-state">Loading payment milestones...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Settings -->
+    <section class="tab-pane" id="tab-settings">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>⚙️ Studio Settings &amp; Setup</h2>
+        </div>
+        <div style="padding:1.5rem; max-width:600px;">
+          <div class="form-group">
+            <label>Studio Business Name</label>
+            <input type="text" id="setting-business-name" class="form-control" value="AKcelerateHQ Photography Studio">
+          </div>
+          <div class="form-group">
+            <label>Studio Studio / Bay Address</label>
+            <input type="text" id="setting-address" class="form-control" value="Studio Bay 4, Mehboob Studio, Bandra West, Mumbai 400050">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Currency</label>
+              <input type="text" id="setting-currency" class="form-control" value="INR">
+            </div>
+            <div class="form-group">
+              <label>Default Country Code</label>
+              <input type="text" id="setting-country" class="form-control" value="91">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()">Save Studio Branding</button>
+          <hr style="margin:2rem 0; border:none; border-top:1px solid var(--surface-border);">
+          <h3 style="margin-bottom:1rem; font-size:1rem;">Database &amp; Demo Utilities</h3>
+          <div style="display:flex; gap:1rem;">
+            <button class="btn btn-secondary" onclick="runSetupDatabase()">Set Up Database Sheets</button>
+            <button class="btn btn-subtle" onclick="openSeedModal()">🌱 Load Demo Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: New Shoot -->
+  <div class="modal-overlay" id="new-shoot-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🎬 Book New Shoot</h3>
+        <button class="btn btn-secondary" onclick="closeModal('new-shoot-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Client / Couple / Brand Name *</label>
+          <input type="text" id="shoot-client-name" class="form-control" placeholder="e.g. Rohan &amp; Tanya Wedding">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Client WhatsApp Phone *</label>
+            <input type="text" id="shoot-client-phone" class="form-control" placeholder="+919820011223">
+          </div>
+          <div class="form-group">
+            <label>Client Email</label>
+            <input type="email" id="shoot-client-email" class="form-control" placeholder="client@example.com">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Shoot Type *</label>
+            <select id="shoot-type" class="form-control">
+              <option value="Wedding">Wedding &amp; Reception</option>
+              <option value="Pre-Wedding">Pre-Wedding Shoot</option>
+              <option value="Fashion Portfolio">Fashion &amp; Editorial</option>
+              <option value="Product Commercial">Product &amp; E-Commerce</option>
+              <option value="Corporate Event">Corporate &amp; Conference</option>
+              <option value="Maternity / Baby">Maternity &amp; Newborn</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Shoot Date *</label>
+            <input type="date" id="shoot-date" class="form-control">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Call Time</label>
+            <input type="text" id="shoot-call-time" class="form-control" placeholder="e.g. 08:30 AM">
+          </div>
+          <div class="form-group">
+            <label>Lead Photographer</label>
+            <input type="text" id="shoot-lead" class="form-control" placeholder="e.g. Kabir Malhotra">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Venue / Location Address *</label>
+          <input type="text" id="shoot-location" class="form-control" placeholder="e.g. Taj Lands End, Bandra, Mumbai">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Total Package Fee (₹) *</label>
+            <input type="number" id="shoot-total-fee" class="form-control" placeholder="150000" oninput="updateDepositCalc()">
+          </div>
+          <div class="form-group">
+            <label>Advance Deposit (₹)</label>
+            <input type="number" id="shoot-advance" class="form-control" placeholder="45000">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Production Notes &amp; Scope</label>
+          <textarea id="shoot-notes" class="form-control" rows="2" placeholder="e.g. 3-camera team, drone clearance required..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('new-shoot-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitNewShoot()">Create Booking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Gear Item -->
+  <div class="modal-overlay" id="add-gear-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🎒 Add Gear Item</h3>
+        <button class="btn btn-secondary" onclick="closeModal('add-gear-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Assign to Shoot *</label>
+          <select id="modal-gear-shoot-id" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label>Equipment / Item Name *</label>
+          <input type="text" id="gear-name" class="form-control" placeholder="e.g. Sony A7 IV Camera Body #2">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="gear-cat" class="form-control">
+              <option value="Camera Body">Camera Body</option>
+              <option value="Lens">Lens</option>
+              <option value="Lighting &amp; Modifiers">Lighting &amp; Modifiers</option>
+              <option value="Drone">Drone</option>
+              <option value="Audio">Audio &amp; Mics</option>
+              <option value="Batteries &amp; Cards">Batteries &amp; Cards</option>
+              <option value="Tripod &amp; Gimbal">Tripod &amp; Gimbal</option>
+              <option value="General Equipment">General Equipment</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Serial / Asset Barcode</label>
+            <input type="text" id="gear-serial" class="form-control" placeholder="e.g. SN-88319">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('add-gear-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitAddGear()">Add to Checklist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Shot Item -->
+  <div class="modal-overlay" id="add-shot-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📋 Add Mandatory Shot Scene</h3>
+        <button class="btn btn-secondary" onclick="closeModal('add-shot-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Assign to Shoot *</label>
+          <select id="modal-shot-shoot-id" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label>Scene / Key Moment Description *</label>
+          <input type="text" id="shot-scene" class="form-control" placeholder="e.g. Groom Vintage Car Entry with Pyro Smoke">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Priority</label>
+            <select id="shot-priority" class="form-control">
+              <option value="Mandatory">Mandatory (Must Not Miss)</option>
+              <option value="High">High Priority</option>
+              <option value="Creative">Creative / Candid</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Props &amp; Lens Recommendation</label>
+            <input type="text" id="shot-props" class="form-control" placeholder="e.g. 85mm f/1.4, Smoke bombs">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('add-shot-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitAddShot()">Add Scene to List</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Record Payment -->
+  <div class="modal-overlay" id="record-payment-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>💳 Record Milestone Payment</h3>
+        <button class="btn btn-secondary" onclick="closeModal('record-payment-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pay-record-id">
+        <div class="form-group">
+          <label>Milestone Stage</label>
+          <input type="text" id="pay-milestone-label" class="form-control" readonly>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Amount (₹) *</label>
+            <input type="number" id="pay-amount" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Payment Date</label>
+            <input type="date" id="pay-date" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Payment Mode</label>
+          <select id="pay-mode" class="form-control">
+            <option value="UPI">UPI (Google Pay, PhonePe, Paytm)</option>
+            <option value="NEFT/RTGS">NEFT / RTGS Bank Transfer</option>
+            <option value="Credit Card">Credit / Debit Card</option>
+            <option value="Cash">Cash</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment Notes / Transaction UTR</label>
+          <input type="text" id="pay-notes" class="form-control" placeholder="e.g. Axis Bank UTR 991204812">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('record-payment-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitRecordPayment()">Confirm Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Proofing Gallery -->
+  <div class="modal-overlay" id="edit-proofing-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🖼️ Edit Proofing Gallery</h3>
+        <button class="btn btn-secondary" onclick="closeModal('edit-proofing-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="proof-shoot-id">
+        <div class="form-group">
+          <label>Cloud Gallery Link (Pixieset, Google Drive, Pic-Time)</label>
+          <input type="url" id="proof-url" class="form-control" placeholder="https://gallery.pixieset.com/client-shoot">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Access Passcode / PIN</label>
+            <input type="text" id="proof-passcode" class="form-control" placeholder="e.g. 448120">
+          </div>
+          <div class="form-group">
+            <label>Total Raw Uploads</label>
+            <input type="number" id="proof-raw-count" class="form-control" placeholder="450">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Target Client Picks Quota</label>
+            <input type="number" id="proof-target-picks" class="form-control" placeholder="50">
+          </div>
+          <div class="form-group">
+            <label>Current Selected Picks</label>
+            <input type="number" id="proof-selected-picks" class="form-control" placeholder="42">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Selection Status</label>
+          <select id="proof-status" class="form-control">
+            <option value="Open">Open for Client Review</option>
+            <option value="Reviewing">Client Reviewing in Progress</option>
+            <option value="Locked for Edit">Locked for Edit (Retouching Started)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Client Selection Notes</label>
+          <textarea id="proof-notes" class="form-control" rows="2" placeholder="Feedback or special retouching requests..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('edit-proofing-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitEditProofing()">Save Gallery</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: WhatsApp Preview -->
+  <div class="modal-overlay" id="wa-preview-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>💬 WhatsApp Client Message</h3>
+        <button class="btn btn-secondary" onclick="closeModal('wa-preview-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Recipient Phone Number</label>
+          <input type="text" id="wa-phone" class="form-control">
+        </div>
+        <div class="form-group">
+          <label>Message Draft</label>
+          <textarea id="wa-text" class="form-control" rows="10" readonly style="font-family:monospace; font-size:0.8125rem;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('wa-preview-modal')">Close</button>
+        <button class="btn btn-whatsapp" onclick="copyAndOpenWhatsApp()">Open in WhatsApp ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Seed Confirmation -->
+  <div class="modal-overlay" id="seed-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🌱 Seed Demo Studio Data</h3>
+        <button class="btn btn-secondary" onclick="closeModal('seed-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:1rem; font-size:0.875rem; color:var(--text-muted);">
+          This will populate your database sheets with 3 realistic photo shoots (Wedding, Fashion Lookbook, Product Commercial), gear checklists, location shot lists, proofing galleries, and milestone payments.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('seed-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmSeedData()">Load Demo Data</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /** Text for HTML: every value from the server goes through this before it is put into a page template. */
+    function escHtml_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    /** A value for an inline handler (onclick="f(…)"): a JS string literal, escaped for the attribute. */
+    function jsArg_(v) { return escHtml_(JSON.stringify(v == null ? '' : v)); }
+
+    // Synchronous plain-file check
+    if (!window.__localindex && (!window.google || !window.google.script)) {
+      const banner = document.createElement('div');
+      banner.id = 'gas-not-connected';
+      banner.className = 'notice warn';
+      banner.setAttribute('role', 'alert');
+      banner.style.margin = '12px 16px 0';
+      banner.textContent = 'Not connected to Google Apps Script. Open localindex.html in this app folder for the local preview, or copy the published template.';
+      document.body.prepend(banner);
+    }
+
+    // --- Global App State & API Adapter ---
+    let ALL_SHOOTS = [];
+    let ALL_GEAR = [];
+    let ALL_SHOTS = [];
+    let ALL_PROOFING = [];
+    let ALL_PAYMENTS = [];
+
+    function apiCall(endpoint, params = {}) {
+      return new Promise((resolve, reject) => {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(res => {
+              if (res && res.ok) resolve(res.data);
+              else reject(Object.assign(new Error(res && res.error ? res.error.message : 'Server error'), { code: res && res.error && res.error.code }));
+            })
+            .withFailureHandler(err => reject(err))
+            .api(endpoint, params);
+        } else if (typeof window.api === 'function') {
+          window.api(endpoint, params).then(res => {
+            if (res && res.ok) resolve(res.data);
+            else reject(Object.assign(new Error(res && res.error ? res.error.message : 'Local API error'), { code: res && res.error && res.error.code }));
+          }).catch(reject);
+        } else if (window.__localindex && window.__localindex.call) {
+          window.__localindex.call('api', [endpoint, params]).then(res => {
+            if (res && res.ok) resolve(res.data);
+            else reject(Object.assign(new Error(res && res.error ? res.error.message : 'Local index error'), { code: res && res.error && res.error.code }));
+          }).catch(reject);
+        } else {
+          resolve({ mock: true });
+        }
+      });
+    }
+
+    // --- Navigation Tabs ---
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        const target = tab.getAttribute('data-tab');
+        const pane = document.getElementById('tab-' + target);
+        if (pane) pane.classList.add('active');
+
+        if (target === 'dashboard') loadDashboard();
+        else if (target === 'shoots') loadShootsList();
+        else if (target === 'datebook') loadDateBook();
+        else if (target === 'gear') loadGearList();
+        else if (target === 'shots') loadShotsList();
+        else if (target === 'proofing') loadProofingList();
+        else if (target === 'payments') loadPaymentsList();
+      });
+    });
+
+    // --- Date Book ---
+    let lastShootPayload_ = null;
+
+    function dbkShoot_(x) {
+      return `<div class="dbk-shoot"><b>${escHtml_(x.lead || 'No photographer yet')}</b> · ${escHtml_(x.shootType)} for ${escHtml_(x.clientName)}${x.callTime ? ' · ' + escHtml_(x.callTime) : ''}${x.location ? ' · ' + escHtml_(x.location) : ''}${x.warn ? `<div class="dbk-warn">${escHtml_(x.warn)}</div>` : ''}</div>`;
+    }
+
+    async function loadDateBook() {
+      const box = document.getElementById('dbk-days');
+      if (!box) return;
+      const asked = document.getElementById('dbk-date').value;
+      try {
+        const r = await apiCall('shoots.dateBook', asked ? { date: asked } : {});
+        const answer = document.getElementById('dbk-answer');
+        if (r.check) {
+          const busy = r.check.busy.map(x => (x.lead || 'Unassigned') + ' (' + x.shootType + (x.callTime ? ', ' + x.callTime : '') + ')');
+          answer.textContent = r.check.weekday + ' ' + r.check.label + ': '
+            + (r.check.free.length ? 'free: ' + r.check.free.join(', ') : (r.team.length ? 'every photographer is booked' : 'no photographers named yet'))
+            + (busy.length ? ' · booked: ' + busy.join(', ') : '');
+        } else {
+          answer.textContent = '';
+        }
+        box.innerHTML = r.booked.length
+          ? r.booked.map(d => `<div class="dbk-day" data-date="${escHtml_(d.date)}"><div class="dbk-date">${escHtml_(d.weekday)} ${escHtml_(d.label)}<small>${d.daysLeft === 0 ? 'today' : d.daysLeft === 1 ? 'tomorrow' : 'in ' + escHtml_(d.daysLeft) + ' days'}</small></div><div>${d.shoots.map(dbkShoot_).join('')}${r.team.length ? `<div class="dbk-free">${d.free.length ? 'Free: ' + escHtml_(d.free.join(', ')) : 'Every photographer is booked'}</div>` : ''}</div></div>`).join('')
+          : '<div class="dbk-empty">No shoots booked in the next ' + escHtml_(r.days) + ' days.</div>';
+      } catch (e) {
+        box.innerHTML = '<div class="dbk-empty">' + escHtml_(e.message || e) + '</div>';
+      }
+    }
+
+    // --- Modal Helpers ---
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('open');
+      if (id === 'add-gear-modal' || id === 'add-shot-modal') {
+        populateShootSelectors();
+      }
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+    }
+
+    function populateShootSelectors() {
+      const gearSelect = document.getElementById('modal-gear-shoot-id');
+      const shotSelect = document.getElementById('modal-shot-shoot-id');
+      const opts = ALL_SHOOTS.map(s => '<option value="' + escHtml_(s.id) + '">' + escHtml_(s.code) + ' — ' + escHtml_(s.clientName) + '</option>').join('');
+      if (gearSelect) gearSelect.innerHTML = opts;
+      if (shotSelect) shotSelect.innerHTML = opts;
+    }
+
+    function updateDepositCalc() {
+      const total = Number(document.getElementById('shoot-total-fee').value) || 0;
+      const advField = document.getElementById('shoot-advance');
+      if (advField && !advField.value) {
+        advField.value = Math.round(total * 0.30);
+      }
+    }
+
+    // --- Formatters ---
+    function fmtDate(d) {
+      if (!d) return '—';
+      const str = String(d).slice(0, 10);
+      const parts = str.split('-');
+      if (parts.length === 3) return parts[2] + '/' + parts[1] + '/' + parts[0];
+      return str;
+    }
+
+    function fmtCur(n) {
+      return '₹' + (Number(n) || 0).toLocaleString('en-IN');
+    }
+
+    // --- Data Loaders ---
+    async function loadDashboard() {
+      try {
+        const res = await apiCall('dashboard.get', {});
+        if (res && res.kpis) {
+          document.getElementById('val-active-shoots').textContent = res.kpis.activeShoots;
+          document.getElementById('val-today-shoots').textContent = res.kpis.shootsToday;
+          document.getElementById('val-upcoming-shoots').textContent = res.kpis.upcomingShoots;
+          document.getElementById('val-pending-proofing').textContent = res.kpis.pendingProofing;
+          document.getElementById('val-pending-gear').textContent = res.kpis.pendingGearChecks;
+          document.getElementById('val-total-outstanding').textContent = fmtCur(res.kpis.totalOutstanding);
+        }
+
+        renderTodayShoots(res.shootsToday || []);
+        renderProofingRadar(res.pendingProofing || []);
+      } catch (e) {
+        console.error('Failed loading dashboard:', e);
+      }
+    }
+
+    function renderTodayShoots(list) {
+      const tbody = document.querySelector('#tbl-today-shoots tbody');
+      if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No photo shoots listed for today. All equipment secured.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(s => `
+        <tr>
+          <td><strong>${escHtml_(s.code)}</strong></td>
+          <td>${escHtml_(s.clientName)}</td>
+          <td><span class="badge badge-info">${escHtml_(s.shootType)}</span></td>
+          <td>${escHtml_(s.callTime || '09:00 AM')}</td>
+          <td>${escHtml_(s.location)}</td>
+          <td>${escHtml_(s.assignedLead || 'Lead')}</td>
+          <td><span class="badge badge-primary">${escHtml_(s.stage)}</span></td>
+          <td>
+            <button class="btn btn-whatsapp" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="openWhatsAppModal(${jsArg_(s.id)}, 'booking')">WhatsApp</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderProofingRadar(list) {
+      const tbody = document.querySelector('#tbl-proofing-radar tbody');
+      if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No pending client proofing reviews. All selections up to date.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(p => {
+        const shoot = ALL_SHOOTS.find(s => s.id === p.shootId) || {};
+        return `
+          <tr>
+            <td><strong>${escHtml_(shoot.code || p.shootId)}</strong></td>
+            <td>${escHtml_(shoot.clientName || 'Client')}</td>
+            <td>${escHtml_(p.totalRawUploaded || 0)} photos</td>
+            <td><strong>${escHtml_(p.clientSelectedCount || 0)}</strong></td>
+            <td>${escHtml_(p.targetPicksCount || 50)}</td>
+            <td><span class="badge badge-warning">${escHtml_(p.selectionStatus)}</span></td>
+            <td>
+              <button class="btn btn-primary" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="lockProofingSelection(${jsArg_(p.shootId)})">Lock Picks</button>
+              <button class="btn btn-whatsapp" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="openWhatsAppModal(${jsArg_(p.shootId)}, 'proofing')">WhatsApp Link</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadShootsList() {
+      try {
+        ALL_SHOOTS = await apiCall('shoots.list', {}) || [];
+        renderShootsTable(ALL_SHOOTS);
+        updateFilterDropdowns();
+      } catch (e) {
+        console.error('Failed loading shoots:', e);
+      }
+    }
+
+    function renderShootsTable(list) {
+      const tbody = document.querySelector('#tbl-all-shoots tbody');
+      if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="empty-state">No shoots found. Click "+ New Shoot" to book.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(s => `
+        <tr>
+          <td><strong>${escHtml_(s.code)}</strong></td>
+          <td>${escHtml_(s.clientName)}</td>
+          <td>${escHtml_(s.clientPhone || '—')}</td>
+          <td><span class="badge badge-info">${escHtml_(s.shootType)}</span></td>
+          <td>${escHtml_(fmtDate(s.shootDate))}</td>
+          <td>${escHtml_(s.location)}</td>
+          <td>${escHtml_(fmtCur(s.totalPackageFee))}</td>
+          <td style="color:${escHtml_(Number(s.balanceDue) > 0 ? '#b91c1c' : '#15803d')}; font-weight:600;">${escHtml_(fmtCur(s.balanceDue))}</td>
+          <td><span class="badge ${escHtml_(s.stage === 'Delivered' ? 'badge-success' : 'badge-primary')}">${escHtml_(s.stage)}</span></td>
+          <td style="white-space:nowrap;">
+            <select class="form-control" style="width:130px; display:inline-block; padding:0.25rem; font-size:0.75rem;" onchange="advanceStage(${jsArg_(s.id)}, this.value)">
+              <option value="" disabled selected>Stage...</option>
+              <option value="Booked">Booked</option>
+              <option value="Shot Completed">Shot Done</option>
+              <option value="Culling">Culling</option>
+              <option value="Client Proofing">Proofing</option>
+              <option value="Retouching">Retouching</option>
+              <option value="Delivered">Delivered</option>
+            </select>
+            <button class="btn btn-whatsapp" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="openWhatsAppModal(${jsArg_(s.id)}, 'booking')">WA</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filterShoots() {
+      const q = (document.getElementById('shoot-search').value || '').toLowerCase();
+      const filtered = ALL_SHOOTS.filter(s =>
+        (s.clientName && s.clientName.toLowerCase().includes(q)) ||
+        (s.code && s.code.toLowerCase().includes(q)) ||
+        (s.location && s.location.toLowerCase().includes(q))
+      );
+      renderShootsTable(filtered);
+    }
+
+    function updateFilterDropdowns() {
+      const gearSel = document.getElementById('gear-shoot-filter');
+      const shotSel = document.getElementById('shots-shoot-filter');
+      const pmtSel = document.getElementById('pmt-shoot-filter');
+      const opts = '<option value="">All Shoots</option>' + ALL_SHOOTS.map(s => '<option value="' + escHtml_(s.id) + '">' + escHtml_(s.code) + ' — ' + escHtml_(s.clientName) + '</option>').join('');
+      if (gearSel) gearSel.innerHTML = opts;
+      if (shotSel) shotSel.innerHTML = opts;
+      if (pmtSel) pmtSel.innerHTML = opts;
+    }
+
+    async function loadGearList() {
+      const shootId = document.getElementById('gear-shoot-filter').value;
+      try {
+        ALL_GEAR = await apiCall('gear.list', { shootId }) || [];
+        const tbody = document.querySelector('#tbl-gear tbody');
+        if (!ALL_GEAR || ALL_GEAR.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No equipment checklists found for this selection.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = ALL_GEAR.map(g => `
+          <tr>
+            <td><strong>${escHtml_(g.id)}</strong></td>
+            <td>${escHtml_(g.shootId)}</td>
+            <td>${escHtml_(g.gearName)}</td>
+            <td><span class="badge badge-neutral">${escHtml_(g.category)}</span></td>
+            <td>${escHtml_(g.serialNo || '—')}</td>
+            <td>
+              <input type="checkbox" ${escHtml_(g.preDepartureCheck ? 'checked' : '')} onchange="toggleGearCheck(${jsArg_(g.id)}, 'pre')">
+              ${g.preDepartureCheck ? '<span style="color:#15803d; font-size:0.75rem;">Verified</span>' : '<span style="color:#b45309; font-size:0.75rem;">Pending</span>'}
+            </td>
+            <td>
+              <input type="checkbox" ${escHtml_(g.postShootCheck ? 'checked' : '')} onchange="toggleGearCheck(${jsArg_(g.id)}, 'post')">
+              ${g.postShootCheck ? '<span style="color:#15803d; font-size:0.75rem;">Secured</span>' : '<span style="color:#64748b; font-size:0.75rem;">Unchecked</span>'}
+            </td>
+            <td>
+              <span style="font-size:0.75rem; color:var(--text-muted);">${escHtml_(g.notes || '—')}</span>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        console.error('Failed loading gear list:', e);
+      }
+    }
+
+    async function toggleGearCheck(id, type) {
+      try {
+        await apiCall('gear.toggle', { id, type });
+        loadGearList();
+      } catch (e) {
+        alert('Could not update gear check: ' + (e.message || e));
+      }
+    }
+
+    async function loadShotsList() {
+      const shootId = document.getElementById('shots-shoot-filter').value;
+      try {
+        ALL_SHOTS = await apiCall('shots.list', { shootId }) || [];
+        const tbody = document.querySelector('#tbl-shots tbody');
+        if (!ALL_SHOTS || ALL_SHOTS.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No shot scenes found for this selection.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = ALL_SHOTS.map(s => `
+          <tr>
+            <td><strong>${escHtml_(s.id)}</strong></td>
+            <td>${escHtml_(s.shootId)}</td>
+            <td><strong>${escHtml_(s.scene)}</strong></td>
+            <td><span class="badge ${escHtml_(s.priority === 'Mandatory' ? 'badge-danger' : (s.priority === 'High' ? 'badge-warning' : 'badge-info'))}">${escHtml_(s.priority)}</span></td>
+            <td>${escHtml_(s.propsStyling || '—')}</td>
+            <td><span class="badge ${escHtml_(s.status === 'Captured' ? 'badge-success' : 'badge-neutral')}">${escHtml_(s.status)}</span></td>
+            <td>
+              <button class="btn btn-subtle" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="toggleShotStatus(${jsArg_(s.id)}, ${jsArg_(s.status === 'Captured' ? 'Pending' : 'Captured')})">
+                ${escHtml_(s.status === 'Captured' ? 'Mark Pending' : 'Mark Captured ✓')}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        console.error('Failed loading shot list:', e);
+      }
+    }
+
+    async function toggleShotStatus(id, newStatus) {
+      try {
+        await apiCall('shots.updateStatus', { id, status: newStatus });
+        loadShotsList();
+      } catch (e) {
+        alert('Could not update shot status: ' + (e.message || e));
+      }
+    }
+
+    async function loadProofingList() {
+      try {
+        ALL_PROOFING = await apiCall('proofing.list', {}) || [];
+        const tbody = document.querySelector('#tbl-proofing tbody');
+        if (!ALL_PROOFING || ALL_PROOFING.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No client proofing galleries found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = ALL_PROOFING.map(p => {
+          const shoot = ALL_SHOOTS.find(s => s.id === p.shootId) || {};
+          return `
+            <tr>
+              <td><strong>${escHtml_(p.id)}</strong></td>
+              <td>${escHtml_(shoot.code || p.shootId)}</td>
+              <td><a href="${escHtml_(p.galleryUrl || '#')}" target="_blank" style="color:var(--primary); font-weight:600;">${escHtml_(p.galleryUrl ? 'Open Cloud Gallery ↗' : 'No link set')}</a></td>
+              <td><code>${escHtml_(p.passcode || '—')}</code></td>
+              <td>${escHtml_(p.totalRawUploaded || 0)}</td>
+              <td><strong>${escHtml_(p.clientSelectedCount || 0)}</strong></td>
+              <td>${escHtml_(p.targetPicksCount || 50)}</td>
+              <td><span class="badge ${escHtml_(p.selectionStatus === 'Locked for Edit' ? 'badge-success' : 'badge-warning')}">${escHtml_(p.selectionStatus)}</span></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-subtle" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="openEditProofingModal(${jsArg_(p.shootId)})">Edit / Quota</button>
+                ${p.selectionStatus !== 'Locked for Edit' ? `<button class="btn btn-primary" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="lockProofingSelection(${jsArg_(p.shootId)})">Lock Picks</button>` : ''}
+                <button class="btn btn-whatsapp" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="openWhatsAppModal(${jsArg_(p.shootId)}, 'proofing')">WA</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error('Failed loading proofing galleries:', e);
+      }
+    }
+
+    function openEditProofingModal(shootId) {
+      const p = ALL_PROOFING.find(g => g.shootId === shootId);
+      document.getElementById('proof-shoot-id').value = shootId;
+      if (p) {
+        document.getElementById('proof-url').value = p.galleryUrl || '';
+        document.getElementById('proof-passcode').value = p.passcode || '';
+        document.getElementById('proof-raw-count').value = p.totalRawUploaded || 0;
+        document.getElementById('proof-target-picks').value = p.targetPicksCount || 50;
+        document.getElementById('proof-selected-picks').value = p.clientSelectedCount || 0;
+        document.getElementById('proof-status').value = p.selectionStatus || 'Open';
+        document.getElementById('proof-notes').value = p.clientNotes || '';
+      } else {
+        document.getElementById('proof-url').value = '';
+        document.getElementById('proof-passcode').value = '';
+        document.getElementById('proof-raw-count').value = 0;
+        document.getElementById('proof-target-picks').value = 50;
+        document.getElementById('proof-selected-picks').value = 0;
+        document.getElementById('proof-status').value = 'Open';
+        document.getElementById('proof-notes').value = '';
+      }
+      openModal('edit-proofing-modal');
+    }
+
+    async function submitEditProofing() {
+      const shootId = document.getElementById('proof-shoot-id').value;
+      const params = {
+        shootId: shootId,
+        galleryUrl: document.getElementById('proof-url').value,
+        passcode: document.getElementById('proof-passcode').value,
+        totalRawUploaded: Number(document.getElementById('proof-raw-count').value) || 0,
+        targetPicksCount: Number(document.getElementById('proof-target-picks').value) || 50,
+        clientSelectedCount: Number(document.getElementById('proof-selected-picks').value) || 0,
+        selectionStatus: document.getElementById('proof-status').value,
+        clientNotes: document.getElementById('proof-notes').value
+      };
+      try {
+        await apiCall('proofing.update', params);
+        closeModal('edit-proofing-modal');
+        loadProofingList();
+      } catch (e) {
+        alert('Could not update proofing gallery: ' + (e.message || e));
+      }
+    }
+
+    async function lockProofingSelection(shootId) {
+      if (!confirm('Lock client picks for this gallery? This will freeze selections and advance shoot stage to Retouching.')) return;
+      try {
+        await apiCall('proofing.lock', { shootId });
+        loadProofingList();
+        loadDashboard();
+      } catch (e) {
+        alert('Could not lock proofing selection: ' + (e.message || e));
+      }
+    }
+
+    async function loadPaymentsList() {
+      const shootId = document.getElementById('pmt-shoot-filter').value;
+      try {
+        ALL_PAYMENTS = await apiCall('payments.list', { shootId }) || [];
+        const tbody = document.querySelector('#tbl-payments tbody');
+        if (!ALL_PAYMENTS || ALL_PAYMENTS.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No milestone payment records found for this selection.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = ALL_PAYMENTS.map(p => `
+          <tr>
+            <td><strong>${escHtml_(p.receiptNo)}</strong></td>
+            <td>${escHtml_(p.shootId)}</td>
+            <td>${escHtml_(p.milestone)}</td>
+            <td><strong>${escHtml_(fmtCur(p.amount))}</strong></td>
+            <td>${escHtml_(fmtDate(p.paymentDate))}</td>
+            <td><span class="badge badge-neutral">${escHtml_(p.paymentMode || '—')}</span></td>
+            <td><span class="badge ${escHtml_(p.paymentStatus === 'Paid' ? 'badge-success' : 'badge-warning')}">${escHtml_(p.paymentStatus)}</span></td>
+            <td>
+              ${p.paymentStatus !== 'Paid' ? `<button class="btn btn-primary" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="openRecordPaymentModal(${jsArg_(p.id)}, ${jsArg_(p.milestone)}, ${jsArg_(p.amount)})">Record Payment</button>` : '<span style="color:#15803d; font-size:0.75rem; font-weight:600;">✓ Settled</span>'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        console.error('Failed loading payments:', e);
+      }
+    }
+
+    function localDate(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function openRecordPaymentModal(id, milestone, amount) {
+      document.getElementById('pay-record-id').value = id;
+      document.getElementById('pay-milestone-label').value = milestone;
+      document.getElementById('pay-amount').value = amount;
+      document.getElementById('pay-date').value = localDate();
+      openModal('record-payment-modal');
+    }
+
+    async function submitRecordPayment() {
+      const id = document.getElementById('pay-record-id').value;
+      const amount = Number(document.getElementById('pay-amount').value) || 0;
+      const paymentDate = document.getElementById('pay-date').value;
+      const paymentMode = document.getElementById('pay-mode').value;
+      const notes = document.getElementById('pay-notes').value;
+
+      try {
+        await apiCall('payments.record', { id, amount, paymentDate, paymentMode, notes });
+        closeModal('record-payment-modal');
+        loadPaymentsList();
+        loadShootsList();
+        loadDashboard();
+      } catch (e) {
+        alert('Could not record payment: ' + (e.message || e));
+      }
+    }
+
+    async function advanceStage(id, stage) {
+      try {
+        await apiCall('shoots.updateStage', { id, stage });
+        loadShootsList();
+        loadDashboard();
+      } catch (e) {
+        alert('Could not advance stage: ' + (e.message || e));
+        loadShootsList();
+      }
+    }
+
+    async function submitNewShoot() {
+      const clientName = document.getElementById('shoot-client-name').value;
+      const clientPhone = document.getElementById('shoot-client-phone').value;
+      const clientEmail = document.getElementById('shoot-client-email').value;
+      const shootType = document.getElementById('shoot-type').value;
+      const shootDate = document.getElementById('shoot-date').value;
+      const callTime = document.getElementById('shoot-call-time').value;
+      const location = document.getElementById('shoot-location').value;
+      const lead = document.getElementById('shoot-lead').value;
+      const totalPackageFee = Number(document.getElementById('shoot-total-fee').value) || 0;
+      const advanceDeposit = Number(document.getElementById('shoot-advance').value) || 0;
+      const notes = document.getElementById('shoot-notes').value;
+
+      if (!clientName || !shootDate || !location || !totalPackageFee) {
+        alert('Please fill all required fields (Client Name, Shoot Date, Location, Total Fee).');
+        return;
+      }
+
+      try {
+        await apiCall('shoots.create', lastShootPayload_ = {
+          clientName,
+          clientPhone,
+          clientEmail,
+          shootType,
+          shootDate,
+          callTime,
+          location,
+          assignedLead: lead,
+          totalPackageFee,
+          advanceDeposit,
+          notes
+        });
+        closeModal('new-shoot-modal');
+        loadShootsList();
+        loadDashboard();
+      } catch (e) {
+        // The photographer already has a shoot that day: book a second, shorter one only if staff say so.
+        if (e && e.code === 'CONFLICT' && confirm(e.message + '\n\nBook anyway, as a second, shorter shoot that day?')) {
+          try {
+            await apiCall('shoots.create', Object.assign({}, lastShootPayload_, { allowSameDay: true }));
+            closeModal('new-shoot-modal');
+            loadShootsList();
+            loadDashboard();
+          } catch (e2) {
+            alert('Could not create shoot: ' + (e2.message || e2));
+          }
+          return;
+        }
+        alert('Could not create shoot: ' + (e.message || e));
+      }
+    }
+
+    async function submitAddGear() {
+      const shootId = document.getElementById('modal-gear-shoot-id').value;
+      const gearName = document.getElementById('gear-name').value;
+      const category = document.getElementById('gear-cat').value;
+      const serialNo = document.getElementById('gear-serial').value;
+
+      if (!shootId || !gearName) {
+        alert('Please select shoot and enter equipment name.');
+        return;
+      }
+
+      try {
+        await apiCall('gear.add', { shootId, gearName, category, serialNo });
+        closeModal('add-gear-modal');
+        loadGearList();
+      } catch (e) {
+        alert('Could not add gear: ' + (e.message || e));
+      }
+    }
+
+    async function submitAddShot() {
+      const shootId = document.getElementById('modal-shot-shoot-id').value;
+      const scene = document.getElementById('shot-scene').value;
+      const priority = document.getElementById('shot-priority').value;
+      const propsStyling = document.getElementById('shot-props').value;
+
+      if (!shootId || !scene) {
+        alert('Please select shoot and enter scene description.');
+        return;
+      }
+
+      try {
+        await apiCall('shots.add', { shootId, scene, priority, propsStyling });
+        closeModal('add-shot-modal');
+        loadShotsList();
+      } catch (e) {
+        alert('Could not add shot scene: ' + (e.message || e));
+      }
+    }
+
+    // --- WhatsApp Modal ---
+    async function openWhatsAppModal(refId, type) {
+      try {
+        const res = await apiCall('whatsapp.template', { refId, type });
+        if (res) {
+          document.getElementById('wa-phone').value = res.phone || '';
+          document.getElementById('wa-text').value = res.text || '';
+          openModal('wa-preview-modal');
+        }
+      } catch (e) {
+        alert('Could not generate WhatsApp template: ' + (e.message || e));
+      }
+    }
+
+    function copyAndOpenWhatsApp() {
+      const text = document.getElementById('wa-text').value;
+      const phone = document.getElementById('wa-phone').value.replace(/[^0-9]/g, '');
+      navigator.clipboard.writeText(text).then(() => {
+        const url = phone ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text) : 'https://wa.me/?text=' + encodeURIComponent(text);
+        window.open(url, '_blank');
+      }).catch(() => {
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+      });
+    }
+
+    // --- Demo Data & Settings ---
+    function openSeedModal() {
+      openModal('seed-modal');
+    }
+
+    async function confirmSeedData() {
+      try {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(() => {
+              closeModal('seed-modal');
+              loadDashboard();
+              loadShootsList();
+              alert('Sample demo studio data seeded successfully!');
+            })
+            .withFailureHandler(err => alert('Failed seeding demo data: ' + err))
+            .seedSampleData();
+        } else if (window.__localindex) {
+          await window.__localindex.api('seedSampleData', {});
+          closeModal('seed-modal');
+          loadDashboard();
+          loadShootsList();
+          alert('Sample demo studio data seeded successfully!');
+        }
+      } catch (e) {
+        alert('Could not seed demo data: ' + (e.message || e));
+      }
+    }
+
+    function runSetupDatabase() {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(res => alert('Database sheets created: ' + (res.join ? res.join(', ') : 'Done')))
+          .withFailureHandler(err => alert('Setup failed: ' + err))
+          .setupDatabase();
+      } else {
+        alert('Database sheets set up in mock mode.');
+      }
+    }
+
+    function saveSettings() {
+      alert('Studio branding settings saved successfully.');
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    }
+
+    // Initial Load
+    document.addEventListener('DOMContentLoaded', () => {
+      loadDashboard();
+      loadShootsList();
+    });
+  </script>
+<!-- SHARED: ui/inbox.js (edit shared/ui/inbox.js, then run: npm run shared:sync) -->
+<script id="akc-inbox">
+/* AKcelerateHQ in-app inbox: a bell in the page header with the signed-in person's notifications.
+   Shared by every kit app. Edit it only here (shared/ui/inbox.js), then run: npm run shared:sync.
+
+   Server side: the shared Notifications module. Routes notifications.list and notifications.markRead (role
+   "customer" and up; everyone only ever sees their own rows). Daily digests, follow-up reminders and every
+   NotificationsModule.notify() call land here, as well as in e-mail.
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in with textContent only, never as markup.
+   - It mounts itself (a page needs no markup for it) and stays hidden for a visitor without a role. */
+(function () {
+  'use strict';
+  if (window.AKC_INBOX) return; // one inbox per page
+
+  var POLL_MS = 5 * 60 * 1000;
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var state = { show: 'unread', items: [], unread: 0, open: false, mounted: false, loading: false, view: 'list', prefs: null };
+  var el = {};
+  /** The events a person can choose channels for (NotificationsModule.EVENTS on the server). WhatsApp is not offered:
+      the server stores that preference but does not send by WhatsApp. */
+  var EVENT_LABELS = {
+    followup: 'Follow-ups and daily digests', approval: 'Approvals needed', booking: 'New bookings',
+    payment: 'Payments received', lowStock: 'Low stock', jobFailed: 'Background job failures'
+  };
+  var CHANNELS = [['inapp', 'In app'], ['email', 'E-mail']];
+
+  var CSS = [
+    '.akc-inbox{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-inbox.akc-floating{position:fixed;top:12px;right:16px;z-index:1000;margin:0}',
+    '.akc-inbox-btn{position:relative;width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);' +
+      'background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;' +
+      'display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-inbox-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-inbox-btn:focus-visible,.akc-inbox-panel button:focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-inbox-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;' +
+      'background:#e11d48;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}',
+    '.akc-inbox-badge[hidden]{display:none}',
+    // Fixed and attached to the body (not the header): a header's stacking context would let later page content
+    // (KPI tiles with their own stacking) paint over the panel. open() places it under the bell.
+    '.akc-inbox-panel{position:fixed;top:64px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);' +
+      'display:flex;flex-direction:column;background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);' +
+      'border:1px solid var(--ak-line,#e3e8f2);border-radius:var(--ak-radius,16px);overflow:hidden;z-index:10000;text-align:left;' +
+      'box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));font-size:14px}',
+    '.akc-inbox-panel[hidden]{display:none}',
+    '.akc-inbox-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-inbox-head strong{flex:1;font-size:15px}',
+    '.akc-inbox-seg{display:inline-flex;border:1px solid var(--ak-line,#e3e8f2);border-radius:999px;overflow:hidden}',
+    '.akc-inbox-seg button{border:0;background:transparent;color:inherit;padding:4px 10px;font-size:12px;cursor:pointer}',
+    '.akc-inbox-seg button[aria-pressed="true"]{background:var(--ak-brand-soft,#eef2ff);color:var(--ak-brand-strong,#4338ca);font-weight:600}',
+    '.akc-inbox-all{border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);font-size:12px;cursor:pointer;padding:4px 2px}',
+    '.akc-inbox-all[disabled]{opacity:.45;cursor:default}',
+    '.akc-inbox-list{overflow:auto;flex:1}',
+    '.akc-inbox-item{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;width:100%;padding:12px 14px;border:0;' +
+      'border-bottom:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}',
+    '.akc-inbox-item:hover{background:var(--ak-surface-2,#f7f8fc)}',
+    '.akc-inbox-item.akc-unread{background:var(--ak-brand-soft,#eef2ff)}',
+    '.akc-inbox-dot{width:8px;height:8px;margin-top:6px;border-radius:999px;background:var(--ak-brand,#4f46e5)}',
+    '.akc-inbox-item:not(.akc-unread) .akc-inbox-dot{visibility:hidden}',
+    '.akc-inbox-title{font-weight:600}',
+    '.akc-inbox-body{margin-top:2px;color:var(--ak-ink-2,#334155);white-space:pre-line;max-height:12em;overflow:auto;font-size:13px}',
+    '.akc-inbox-time{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-note{padding:22px 16px;text-align:center;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-note button{margin-left:6px;border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);cursor:pointer;font:inherit;text-decoration:underline}',
+    '.akc-inbox-gear{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:16px;cursor:pointer;padding:2px 4px;line-height:1}',
+    '.akc-inbox-gear[aria-pressed="true"]{color:var(--ak-brand-strong,#4338ca)}',
+    '.akc-inbox-prefs{padding:10px 14px 14px}',
+    '.akc-inbox-prefs table{width:100%;border-collapse:collapse;font-size:13px}',
+    '.akc-inbox-prefs th,.akc-inbox-prefs td{padding:7px 4px;border-bottom:1px solid var(--ak-line,#e3e8f2);text-align:left}',
+    '.akc-inbox-prefs th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-prefs .akc-c{text-align:center;width:64px}',
+    '.akc-inbox-prefs input{width:16px;height:16px;accent-color:var(--ak-brand,#4f46e5);cursor:pointer}',
+    '.akc-inbox-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:12px}',
+    '.akc-inbox-actions span{flex:1;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-back{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-inbox-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}',
+    '.akc-inbox-save[disabled]{opacity:.6;cursor:default}',
+    '@media (prefers-reduced-motion:no-preference){.akc-inbox-panel{animation:akcInboxIn .14s ease-out}}',
+    '@keyframes akcInboxIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) resolve(res.data);
+        else reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  /** The page's boot data (body data-boot), or null when the page has none. */
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function ago(at) {
+    var t = new Date(at).getTime();
+    if (!isFinite(t)) return '';
+    var s = Math.round((Date.now() - t) / 1000);
+    if (60 > s) return 'just now';
+    var m = Math.round(s / 60);
+    if (60 > m) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (24 > h) return h + ' h ago';
+    var d = Math.round(h / 24);
+    if (2 > d) return 'yesterday';
+    if (7 > d) return d + ' days ago';
+    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function setUnread(n) {
+    state.unread = Math.max(0, n || 0);
+    if (!el.badge) return;
+    el.badge.textContent = state.unread > 99 ? '99+' : String(state.unread);
+    el.badge.hidden = state.unread === 0;
+    el.btn.setAttribute('aria-label', state.unread ? 'Notifications, ' + state.unread + ' unread' : 'Notifications');
+    if (el.all) el.all.disabled = state.unread === 0;
+  }
+
+  /** Follows a stored link: '#view' opens that view through the page's own navigation, https:// a new tab. */
+  function follow(link) {
+    var s = String(link || '');
+    if (!s) return;
+    if (s.charAt(0) === '#') {
+      var name = s.slice(1);
+      var safe = window.CSS && window.CSS.escape ? window.CSS.escape(name) : name.replace(/[^A-Za-z0-9_-]/g, '');
+      var nav = safe && document.querySelector('[data-view="' + safe + '"], [data-page="' + safe + '"], [data-tab="' + safe + '"]');
+      if (nav && typeof nav.click === 'function') nav.click();
+      else window.location.hash = s;
+      return;
+    }
+    if (/^https:\/\//i.test(s)) { window.open(s, '_blank', 'noopener'); return; }
+    var b = boot();
+    if (s.charAt(0) === '?' && b && b.baseUrl) window.open(b.baseUrl + s, '_top');
+  }
+
+  function note(text, retry) {
+    var n = node('div', 'akc-inbox-note', text);
+    if (retry) {
+      var again = node('button', '', 'Try again');
+      again.type = 'button';
+      again.addEventListener('click', retry);
+      n.appendChild(again);
+    }
+    el.list.replaceChildren(n);
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setView(view) {
+    state.view = view;
+    if (el.gear) el.gear.setAttribute('aria-pressed', String(view === 'prefs'));
+  }
+
+  /** Delivery preferences: which events reach this person in the app and by e-mail. */
+  function showPrefs() {
+    setView('prefs');
+    note('Loading…');
+    run('notifications.prefs.get').then(function (prefs) {
+      if (state.view !== 'prefs') return;
+      state.prefs = prefs || {};
+      renderPrefs('');
+    }, function (err) {
+      if (state.view === 'prefs') note('Could not load your preferences. ' + message(err), showPrefs);
+    });
+  }
+
+  function renderPrefs(status) {
+    var box = node('div', 'akc-inbox-prefs');
+    var table = node('table');
+    var head = node('tr');
+    head.appendChild(node('th', '', 'Notify me about'));
+    CHANNELS.forEach(function (c) { head.appendChild(node('th', 'akc-c', c[1])); });
+    var thead = node('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var body = node('tbody');
+    Object.keys(state.prefs).forEach(function (ev) {
+      var label = EVENT_LABELS[ev] || ev;
+      var tr = node('tr');
+      tr.appendChild(node('td', '', label));
+      CHANNELS.forEach(function (c) {
+        var td = node('td', 'akc-c');
+        var cb = node('input');
+        cb.type = 'checkbox';
+        cb.checked = !!(state.prefs[ev] && state.prefs[ev][c[0]]);
+        cb.setAttribute('data-ev', ev);
+        cb.setAttribute('data-ch', c[0]);
+        cb.setAttribute('aria-label', label + ': ' + c[1]);
+        td.appendChild(cb);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+    var actions = node('div', 'akc-inbox-actions');
+    actions.appendChild(node('span', '', status || 'E-mails go to the address you sign in with.'));
+    var back = node('button', 'akc-inbox-back', 'Back');
+    back.type = 'button';
+    back.addEventListener('click', load);
+    var save = node('button', 'akc-inbox-save', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function () { savePrefs(save); });
+    actions.appendChild(back);
+    actions.appendChild(save);
+    box.appendChild(actions);
+    el.list.replaceChildren(box);
+  }
+
+  function savePrefs(button) {
+    // The server stores every event and channel from what it is sent (a missing one means "off"), so send the whole
+    // set as loaded, with only the ticked boxes changed: the WhatsApp choice is kept as it was.
+    var next = JSON.parse(JSON.stringify(state.prefs || {}));
+    el.list.querySelectorAll('input[data-ev]').forEach(function (cb) {
+      var ev = cb.getAttribute('data-ev');
+      next[ev] = next[ev] || {};
+      next[ev][cb.getAttribute('data-ch')] = cb.checked;
+    });
+    button.disabled = true;
+    run('notifications.prefs.save', { prefs: next }).then(function (saved) {
+      state.prefs = saved || next;
+      if (state.view === 'prefs') renderPrefs('Saved.');
+    }, function (err) {
+      button.disabled = false;
+      if (state.view === 'prefs') renderPrefs('Not saved: ' + message(err));
+    });
+  }
+
+  function render() {
+    var shown = state.show === 'unread' ? state.items.filter(function (n) { return !n.readAt; }) : state.items;
+    if (!shown.length) {
+      note(state.show === 'unread' ? 'You are all caught up.' : 'No notifications yet.');
+      return;
+    }
+    el.list.replaceChildren.apply(el.list, shown.map(function (n) {
+      var item = node('button', 'akc-inbox-item' + (n.readAt ? '' : ' akc-unread'));
+      item.type = 'button';
+      var text = node('div');
+      text.appendChild(node('div', 'akc-inbox-title', n.title || 'Notification'));
+      if (n.body) text.appendChild(node('div', 'akc-inbox-body', n.body));
+      text.appendChild(node('div', 'akc-inbox-time', ago(n.at)));
+      item.appendChild(node('span', 'akc-inbox-dot'));
+      item.appendChild(text);
+      item.addEventListener('click', function () { openItem(n); });
+      return item;
+    }));
+  }
+
+  function load() {
+    setView('list');
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length) note('Loading…');
+    run('notifications.list', { show: state.show }).then(function (list) {
+      state.loading = false;
+      state.items = list || [];
+      if (state.show === 'unread') setUnread(state.items.length);
+      if (state.view === 'list') render();
+    }, function (err) {
+      state.loading = false;
+      if (state.view === 'list') note('Could not load notifications. ' + message(err), load);
+    });
+  }
+
+  function openItem(n) {
+    var unread = !n.readAt;
+    if (unread) {
+      n.readAt = new Date().toISOString();
+      setUnread(state.unread - 1);
+      render();
+      run('notifications.markRead', { ids: [n.id] }).then(function (res) {
+        if (res && typeof res.unread === 'number') setUnread(res.unread);
+      }, function () { refreshCount(); });
+    }
+    if (n.link) { close(); follow(n.link); }
+  }
+
+  function markAll() {
+    el.all.disabled = true;
+    run('notifications.markRead', { all: true }).then(function () {
+      state.items.forEach(function (n) { if (!n.readAt) n.readAt = new Date().toISOString(); });
+      setUnread(0);
+      if (state.view === 'list') render();
+    }, function (err) {
+      el.all.disabled = false;
+      setView('list');
+      note('Could not mark them as read. ' + message(err), markAll);
+    });
+  }
+
+  /** Puts the panel just under the bell, its right edge in line with the bell's, inside the window. */
+  function place() {
+    var r = el.btn.getBoundingClientRect();
+    el.panel.style.top = Math.round(r.bottom + 8) + 'px';
+    el.panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    place();
+    el.panel.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+    el.panel.focus();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.panel.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function setShow(show) {
+    state.show = show;
+    el.seg.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-show') === show)); });
+    state.items = [];
+    load();
+  }
+
+  function refreshCount() {
+    if (!state.mounted || state.open || document.visibilityState === 'hidden') return;
+    run('notifications.list', { show: 'unread' }).then(function (list) { setUnread((list || []).length); }, function () {});
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-inbox-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-inbox-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-inbox' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-inbox-ui'; // not 'akc-inbox': that is the id of this script's own block in the page
+
+    el.btn = node('button', 'akc-inbox-btn', '🔔');
+    el.btn.type = 'button';
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.setAttribute('aria-controls', 'akc-inbox-panel');
+    el.badge = node('span', 'akc-inbox-badge');
+    el.badge.setAttribute('aria-hidden', 'true');
+    el.btn.appendChild(el.badge);
+
+    el.panel = node('div', 'akc-inbox-panel');
+    el.panel.id = 'akc-inbox-panel';
+    el.panel.hidden = true;
+    el.panel.tabIndex = -1;
+    el.panel.setAttribute('role', 'dialog');
+    el.panel.setAttribute('aria-label', 'Notifications');
+    var head = node('div', 'akc-inbox-head');
+    head.appendChild(node('strong', '', 'Notifications'));
+    var seg = node('div', 'akc-inbox-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Show');
+    el.seg = [['unread', 'Unread'], ['all', 'All']].map(function (pair) {
+      var b = node('button', '', pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-show', pair[0]);
+      b.setAttribute('aria-pressed', String(pair[0] === state.show));
+      b.addEventListener('click', function () { setShow(pair[0]); });
+      seg.appendChild(b);
+      return b;
+    });
+    head.appendChild(seg);
+    el.all = node('button', 'akc-inbox-all', 'Mark all read');
+    el.all.type = 'button';
+    el.all.addEventListener('click', markAll);
+    head.appendChild(el.all);
+    el.gear = node('button', 'akc-inbox-gear', '⚙');
+    el.gear.type = 'button';
+    el.gear.setAttribute('aria-label', 'Notification preferences');
+    el.gear.setAttribute('aria-pressed', 'false');
+    el.gear.addEventListener('click', function () { if (state.view === 'prefs') load(); else showPrefs(); });
+    head.appendChild(el.gear);
+    el.list = node('div', 'akc-inbox-list');
+    el.list.setAttribute('aria-live', 'polite');
+    el.panel.appendChild(head);
+    el.panel.appendChild(el.list);
+
+    wrap.appendChild(el.btn);
+    (host ? (host.querySelector(ACTIONS) || host) : document.body).appendChild(wrap);
+    document.body.appendChild(el.panel);
+
+    el.btn.addEventListener('click', function () { if (state.open) close(); else open(); });
+    document.addEventListener('mousedown', function (e) {
+      if (state.open && !wrap.contains(e.target) && !el.panel.contains(e.target)) close();
+    });
+    window.addEventListener('resize', function () { if (state.open) place(); });
+    window.addEventListener('scroll', function () { if (state.open) place(); }, true);
+    document.addEventListener('keydown', function (e) {
+      if (state.open && e.key === 'Escape') { close(); el.btn.focus(); }
+    });
+    document.addEventListener('visibilitychange', refreshCount);
+    setInterval(refreshCount, POLL_MS);
+    state.mounted = true;
+  }
+
+  function start() {
+    var b = boot();
+    // Who is signed in: the boot data, or session.get on a page without it (that route never fails, so a visitor
+    // without a role costs one quiet call instead of a refused one).
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) {
+      if (!user || !user.role || user.role === 'none') return; // not signed in with a role
+      run('notifications.list', { show: 'unread' }).then(function (list) {
+        mount();
+        state.items = list || [];
+        setUnread(state.items.length);
+      }, function () { /* no inbox for this visitor: the app has no Notifications module */ });
+    });
+  }
+
+  window.AKC_INBOX = {
+    open: open,
+    close: close,
+    refresh: refreshCount,
+    status: function () { return { mounted: state.mounted, open: state.open, unread: state.unread }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/inbox.js -->
+<!-- SHARED: ui/settings.js (edit shared/ui/settings.js, then run: npm run shared:sync) -->
+<script id="akc-settings">
+/* AKcelerateHQ business settings: a header button, for admins only, that opens the business's own details: the name
+   its customers see, address, tax ID, e-mail sender and brand colour. Shared by every kit app. Edit it only here
+   (shared/ui/settings.js), then run: npm run shared:sync.
+
+   Server side: the shared Settings module (routes settings.get and settings.save, admin only). It validates every
+   value and keeps it in Script Properties; Branding, Messaging and businessName_() read them, so messages, e-mails
+   and documents use the new details at once. A page with its own screen for these settings turns the button off
+   with the body attribute data-akc-settings="off".
+   Other shared panels may add a button to the dialog's header: window.AKC_SETTINGS_LINKS.push({ label, title,
+   onClick }) (automations.js does, for phones, where the page header has no room for another button).
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text or as an input's value, never as markup.
+   - Only the fields the admin changed are sent: an untouched default (the app's name from its code, the brand
+     colour) is never frozen into a Script Property. */
+(function () {
+  'use strict';
+  if (window.AKC_SETTINGS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var FIELDS = [
+    { key: 'businessName', label: 'Business name', hint: 'What your customers see in messages, e-mails and documents.', type: 'text', max: 120, required: true },
+    { key: 'appName', label: 'App name', hint: 'The title of these pages and of the spreadsheet menu.', type: 'text', max: 60 },
+    { key: 'companyAddress', label: 'Address', type: 'textarea', max: 300 },
+    { key: 'taxId', label: 'GSTIN / tax ID', type: 'text', max: 40 },
+    { key: 'supportEmail', label: 'Support e-mail', hint: 'Where customers can write to you.', type: 'email' },
+    { key: 'senderName', label: 'E-mail sender name', hint: 'The name your e-mails come from.', type: 'text', max: 80 },
+    { key: 'replyTo', label: 'Reply-to e-mail', hint: 'Where replies to your e-mails go.', type: 'email' },
+    { key: 'brandColor', label: 'Brand colour', hint: 'Reload the page after saving to see it.', type: 'color' }
+  ];
+  var state = { mounted: false, open: false, loaded: {}, appName: '' };
+  var el = {};
+
+  var CSS = [
+    '.akc-settings{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-settings.akc-floating{position:fixed;top:12px;right:64px;z-index:1000;margin:0}',
+    '.akc-settings-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-settings-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-settings-btn:focus-visible,.akc-settings-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-settings-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-settings-backdrop[hidden]{display:none}',
+    '.akc-settings-dialog{width:min(560px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-settings-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-settings-links{display:flex;gap:6px;flex-wrap:wrap}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-settings-backdrop{justify-content:flex-start}}',
+    '.akc-settings-link{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-settings-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-settings-body{padding:14px 20px 4px}',
+    '.akc-settings-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-settings-field{margin-bottom:12px}',
+    '.akc-settings-field label{display:block;font-weight:600;margin-bottom:4px}',
+    '.akc-settings-field label b{color:#e11d48;font-weight:700}',
+    '.akc-settings-field input,.akc-settings-field textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--ak-line-strong,#cbd3e3);' +
+      'border-radius:10px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-settings-field textarea{min-height:64px;resize:vertical}',
+    '.akc-settings-field input[type="color"]{width:72px;height:38px;padding:3px;cursor:pointer}',
+    '.akc-settings-field .akc-hint{margin-top:3px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-settings-field .akc-error{margin-top:3px;color:#e11d48;font-size:12px}',
+    '.akc-settings-field .akc-error:empty{display:none}',
+    '.akc-settings-field.akc-invalid input,.akc-settings-field.akc-invalid textarea{border-color:#e11d48}',
+    '.akc-settings-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}',
+    '.akc-settings-cancel{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}',
+    '.akc-settings-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit;font-weight:600}',
+    '.akc-settings-save[disabled]{opacity:.6;cursor:default}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data (errors keep their details). */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        var e = new Error((res && res.error && res.error.message) || 'Something went wrong.');
+        e.details = res && res.error && res.error.details;
+        reject(e);
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setStatus(text) {
+    el.status.textContent = text || '';
+  }
+
+  function setBusy(busy) {
+    el.save.disabled = !!busy;
+  }
+
+  function clearErrors() {
+    FIELDS.forEach(function (f) {
+      f.error.textContent = '';
+      f.box.classList.remove('akc-invalid');
+    });
+  }
+
+  function showError(key, text) {
+    var f = FIELDS.filter(function (x) { return x.key === key; })[0];
+    if (!f) return;
+    f.error.textContent = String(text || 'Check this value.');
+    f.box.classList.add('akc-invalid');
+  }
+
+  /** The values as the form shows them. Until a business name is saved the server answers with the app's own name:
+      that is never offered as the business's name. */
+  function fill(values, appName) {
+    state.loaded = {};
+    FIELDS.forEach(function (f) {
+      var v = values && values[f.key];
+      v = v === null || v === undefined ? '' : String(v);
+      if (f.key === 'businessName' && v === appName) v = '';
+      if (f.type === 'color') v = /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '#4f46e5';
+      f.input.value = v;
+      state.loaded[f.key] = v;
+    });
+  }
+
+  /** The buttons other shared panels registered (window.AKC_SETTINGS_LINKS), read at each open. */
+  function renderLinks() {
+    el.links.replaceChildren();
+    (window.AKC_SETTINGS_LINKS || []).forEach(function (l) {
+      if (!l || typeof l.onClick !== 'function') return;
+      var b = node('button', 'akc-settings-link', l.label);
+      b.type = 'button';
+      if (l.title) b.title = l.title;
+      b.addEventListener('click', function () { close(); l.onClick(); });
+      el.links.appendChild(b);
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    renderLinks();
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    clearErrors();
+    setBusy(true);
+    setStatus('Loading…');
+    run('settings.get').then(function (res) {
+      if (!state.open) return;
+      state.appName = (res && res.brand && res.brand.appName) || '';
+      fill(res && res.values, state.appName);
+      setBusy(false);
+      setStatus('');
+      FIELDS[0].input.focus();
+    }, function (err) {
+      setStatus('Could not load the settings. ' + message(err));
+    });
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function save() {
+    clearErrors();
+    var values = {};
+    FIELDS.forEach(function (f) {
+      var v = f.type === 'color' ? f.input.value.toLowerCase() : f.input.value.trim();
+      if (v !== state.loaded[f.key]) values[f.key] = v;
+    });
+    var changed = Object.keys(values);
+    if (!changed.length) { setStatus('Nothing changed.'); return; }
+    if (Object.prototype.hasOwnProperty.call(values, 'businessName') && !values.businessName) {
+      showError('businessName', 'Required.');
+      setStatus('Please fix the highlighted field.');
+      return;
+    }
+    setBusy(true);
+    setStatus('Saving…');
+    run('settings.save', { values: values }).then(function (saved) {
+      if (values.appName) state.appName = values.appName;
+      fill(saved, state.appName || '');
+      // The server's answer gives back defaults for empty fields; what the admin typed is what the form keeps.
+      changed.forEach(function (k) {
+        var f = FIELDS.filter(function (x) { return x.key === k; })[0];
+        if (f && f.type !== 'color') { f.input.value = values[k]; state.loaded[k] = values[k]; }
+      });
+      setBusy(false);
+      setStatus(values.brandColor ? 'Saved. Reload the page to see the new colour.' : 'Saved. Messages, e-mails and documents use these details now.');
+    }, function (err) {
+      setBusy(false);
+      if (err && err.details && typeof err.details === 'object') Object.keys(err.details).forEach(function (k) { showError(k, err.details[k]); });
+      setStatus(message(err) || 'Not saved.');
+    });
+  }
+
+  function field(f) {
+    var box = node('div', 'akc-settings-field');
+    var id = 'akc-settings-' + f.key;
+    var label = node('label', '', f.label);
+    label.setAttribute('for', id);
+    if (f.required) { label.appendChild(document.createTextNode(' ')); label.appendChild(node('b', '', '*')); }
+    var input = node(f.type === 'textarea' ? 'textarea' : 'input');
+    input.id = id;
+    input.name = f.key;
+    if (f.type !== 'textarea') input.type = f.type === 'color' ? 'color' : f.type === 'email' ? 'email' : 'text';
+    if (f.max) input.maxLength = f.max;
+    if (f.required) input.setAttribute('aria-required', 'true');
+    if (f.key === 'businessName') input.placeholder = 'Your business name';
+    var error = node('div', 'akc-error');
+    error.id = id + '-error';
+    error.setAttribute('aria-live', 'polite');
+    var described = [error.id];
+    box.appendChild(label);
+    box.appendChild(input);
+    if (f.hint) {
+      var hint = node('div', 'akc-hint', f.hint);
+      hint.id = id + '-hint';
+      described.unshift(hint.id);
+      box.appendChild(hint);
+    }
+    box.appendChild(error);
+    input.setAttribute('aria-describedby', described.join(' '));
+    f.box = box;
+    f.input = input;
+    f.error = error;
+    return box;
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-settings-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-settings-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-settings' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-settings-ui'; // not 'akc-settings': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-settings-btn', '⚙');
+    el.btn.type = 'button';
+    el.btn.title = 'Business settings';
+    el.btn.setAttribute('aria-label', 'Business settings');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var bell = document.getElementById('akc-inbox-ui');
+    if (bell && bell.parentNode === parent) parent.insertBefore(wrap, bell);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-settings-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('form', 'akc-settings-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-settings-title');
+    dialog.noValidate = true;
+    var head = node('div', 'akc-settings-head');
+    var title = node('h2', '', 'Business settings');
+    title.id = 'akc-settings-title';
+    var x = node('button', 'akc-settings-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    el.links = node('div', 'akc-settings-links');
+    head.appendChild(title);
+    head.appendChild(el.links);
+    head.appendChild(x);
+    var body = node('div', 'akc-settings-body');
+    body.appendChild(node('p', 'akc-settings-intro', 'Your own details: your customers see these in messages, e-mails and documents.'));
+    FIELDS.forEach(function (f) { body.appendChild(field(f)); });
+    var foot = node('div', 'akc-settings-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var cancel = node('button', 'akc-settings-cancel', 'Close');
+    cancel.type = 'button';
+    cancel.addEventListener('click', close);
+    el.save = node('button', 'akc-settings-save', 'Save');
+    el.save.type = 'submit';
+    foot.appendChild(el.status);
+    foot.appendChild(cancel);
+    foot.appendChild(el.save);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    dialog.addEventListener('submit', function (e) { e.preventDefault(); save(); });
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-settings') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_SETTINGS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/settings.js -->
+<!-- SHARED: ui/automations.js (edit shared/ui/automations.js, then run: npm run shared:sync) -->
+<script id="akc-automations">
+/* AKcelerateHQ automations: a header button (⚡), for admins only, that shows the jobs the app does by itself
+   (briefings, reminders, monthly routines) and lets the admin turn each one on or off, choose its time, run it now
+   and see what happened last time; with Google's limits for the account and how the app stays within them.
+   Shared by every kit app. Edit it only here (shared/ui/automations.js), then run: npm run shared:sync.
+
+   Server side: Automations in shared/kit/core/Triggers.gs (routes automations.list, .save, .run, .scheduler; admin
+   only). Every automation runs inside one hourly trigger (runAutomations), so turning more on never uses more of
+   Google's 20 triggers per person per app. A page with its own automations screen turns the button off with the
+   body attribute data-akc-automations="off".
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text, never as markup.
+   - Nothing is asked of the server until the admin opens the panel. */
+(function () {
+  'use strict';
+  if (window.AKC_AUTOMATIONS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var AUDIENCE = { team: 'For your team', customers: 'Reaches your customers', data: 'Updates your records' };
+  var state = { mounted: false, open: false, data: null, busy: false };
+  var el = {};
+
+  var CSS = [
+    '.akc-auto{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-auto.akc-floating{position:fixed;top:12px;right:116px;z-index:1000;margin:0}',
+    '@media (max-width:640px){.akc-auto.akc-auto-compact{display:none}}', // on a phone: ⚡ Automations in the settings dialog
+    '.akc-auto-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-auto-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-auto-btn:focus-visible,.akc-auto-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-auto-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-auto-backdrop[hidden]{display:none}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-auto-backdrop{justify-content:flex-start}}',
+    '.akc-auto-dialog{width:min(720px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-auto-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-auto-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-auto-body{padding:14px 20px 6px}',
+    '.akc-auto-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-sched{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:12px;' +
+      'background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-sched.akc-on{border-color:#86efac;background:#f0fdf4;color:#14532d}',
+    '.akc-auto-sched span{flex:1;min-width:220px}',
+    '.akc-auto-item{border:1px solid var(--ak-line,#e3e8f2);border-radius:12px;padding:10px 12px;margin-bottom:10px}',
+    '.akc-auto-item.akc-off{opacity:.72}',
+    '.akc-auto-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.akc-auto-top label{font-weight:650;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:200px}',
+    '.akc-auto-top input[type="checkbox"]{width:18px;height:18px;cursor:pointer}',
+    '.akc-auto-chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--ak-surface-2,#eef2ff);color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-chip.akc-customers{background:#fff1f2;color:#be123c}',
+    '.akc-auto-desc{margin:6px 0;color:var(--ak-ink-2,#334155);font-size:13px}',
+    '.akc-auto-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}',
+    '.akc-auto-ctl select{padding:5px 8px;border:1px solid var(--ak-line-strong,#cbd3e3);border-radius:8px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-auto-last{flex:1;min-width:180px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-last.akc-failed{color:#be123c}',
+    '.akc-auto-next{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-run,.akc-auto-sched button,.akc-auto-close{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-auto-sched button.akc-primary{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;font-weight:600}',
+    '.akc-auto-run[disabled],.akc-auto-sched button[disabled]{opacity:.6;cursor:default}',
+    '.akc-auto-limits{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-limits h3{margin:0 0 8px;font-size:14px}',
+    '.akc-auto-limits ul{margin:0;padding-left:18px}',
+    '.akc-auto-limits li{margin-bottom:7px;font-size:13px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-meter{height:6px;border-radius:999px;background:var(--ak-line,#e3e8f2);overflow:hidden;margin-top:4px;max-width:320px}',
+    '.akc-auto-meter i{display:block;height:100%;background:var(--ak-brand,#4f46e5)}',
+    '.akc-auto-meter.akc-high i{background:#e11d48}',
+    '.akc-auto-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function two(n) { return (n > 9 ? '' : '0') + n; }
+
+  function setStatus(text) { el.status.textContent = text || ''; }
+
+  function minutes(ms) { return Math.round((Number(ms) || 0) / 60000); }
+
+  /** "19 Nov, 08:03" from an ISO time, on the viewer's clock (the server records instants). */
+  function when(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  function lastLine(a) {
+    var l = a.last;
+    var m = a.lastManual;
+    var newest = l && m ? (m.at > l.at ? m : l) : (l || m);
+    if (!newest) return { text: 'Not run yet.', failed: false };
+    return { text: 'Last run ' + when(newest.at) + (newest.by === 'manual' ? ' (by hand)' : '') + ': ' + (newest.summary || 'Done'), failed: newest.ok === false };
+  }
+
+  function select(options, value, label) {
+    var s = node('select');
+    s.setAttribute('aria-label', label);
+    options.forEach(function (o) {
+      var opt = node('option', '', o[1]);
+      opt.value = String(o[0]);
+      if (String(o[0]) === String(value)) opt.selected = true;
+      s.appendChild(opt);
+    });
+    return s;
+  }
+
+  function save(id, change) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus('Saving…');
+    var payload = { id: id };
+    Object.keys(change).forEach(function (k) { payload[k] = change[k]; });
+    run('automations.save', payload).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(data && data.scheduler && data.scheduler.on ? 'Saved.' : 'Saved. Automations are off: turn them on above to let them run by themselves.');
+    }, function (err) {
+      state.busy = false;
+      setStatus('Not saved. ' + (err && err.message || ''));
+      load();
+    });
+  }
+
+  function runNow(a, button) {
+    if (state.busy) return;
+    if (a.audience === 'customers' && !window.confirm('Run "' + a.title + '" now? It sends messages to your customers.')) return;
+    state.busy = true;
+    button.disabled = true;
+    setStatus('Running "' + a.title + '"…');
+    run('automations.run', { id: a.id }).then(function (res) {
+      state.busy = false;
+      render(res.list);
+      setStatus(a.title + ': ' + ((res.result && res.result.summary) || 'Done'));
+    }, function (err) {
+      state.busy = false;
+      button.disabled = false;
+      setStatus('Did not run. ' + (err && err.message || ''));
+    });
+  }
+
+  function setScheduler(on) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus(on ? 'Turning automations on…' : 'Pausing automations…');
+    run('automations.scheduler', { on: on }).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(on ? 'Automations are on: the app checks every hour for what is due.' : 'Automations are paused.');
+    }, function (err) {
+      state.busy = false;
+      setStatus((err && err.message) || 'That did not work.');
+    });
+  }
+
+  function timeControls(a, ctl) {
+    if (a.schedule === 'weekly') {
+      ctl.appendChild(node('span', '', 'Every'));
+      var wd = select([1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, WEEKDAYS[d]]; }), a.day, 'Day of the week');
+      wd.addEventListener('change', function () { save(a.id, { day: Number(wd.value) }); });
+      ctl.appendChild(wd);
+    } else if (a.schedule === 'monthly') {
+      ctl.appendChild(node('span', '', 'On day'));
+      var days = [];
+      for (var d = 1; 28 >= d; d++) days.push([d, String(d)]);
+      var md = select(days, a.day, 'Day of the month');
+      md.addEventListener('change', function () { save(a.id, { day: Number(md.value) }); });
+      ctl.appendChild(md);
+    } else {
+      ctl.appendChild(node('span', '', 'Every day'));
+    }
+    ctl.appendChild(node('span', '', 'at'));
+    var hours = [];
+    for (var h = 0; 23 >= h; h++) hours.push([h, two(h) + ':00']);
+    var hs = select(hours, a.hour, 'Hour');
+    hs.addEventListener('change', function () { save(a.id, { hour: Number(hs.value) }); });
+    ctl.appendChild(hs);
+  }
+
+  function item(a) {
+    var box = node('div', 'akc-auto-item' + (a.on ? '' : ' akc-off'));
+    box.setAttribute('data-automation', a.id);
+    var top = node('div', 'akc-auto-top');
+    var label = node('label');
+    var check = node('input');
+    check.type = 'checkbox';
+    check.checked = !!a.on;
+    check.disabled = !!a.system;
+    check.setAttribute('aria-label', 'Run "' + a.title + '" by itself');
+    check.addEventListener('change', function () { save(a.id, { on: check.checked }); });
+    label.appendChild(check);
+    label.appendChild(document.createTextNode(a.title));
+    top.appendChild(label);
+    top.appendChild(node('span', 'akc-auto-chip' + (a.audience === 'customers' ? ' akc-customers' : ''), AUDIENCE[a.audience] || AUDIENCE.team));
+    box.appendChild(top);
+    if (a.description) box.appendChild(node('p', 'akc-auto-desc', a.description));
+
+    var ctl = node('div', 'akc-auto-ctl');
+    if (a.system || a.schedule === 'hourly') ctl.appendChild(node('span', '', a.when));
+    else timeControls(a, ctl);
+    var last = lastLine(a);
+    ctl.appendChild(node('span', 'akc-auto-last' + (last.failed ? ' akc-failed' : ''), last.text));
+    var go = node('button', 'akc-auto-run', 'Run now');
+    go.type = 'button';
+    go.addEventListener('click', function () { runNow(a, go); });
+    ctl.appendChild(go);
+    box.appendChild(ctl);
+    if (a.next) box.appendChild(node('div', 'akc-auto-next', a.next));
+    return box;
+  }
+
+  function meter(used, max) {
+    var m = node('div', 'akc-auto-meter' + (max && used / max * 100 >= 80 ? ' akc-high' : ''));
+    var fill = node('i');
+    fill.style.width = Math.min(100, max ? Math.round(used / max * 100) : 0) + '%';
+    m.appendChild(fill);
+    return m;
+  }
+
+  function limits(l) {
+    var box = node('div', 'akc-auto-limits');
+    box.appendChild(node('h3', '', 'Google\'s limits, and how this app stays within them'));
+    var ul = node('ul');
+    function li(text, used, max) {
+      var x = node('li', '', text);
+      if (max) x.appendChild(meter(used, max));
+      ul.appendChild(x);
+    }
+    li('Triggers: ' + l.triggersUsed + ' of ' + l.triggersMax + ' used by this app on your account. Every automation above runs inside one hourly check, so turning more of them on uses no more triggers.', l.triggersUsed, l.triggersMax);
+    li('Run time today: this app\'s automations ran ' + minutes(l.runtimeUsedMs) + ' minutes. Google allows ' + (l.gmail ? 'your Gmail account' : 'a free Google account') + ' 90 minutes a day' +
+      (l.gmail ? '' : ' (6 hours on Google Workspace)') + ' for all its apps and scripts together. If this app nears 90, automations wait until tomorrow; housekeeping still runs.', minutes(l.runtimeUsedMs), minutes(l.runtimeLimitMs));
+    if (l.emailsLeft !== null && l.emailsLeft !== undefined) {
+      li('E-mails left today: ' + l.emailsLeft + ' (Google allows about 100 a day on a free account, 1,500 on Google Workspace, for all your apps together). Briefings and reminders sent by e-mail count; notifications inside the app do not. Each person can keep these in the app only: bell, then preferences, "Follow-ups and daily digests".');
+    }
+    li('One run stops after ' + l.runMaxMinutes + ' minutes. Automations that do not fit run at the next hourly check.');
+    li('Times are a window, not a minute: Google runs the hourly check at a minute of its choosing, so an automation set for 08:00 runs between 08:00 and 09:00.');
+    li('Good habits: turn on what your team reads; keep monthly jobs at a quiet hour; several AKcelerateHQ apps on one Gmail account share these limits (a Google Workspace account has larger ones).');
+    box.appendChild(ul);
+    return box;
+  }
+
+  function schedulerBanner(data) {
+    var s = data.scheduler || {};
+    var box = node('div', 'akc-auto-sched' + (s.on ? ' akc-on' : ''));
+    var text;
+    if (s.on) {
+      text = 'Automations are on. The app checks every hour (' + (data.timeZone || 'your time zone') + ' time) for what is due.' +
+        (s.lastCheck ? ' Last check: ' + when(s.lastCheck) + '.' : ' The first check runs within the hour.');
+    } else if (s.installed) {
+      text = 'Automations are paused: nothing below runs by itself (housekeeping still does).';
+    } else {
+      text = 'Automations are not running yet: the hourly check is not set up for this app. Turning them on sets it up (it uses 1 of Google\'s 20 triggers).';
+    }
+    box.appendChild(node('span', '', text));
+    var toggle = node('button', s.on ? '' : 'akc-primary', s.on ? 'Pause all' : 'Turn on');
+    toggle.type = 'button';
+    toggle.addEventListener('click', function () { setScheduler(!s.on); });
+    box.appendChild(toggle);
+    return box;
+  }
+
+  function render(data) {
+    if (!data) return;
+    state.data = data;
+    el.list.replaceChildren();
+    el.list.appendChild(schedulerBanner(data));
+    (data.automations || []).forEach(function (a) { el.list.appendChild(item(a)); });
+    if (data.limits) el.list.appendChild(limits(data.limits));
+  }
+
+  function load() {
+    setStatus('Loading…');
+    return run('automations.list').then(function (data) {
+      if (!state.open) return;
+      render(data);
+      setStatus('');
+    }, function (err) {
+      setStatus('Could not load the automations. ' + (err && err.message || ''));
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-automations-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-automations-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    // On a phone the header has no room for another button: with the shared settings on this page, ⚡ moves into
+    // the settings dialog (shared/ui/settings.js reads window.AKC_SETTINGS_LINKS when it opens).
+    var viaSettings = document.body.getAttribute('data-akc-settings') !== 'off';
+    if (viaSettings) {
+      window.AKC_SETTINGS_LINKS = window.AKC_SETTINGS_LINKS || [];
+      window.AKC_SETTINGS_LINKS.push({ label: '⚡ Automations', title: 'What the app does by itself', onClick: open });
+    }
+    var wrap = node('div', 'akc-auto' + (host ? '' : ' akc-floating') + (viaSettings ? ' akc-auto-compact' : ''));
+    wrap.id = 'akc-automations-ui'; // not 'akc-automations': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-auto-btn', '⚡');
+    el.btn.type = 'button';
+    el.btn.title = 'Automations';
+    el.btn.setAttribute('aria-label', 'Automations');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var before = document.getElementById('akc-settings-ui') || document.getElementById('akc-inbox-ui');
+    if (before && before.parentNode === parent) parent.insertBefore(wrap, before);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-auto-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('div', 'akc-auto-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-automations-title');
+    var head = node('div', 'akc-auto-head');
+    var title = node('h2', '', 'Automations');
+    title.id = 'akc-automations-title';
+    var x = node('button', 'akc-auto-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    head.appendChild(title);
+    head.appendChild(x);
+    var body = node('div', 'akc-auto-body');
+    body.appendChild(node('p', 'akc-auto-intro', 'What this app does by itself: briefings for your team, reminders, monthly routines. Choose which ones run, and when. Ones that reach your customers stay off until you turn them on.'));
+    el.list = node('div');
+    body.appendChild(el.list);
+    var foot = node('div', 'akc-auto-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var done = node('button', 'akc-auto-close', 'Close');
+    done.type = 'button';
+    done.addEventListener('click', close);
+    foot.appendChild(el.status);
+    foot.appendChild(done);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-automations') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_AUTOMATIONS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open, loaded: !!state.data }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/automations.js -->
+</body>
+</html>

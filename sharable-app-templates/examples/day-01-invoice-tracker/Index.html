@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Invoice Studio &amp; Freelancer Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface2: #f1f5f9;
+  --surface3: #e2e8f0;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --green: #059669;
+  --green-bg: #ecfdf5;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --blue: #2563eb;
+  --blue-bg: #eff6ff;
+  --red: #dc2626;
+  --red-bg: #fef2f2;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 14px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 28px rgba(0,0,0,0.12);
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #131c31;
+  --surface2: #1e293b;
+  --surface3: #334155;
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --line: #22334e;
+  --green: #34d399;
+  --green-bg: rgba(5, 150, 105, 0.16);
+  --amber: #fbbf24;
+  --amber-bg: rgba(217, 119, 6, 0.16);
+  --blue: #60a5fa;
+  --blue-bg: rgba(37, 99, 235, 0.16);
+  --red: #f87171;
+  --red-bg: rgba(220, 38, 38, 0.16);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 14px rgba(0,0,0,0.5);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  backdrop-filter: blur(10px);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+.logo-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 18px;
+}
+.brand-title { font-size: 16px; font-weight: 800; line-height: 1.2; }
+.brand-subtitle { font-size: 11px; font-weight: 600; color: #10b981; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.btn {
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.btn:hover { background: var(--surface3); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+.btn-primary:hover { background: var(--primary-hover); }
+
+/* Layout Grid */
+.container {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 24px;
+  width: 100%;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 24px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.panel-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+
+/* Form Controls */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.form-control {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+}
+.form-control:focus { border-color: var(--primary); background: var(--surface); }
+
+/* Line items */
+.line-items-header {
+  display: grid;
+  grid-template-columns: 2.5fr 1fr 1.2fr 1.2fr 40px;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.line-item-row {
+  display: grid;
+  grid-template-columns: 2.5fr 1fr 1.2fr 1.2fr 40px;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.line-item-amount {
+  display: flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0 8px;
+}
+.btn-icon {
+  background: transparent;
+  border: none;
+  color: var(--red);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Invoice Preview Card */
+.preview-card {
+  background: var(--surface);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-md);
+  padding: 24px;
+}
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+.preview-inv-no {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.preview-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.preview-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 12px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+}
+.toast-success { border-left-color: var(--green); }
+.toast-danger { border-left-color: var(--red); }
+
+@media (max-width: 950px) {
+  .container { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <a href="#" class="brand" onclick="return false;">
+    <div class="logo-badge">🧾</div>
+    <div>
+      <div class="brand-title">Invoice Studio</div>
+      <div class="brand-subtitle">Freelancer Toolkit</div>
+    </div>
+  </a>
+  <div class="header-actions">
+    <button class="btn" id="themeToggleBtn" type="button">🌓 Theme</button>
+    <a href="?action=guide" class="btn" target="_blank" rel="noopener">📖 Invoicing Guide</a>
+    <button class="btn btn-primary" id="saveInvoiceBtn" type="button">💾 Save Invoice to Sheet</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Left Column: Form -->
+  <section class="panel">
+    <div class="panel-title">
+      <span>Invoice Details</span>
+      <span style="font-size: 12px; color: var(--muted); font-weight: normal;" id="liveInvoicePill">INV-2026-001</span>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="clientSelect">Select Existing Client</label>
+        <select class="form-control" id="clientSelect">
+          <option value="">-- New Client --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="clientName">Client / Company Name *</label>
+        <input type="text" class="form-control" id="clientName" required placeholder="e.g. Acme Corp">
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="clientEmail">Client Email</label>
+        <input type="email" class="form-control" id="clientEmail" placeholder="billing@acme.example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="currencySelect">Currency</label>
+        <select class="form-control" id="currencySelect">
+          <option value="USD">USD ($)</option>
+          <option value="INR" selected>INR (₹)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="GBP">GBP (£)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="invoiceDate">Issue Date</label>
+        <input type="date" class="form-control" id="invoiceDate">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="dueDate">Payment Due Date</label>
+        <input type="date" class="form-control" id="dueDate">
+      </div>
+    </div>
+
+    <div style="margin: 20px 0 10px; font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: center;">
+      <span>Deliverable Line Items</span>
+      <button class="btn" id="addLineItemBtn" type="button" style="padding: 4px 10px; font-size: 11px;">+ Add Item</button>
+    </div>
+
+    <div class="line-items-header">
+      <div>Description</div>
+      <div>Qty / Hrs</div>
+      <div>Rate</div>
+      <div>Amount</div>
+      <div></div>
+    </div>
+
+    <div id="lineItemsContainer"></div>
+
+    <div class="form-grid" style="margin-top: 20px;">
+      <div class="form-group">
+        <label class="form-label" for="taxModeSelect">Tax Structure</label>
+        <select class="form-control" id="taxModeSelect">
+          <option value="18_GST">GST 18% (Standard Services)</option>
+          <option value="0_LUT">Export under LUT (0% Zero-Rated)</option>
+          <option value="12_GST">GST 12%</option>
+          <option value="5_GST">GST 5%</option>
+          <option value="0_NONE">None / Tax Exempt (0%)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="tdsSelect">TDS Deduction (India)</label>
+        <select class="form-control" id="tdsSelect">
+          <option value="0">No TDS Deducted (0%)</option>
+          <option value="10">10% TDS (Sec 194J - Professional)</option>
+          <option value="2">2% TDS (Sec 194C - Contractor)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-top: 14px;">
+      <label class="form-label" for="invoiceNotes">Notes / Terms</label>
+      <textarea class="form-control" id="invoiceNotes" rows="2" placeholder="Bank details, UPI ID, or statutory declaration..."></textarea>
+    </div>
+  </section>
+
+  <!-- Right Column: Live Summary -->
+  <aside class="panel">
+    <div class="panel-title">Summary &amp; Preview</div>
+    <div class="preview-card">
+      <div class="preview-header">
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700;">Invoice Reference</div>
+          <div class="preview-inv-no" id="previewInvNo">INV-2026-001</div>
+        </div>
+        <span class="badge" style="background: var(--blue-bg); color: var(--blue);" id="previewStatus">Draft</span>
+      </div>
+
+      <div class="preview-row">
+        <span style="color: var(--muted);">Billed To</span>
+        <strong id="previewClient">Client Name</strong>
+      </div>
+      <div class="preview-row">
+        <span style="color: var(--muted);">Subtotal</span>
+        <span id="previewSubtotal" style="font-family: var(--font-mono);">0.00</span>
+      </div>
+      <div class="preview-row">
+        <span style="color: var(--muted);" id="previewTaxLabel">Tax (GST)</span>
+        <span id="previewTax" style="font-family: var(--font-mono);">0.00</span>
+      </div>
+      <div class="preview-row">
+        <span style="color: var(--muted);" id="previewTdsLabel">TDS Deducted</span>
+        <span id="previewTds" style="font-family: var(--font-mono); color: var(--red);">-0.00</span>
+      </div>
+      <div class="preview-total">
+        <span>Total Payable</span>
+        <span id="previewTotal" style="font-family: var(--font-mono); color: var(--primary);">0.00</span>
+      </div>
+    </div>
+
+    <div style="margin-top: 24px; padding: 14px; background: var(--surface2); border-radius: var(--radius-sm); font-size: 12px; color: var(--muted);">
+      💡 <strong>1-Click Sheet Archiving:</strong> Clicking "Save Invoice to Sheet" stores the invoice in your bound <code>Invoices</code> sheet with full tax breakdown and sequential numbering.
+    </div>
+  </aside>
+</main>
+
+<div class="toast-container" id="toastBox"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var clients = [];
+  var lineItems = [
+    { desc: 'Full-Stack Development & Architecture', qty: 40, rate: 1500 }
+  ];
+
+  var clientSelect = document.getElementById('clientSelect');
+  var clientName = document.getElementById('clientName');
+  var clientEmail = document.getElementById('clientEmail');
+  var currencySelect = document.getElementById('currencySelect');
+  var invoiceDate = document.getElementById('invoiceDate');
+  var dueDate = document.getElementById('dueDate');
+  var taxModeSelect = document.getElementById('taxModeSelect');
+  var tdsSelect = document.getElementById('tdsSelect');
+  var invoiceNotes = document.getElementById('invoiceNotes');
+  var lineItemsContainer = document.getElementById('lineItemsContainer');
+  var addLineItemBtn = document.getElementById('addLineItemBtn');
+  var saveInvoiceBtn = document.getElementById('saveInvoiceBtn');
+  var themeToggleBtn = document.getElementById('themeToggleBtn');
+  var toastBox = document.getElementById('toastBox');
+
+  // Dates default to today + 10 days
+  var today = new Date().toISOString().slice(0, 10);
+  invoiceDate.value = today;
+  var due = new Date();
+  due.setDate(due.getDate() + 14);
+  dueDate.value = due.toISOString().slice(0, 10);
+
+  // Theme
+  themeToggleBtn.addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme') || 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+  });
+
+  function showToast(msg, type) {
+    var toast = document.createElement('div');
+    toast.className = 'toast' + (type ? ' toast-' + type : '');
+    toast.textContent = msg;
+    toastBox.appendChild(toast);
+    setTimeout(function () {
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }, 3500);
+  }
+
+  function renderLineItems() {
+    while (lineItemsContainer.firstChild) lineItemsContainer.removeChild(lineItemsContainer.firstChild);
+
+    lineItems.forEach(function (item, idx) {
+      var row = document.createElement('div');
+      row.className = 'line-item-row';
+
+      var descInput = document.createElement('input');
+      descInput.type = 'text';
+      descInput.className = 'form-control';
+      descInput.value = item.desc;
+      descInput.placeholder = 'Item / Service';
+      descInput.addEventListener('input', function () {
+        item.desc = descInput.value;
+        recalculate();
+      });
+      row.appendChild(descInput);
+
+      var qtyInput = document.createElement('input');
+      qtyInput.type = 'number';
+      qtyInput.className = 'form-control';
+      qtyInput.value = item.qty;
+      qtyInput.min = '0';
+      qtyInput.addEventListener('input', function () {
+        item.qty = Number(qtyInput.value) || 0;
+        recalculate();
+      });
+      row.appendChild(qtyInput);
+
+      var rateInput = document.createElement('input');
+      rateInput.type = 'number';
+      rateInput.className = 'form-control';
+      rateInput.value = item.rate;
+      rateInput.min = '0';
+      rateInput.addEventListener('input', function () {
+        item.rate = Number(rateInput.value) || 0;
+        recalculate();
+      });
+      row.appendChild(rateInput);
+
+      var amountDiv = document.createElement('div');
+      amountDiv.className = 'line-item-amount';
+      amountDiv.textContent = ((item.qty || 0) * (item.rate || 0)).toFixed(2);
+      row.appendChild(amountDiv);
+
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-icon';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Remove item';
+      delBtn.addEventListener('click', function () {
+        if (lineItems.length > 1) {
+          lineItems.splice(idx, 1);
+          renderLineItems();
+        }
+      });
+      row.appendChild(delBtn);
+
+      lineItemsContainer.appendChild(row);
+    });
+
+    recalculate();
+  }
+
+  addLineItemBtn.addEventListener('click', function () {
+    lineItems.push({ desc: 'Consulting / Deliverable', qty: 1, rate: 500 });
+    renderLineItems();
+  });
+
+  function recalculate() {
+    var subtotal = 0;
+    lineItems.forEach(function (item) {
+      subtotal += (Number(item.qty) || 0) * (Number(item.rate) || 0);
+    });
+
+    var taxRate = 0;
+    var taxMode = taxModeSelect.value;
+    if (taxMode === '18_GST') taxRate = 18;
+    else if (taxMode === '12_GST') taxRate = 12;
+    else if (taxMode === '5_GST') taxRate = 5;
+
+    var tax = subtotal * (taxRate / 100);
+    var tdsRate = Number(tdsSelect.value) || 0;
+    var tds = subtotal * (tdsRate / 100);
+    var total = subtotal + tax - tds;
+
+    var curr = currencySelect.value;
+    document.getElementById('previewClient').textContent = clientName.value.trim() || 'Client Name';
+    document.getElementById('previewSubtotal').textContent = curr + ' ' + subtotal.toFixed(2);
+    document.getElementById('previewTax').textContent = curr + ' ' + tax.toFixed(2);
+    document.getElementById('previewTds').textContent = '-' + curr + ' ' + tds.toFixed(2);
+    document.getElementById('previewTotal').textContent = curr + ' ' + total.toFixed(2);
+
+    return { subtotal: subtotal, taxRate: taxRate, tax: tax, tdsRate: tdsRate, tds: tds, total: total };
+  }
+
+  clientSelect.addEventListener('change', function () {
+    var idx = clientSelect.selectedIndex - 1;
+    if (idx >= 0 && clients[idx]) {
+      clientName.value = clients[idx].name || '';
+      clientEmail.value = clients[idx].email || '';
+      if (clients[idx].currency) currencySelect.value = clients[idx].currency;
+      recalculate();
+    }
+  });
+
+  [clientName, clientEmail, currencySelect, taxModeSelect, tdsSelect].forEach(function (el) {
+    el.addEventListener('input', recalculate);
+    el.addEventListener('change', recalculate);
+  });
+
+  saveInvoiceBtn.addEventListener('click', function () {
+    var name = clientName.value.trim();
+    if (!name) {
+      showToast('Client Name is required.', 'danger');
+      clientName.focus();
+      return;
+    }
+
+    var calc = recalculate();
+    var payload = {
+      clientName: name,
+      clientEmail: clientEmail.value.trim(),
+      currency: currencySelect.value,
+      date: invoiceDate.value,
+      dueDate: dueDate.value,
+      subtotal: calc.subtotal,
+      taxRate: calc.taxRate,
+      tdsRate: calc.tdsRate,
+      status: 'Sent',
+      notes: invoiceNotes.value.trim()
+    };
+
+    saveInvoiceBtn.disabled = true;
+    saveInvoiceBtn.textContent = 'Saving...';
+
+    if (window.google && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          saveInvoiceBtn.disabled = false;
+          saveInvoiceBtn.textContent = '💾 Save Invoice to Sheet';
+          if (res && res.success && res.invoice) {
+            showToast('Invoice ' + res.invoice.invoiceNo + ' recorded to Google Sheet!', 'success');
+            document.getElementById('liveInvoicePill').textContent = res.invoice.invoiceNo;
+            document.getElementById('previewInvNo').textContent = res.invoice.invoiceNo;
+          } else {
+            showToast((res && res.error) || 'Save failed.', 'danger');
+          }
+        })
+        .withFailureHandler(function (err) {
+          saveInvoiceBtn.disabled = false;
+          saveInvoiceBtn.textContent = '💾 Save Invoice to Sheet';
+          showToast('Server error: ' + err.message, 'danger');
+        })
+        .saveInvoice(payload);
+    } else {
+      setTimeout(function () {
+        saveInvoiceBtn.disabled = false;
+        saveInvoiceBtn.textContent = '💾 Save Invoice to Sheet';
+        showToast('Preview mode: Invoice recorded (mock)!', 'success');
+      }, 500);
+    }
+  });
+
+  // Client Boot
+  function boot() {
+    renderLineItems();
+
+    if (window.google && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res) {
+            clients = res.clients || [];
+            while (clientSelect.options.length > 1) clientSelect.remove(1);
+            clients.forEach(function (c) {
+              var opt = document.createElement('option');
+              opt.value = c.name;
+              opt.textContent = c.name + (c.currency ? ' (' + c.currency + ')' : '');
+              clientSelect.appendChild(opt);
+            });
+            if (res.nextInvoiceNo) {
+              document.getElementById('liveInvoicePill').textContent = res.nextInvoiceNo;
+              document.getElementById('previewInvNo').textContent = res.nextInvoiceNo;
+            }
+          }
+        })
+        .getInitialState();
+    } else {
+      clients = [
+        { name: 'Acme Global Corp', email: 'billing@acme.example.com', currency: 'USD' },
+        { name: 'Zenith Retailers India', email: 'accounts@zenith.example.com', currency: 'INR' }
+      ];
+      clients.forEach(function (c) {
+        var opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = c.name + ' (' + c.currency + ')';
+        clientSelect.appendChild(opt);
+      });
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
+

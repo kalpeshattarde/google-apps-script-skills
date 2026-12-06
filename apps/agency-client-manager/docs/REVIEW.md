@@ -1,0 +1,17 @@
+# Agency Client & Retainer Manager — review checkpoint
+
+Reviewed against the repository's `docs/CODE.md` on 2026-11-13. This is a targeted local code review, not an independent security review or pilot sign-off.
+
+| Area | Evidence / limit |
+|---|---|
+| A1–A3 permissions | Product routes require viewer/editor/admin server-side (`requireRole_`). Internal workflow tables reject generic records CRUD (`Clients`, `RetainerMonths`, `Deliverables`, `Overages`, `BillingDrafts`, `Receipts`, `AgencyEvents`). Setup entry points require owner/admin (`requireOwnerOrAdmin_`). Digest handler ends in `_` (`agencyDailyDigest_`). Customer accounts review only the client mapped to their approval email (`portalEmail`). Inherited framework trigger globals still have the workspace's known limited public surface. |
+| A4–A5 injection | Writes use shared `Db` (sanitised writes, injection-safe); UI data is escaped via DOM text nodes or `h()` helper. Browser workflow test includes an HTML injection payload (`<img src=x onerror="window.injected=1">`) and verifies no script execution and iframe sandboxing (`sandbox="allow-same-origin allow-modals"`, no `allow-scripts`). Shared free-text Sheets coercion limitations remain. |
+| A6–A10 credentials/scopes | No provider credentials or real IDs in source. Scopes in `appsscript.json` are minimal: `spreadsheets.currentonly`, `script.container.ui`, `script.scriptapp`, `script.send_mail`, `userinfo.email`. No broad Drive or external fetch scopes. |
+| A11 identity | Bound Sheet dialog is the primary staff surface. Customer portal is tested with synthetic identities. Gmail-owner web deployments need a proven staff identity model before external exposure. Not tested live. |
+| A12–A14 validation/state | No eval or dynamic Function. Work transitions require an HTTPS asset link and lock submitted/approved revisions against edits. Extra work consumes only approved overages; unapproved or foreign extras are refused. Billing statements require all proposed extras to be decided before issue; issuing freezes scope and marks overages billed. Receipts are deduplicated by reference + amount and capped at the remaining balance. Plain JSON crosses the browser bridge (no Date objects). |
+| B1–B4 I/O/locks | Shared `Db` memoises reads and flushes before lock release. Month startup, deliverable state changes, overage proposals/decisions, billing issue, and receipt recording all run under reentrant `Db` locks (`LOCK_TIMEOUT_MS = 30000`). Sample seeding uses a single lock and refuses non-empty offices. |
+| B5–B8 scale | Server pagination covers all work, clients, overages, billing and portal records with pageSize 30 (max 100). Small-office target (up to 100 clients, 100 included deliverables per client month, 100 overage proposals). All-row insight scans and single digest execution target small offices. |
+| B9–B11 automation | One private daily digest spec (`agencyDailyDigest_`), installed via shared trigger manager. Digest lease prevents concurrent or overlapping runs; deduplicates each recipient across runs. Email quota is checked before sending; failure is logged. |
+| Verification | Static load checks, local workflow regressions, and headless Chrome browser tests (desktop + phone widths, light/dark themes, injection safety, full workflow). 28/28 tests passing locally. No real Google copy, concurrent live users, triggers, email arrival or payment gateway integrations. |
+
+Full independent security review, larger-data pagination, and live access verification remain required before a production pilot.

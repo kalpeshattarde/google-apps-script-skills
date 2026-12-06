@@ -1,0 +1,7 @@
+{
+  "$comment": "DEMO environment overrides: client presentations and preview showcases.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

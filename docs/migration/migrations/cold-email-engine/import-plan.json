@@ -1,0 +1,95 @@
+{
+  "$comment": "Clean-import plan for the Cold Email Engine (Option A, approved 2026-11-06). Every file in the source commit is either included (mapped into apps/cold-email-engine/) or excluded with a reason. Run: node tools/migration/import-app.mjs --plan docs/migration/migrations/cold-email-engine/import-plan.json --source <clone>. The Apps Script files that get pushed (src/*.gs, src/*.html, src/appsscript.json) are exempt from every rewrite, so they stay byte-identical to the source.",
+  "slug": "cold-email-engine",
+  "source": {
+    "repository": "https://github.com/example-org/legacy-cold-email-engine",
+    "branch": "main",
+    "commit": "310bfbba13ef80368736286060aff9be9f22a90a"
+  },
+  "target": "apps/cold-email-engine",
+  "include": [
+    { "from": "gas-cold-email-system/", "to": "src/" },
+    { "from": "test/", "to": "tests/" },
+    { "from": "lib/", "to": "lib/" },
+    { "from": "lead-finder/", "to": "lead-finder/" },
+    { "from": "docs/", "to": "docs/" },
+    { "from": "scripts/build_sheet_import.js", "to": "scripts/build_sheet_import.js" },
+    { "from": "scripts/upload_sheet.js", "to": "scripts/upload_sheet.js" },
+    { "from": "scripts/make_seed.js", "to": "scripts/make_seed.js" },
+    { "from": "portal/index.html", "to": "portal/index.html" },
+    { "from": "portal/AKcelerateHQ-Cold-Email-Portal.html", "to": "portal/AKcelerateHQ-Cold-Email-Portal.html" },
+    { "from": "portal/AKcelerateHQ-GAS-Pricing-Updated.html", "to": "portal/AKcelerateHQ-GAS-Pricing-Updated.html" },
+    { "from": ".clasp.json.example", "to": ".clasp.json.example" },
+    { "from": ".claspignore", "to": ".claspignore" },
+    { "from": ".gitattributes", "to": ".gitattributes" },
+    { "from": ".gitignore", "to": ".gitignore" },
+    { "from": "AGENTS.md", "to": "AGENTS.md" },
+    { "from": "GEMINI.md", "to": "GEMINI.md" },
+    { "from": "README.md", "to": "README.md" },
+    { "from": "package.json", "to": "package.json" },
+    { "from": "package-lock.json", "to": "package-lock.json" }
+  ],
+  "exclude": [
+    { "path": "data/", "reason": "Lead workbook (data/Combined_All_Leads_Final.xlsx, 43 MB) and its JSON export (data/leads_emails_data.json): 6,348 people's names, e-mail addresses, phone and WhatsApp numbers and research notes. Personal data never enters the master repository (docs/migration/SECURITY_AUDIT.md). It stays in the legacy archive; working copies stay outside git." },
+    { "path": "portal/leads_data.js", "reason": "The same 6,348 lead records bundled as JavaScript for the local portal (personal data, 17.7 MB). Rebuilt locally by npm run build:sheet; never committed." },
+    { "path": ".clasp.json", "reason": "Local clasp project file holding the LIVE Script ID and its spreadsheet (parentId). Not a credential, but it ties the code to the production project. LIVE IDs go in git-ignored deployments/live.json (and GitHub secrets) only when LIVE is released from this repository." },
+    { "path": ".gas-sync/", "reason": "Vendored third-party typings (@types/google-apps-script, MIT, about 2.5 MB) and an editor undo file, used only for VS Code autocomplete. Not part of the app; reinstall with npm i -D @types/google-apps-script if wanted." },
+    { "path": "jsconfig.json", "reason": "Editor config that only points at the excluded .gas-sync typings." },
+    { "path": ".vscode/", "reason": "Editor settings that only hide .gas-sync and jsconfig.json. The master repository ignores .vscode/." },
+    { "path": "scripts/legacy/", "reason": "Superseded one-off scripts (its own README says so); one enriches the lead workbook with research. Not used by the engine, its tests or any npm script. Kept in the legacy archive." }
+  ],
+  "rewrites": [
+    {
+      "id": "src-path",
+      "find": "gas-cold-email-system",
+      "replace": "src",
+      "files": ["**"],
+      "except": ["src/*.gs", "src/*.html", "src/*.json", "docs/CHANGES.md", "docs/VALIDATION-REPORT.md"],
+      "why": "The Apps Script folder is src/ here (the standard layout). Paths in tests, scripts, the portal and docs follow. Historical records are left as written."
+    },
+    {
+      "id": "tests-path",
+      "find": "(?<![A-Za-z0-9_.-])test/",
+      "replace": "tests/",
+      "regex": true,
+      "files": ["**"],
+      "except": ["src/*.gs", "src/*.html", "src/*.json", "docs/CHANGES.md", "docs/VALIDATION-REPORT.md"],
+      "why": "The test folder is tests/ here, as in every other app. Every match was reviewed on 2026-11-06: all are folder paths, none is a URL. The one in a src/LeadUtils.gs comment is left as is (src is exempt)."
+    },
+    {
+      "id": "release-target",
+      "find": "npm run gas:release",
+      "replace": "npm run gas:release -- <target>",
+      "files": ["**"],
+      "except": ["src/*.gs", "src/*.html", "src/*.json", "docs/CHANGES.md", "docs/VALIDATION-REPORT.md"],
+      "why": "gas:release no longer hardcodes the LIVE deployment ID; it takes a deployment target (scripts/gas-release.js)."
+    }
+  ],
+  "pseudonymize": {
+    "why": "The source's test fixtures and two comments copied real values from the lead dataset: 9 phone numbers, e-mail addresses on 4 lead businesses' domains (2 with people's names), 6 lead business names and websites, 3 contact first names and a street address (cross-checked against the 6,348 lead records on 2026-11-06). Each is replaced with an invented value of the same shape, so every test still checks the same behaviour. The map holds the real values, so it is kept outside the repository and pinned here by its SHA-256. In src/LeadUtils.gs only a doc comment changes (two example numbers); the code is identical.",
+    "mapSha256": "faf3ca527217b54d539b81b46d545958190b1139c75b93a6c90e60b6660c9d7f",
+    "files": ["tests/lead-utils.test.js", "tests/engine.test.js", "tests/copy.test.js", "src/LeadUtils.gs", "scripts/build_sheet_import.js", "docs/strategy.md"]
+  },
+  "reviewedFindings": [
+    { "path": "tests/engine.test.js", "rule": "personal-data", "reason": "26 invented fixture addresses (alpha.in, beta.ae, company1.in …), cross-checked on 2026-11-06: none occurs in the lead dataset. The one real phone number in this file is pseudonymised." }
+  ],
+  "edited": [
+    { "path": "package.json", "reason": "gas:release ran clasp update-deployment with the LIVE web-app deployment ID written into the file. It now runs scripts/gas-release.js, which reads the ID from a git-ignored deployments/<target>.json and refuses LIVE until this migration is accepted. Test paths follow test/ → tests/." },
+    { "path": ".gitignore", "reason": "Adds the master-repository rules: data/ and portal/leads_data.js (personal data), .clasp.json, deployments/*.json except example.json, and !.env.example. Paths follow the src/ and tests/ renames." },
+    { "path": "docs/CHANGES.md", "reason": "Migration entry prepended. The history below it is unchanged." },
+    { "path": "docs/CONTINUATION.md", "reason": "Migration status section prepended: until acceptance, LIVE is released from the legacy repository only. The rest is the source text with path rewrites." }
+  ],
+  "added": [
+    { "path": "app.config.json", "reason": "Standard app descriptor (id, version, layout, binding, triggers, Script Property names, integrations, deviations)." },
+    { "path": "config/defaults.json", "reason": "Standard environment config: Settings-sheet keys with the defaults from src/Config.gs, and Script Property names (never values)." },
+    { "path": "config/dev.json", "reason": "DEV overrides: synthetic data, test mode, no real sends." },
+    { "path": "config/demo.json", "reason": "DEMO overrides: synthetic data, test mode, no real sends." },
+    { "path": "config/live.json", "reason": "LIVE: no overrides; the operator owns LIVE settings in the LIVE spreadsheet." },
+    { "path": ".env.example", "reason": "Placeholders only. Based on the .env.example in the source clone's working tree, which was never committed (the source ignored .env.*), with a header saying the app reads none of it, plus the Lead Finder's FINDER_DATA and PORT." },
+    { "path": "deployments/example.json", "reason": "Shape of a git-ignored deployment target, read by scripts/gas-release.js." },
+    { "path": "scripts/gas-release.js", "reason": "Replaces the hardcoded LIVE deployment ID in the old gas:release script; guards LIVE during the migration." },
+    { "path": "tests/gas-release.test.js", "reason": "Tests for scripts/gas-release.js (target validation, the LIVE guard)." },
+    { "path": "tests/config.test.js", "reason": "Checks config/*.json against src/Config.gs, so the documented settings can't drift from the code." },
+    { "path": "docs/MIGRATION.md", "reason": "Where this app came from, what changed, what was left behind, and how it is released during and after the migration." }
+  ]
+}

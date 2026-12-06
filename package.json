@@ -1,0 +1,34 @@
+{
+  "name": "google-apps-script-skills",
+  "private": true,
+  "description": "Open-source Google Apps Script visual skills kit, UI catalog, templates, blueprints, and 32 business applications. Tools use Node built-ins only; each app keeps its own package.json.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "validate": "node tools/validate/cli.mjs all",
+    "validate:manifest": "node tools/validate/cli.mjs manifest registry",
+    "validate:apps": "node tools/validate/cli.mjs apps",
+    "validate:env": "node tools/validate/cli.mjs env",
+    "validate:security": "node tools/validate/cli.mjs secrets templates",
+    "validate:deps": "node tools/validate/cli.mjs deps",
+    "validate:clients": "node tools/validate/cli.mjs clients workflows",
+    "build:catalog": "node tools/build-catalog.mjs",
+    "build:standalone": "node tools/build-standalone.mjs",
+    "build:mockups": "node tools/build-standalone-mockups.mjs",
+    "build:previews": "node tools/build-localindex.mjs && node apps/password-locker/tools/build-localindex.mjs",
+    "test": "npm run test:kit && npm run test:tools && npm run test:apps",
+    "test:kit": "node tests/run-all.mjs",
+    "test:tools": "node --test \"tools/tests/*.test.mjs\"",
+    "test:apps": "node tools/validate/run-app-tests.mjs",
+    "changed-apps": "node tools/validate/changed-apps.mjs",
+    "migration:import": "node tools/migration/import-app.mjs",
+    "migration:verify": "node tools/migration/verify-provenance.mjs",
+    "shared:check": "node tools/sync-shared.mjs --check",
+    "shared:sync": "node tools/sync-shared.mjs",
+    "release:status": "node deployment/scripts/release-status.mjs",
+    "release:package": "node deployment/scripts/package-app.mjs",
+    "client:create": "node deployment/scripts/create-client-project.mjs",
+    "deploy:dev": "node deployment/scripts/deploy-app.mjs --env dev"
+  }
+}

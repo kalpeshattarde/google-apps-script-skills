@@ -1,0 +1,7 @@
+{
+  "$comment": "DEMO: Customer walkthroughs on sample data. Pre-seeded records, synthetic emails only, no real sends.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

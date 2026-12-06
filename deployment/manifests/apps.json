@@ -1,0 +1,2045 @@
+{
+  "$comment": "Central application manifest. One entry per app: where it lives, its version, tests, dependencies and its four release targets. Secret fields hold the NAME of a GitHub Environment secret, never an ID or credential. Field reference: deployment/README.md. Validate: npm run validate:manifest.",
+  "schemaVersion": 1,
+  "environments": {
+    "dev": {
+      "description": "Development project for quick checks of the develop branch. Synthetic data only.",
+      "account": null,
+      "githubEnvironment": "dev",
+      "data": "synthetic",
+      "requiresApproval": false,
+      "branches": [
+        "develop"
+      ]
+    },
+    "demo": {
+      "description": "Demo project with synthetic data in its own Google resources (spreadsheet, Drive folder). Used for sales demos and as the pre-release check.",
+      "account": null,
+      "githubEnvironment": "demo",
+      "data": "synthetic",
+      "requiresApproval": false,
+      "branches": [
+        "develop",
+        "main"
+      ]
+    },
+    "live": {
+      "description": "Production. Approved releases from main only, after manual approval in the protected GitHub Environment.",
+      "account": "live@example.com",
+      "githubEnvironment": "live",
+      "data": "production",
+      "requiresApproval": true,
+      "branches": [
+        "main"
+      ]
+    },
+    "template": {
+      "description": "Publishing account for copyable templates. Built from an approved release; carries code only, never data.",
+      "account": "templates@example.com",
+      "githubEnvironment": "template",
+      "data": "none",
+      "requiresApproval": true,
+      "branches": [
+        "main"
+      ],
+      "source": "approved-release"
+    }
+  },
+  "sharedInfrastructure": [
+    "deployment/manifests/apps.json",
+    "tools/validate/",
+    "package.json",
+    ".github/workflows/",
+    "deployment/tooling/",
+    "deployment/scripts/"
+  ],
+  "apps": {
+    "sales-crm": {
+      "name": "AKcelerateHQ Sales CRM",
+      "description": "Sales CRM & pipeline tracker (kit blueprint crm).",
+      "path": "apps/sales-crm",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.5.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "SALES_CRM",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/pipeline.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SALES_CRM_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "SALES_CRM_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SALES_CRM_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "SALES_CRM_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SALES_CRM_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "SALES_CRM_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "notes": "Preview v0.5.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder.",
+          "scriptIdSecret": "SALES_CRM_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "SALES_CRM_TEMPLATE_SPREADSHEET_ID"
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "appointment-booking": {
+      "name": "AKcelerateHQ Appointment Booking",
+      "description": "Appointment booking & calendar sync (kit blueprint starter).",
+      "path": "apps/appointment-booking",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.5.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "APPOINTMENT_BOOKING",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/clinic.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "APPOINTMENT_BOOKING_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "APPOINTMENT_BOOKING_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "APPOINTMENT_BOOKING_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "APPOINTMENT_BOOKING_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "APPOINTMENT_BOOKING_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "APPOINTMENT_BOOKING_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "notes": "Preview v0.4.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder.",
+          "scriptIdSecret": "APPOINTMENT_BOOKING_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "APPOINTMENT_BOOKING_TEMPLATE_SPREADSHEET_ID"
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "invoice-manager": {
+      "name": "AKcelerateHQ Invoice Manager",
+      "description": "Invoicing & accounts receivable (kit blueprint starter).",
+      "path": "apps/invoice-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.10.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "INVOICE_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/kit/optional/Jobs.gs",
+        "shared/kit/optional/Payments.gs",
+        "shared/ui/skins/ledger.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INVOICE_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "INVOICE_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INVOICE_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "INVOICE_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INVOICE_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "INVOICE_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "notes": "Preview v0.10.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder.",
+          "scriptIdSecret": "INVOICE_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "INVOICE_MANAGER_TEMPLATE_SPREADSHEET_ID"
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "coaching-academy-manager": {
+      "name": "AKcelerateHQ Coaching Academy Manager",
+      "description": "Coaching academy & student manager (kit blueprint starter).",
+      "path": "apps/coaching-academy-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.8.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "COACHING_ACADEMY_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/kit/optional/Jobs.gs",
+        "shared/kit/optional/Payments.gs",
+        "shared/ui/skins/campus.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "COACHING_ACADEMY_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "COACHING_ACADEMY_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "COACHING_ACADEMY_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "COACHING_ACADEMY_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "COACHING_ACADEMY_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "COACHING_ACADEMY_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "notes": "Preview v0.8.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder.",
+          "scriptIdSecret": "COACHING_ACADEMY_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "COACHING_ACADEMY_MANAGER_TEMPLATE_SPREADSHEET_ID"
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "inventory-manager": {
+      "name": "AKcelerateHQ Inventory Manager",
+      "description": "Warehouse inventory & purchase orders (kit blueprint inventory).",
+      "path": "apps/inventory-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.5.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "INVENTORY_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/parcel.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INVENTORY_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "INVENTORY_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INVENTORY_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "INVENTORY_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INVENTORY_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "INVENTORY_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "notes": "Preview v0.4.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder.",
+          "scriptIdSecret": "INVENTORY_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "INVENTORY_MANAGER_TEMPLATE_SPREADSHEET_ID"
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "order-manager": {
+      "name": "AKcelerateHQ Order Manager",
+      "description": "Orders, COD confirmation, shipping, RTO/returns and COD remittance for online stores (kit blueprint inventory + Orders.gs).",
+      "path": "apps/order-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "ORDER_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/parcel.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "ORDER_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "ORDER_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "ORDER_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "ORDER_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "ORDER_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "ORDER_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder.",
+          "scriptIdSecret": "ORDER_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "ORDER_MANAGER_TEMPLATE_SPREADSHEET_ID"
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "enquiry-quote-tracker": {
+      "name": "AKcelerateHQ Enquiry & Quote Tracker",
+      "description": "Buyer enquiries (IndiaMART, TradeIndia, JustDial, website, calls), response time, follow-ups and GST quotations for manufacturers and traders (kit blueprint crm + Enquiries.gs).",
+      "path": "apps/enquiry-quote-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.1",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "ENQUIRY_QUOTE_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/pipeline.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "ENQUIRY_QUOTE_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "ENQUIRY_QUOTE_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "ENQUIRY_QUOTE_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "ENQUIRY_QUOTE_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "ENQUIRY_QUOTE_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "ENQUIRY_QUOTE_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder.",
+          "scriptIdSecret": "ENQUIRY_QUOTE_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "ENQUIRY_QUOTE_TRACKER_TEMPLATE_SPREADSHEET_ID"
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "property-lead-tracker": {
+      "name": "AKcelerateHQ Property Lead & Site Visit Tracker",
+      "description": "Property leads (99acres, MagicBricks, Housing.com, NoBroker, ads), listings with matching, site visits, bookings and brokerage for real estate agents (kit blueprint crm + PropertyLeads.gs).",
+      "path": "apps/property-lead-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.3.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "PROPERTY_LEAD_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/estate.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "PROPERTY_LEAD_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "PROPERTY_LEAD_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "PROPERTY_LEAD_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "PROPERTY_LEAD_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "PROPERTY_LEAD_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "PROPERTY_LEAD_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "PROPERTY_LEAD_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "PROPERTY_LEAD_TRACKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "agency-client-manager": {
+      "name": "AKcelerateHQ Agency Client & Retainer Manager",
+      "description": "Monthly retainer scope, versioned deliverable approvals, overages, renewals, billing drafts and manual receipts for agencies.",
+      "path": "apps/agency-client-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "AGENCY_CLIENT_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/creative.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "AGENCY_CLIENT_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "AGENCY_CLIENT_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "AGENCY_CLIENT_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "AGENCY_CLIENT_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "AGENCY_CLIENT_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "AGENCY_CLIENT_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "AGENCY_CLIENT_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "AGENCY_CLIENT_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "ca-compliance-tracker": {
+      "name": "AKcelerateHQ CA Practice & Compliance Tracker",
+      "description": "GST, TDS, ITR and ROC filing due dates, document checklists, challans and fee tracking for chartered accountants.",
+      "path": "apps/ca-compliance-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.4.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "CA_COMPLIANCE_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/ledger.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CA_COMPLIANCE_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "CA_COMPLIANCE_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CA_COMPLIANCE_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "CA_COMPLIANCE_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CA_COMPLIANCE_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "CA_COMPLIANCE_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "CA_COMPLIANCE_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "CA_COMPLIANCE_TRACKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.3.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "recruitment-pipeline": {
+      "name": "AKcelerateHQ Recruitment Pipeline",
+      "description": "Client mandates, candidate pipeline, interview scheduling, offer acceptance, and placement fee billing for staffing and recruitment agencies.",
+      "path": "apps/recruitment-pipeline",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "RECRUITMENT_PIPELINE",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/pipeline.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "RECRUITMENT_PIPELINE_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "RECRUITMENT_PIPELINE_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "RECRUITMENT_PIPELINE_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "RECRUITMENT_PIPELINE_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "RECRUITMENT_PIPELINE_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "RECRUITMENT_PIPELINE_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "RECRUITMENT_PIPELINE_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "RECRUITMENT_PIPELINE_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "interior-project-tracker": {
+      "name": "AKcelerateHQ Interior Project & Payment Tracker",
+      "description": "Projects with BOQ, milestones with stage payments, vendor purchase orders, site updates, and snag lists for interior designers and fit-out contractors.",
+      "path": "apps/interior-project-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.1",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "INTERIOR_PROJECT_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/blueprint.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INTERIOR_PROJECT_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "INTERIOR_PROJECT_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INTERIOR_PROJECT_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "INTERIOR_PROJECT_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INTERIOR_PROJECT_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "INTERIOR_PROJECT_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "INTERIOR_PROJECT_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "INTERIOR_PROJECT_TRACKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "travel-booking-tracker": {
+      "name": "AKcelerateHQ Travel Enquiry & Booking Tracker",
+      "description": "Trip enquiries, day-wise itinerary proposals with margin calculation, confirmed bookings, part payments, passenger document checklists, and supplier vouchers.",
+      "path": "apps/travel-booking-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.3.1",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "TRAVEL_BOOKING_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/boarding.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "TRAVEL_BOOKING_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "TRAVEL_BOOKING_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "TRAVEL_BOOKING_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "TRAVEL_BOOKING_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "TRAVEL_BOOKING_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "TRAVEL_BOOKING_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "TRAVEL_BOOKING_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "TRAVEL_BOOKING_TRACKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.3.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "membership-manager": {
+      "name": "AKcelerateHQ Gym & Studio Membership Manager",
+      "description": "Gym, yoga & fitness studio membership passes, 1-click desk attendance with anti-passback controls, fee collections, 14-day renewal radar, and lapsed member win-back.",
+      "path": "apps/membership-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.4.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "MEMBERSHIP_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/arena.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "MEMBERSHIP_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "MEMBERSHIP_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "MEMBERSHIP_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "MEMBERSHIP_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "MEMBERSHIP_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "MEMBERSHIP_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "MEMBERSHIP_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "MEMBERSHIP_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.3.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "clinic-patient-manager": {
+      "name": "AKcelerateHQ Clinic & Patient Appointment Manager",
+      "description": "OPD appointments with live queue tokens, patient medical history, doctor rosters, consultation vitals and prescriptions, billing receipts, and 7-day follow-up radar.",
+      "path": "apps/clinic-patient-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.3.1",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "CLINIC_PATIENT_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/clinic.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CLINIC_PATIENT_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "CLINIC_PATIENT_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CLINIC_PATIENT_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "CLINIC_PATIENT_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CLINIC_PATIENT_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "CLINIC_PATIENT_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "CLINIC_PATIENT_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "CLINIC_PATIENT_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.3.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "logistics-dispatch-tracker": {
+      "name": "AKcelerateHQ Packers & Movers Dispatch Tracker",
+      "description": "Consignment bookings with inventory lists, vehicle & driver fleet dispatch, transit checkpoint logs, and delivery confirmation with balance freight receipts.",
+      "path": "apps/logistics-dispatch-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.3.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "LOGISTICS_DISPATCH_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/highway.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "LOGISTICS_DISPATCH_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "LOGISTICS_DISPATCH_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "LOGISTICS_DISPATCH_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "LOGISTICS_DISPATCH_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "LOGISTICS_DISPATCH_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "LOGISTICS_DISPATCH_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "LOGISTICS_DISPATCH_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "LOGISTICS_DISPATCH_TRACKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.3.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "salon-spa-manager": {
+      "name": "AKcelerateHQ Salon & Spa Appointment Manager",
+      "description": "Client beauty & skin profiles, service catalog with chair & stylist allocation, package & prepaid balance redemption, billing ledger with receipts, and 1-click WhatsApp appointment reminders.",
+      "path": "apps/salon-spa-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.4.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "SALON_SPA_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/rose.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SALON_SPA_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "SALON_SPA_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SALON_SPA_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "SALON_SPA_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SALON_SPA_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "SALON_SPA_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "SALON_SPA_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "SALON_SPA_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.3.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "car-service-manager": {
+      "name": "AKcelerateHQ Auto Garage & Service Workshop Manager",
+      "description": "Vehicle & customer intake, digital job cards & mechanic bay assignment, spare parts & labor billing, and 1-click WhatsApp vehicle ready updates & invoice receipts.",
+      "path": "apps/car-service-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.3.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "CAR_SERVICE_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/workshop.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CAR_SERVICE_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "CAR_SERVICE_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CAR_SERVICE_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "CAR_SERVICE_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CAR_SERVICE_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "CAR_SERVICE_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "CAR_SERVICE_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "CAR_SERVICE_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.3.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "marketing-planner": {
+      "name": "AKcelerateHQ Marketing Planner",
+      "description": "Marketing campaigns & content planner. PROTOTYPE: not for sale, so no LIVE or TEMPLATE target.",
+      "path": "apps/marketing-planner",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "prototype",
+      "layout": "standard",
+      "secretPrefix": "MARKETING_PLANNER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/creative.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "MARKETING_PLANNER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "MARKETING_PLANNER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "MARKETING_PLANNER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "MARKETING_PLANNER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": false,
+          "status": "disabled",
+          "notes": "Prototype only (docs/PORTFOLIO.md): publishing and attribution can't honestly be done on this stack."
+        },
+        "template": {
+          "enabled": false,
+          "status": "disabled",
+          "notes": "Prototype only; not distributed."
+        }
+      },
+      "template": {
+        "enabled": false,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": false,
+        "blockers": []
+      }
+    },
+    "password-locker": {
+      "name": "AKcelerateHQ Password Locker",
+      "description": "White-label company password vault. Multi-file src/, own deploy tool (apps/password-locker/tools/deploy.mjs) with git-ignored targets in apps/password-locker/deployments/.",
+      "path": "apps/password-locker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "1.3.2",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "PASSWORD_LOCKER",
+      "deployTool": "apps/password-locker/tools/deploy.mjs",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.*"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "pre-existing",
+          "managedFrom": "master",
+          "account": "templates@example.com",
+          "localTarget": "deployments/akceleratehq-test.json",
+          "scriptIdSecret": "PASSWORD_LOCKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "PASSWORD_LOCKER_DEV_DEPLOYMENT_ID",
+          "spreadsheetIdSecret": "PASSWORD_LOCKER_DEV_SPREADSHEET_ID",
+          "notes": "The existing deploy target akceleratehq-test (standalone script + database sheet, released web app v1, 2026-10-29), classified as DEV on 2026-11-06. Its IDs and URL are unchanged. Code updated to v1.3.2 on 2026-11-16 at the owner's request (tools/deploy.mjs, push only; read back identical to src/). Not released: the web-app link still serves the v1.2.1 code until a --release."
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "PASSWORD_LOCKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "PASSWORD_LOCKER_DEMO_DEPLOYMENT_ID",
+          "spreadsheetIdSecret": "PASSWORD_LOCKER_DEMO_SPREADSHEET_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "PASSWORD_LOCKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "PASSWORD_LOCKER_LIVE_DEPLOYMENT_ID",
+          "spreadsheetIdSecret": "PASSWORD_LOCKER_LIVE_SPREADSHEET_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "pre-existing",
+          "managedFrom": "master",
+          "localTarget": "deployments/template.json",
+          "scriptIdSecret": "PASSWORD_LOCKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "PASSWORD_LOCKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Bound template sheet shared 'anyone with the link: viewer' for Make a copy (2026-10-29), published before this release process existed. Its later updates go through the TEMPLATE release process. Code updated to v1.3.2 on 2026-11-16 at the owner's request (tools/deploy.mjs template; read back identical to src/, no data, signed-out copy link checked)."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": []
+      }
+    },
+    "cold-email-engine": {
+      "name": "AKcelerateHQ Cold Email Engine",
+      "description": "AKcelerateHQ Outreach OS: spreadsheet-bound cold email + follow-up engine with a web dashboard (docs/migration/migrations/cold-email-engine/).",
+      "path": "apps/cold-email-engine",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "1.9.0",
+      "status": "migrating",
+      "layout": "standard",
+      "secretPrefix": "COLD_EMAIL",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.js"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "localTarget": "deployments/dev.json",
+          "scriptIdSecret": "COLD_EMAIL_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "COLD_EMAIL_DEV_DEPLOYMENT_ID",
+          "spreadsheetIdSecret": "COLD_EMAIL_DEV_SPREADSHEET_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "localTarget": "deployments/demo.json",
+          "scriptIdSecret": "COLD_EMAIL_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "COLD_EMAIL_DEMO_DEPLOYMENT_ID",
+          "spreadsheetIdSecret": "COLD_EMAIL_DEMO_SPREADSHEET_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "pre-existing",
+          "managedFrom": "legacy-repository",
+          "localTarget": "deployments/live.json",
+          "scriptIdSecret": "COLD_EMAIL_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "COLD_EMAIL_LIVE_DEPLOYMENT_ID",
+          "spreadsheetIdSecret": "COLD_EMAIL_LIVE_SPREADSHEET_ID",
+          "notes": "Production project, released from the legacy repository until the migration is accepted. The version it runs is unrecorded (its docs say v1.8.0 was not yet deployed); record it before any change."
+        },
+        "template": {
+          "enabled": true,
+          "status": "blocked",
+          "scriptIdSecret": "COLD_EMAIL_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "COLD_EMAIL_TEMPLATE_SPREADSHEET_ID"
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "S3: AiCopywriter.saveApiKey also writes the OpenRouter API key into the Settings sheet, so a sheet copy would carry it. Fix in a separate change first.",
+          "No synthetic DEMO dataset yet, and DEMO is not verified."
+        ]
+      }
+    },
+    "equipment-rental-tracker": {
+      "name": "AKcelerateHQ Equipment & Tool Rental Tracker",
+      "description": "Equipment fleet inventory, contractor rental bookings, live asset dispatch & return inspection, damage & late fee billing, security deposit settlement, and 1-click WhatsApp receipts.",
+      "path": "apps/equipment-rental-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "EQUIPMENT_RENTAL_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/workshop.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "EQUIPMENT_RENTAL_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "EQUIPMENT_RENTAL_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "EQUIPMENT_RENTAL_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "EQUIPMENT_RENTAL_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "EQUIPMENT_RENTAL_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "EQUIPMENT_RENTAL_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "EQUIPMENT_RENTAL_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "EQUIPMENT_RENTAL_TRACKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "legal-case-manager": {
+      "name": "AKcelerateHQ Legal Practice & Case Hearing Manager",
+      "description": "Law practice and litigation management with court hearing cause lists, limitation period countdown radar, case disbursements, fee notes, and 1-click WhatsApp client updates.",
+      "path": "apps/legal-case-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "LEGAL_CASE_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/court.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "LEGAL_CASE_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "LEGAL_CASE_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "LEGAL_CASE_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "LEGAL_CASE_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "LEGAL_CASE_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "LEGAL_CASE_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "LEGAL_CASE_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "LEGAL_CASE_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "photo-studio-manager": {
+      "name": "AKcelerateHQ Photography & Studio Shoot Manager",
+      "description": "Commercial studio and photography management with booking pipeline, gear check-in/out checklists, location shot lists, client proofing gallery lock, and installment billing.",
+      "path": "apps/photo-studio-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "PHOTO_STUDIO_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/darkroom.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "PHOTO_STUDIO_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "PHOTO_STUDIO_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "PHOTO_STUDIO_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "PHOTO_STUDIO_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "PHOTO_STUDIO_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "PHOTO_STUDIO_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "PHOTO_STUDIO_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "PHOTO_STUDIO_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "catering-event-manager": {
+      "name": "AKcelerateHQ Banquet & Catering Event Manager",
+      "description": "Per-plate costing, menu tasting sign-offs, kitchen prep bulk BOM, service staff rosters, and night-of Pax settlement billing for banquet halls and caterers.",
+      "path": "apps/catering-event-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "CATERING_EVENT_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/festive.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CATERING_EVENT_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "CATERING_EVENT_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CATERING_EVENT_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "CATERING_EVENT_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CATERING_EVENT_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "CATERING_EVENT_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "CATERING_EVENT_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "CATERING_EVENT_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "jewellery-order-tracker": {
+      "name": "AKcelerateHQ Custom Jewellery & Made-to-Order Studio Manager",
+      "description": "Gold rate locks, CAD 3D approvals, karat weights & metal loss tracking, gemstone certificate registries, and hallmark verification for bespoke jewellery ateliers.",
+      "path": "apps/jewellery-order-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "JEWELLERY_ORDER_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/atelier.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "JEWELLERY_ORDER_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "JEWELLERY_ORDER_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "JEWELLERY_ORDER_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "JEWELLERY_ORDER_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "JEWELLERY_ORDER_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "JEWELLERY_ORDER_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "JEWELLERY_ORDER_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "JEWELLERY_ORDER_TRACKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "construction-billing-tracker": {
+      "name": "AKcelerateHQ Construction Measurement & Subcontractor Billing Tracker",
+      "description": "Digital Measurement Book (MB), volumetric quantity formulas, running account (RA) bills, retention money tracking, subcontractor ledgers, and concrete cube test quality logs.",
+      "path": "apps/construction-billing-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "CONSTRUCTION_BILLING",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/blueprint.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CONSTRUCTION_BILLING_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "CONSTRUCTION_BILLING_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CONSTRUCTION_BILLING_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "CONSTRUCTION_BILLING_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "CONSTRUCTION_BILLING_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "CONSTRUCTION_BILLING_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "CONSTRUCTION_BILLING_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "CONSTRUCTION_BILLING_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "insurance-policy-manager": {
+      "name": "AKcelerateHQ Insurance Policy & Renewal Manager",
+      "description": "Executive insurance cockpit with 60d/30d/15d/7d renewal radars, net premium + 18% GST calculation, claims lifecycle desk, carrier commission tracking, and 1-click WhatsApp alerts.",
+      "path": "apps/insurance-policy-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.3.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "INSURANCE_POLICY_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/ledger.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INSURANCE_POLICY_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "INSURANCE_POLICY_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INSURANCE_POLICY_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "INSURANCE_POLICY_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "INSURANCE_POLICY_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "INSURANCE_POLICY_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "INSURANCE_POLICY_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "INSURANCE_POLICY_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.2.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "tenant-lease-manager": {
+      "name": "AKcelerateHQ Rental Property & Tenant Lease Manager",
+      "description": "Commercial and residential lease cockpit with automated rent roll demands, security deposit settlements, vacancy tracking, maintenance ticketing, and WhatsApp notices.",
+      "path": "apps/tenant-lease-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "TENANT_LEASE_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/estate.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "TENANT_LEASE_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "TENANT_LEASE_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "TENANT_LEASE_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "TENANT_LEASE_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "TENANT_LEASE_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "TENANT_LEASE_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "TENANT_LEASE_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "TENANT_LEASE_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.1.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "solar-installation-tracker": {
+      "name": "AKcelerateHQ Solar EPC Installation & AMC Maintenance Tracker",
+      "description": "Executive solar rooftop and ground-mount cockpit with DISCOM net metering lifecycles, PV module & inverter serial warranty tracking, PM Surya Ghar subsidy calculations, and quarterly AMC maintenance.",
+      "path": "apps/solar-installation-tracker",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.1.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "SOLAR_INSTALLATION_TRACKER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/blueprint.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SOLAR_INSTALLATION_TRACKER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "SOLAR_INSTALLATION_TRACKER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SOLAR_INSTALLATION_TRACKER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "SOLAR_INSTALLATION_TRACKER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SOLAR_INSTALLATION_TRACKER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "SOLAR_INSTALLATION_TRACKER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "SOLAR_INSTALLATION_TRACKER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "SOLAR_INSTALLATION_TRACKER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.1.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "security-staffing-manager": {
+      "name": "AKcelerateHQ Security Guard & Facility Staffing Manager",
+      "description": "Executive security guard force and facility operations desk tracking PSARA compliance, daily duty shift muster rolls, reliever deployments, incident escalations, and monthly staffing billing with 18% GST.",
+      "path": "apps/security-staffing-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.1.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "SECURITY_STAFFING_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/workshop.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SECURITY_STAFFING_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "SECURITY_STAFFING_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SECURITY_STAFFING_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "SECURITY_STAFFING_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "SECURITY_STAFFING_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "SECURITY_STAFFING_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "SECURITY_STAFFING_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "SECURITY_STAFFING_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.1.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    },
+    "coworking-space-manager": {
+      "name": "AKcelerateHQ Coworking Space & Flexible Desk Booking Manager",
+      "description": "Executive coworking space operations cockpit tracking hot desks, dedicated team cabins, meeting room reservations, member billing, and visitor day passes with 18% GST.",
+      "path": "apps/coworking-space-manager",
+      "srcDir": "src",
+      "enabled": true,
+      "version": "0.2.0",
+      "status": "active",
+      "layout": "standard",
+      "secretPrefix": "COWORKING_SPACE_MANAGER",
+      "tests": {
+        "run": [
+          "node",
+          "--test",
+          "tests/*.test.mjs"
+        ]
+      },
+      "dependencies": [],
+      "sharedPaths": [
+        "tools/build-localindex.mjs",
+        "tools/localindex/",
+        "shared/kit/core/",
+        "shared/ui/",
+        "shared/ui/skins/estate.css"
+      ],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "COWORKING_SPACE_MANAGER_DEV_SCRIPT_ID",
+          "deploymentIdSecret": "COWORKING_SPACE_MANAGER_DEV_DEPLOYMENT_ID"
+        },
+        "demo": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "COWORKING_SPACE_MANAGER_DEMO_SCRIPT_ID",
+          "deploymentIdSecret": "COWORKING_SPACE_MANAGER_DEMO_DEPLOYMENT_ID"
+        },
+        "live": {
+          "enabled": true,
+          "status": "not-configured",
+          "scriptIdSecret": "COWORKING_SPACE_MANAGER_LIVE_SCRIPT_ID",
+          "deploymentIdSecret": "COWORKING_SPACE_MANAGER_LIVE_DEPLOYMENT_ID"
+        },
+        "template": {
+          "enabled": true,
+          "status": "deployed",
+          "scriptIdSecret": "COWORKING_SPACE_MANAGER_TEMPLATE_SCRIPT_ID",
+          "spreadsheetIdSecret": "COWORKING_SPACE_MANAGER_TEMPLATE_SPREADSHEET_ID",
+          "notes": "Preview v0.1.0 published and shared by link with owner approval (first on 2026-11-13/15). Updated on 2026-11-17 at the owner's request from main (commit a82113c); the script on Google was read back identical to src/. Signed-out copy access checked; a real copy's setup and workflow remain unverified. IDs and links stay in the git-ignored registry and the external content folder."
+        }
+      },
+      "template": {
+        "enabled": true,
+        "standalone": false,
+        "library": false,
+        "sheetCopy": true,
+        "blockers": [
+          "No approved release yet: never deployed to a real Google account (Live verification pending)."
+        ]
+      }
+    }
+  }
+}

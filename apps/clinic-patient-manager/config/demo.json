@@ -1,0 +1,7 @@
+{
+  "$comment": "DEMO: a read-only showcase copy with realistic synthetic data.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

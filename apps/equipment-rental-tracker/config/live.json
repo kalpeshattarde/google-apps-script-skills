@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE: Production deployments on the customer's own Google account. Real sends, real data. Set up by client onboarding.",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": true,
+  "settings": {}
+}

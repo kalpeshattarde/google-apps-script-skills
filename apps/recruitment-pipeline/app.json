@@ -1,0 +1,47 @@
+{
+  "generatedBy": "google-apps-script-skills tools/create-app.mjs",
+  "date": "2026-11-13",
+  "blueprint": "crm",
+  "name": "AKcelerateHQ Recruitment Pipeline",
+  "company": "",
+  "color": "#4338ca",
+  "logo": "",
+  "locale": "en-IN",
+  "currency": "INR",
+  "timeZone": "Asia/Kolkata",
+  "auth": "google",
+  "executeAs": "USER_DEPLOYING",
+  "access": "DOMAIN",
+  "home": "Pipeline",
+  "pages": [
+    "Pipeline",
+    "Openings",
+    "Candidates",
+    "Interviews",
+    "Placements",
+    "Clients",
+    "Analytics",
+    "Users",
+    "Settings",
+    "Logs"
+  ],
+  "standalone": false,
+  "modules": [
+    "Accounts.gs",
+    "Analytics.gs",
+    "Notifications.gs",
+    "People.gs",
+    "Settings.gs"
+  ],
+  "integrations": [
+    "Messaging.gs"
+  ],
+  "tables": [
+    "Clients",
+    "Openings",
+    "Candidates",
+    "Applications",
+    "Interviews",
+    "Placements"
+  ]
+}

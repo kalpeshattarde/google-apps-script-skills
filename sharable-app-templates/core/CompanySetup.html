@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Company Setup &amp; Visual Identity</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-focus: #0f766e;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-fg: #ffffff;
+      --accent-badge: #e0f2fe;
+      --accent-badge-fg: #0369a1;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --radius: 8px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-subtle: #334155;
+        --border: #334155;
+        --border-focus: #14b8a6;
+        --ink: #f8fafc;
+        --ink-muted: #94a3b8;
+        --primary: #14b8a6;
+        --primary-hover: #0d9488;
+        --primary-fg: #0f172a;
+        --accent-badge: #1e3a5f;
+        --accent-badge-fg: #38bdf8;
+        --danger: #ef4444;
+        --danger-bg: rgba(239, 68, 68, 0.15);
+        --success: #22c55e;
+        --success-bg: rgba(34, 197, 94, 0.15);
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .setup-header {
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .setup-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .setup-subtitle {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .profile-switcher {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-subtle);
+      padding: 3px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .profile-switch-btn {
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .profile-switch-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Layout */
+    .setup-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Tab Sidebar */
+    .tabs-nav {
+      width: 175px;
+      background: var(--surface-subtle);
+      border-right: 1px solid var(--border);
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      width: 100%;
+    }
+    .tab-btn:hover {
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-weight: 600;
+    }
+
+    /* Tab Content Area */
+    .tab-panels {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Photo Uploader Card */
+    .photo-maker-card {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .photo-maker-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .photo-maker-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .photo-maker-badge {
+      font-size: 11px;
+      background: var(--accent-badge);
+      color: var(--accent-badge-fg);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .photo-maker-body {
+      margin-top: 10px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .photo-maker-controls {
+      flex: 1;
+      min-width: 260px;
+    }
+    .photo-maker-preview-box {
+      width: 110px;
+      height: 110px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .photo-maker-preview-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+    .quick-apply-group {
+      margin-top: 10px;
+    }
+    .quick-apply-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      display: block;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .quick-apply-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn-chip {
+      padding: 3px 8px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    .btn-chip:hover {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    /* Section Subheadings */
+    .section-lbl {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
+      margin: 14px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Social Link Item */
+    .social-link-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      transition: border-color 0.15s ease;
+    }
+    .social-link-item:hover {
+      border-color: var(--primary);
+    }
+    .social-link-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .social-link-label {
+      font-weight: 600;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 0;
+    }
+    .social-checkbox-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      margin-bottom: 0;
+      font-weight: 500;
+    }
+    .social-checkbox-label input[type="checkbox"] {
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .form-col {
+      flex: 1;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 12px;
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.2);
+    }
+    .input-upload-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .color-input-wrapper {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 36px;
+      height: 32px;
+      cursor: pointer;
+      padding: 2px;
+      background: var(--surface);
+    }
+
+    /* Live Preview Column */
+    .preview-col {
+      width: 250px;
+      background: var(--surface-subtle);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+    .preview-heading {
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+    .brand-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .brand-card-header {
+      height: 8px;
+      background: var(--primary);
+      transition: background-color 0.2s ease;
+    }
+    .brand-card-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand-preview-banner {
+      width: 100%;
+      height: 34px;
+      object-fit: cover;
+      border-radius: 4px;
+      display: none;
+      margin-bottom: 6px;
+      border: 1px solid var(--border);
+    }
+    .brand-preview-owner-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .brand-preview-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .brand-preview-logo {
+      max-height: 36px;
+      max-width: 110px;
+      object-fit: contain;
+      align-self: flex-start;
+      margin-bottom: 4px;
+      display: none;
+    }
+    .brand-preview-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .brand-preview-founder {
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--primary);
+    }
+    .brand-preview-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+    .brand-preview-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      background: var(--surface-subtle);
+      border-radius: 4px;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 10px;
+      align-self: flex-start;
+      margin-top: 4px;
+    }
+    .brand-preview-details {
+      margin-top: 6px;
+      font-size: 10px;
+      color: var(--ink-muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .brand-preview-visuals {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .asset-thumb {
+      max-height: 24px;
+      max-width: 50px;
+      object-fit: contain;
+      display: none;
+    }
+    .brand-preview-social {
+      margin-top: 6px;
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .preview-social-icons {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .alert-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .alert-success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+
+    /* Country preset card */
+    .preset-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .preset-pills {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    /* Footer */
+    .setup-footer {
+      padding: 10px 20px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .footer-note {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .btn {
+      padding: 6px 14px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .spinner {
+      display: none;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Modal Header with Two Setup Modes -->
+  <header class="setup-header">
+    <div>
+      <div class="setup-title">🏢 Company Setup &amp; Visual Identity</div>
+      <div class="setup-subtitle">Administrative branding, Drive CDN assets, owner, social links &amp; regional settings. The operational app frontend stays clean.</div>
+    </div>
+    <div class="profile-switcher" role="radiogroup" aria-label="Setup Mode">
+      <button type="button" class="profile-switch-btn active" id="btnModeGlobal" onclick="setSetupMode('GLOBAL')">
+        🌍 Global / Multi-Currency
+      </button>
+      <button type="button" class="profile-switch-btn" id="btnModeCountry" onclick="setSetupMode('COUNTRY')">
+        🎯 Selected Country
+      </button>
+    </div>
+  </header>
+
+  <!-- Body -->
+  <div class="setup-body">
+    <!-- Sidebar Navigation -->
+    <nav class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-identity">
+        🖼️ Identity &amp; Assets
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-social">
+        🌐 Social &amp; Links
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-region">
+        🌍 Region &amp; Date/Time
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-tax">
+        ⚖️ Tax &amp; Legal
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-banking">
+        💳 Bank &amp; Payments
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-docs">
+        📄 Invoices &amp; Terms
+      </button>
+    </nav>
+
+    <!-- Main Tab Panels Form -->
+    <main class="tab-panels">
+      <div id="alert-error" class="alert alert-error" role="alert"></div>
+      <div id="alert-success" class="alert alert-success" role="alert"></div>
+
+      <!-- Tab 1: Identity, Owner & Visual Assets -->
+      <section id="tab-identity" class="tab-panel active" role="tabpanel">
+        
+        <!-- Photo Uploader & Direct URL Maker (Google Drive CDN) -->
+        <div class="photo-maker-card">
+          <div class="photo-maker-header">
+            <div>
+              <div class="photo-maker-title">
+                <span>🖼️</span>
+                <span>Photo Uploader &amp; Direct URL Maker</span>
+                <span class="photo-maker-badge">Google Drive CDN</span>
+              </div>
+              <p class="hint" style="margin: 3px 0 0;">Upload any photo, logo, banner, letterhead, profile picture, stamp, signature, or payment QR to Google Drive to generate a permanent CDN URL.</p>
+            </div>
+          </div>
+
+          <div class="photo-maker-body">
+            <div class="photo-maker-controls">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label class="btn btn-primary" style="margin:0;cursor:pointer;padding:6px 12px;font-size:11px;">
+                  <span>📁</span> Choose Photo to Upload &amp; Make URL
+                  <input type="file" id="picMakerFile" accept="image/*" style="display:none;">
+                </label>
+                <span id="picMakerFileLabel" style="font-size:11px;color:var(--ink-muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+              </div>
+
+              <div id="picMakerStatus" style="margin-top:6px;font-size:11px;min-height:16px;"></div>
+
+              <div style="margin-top:8px;">
+                <label for="picMakerResultUrl" style="font-size:10px;font-weight:700;color:var(--ink-muted);display:block;margin-bottom:2px;">GENERATED DIRECT IMAGE URL</label>
+                <div style="display:flex;gap:6px;">
+                  <input type="url" id="picMakerResultUrl" readonly value="" placeholder="https://lh3.googleusercontent.com/d/..." style="font-size:11px;flex:1;background:var(--surface-subtle);cursor:text;">
+                  <button type="button" id="btnCopyPicUrl" class="btn btn-secondary" style="padding:4px 10px;font-size:11px;white-space:nowrap;">Copy URL</button>
+                </div>
+              </div>
+
+              <div class="quick-apply-group">
+                <span class="quick-apply-label">QUICK-APPLY TO BRAND AS:</span>
+                <div class="quick-apply-btns">
+                  <button type="button" class="btn-chip" onclick="applyPicMakerTo('profile')">👤 Set as Profile Picture</button>
+                  <button type="button" class="btn-chip" onclick="applyPicMakerTo('logo')">✨ Set as Logo</button>
+                  <button type="button" class="btn-chip" onclick="applyPicMakerTo('banner')">🖼️ Set as Banner</button>
+                  <button type="button" class="btn-chip" onclick="applyPicMakerTo('lh')">📄 Set as Letterhead</button>
+                  <button type="button" class="btn-chip" onclick="applyPicMakerTo('favicon')">🌐 Set as Favicon</button>
+                  <button type="button" class="btn-chip" onclick="applyPicMakerTo('stamp')">🛡️ Set as Stamp</button>
+                  <button type="button" class="btn-chip" onclick="applyPicMakerTo('sig')">✍️ Set as Signature</button>
+                  <button type="button" class="btn-chip" onclick="applyPicMakerTo('qr')">💳 Set as Payment QR</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="photo-maker-preview-box">
+              <span id="picMakerPlaceholder" style="font-size:11px;color:var(--ink-muted);text-align:center;">Preview</span>
+              <img id="picMakerImg" alt="Preview">
+            </div>
+          </div>
+        </div>
+
+        <!-- 👤 Owner / Founder Details -->
+        <div class="section-lbl">
+          <span>👤 Owner / Founder Details</span>
+          <span style="font-size:10px;color:var(--ink-muted);font-weight:normal;">Signatory &amp; leadership profile</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="founderName">Personal Name / Founder</label>
+            <input type="text" id="founderName" value="Alex Morgan" placeholder="e.g. Alex Morgan">
+            <div class="hint">Authorised signatory name printed on official letters &amp; contracts.</div>
+          </div>
+          <div class="form-col">
+            <label for="founderTitle">Designation / Role Title</label>
+            <input type="text" id="founderTitle" value="Founder &amp; Lead Architect" placeholder="e.g. Founder, CEO, Proprietor">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="founderEmail">Personal / Direct Email</label>
+            <input type="email" id="founderEmail" placeholder="founder@akceleratehq.com">
+          </div>
+          <div class="form-col">
+            <label for="founderPhone">Direct WhatsApp / Phone</label>
+            <input type="text" id="founderPhone" placeholder="+91 90000 00000">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="profilePicUrl">Profile Picture / Founder Photo URL</label>
+          <div class="input-upload-row">
+            <input type="url" id="profilePicUrl" placeholder="https://lh3.googleusercontent.com/d/... or direct image URL">
+            <label class="btn btn-secondary" style="margin:0;cursor:pointer;padding:6px 10px;font-size:11px;white-space:nowrap;">
+              Upload Photo <input type="file" class="asset-file-uploader" data-target="profile" accept="image/*" style="display:none;">
+            </label>
+          </div>
+        </div>
+
+        <!-- 🏢 Business & Company Identity -->
+        <div class="section-lbl">
+          <span>🏢 Business Legal Identity</span>
+          <span style="font-size:10px;color:var(--ink-muted);font-weight:normal;">Official entity details</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="businessName">Company Legal / Entity Name *</label>
+            <input type="text" id="businessName" value="AKcelerateHQ" placeholder="e.g. AKcelerateHQ" required>
+            <div class="hint">The official legal business name printed on invoices and contracts.</div>
+          </div>
+          <div class="form-col">
+            <label for="appName">Application / Trade Display Name</label>
+            <input type="text" id="appName" value="AKcelerateHQ" placeholder="e.g. AKcelerateHQ">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="tagline">Tagline on Letterhead</label>
+            <input type="text" id="tagline" value="CRM · AUTOMATION · DASHBOARDS" placeholder="CRM · AUTOMATION · DASHBOARDS">
+          </div>
+          <div class="form-col">
+            <label for="brandColor">Brand Accent Color</label>
+            <div class="color-input-wrapper">
+              <input type="color" id="brandColorPicker" value="#0f766e">
+              <input type="text" id="brandColor" value="#0f766e" pattern="^#[0-9a-fA-F]{6}$">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="supportEmail">Support &amp; Billing Email</label>
+          <input type="email" id="supportEmail" placeholder="billing@acme.com">
+        </div>
+
+        <!-- 🎨 Visual Brand Assets (CDN Hosted or Direct URL) -->
+        <div class="section-lbl">
+          <span>🎨 Visual Brand Assets (Drive CDN or Direct URLs)</span>
+          <span style="font-size:10px;color:var(--ink-muted);font-weight:normal;">Permanent hosted images</span>
+        </div>
+
+        <div class="form-group">
+          <label for="logoUrl">Company Logo URL</label>
+          <div class="input-upload-row">
+            <input type="url" id="logoUrl" placeholder="https://lh3.googleusercontent.com/d/... or direct image URL">
+            <label class="btn btn-secondary" style="margin:0;cursor:pointer;padding:6px 10px;font-size:11px;white-space:nowrap;">
+              Upload Logo <input type="file" class="asset-file-uploader" data-target="logo" accept="image/*" style="display:none;">
+            </label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="faviconUrl">Favicon URL (.ico / .png / base64)</label>
+            <div class="input-upload-row">
+              <input type="url" id="faviconUrl" placeholder="https://.../favicon.png">
+              <label class="btn btn-secondary" style="margin:0;cursor:pointer;padding:6px 10px;font-size:11px;white-space:nowrap;">
+                Upload <input type="file" class="asset-file-uploader" data-target="favicon" accept="image/*" style="display:none;">
+              </label>
+            </div>
+          </div>
+          <div class="form-col">
+            <label for="bannerUrl">Top Banner / Header Hero URL</label>
+            <div class="input-upload-row">
+              <input type="url" id="bannerUrl" placeholder="https://.../banner.png">
+              <label class="btn btn-secondary" style="margin:0;cursor:pointer;padding:6px 10px;font-size:11px;white-space:nowrap;">
+                Upload <input type="file" class="asset-file-uploader" data-target="banner" accept="image/*" style="display:none;">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="letterheadUrl">Letterhead Banner / Official Header Image URL</label>
+          <div class="input-upload-row">
+            <input type="url" id="letterheadUrl" placeholder="https://.../letterhead-banner.png">
+            <label class="btn btn-secondary" style="margin:0;cursor:pointer;padding:6px 10px;font-size:11px;white-space:nowrap;">
+              Upload Banner <input type="file" class="asset-file-uploader" data-target="lh" accept="image/*" style="display:none;">
+            </label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="stampUrl">Company Official Seal / Stamp URL</label>
+            <div class="input-upload-row">
+              <input type="url" id="stampUrl" placeholder="https://.../stamp.png">
+              <label class="btn btn-secondary" style="margin:0;cursor:pointer;padding:6px 10px;font-size:11px;white-space:nowrap;">
+                Upload <input type="file" class="asset-file-uploader" data-target="stamp" accept="image/*" style="display:none;">
+              </label>
+            </div>
+          </div>
+          <div class="form-col">
+            <label for="signatureUrl">Digital Signature URL (Transparent PNG)</label>
+            <div class="input-upload-row">
+              <input type="url" id="signatureUrl" placeholder="https://.../signature.png">
+              <label class="btn btn-secondary" style="margin:0;cursor:pointer;padding:6px 10px;font-size:11px;white-space:nowrap;">
+                Upload <input type="file" class="asset-file-uploader" data-target="sig" accept="image/*" style="display:none;">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="paymentQrUrl">Payment QR Code Image URL</label>
+          <div class="input-upload-row">
+            <input type="url" id="paymentQrUrl" placeholder="https://.../upi-qr.png">
+            <label class="btn btn-secondary" style="margin:0;cursor:pointer;padding:6px 10px;font-size:11px;white-space:nowrap;">
+              Upload QR <input type="file" class="asset-file-uploader" data-target="qr" accept="image/*" style="display:none;">
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Social Media & Portfolio Links -->
+      <section id="tab-social" class="tab-panel" role="tabpanel">
+        <div class="section-lbl" style="margin-top:0;">
+          <span>🌐 Social Media &amp; Portfolio Links</span>
+          <span style="font-size:11px;color:var(--ink-muted);font-weight:normal;">Tick the links to print as clickable brand icons in the PDF footer</span>
+        </div>
+        <p class="hint" style="margin-bottom:12px;">Tick the checkbox next to any social profile or portfolio you want to print as clickable brand icons in your invoice, quotation, or proposal PDF footers.</p>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="websiteUrl">
+              <span class="social-icon">🌐</span> Website URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printWebsite" checked>
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="websiteUrl" placeholder="https://akceleratehq.com" value="https://akceleratehq.com">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="personalPortfolioUrl">
+              <span class="social-icon">💼</span> Personal Portfolio URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printPersonalPortfolio">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="personalPortfolioUrl" placeholder="https://yourportfolio.com">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="companyPortfolioUrl">
+              <span class="social-icon">📁</span> Company Portfolio URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printCompanyPortfolio">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="companyPortfolioUrl" placeholder="https://work.yourwebsite.com">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="linkedinUrl">
+              <span class="social-icon">🔗</span> LinkedIn URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printLinkedin" checked>
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="linkedinUrl" placeholder="https://linkedin.com/in/username">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="twitterUrl">
+              <span class="social-icon">🐦</span> X (Twitter) URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printTwitter">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="twitterUrl" placeholder="https://x.com/username">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="instagramUrl">
+              <span class="social-icon">📷</span> Instagram URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printInstagram">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="instagramUrl" placeholder="https://instagram.com/username">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="youtubeUrl">
+              <span class="social-icon">▶️</span> YouTube Channel URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printYoutube">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="youtubeUrl" placeholder="https://youtube.com/@channel">
+        </div>
+
+        <div class="social-link-item">
+          <div class="social-link-header">
+            <label class="social-link-label" for="facebookUrl">
+              <span class="social-icon">📘</span> Facebook URL
+            </label>
+            <label class="social-checkbox-label">
+              <input type="checkbox" id="printFacebook">
+              <span>Print in PDF footer</span>
+            </label>
+          </div>
+          <input type="url" id="facebookUrl" placeholder="https://facebook.com/yourpage">
+        </div>
+      </section>
+
+      <!-- Tab 3: Region, Timezone & Date Formatting -->
+      <section id="tab-region" class="tab-panel" role="tabpanel">
+        
+        <!-- Country Quick-Presets Bar -->
+        <div class="preset-card">
+          <div>
+            <div style="font-weight:700;font-size:12px;">Quick Country Presets</div>
+            <div class="hint">Click to load standard currency, timezone, tax format, and banking conventions:</div>
+          </div>
+          <div class="preset-pills">
+            <button type="button" class="btn-chip" onclick="applyCountryPreset('IN')">🇮🇳 India</button>
+            <button type="button" class="btn-chip" onclick="applyCountryPreset('US')">🇺🇸 USA</button>
+            <button type="button" class="btn-chip" onclick="applyCountryPreset('GB')">🇬🇧 UK</button>
+            <button type="button" class="btn-chip" onclick="applyCountryPreset('AE')">🇦🇪 UAE</button>
+            <button type="button" class="btn-chip" onclick="applyCountryPreset('SG')">🇸🇬 Singapore</button>
+            <button type="button" class="btn-chip" onclick="applyCountryPreset('EU')">🇪🇺 EU</button>
+            <button type="button" class="btn-chip" onclick="applyCountryPreset('GLOBAL')">🌐 Global</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="selectedCountry">Active Country Preset</label>
+            <select id="selectedCountry" onchange="applyCountryPreset(this.value)">
+              <option value="GLOBAL" selected>Global / Multi-Currency 🌍 (USD, UTC, YYYY-MM-DD)</option>
+              <option value="IN">India 🇮🇳 (INR ₹, GSTIN, +5:30 Kolkata, DD/MM/YYYY)</option>
+              <option value="US">United States 🇺🇸 (USD $, EIN, -05:00 Eastern, MM/DD/YYYY)</option>
+              <option value="GB">United Kingdom 🇬🇧 (GBP £, VAT, +00:00 London, DD/MM/YYYY)</option>
+              <option value="AE">United Arab Emirates 🇦🇪 (AED, TRN, +04:00 Dubai, DD/MM/YYYY)</option>
+              <option value="SG">Singapore 🇸🇬 (SGD S$, UEN, +08:00 Singapore, DD/MM/YYYY)</option>
+              <option value="EU">European Union 🇪🇺 (EUR €, EU VAT, +01:00 Paris, DD/MM/YYYY)</option>
+            </select>
+          </div>
+          <div class="form-col">
+            <label for="setupMode">Setup Scope Profile</label>
+            <select id="setupMode" onchange="setSetupMode(this.value)">
+              <option value="GLOBAL" selected>Global / International Multi-Currency Profile</option>
+              <option value="COUNTRY">Target Selected Country Profile</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-lbl">
+          <span>🕒 Regional Timezone &amp; Date/Time Formats</span>
+          <span style="font-size:10px;color:var(--ink-muted);font-weight:normal;">For invoices, reports &amp; logs</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="timezone">Application Timezone *</label>
+            <select id="timezone" onchange="updateTimezoneOffset()">
+              <option value="UTC" selected>UTC (+00:00 — Universal Time Coordinated)</option>
+              <option value="Asia/Kolkata">Asia/Kolkata (+05:30 IST — Mumbai, Delhi, Kolkata)</option>
+              <option value="America/New_York">America/New_York (-05:00 EST / Eastern Time)</option>
+              <option value="America/Chicago">America/Chicago (-06:00 CST / Central Time)</option>
+              <option value="America/Denver">America/Denver (-07:00 MST / Mountain Time)</option>
+              <option value="America/Los_Angeles">America/Los_Angeles (-08:00 PST / Pacific Time)</option>
+              <option value="Europe/London">Europe/London (+00:00 GMT / BST)</option>
+              <option value="Europe/Paris">Europe/Paris (+01:00 CET / CEST)</option>
+              <option value="Europe/Berlin">Europe/Berlin (+01:00 CET)</option>
+              <option value="Asia/Dubai">Asia/Dubai (+04:00 GST — Dubai, UAE)</option>
+              <option value="Asia/Singapore">Asia/Singapore (+08:00 SGT)</option>
+              <option value="Asia/Tokyo">Asia/Tokyo (+09:00 JST)</option>
+              <option value="Australia/Sydney">Australia/Sydney (+10:00 AEST)</option>
+            </select>
+            <div class="hint" id="tzOffsetHint">Active Offset: +00:00</div>
+          </div>
+          <div class="form-col">
+            <label for="timezoneOffset">Timezone Offset (e.g. +00:00)</label>
+            <input type="text" id="timezoneOffset" value="+00:00" placeholder="+00:00">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="dateFormat">Date Display Format *</label>
+            <select id="dateFormat">
+              <option value="YYYY-MM-DD" selected>YYYY-MM-DD (ISO 8601 Standard — e.g. 2026-10-27)</option>
+              <option value="DD/MM/YYYY">DD/MM/YYYY (India, UK, Australia, EU — e.g. 27/10/2026)</option>
+              <option value="MM/DD/YYYY">MM/DD/YYYY (United States — e.g. 10/27/2026)</option>
+              <option value="DD MMM YYYY">DD MMM YYYY (e.g. 27 Oct 2026)</option>
+            </select>
+          </div>
+          <div class="form-col">
+            <label for="timeFormat">Time Display Format</label>
+            <select id="timeFormat">
+              <option value="24-hour" selected>24-hour (HH:mm, e.g. 15:30)</option>
+              <option value="12-hour">12-hour (hh:mm A, e.g. 03:30 PM)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-lbl">
+          <span>💰 Currency &amp; Regional Formatting</span>
+          <span style="font-size:10px;color:var(--ink-muted);font-weight:normal;">ISO financial standards</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="currency">Base Currency (ISO 4217) *</label>
+            <select id="currency">
+              <option value="USD" selected>USD - US Dollar ($)</option>
+              <option value="INR">INR - Indian Rupee (₹)</option>
+              <option value="EUR">EUR - Euro (€)</option>
+              <option value="GBP">GBP - British Pound (£)</option>
+              <option value="AED">AED - UAE Dirham (AED)</option>
+              <option value="SGD">SGD - Singapore Dollar (S$)</option>
+              <option value="AUD">AUD - Australian Dollar (A$)</option>
+              <option value="CAD">CAD - Canadian Dollar (C$)</option>
+            </select>
+          </div>
+          <div class="form-col">
+            <label for="currencySymbol">Currency Symbol</label>
+            <input type="text" id="currencySymbol" value="$" placeholder="₹ or $">
+          </div>
+          <div class="form-col">
+            <label for="locale">Display Locale</label>
+            <select id="locale">
+              <option value="en-US" selected>en-US (United States / Global)</option>
+              <option value="en-IN">en-IN (India)</option>
+              <option value="en-GB">en-GB (United Kingdom)</option>
+              <option value="en-AE">en-AE (United Arab Emirates)</option>
+              <option value="en-SG">en-SG (Singapore)</option>
+              <option value="fr-FR">fr-FR (France)</option>
+              <option value="de-DE">de-DE (Germany)</option>
+              <option value="es-ES">es-ES (Spain)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Tax & Legal -->
+      <section id="tab-tax" class="tab-panel" role="tabpanel">
+        <div class="form-row">
+          <div class="form-col">
+            <label for="taxId" id="taxIdLabel">Tax Identification / GSTIN / VAT / EIN</label>
+            <input type="text" id="taxId" placeholder="e.g. 27AAAAA0000A1Z5 or US-EIN">
+            <div class="hint">Printed on customer tax invoices &amp; export bills.</div>
+          </div>
+          <div class="form-col">
+            <label for="registrationNo" id="regNoLabel">Corporate Registration / CIN / MSME</label>
+            <input type="text" id="registrationNo" placeholder="e.g. U72900MH2026PTC000000 or CIN">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="companyAddress">Registered Physical / Billing Address</label>
+          <textarea id="companyAddress" rows="3" placeholder="Suite 400, Commerce Tower&#10;Financial District, Mumbai 400051&#10;India"></textarea>
+          <div class="hint">Physical address printed on official invoices and contracts.</div>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Official Business Telephone Number</label>
+          <input type="text" id="phone" placeholder="+91 22 2800 0000">
+        </div>
+      </section>
+
+      <!-- Tab 5: Banking & Payments -->
+      <section id="tab-banking" class="tab-panel" role="tabpanel">
+        <div class="form-row">
+          <div class="form-col">
+            <label for="bankName">Bank Name</label>
+            <input type="text" id="bankName" placeholder="e.g. HDFC Bank / Chase">
+          </div>
+          <div class="form-col">
+            <label for="accountHolder">Beneficiary / Account Name</label>
+            <input type="text" id="accountHolder" placeholder="e.g. AKcelerateHQ">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-col">
+            <label for="accountNumber">Account Number / IBAN</label>
+            <input type="text" id="accountNumber" placeholder="e.g. 50200012345678">
+          </div>
+          <div class="form-col">
+            <label for="bankIfsc" id="bankCodeLabel">IFSC / SWIFT / Routing Code</label>
+            <input type="text" id="bankIfsc" placeholder="e.g. HDFC0001234 or CHASUS33">
+          </div>
+        </div>
+
+        <div class="form-group" id="upiGroup">
+          <label for="upiId">UPI ID / Payment Link</label>
+          <input type="text" id="upiId" placeholder="e.g. akcelerate@okhdfcbank or https://buy.stripe.com/...">
+          <div class="hint">Rendered on invoices or QR code payment blocks for direct instant remittance.</div>
+        </div>
+      </section>
+
+      <!-- Tab 6: Invoices & Terms -->
+      <section id="tab-docs" class="tab-panel" role="tabpanel">
+        <div class="form-group">
+          <label for="docPrefix">Invoice / Document Prefix</label>
+          <input type="text" id="docPrefix" value="INV-" maxlength="10">
+          <div class="hint">Prefix prepended to generated invoice numbers (e.g., INV-2026-0001).</div>
+        </div>
+
+        <div class="form-group">
+          <label for="paymentTerms">Standard Payment Terms / Footer Note</label>
+          <textarea id="paymentTerms" rows="3" placeholder="Payment is due within 15 days of invoice date. Late payments subject to 1.5% interest per month."></textarea>
+          <div class="hint">Standard legal note printed at the bottom of all generated invoices and estimates.</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Real-time Live Preview Sidebar -->
+    <aside class="preview-col">
+      <div class="preview-heading">Live Document Preview</div>
+      <div class="brand-card">
+        <div id="prevHeader" class="brand-card-header"></div>
+        <div class="brand-card-body">
+          <img id="prevBanner" class="brand-preview-banner" alt="Banner preview">
+          <img id="prevLogo" class="brand-preview-logo" alt="Logo preview">
+          
+          <div class="brand-preview-owner-row">
+            <img id="prevAvatar" class="brand-preview-avatar" alt="Avatar">
+            <div>
+              <div id="prevFounder" class="brand-preview-founder">Alex Morgan</div>
+              <div id="prevTitle" style="font-size:10px;color:var(--ink-muted);">Founder &amp; Lead Architect</div>
+            </div>
+          </div>
+
+          <div id="prevName" class="brand-preview-name">AKcelerateHQ</div>
+          <div id="prevTagline" class="brand-preview-sub">CRM · AUTOMATION · DASHBOARDS</div>
+          <div class="brand-preview-badge" id="prevPrefix">INV-2026-001</div>
+
+          <div class="brand-preview-details">
+            <div id="prevDateTime">Time: 27/10/2026 (+5:30 IST)</div>
+            <div id="prevTax">Tax ID: —</div>
+            <div id="prevCurrency">Currency: INR (₹)</div>
+            <div id="prevBank">Bank: —</div>
+          </div>
+
+          <div class="brand-preview-visuals" id="prevVisuals">
+            <img id="prevFavicon" class="asset-thumb" alt="Favicon" title="Favicon">
+            <img id="prevStamp" class="asset-thumb" alt="Stamp" title="Stamp">
+            <img id="prevSig" class="asset-thumb" alt="Signature" title="Signature">
+            <img id="prevQr" class="asset-thumb" alt="QR Code" title="Payment QR">
+          </div>
+
+          <div class="brand-preview-social" id="prevSocialIcons">
+            <span style="font-size:10px;color:var(--ink-muted);font-weight:600;">PDF Footer Clickable Links:</span>
+            <div class="preview-social-icons" id="prevSocialList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hint" style="font-size: 11px;">
+        💡 Assets are stored in your Google Drive under folder <strong>Brand Assets</strong> and served via Google's high-speed CDN. Files remain under your ownership.
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal Footer Actions -->
+  <footer class="setup-footer">
+    <div class="footer-note" id="footerProfileStatus">Active: India 🇮🇳 (Country Profile)</div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-secondary" id="btnClose">Close</button>
+      <button type="button" class="btn btn-primary" id="btnSave">
+        <span class="spinner" id="btnSpinner"></span>
+        <span id="btnSaveText">Save Configuration</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Country Presets Registry
+      var COUNTRY_PRESETS = {
+        IN: {
+          name: 'India 🇮🇳',
+          currency: 'INR',
+          currencySymbol: '₹',
+          locale: 'en-IN',
+          timezone: 'Asia/Kolkata',
+          timezoneOffset: '+05:30',
+          dateFormat: 'DD/MM/YYYY',
+          timeFormat: '12-hour',
+          taxLabel: 'GSTIN / PAN',
+          taxPlaceholder: 'e.g. 27AAAAA0000A1Z5',
+          regLabel: 'CIN / MSME Udyam No',
+          regPlaceholder: 'e.g. U72900MH2026PTC000000',
+          bankCodeLabel: 'IFSC Code',
+          bankCodePlaceholder: 'e.g. HDFC0001234',
+          hasUpi: true
+        },
+        US: {
+          name: 'United States 🇺🇸',
+          currency: 'USD',
+          currencySymbol: '$',
+          locale: 'en-US',
+          timezone: 'America/New_York',
+          timezoneOffset: '-05:00',
+          dateFormat: 'MM/DD/YYYY',
+          timeFormat: '12-hour',
+          taxLabel: 'EIN / Federal Tax ID',
+          taxPlaceholder: 'e.g. 12-3456789',
+          regLabel: 'State Business Entity No',
+          regPlaceholder: 'e.g. DE-7890123',
+          bankCodeLabel: 'Routing / ABA Number',
+          bankCodePlaceholder: 'e.g. 021000021 (9 digits)',
+          hasUpi: false
+        },
+        GB: {
+          name: 'United Kingdom 🇬🇧',
+          currency: 'GBP',
+          currencySymbol: '£',
+          locale: 'en-GB',
+          timezone: 'Europe/London',
+          timezoneOffset: '+00:00',
+          dateFormat: 'DD/MM/YYYY',
+          timeFormat: '24-hour',
+          taxLabel: 'VAT Registration Number',
+          taxPlaceholder: 'e.g. GB 123 4567 89',
+          regLabel: 'Companies House Reg No',
+          regPlaceholder: 'e.g. 12345678',
+          bankCodeLabel: 'Sort Code',
+          bankCodePlaceholder: 'e.g. 20-00-00',
+          hasUpi: false
+        },
+        AE: {
+          name: 'United Arab Emirates 🇦🇪',
+          currency: 'AED',
+          currencySymbol: 'AED',
+          locale: 'en-AE',
+          timezone: 'Asia/Dubai',
+          timezoneOffset: '+04:00',
+          dateFormat: 'DD/MM/YYYY',
+          timeFormat: '12-hour',
+          taxLabel: 'TRN (Tax Registration No)',
+          taxPlaceholder: 'e.g. 100000000000003',
+          regLabel: 'Commercial License / DED No',
+          regPlaceholder: 'e.g. CN-1234567',
+          bankCodeLabel: 'SWIFT / BIC Code',
+          bankCodePlaceholder: 'e.g. EBILAEAD',
+          hasUpi: false
+        },
+        SG: {
+          name: 'Singapore 🇸🇬',
+          currency: 'SGD',
+          currencySymbol: 'S$',
+          locale: 'en-SG',
+          timezone: 'Asia/Singapore',
+          timezoneOffset: '+08:00',
+          dateFormat: 'DD/MM/YYYY',
+          timeFormat: '12-hour',
+          taxLabel: 'UEN / GST Reg No',
+          taxPlaceholder: 'e.g. 201812345M',
+          regLabel: 'ACRA Registration No',
+          regPlaceholder: 'e.g. 201812345M',
+          bankCodeLabel: 'Bank & Branch Code',
+          bankCodePlaceholder: 'e.g. 7171-001',
+          hasUpi: false
+        },
+        EU: {
+          name: 'European Union 🇪🇺',
+          currency: 'EUR',
+          currencySymbol: '€',
+          locale: 'en-EU',
+          timezone: 'Europe/Paris',
+          timezoneOffset: '+01:00',
+          dateFormat: 'DD/MM/YYYY',
+          timeFormat: '24-hour',
+          taxLabel: 'EU VAT ID / VIES',
+          taxPlaceholder: 'e.g. DE123456789',
+          regLabel: 'Commercial Register / SIRET',
+          regPlaceholder: 'e.g. HRB 12345',
+          bankCodeLabel: 'BIC / SWIFT Code',
+          bankCodePlaceholder: 'e.g. DEUTDEDDFXX',
+          hasUpi: false
+        },
+        GLOBAL: {
+          name: 'Global / Multi-Currency 🌍',
+          currency: 'USD',
+          currencySymbol: '$',
+          locale: 'en-US',
+          timezone: 'UTC',
+          timezoneOffset: '+00:00',
+          dateFormat: 'YYYY-MM-DD',
+          timeFormat: '24-hour',
+          taxLabel: 'Tax ID / VAT / EIN',
+          taxPlaceholder: 'e.g. Tax ID / VAT / EIN',
+          regLabel: 'Corporate Registration No',
+          regPlaceholder: 'e.g. Corporate Reg Number',
+          bankCodeLabel: 'SWIFT / BIC / Routing',
+          bankCodePlaceholder: 'e.g. SWIFT / Routing Code',
+          hasUpi: true
+        }
+      };
+
+      // Current Mode State
+      var currentMode = 'GLOBAL'; // 'GLOBAL' or 'COUNTRY'
+
+      window.setSetupMode = function (mode) {
+        currentMode = (mode === 'GLOBAL') ? 'GLOBAL' : 'COUNTRY';
+        var btnC = document.getElementById('btnModeCountry');
+        var btnG = document.getElementById('btnModeGlobal');
+        var modeSelect = document.getElementById('setupMode');
+        var statusEl = document.getElementById('footerProfileStatus');
+
+        if (currentMode === 'GLOBAL') {
+          btnG.classList.add('active');
+          btnC.classList.remove('active');
+          if (modeSelect) modeSelect.value = 'GLOBAL';
+          if (statusEl) statusEl.textContent = 'Active: Global / Multi-Currency Profile';
+        } else {
+          btnC.classList.add('active');
+          btnG.classList.remove('active');
+          if (modeSelect) modeSelect.value = 'COUNTRY';
+          var selCountry = document.getElementById('selectedCountry').value;
+          var preset = COUNTRY_PRESETS[selCountry] || COUNTRY_PRESETS.IN;
+          if (statusEl) statusEl.textContent = 'Active: ' + preset.name + ' (Country Profile)';
+        }
+      };
+
+      window.applyCountryPreset = function (countryCode) {
+        var preset = COUNTRY_PRESETS[countryCode] || COUNTRY_PRESETS.GLOBAL;
+        var selCountry = document.getElementById('selectedCountry');
+        if (selCountry) selCountry.value = countryCode;
+
+        if (countryCode === 'GLOBAL') {
+          setSetupMode('GLOBAL');
+        } else {
+          setSetupMode('COUNTRY');
+        }
+
+        setFieldValue('currency', preset.currency);
+        setFieldValue('currencySymbol', preset.currencySymbol);
+        setFieldValue('locale', preset.locale);
+        setFieldValue('timezone', preset.timezone);
+        setFieldValue('timezoneOffset', preset.timezoneOffset);
+        setFieldValue('dateFormat', preset.dateFormat);
+        setFieldValue('timeFormat', preset.timeFormat);
+
+        // Update dynamic labels
+        var taxLbl = document.getElementById('taxIdLabel');
+        var taxInput = document.getElementById('taxId');
+        if (taxLbl) taxLbl.textContent = preset.taxLabel;
+        if (taxInput) taxInput.placeholder = preset.taxPlaceholder;
+
+        var regLbl = document.getElementById('regNoLabel');
+        var regInput = document.getElementById('registrationNo');
+        if (regLbl) regLbl.textContent = preset.regLabel;
+        if (regInput) regInput.placeholder = preset.regPlaceholder;
+
+        var bankCodeLbl = document.getElementById('bankCodeLabel');
+        var bankCodeInput = document.getElementById('bankIfsc');
+        if (bankCodeLbl) bankCodeLbl.textContent = preset.bankCodeLabel;
+        if (bankCodeInput) bankCodeInput.placeholder = preset.bankCodePlaceholder;
+
+        updateTimezoneOffset();
+        updateLivePreview();
+        showAlert('alert-success', '✓ Loaded preset for ' + preset.name);
+      };
+
+      window.updateTimezoneOffset = function () {
+        var tzSelect = document.getElementById('timezone');
+        var tzOffsetInput = document.getElementById('timezoneOffset');
+        var tzHint = document.getElementById('tzOffsetHint');
+        var tzMap = {
+          'Asia/Kolkata': '+05:30',
+          'UTC': '+00:00',
+          'America/New_York': '-05:00',
+          'America/Chicago': '-06:00',
+          'America/Denver': '-07:00',
+          'America/Los_Angeles': '-08:00',
+          'Europe/London': '+00:00',
+          'Europe/Paris': '+01:00',
+          'Europe/Berlin': '+01:00',
+          'Asia/Dubai': '+04:00',
+          'Asia/Singapore': '+08:00',
+          'Asia/Tokyo': '+09:00',
+          'Australia/Sydney': '+10:00'
+        };
+        var selectedTz = tzSelect ? tzSelect.value : 'Asia/Kolkata';
+        var offset = tzMap[selectedTz] || '+00:00';
+        if (tzOffsetInput) tzOffsetInput.value = offset;
+        if (tzHint) tzHint.textContent = 'Active Offset: ' + offset;
+      };
+
+      // Tab Navigation
+      var tabs = document.querySelectorAll('.tab-btn');
+      var panels = document.querySelectorAll('.tab-panel');
+
+      tabs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          tabs.forEach(function (t) {
+            t.classList.remove('active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.remove('active');
+          });
+
+          btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
+          var targetId = btn.getAttribute('data-tab');
+          var targetPanel = document.getElementById(targetId);
+          if (targetPanel) {
+            targetPanel.classList.add('active');
+          }
+        });
+      });
+
+      // Synchronize Color Picker & Text Input
+      var colorPicker = document.getElementById('brandColorPicker');
+      var colorInput = document.getElementById('brandColor');
+
+      colorPicker.addEventListener('input', function () {
+        colorInput.value = colorPicker.value;
+        updateLivePreview();
+      });
+
+      colorInput.addEventListener('input', function () {
+        if (/^#[0-9a-fA-F]{6}$/.test(colorInput.value)) {
+          colorPicker.value = colorInput.value;
+          updateLivePreview();
+        }
+      });
+
+      // Real-time Preview Inputs
+      var previewInputs = [
+        'businessName', 'appName', 'founderName', 'founderTitle', 'tagline',
+        'brandColor', 'logoUrl', 'bannerUrl', 'profilePicUrl', 'faviconUrl',
+        'stampUrl', 'signatureUrl', 'paymentQrUrl', 'taxId', 'currency', 'currencySymbol',
+        'timezone', 'timezoneOffset', 'dateFormat', 'timeFormat', 'docPrefix', 'bankName',
+        'websiteUrl', 'personalPortfolioUrl', 'companyPortfolioUrl',
+        'linkedinUrl', 'twitterUrl', 'instagramUrl', 'youtubeUrl', 'facebookUrl'
+      ];
+      previewInputs.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', updateLivePreview);
+          el.addEventListener('change', updateLivePreview);
+        }
+      });
+
+      // Social Checkboxes
+      var socialCheckboxes = [
+        'printWebsite', 'printPersonalPortfolio', 'printCompanyPortfolio',
+        'printLinkedin', 'printTwitter', 'printInstagram', 'printYoutube', 'printFacebook'
+      ];
+      socialCheckboxes.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('change', updateLivePreview);
+        }
+      });
+
+      function updateLivePreview() {
+        var bName = document.getElementById('businessName').value.trim() || 'AKcelerateHQ';
+        var fName = document.getElementById('founderName').value.trim() || '';
+        var fTitle = document.getElementById('founderTitle').value.trim() || '';
+        var tag = document.getElementById('tagline').value.trim() || '';
+        var color = colorInput.value || '#0f766e';
+        var logo = document.getElementById('logoUrl').value.trim();
+        var banner = document.getElementById('bannerUrl').value.trim();
+        var avatar = document.getElementById('profilePicUrl').value.trim();
+        var favicon = document.getElementById('faviconUrl').value.trim();
+        var stamp = document.getElementById('stampUrl').value.trim();
+        var sig = document.getElementById('signatureUrl').value.trim();
+        var qr = document.getElementById('paymentQrUrl').value.trim();
+        var tax = document.getElementById('taxId').value.trim();
+        var curr = document.getElementById('currency').value;
+        var currSym = document.getElementById('currencySymbol').value || '$';
+        var tz = document.getElementById('timezone').value;
+        var tzOffset = document.getElementById('timezoneOffset').value || '+05:30';
+        var dFormat = document.getElementById('dateFormat').value;
+        var prefix = document.getElementById('docPrefix').value.trim() || 'INV-';
+        var bank = document.getElementById('bankName').value.trim();
+
+        document.getElementById('prevHeader').style.backgroundColor = color;
+        document.getElementById('prevName').textContent = bName;
+        document.getElementById('prevFounder').textContent = fName;
+        document.getElementById('prevTitle').textContent = fTitle;
+        document.getElementById('prevTagline').textContent = tag;
+        document.getElementById('prevPrefix').textContent = prefix + '2026-001';
+        document.getElementById('prevDateTime').textContent = 'Time: ' + dFormat + ' (' + tzOffset + ')';
+        document.getElementById('prevTax').textContent = 'Tax ID: ' + (tax || '—');
+        document.getElementById('prevCurrency').textContent = 'Currency: ' + curr + ' (' + currSym + ')';
+        document.getElementById('prevBank').textContent = 'Bank: ' + (bank || '—');
+
+        updatePreviewImg('prevBanner', banner);
+        updatePreviewImg('prevLogo', logo);
+        updatePreviewImg('prevAvatar', avatar);
+        updatePreviewImg('prevFavicon', favicon);
+        updatePreviewImg('prevStamp', stamp);
+        updatePreviewImg('prevSig', sig);
+        updatePreviewImg('prevQr', qr);
+
+        // Update Social Preview Icons (built with safe DOM nodes, no innerHTML)
+        var prevSocialList = document.getElementById('prevSocialList');
+        if (prevSocialList) {
+          while (prevSocialList.firstChild) {
+            prevSocialList.removeChild(prevSocialList.firstChild);
+          }
+          var socialDefs = [
+            { id: 'websiteUrl', chk: 'printWebsite', icon: '🌐', title: 'Website' },
+            { id: 'personalPortfolioUrl', chk: 'printPersonalPortfolio', icon: '💼', title: 'Personal Portfolio' },
+            { id: 'companyPortfolioUrl', chk: 'printCompanyPortfolio', icon: '📁', title: 'Company Portfolio' },
+            { id: 'linkedinUrl', chk: 'printLinkedin', icon: '🔗', title: 'LinkedIn' },
+            { id: 'twitterUrl', chk: 'printTwitter', icon: '🐦', title: 'X (Twitter)' },
+            { id: 'instagramUrl', chk: 'printInstagram', icon: '📷', title: 'Instagram' },
+            { id: 'youtubeUrl', chk: 'printYoutube', icon: '▶️', title: 'YouTube' },
+            { id: 'facebookUrl', chk: 'printFacebook', icon: '📘', title: 'Facebook' }
+          ];
+
+          var count = 0;
+          socialDefs.forEach(function (s) {
+            var urlEl = document.getElementById(s.id);
+            var chkEl = document.getElementById(s.chk);
+            if (urlEl && chkEl && chkEl.checked && urlEl.value.trim()) {
+              var span = document.createElement('span');
+              span.textContent = s.icon;
+              span.title = s.title + ': ' + urlEl.value.trim();
+              span.style.cursor = 'pointer';
+              span.style.marginRight = '4px';
+              span.style.fontSize = '12px';
+              prevSocialList.appendChild(span);
+              count++;
+            }
+          });
+
+          if (count === 0) {
+            var noneSpan = document.createElement('span');
+            noneSpan.textContent = 'None selected';
+            noneSpan.style.fontStyle = 'italic';
+            noneSpan.style.color = 'var(--ink-muted)';
+            noneSpan.style.fontSize = '10px';
+            prevSocialList.appendChild(noneSpan);
+          }
+        }
+      }
+
+      function updatePreviewImg(elemId, url) {
+        var el = document.getElementById(elemId);
+        if (!el) return;
+        if (url && (url.indexOf('http') === 0 || url.indexOf('data:image') === 0)) {
+          el.src = url;
+          el.style.display = 'block';
+        } else {
+          el.style.display = 'none';
+        }
+      }
+
+      // =====================================================================
+      // Photo Uploader & Direct URL Maker (Google Drive CDN)
+      // =====================================================================
+      var picMakerFile = document.getElementById('picMakerFile');
+      var picMakerFileLabel = document.getElementById('picMakerFileLabel');
+      var picMakerStatus = document.getElementById('picMakerStatus');
+      var picMakerResultUrl = document.getElementById('picMakerResultUrl');
+      var btnCopyPicUrl = document.getElementById('btnCopyPicUrl');
+      var picMakerImg = document.getElementById('picMakerImg');
+      var picMakerPlaceholder = document.getElementById('picMakerPlaceholder');
+
+      if (picMakerFile) {
+        picMakerFile.addEventListener('change', function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (!f) return;
+          if (picMakerFileLabel) picMakerFileLabel.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)';
+          setPicStatus('⏳ Reading image & uploading to Google Drive...', 'accent');
+
+          var r = new FileReader();
+          r.onload = function (evt) {
+            var dataUrl = evt.target.result;
+            if (picMakerImg) {
+              picMakerImg.src = dataUrl;
+              picMakerImg.style.display = 'block';
+            }
+            if (picMakerPlaceholder) picMakerPlaceholder.style.display = 'none';
+
+            uploadPhotoToDrive(dataUrl, f.name, f.type,
+              function (prog) {
+                setPicStatus('⏳ ' + prog, 'accent');
+              },
+              function (res) {
+                var finalUrl = res.url || res.directUrl || dataUrl;
+                if (picMakerResultUrl) picMakerResultUrl.value = finalUrl;
+                setPicStatus(res.isLocal
+                  ? '⚡ Local preview active. Direct image URL ready!'
+                  : '✓ Uploaded to Google Drive under "' + (res.folderName || 'Brand Assets') + '"! CDN URL generated.', 'success');
+              },
+              function (errMsg, fallbackData) {
+                if (picMakerResultUrl) picMakerResultUrl.value = fallbackData;
+                setPicStatus('⚠️ Note: ' + errMsg + ' (Data URL created)', 'warn');
+              }
+            );
+          };
+          r.readAsDataURL(f);
+        });
+      }
+
+      // Individual Asset Uploader Inputs (.asset-file-uploader)
+      var assetUploaders = document.querySelectorAll('.asset-file-uploader');
+      assetUploaders.forEach(function (input) {
+        input.addEventListener('change', function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (!f) return;
+          var target = input.getAttribute('data-target');
+          showAlert('alert-success', '⏳ Uploading ' + f.name + ' to Google Drive...');
+
+          var r = new FileReader();
+          r.onload = function (evt) {
+            var dataUrl = evt.target.result;
+            uploadPhotoToDrive(dataUrl, f.name, f.type,
+              function (msg) { showAlert('alert-success', '⏳ ' + msg); },
+              function (res) {
+                var finalUrl = res.url || res.directUrl || dataUrl;
+                applyTargetUrl(target, finalUrl);
+                showAlert('alert-success', '✓ ' + f.name + ' saved to Drive & applied to ' + target.toUpperCase() + '!');
+              },
+              function (err, fallback) {
+                applyTargetUrl(target, fallback);
+                showAlert('alert-success', '⚠️ Upload fallback applied to ' + target.toUpperCase());
+              }
+            );
+          };
+          r.readAsDataURL(f);
+        });
+      });
+
+      function setPicStatus(msg, type) {
+        if (!picMakerStatus) return;
+        var color = type === 'success' ? 'var(--success)' : (type === 'warn' ? 'var(--danger)' : 'var(--primary)');
+        picMakerStatus.textContent = msg;
+        picMakerStatus.style.color = color;
+        picMakerStatus.style.fontWeight = '600';
+      }
+
+      function uploadPhotoToDrive(fileOrDataUrl, filename, mimeType, onProgress, onSuccess, onError) {
+        if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.uploadBrandPhoto === 'function') {
+          if (onProgress) onProgress('Uploading to Google Drive...');
+          google.script.run
+            .withSuccessHandler(function (res) {
+              if (res && res.success && res.url) {
+                if (onSuccess) onSuccess(res);
+              } else {
+                var err = (res && res.error) || 'Drive upload failed';
+                if (onError) onError(err, fileOrDataUrl);
+              }
+            })
+            .withFailureHandler(function (err) {
+              var msg = (err && err.message) || String(err);
+              if (onError) onError(msg, fileOrDataUrl);
+            })
+            .uploadBrandPhoto(fileOrDataUrl, filename, mimeType);
+        } else {
+          // Simulation fallback for browser preview
+          setTimeout(function () {
+            if (onSuccess) onSuccess({ success: true, url: fileOrDataUrl, directUrl: fileOrDataUrl, isLocal: true, name: filename, folderName: 'Local Preview' });
+          }, 350);
+        }
+      }
+
+      // Copy URL Button
+      if (btnCopyPicUrl) {
+        btnCopyPicUrl.addEventListener('click', function () {
+          if (!picMakerResultUrl || !picMakerResultUrl.value) return;
+          var text = picMakerResultUrl.value;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              btnCopyPicUrl.textContent = '✓ Copied!';
+              setTimeout(function () { btnCopyPicUrl.textContent = 'Copy URL'; }, 2000);
+            });
+          } else {
+            picMakerResultUrl.select();
+            document.execCommand('copy');
+            btnCopyPicUrl.textContent = '✓ Copied!';
+            setTimeout(function () { btnCopyPicUrl.textContent = 'Copy URL'; }, 2000);
+          }
+        });
+      }
+
+      // Quick-Apply Action
+      window.applyPicMakerTo = function (target) {
+        if (!picMakerResultUrl || !picMakerResultUrl.value) {
+          showAlert('alert-error', 'Please choose a photo to upload first.');
+          return;
+        }
+        var u = picMakerResultUrl.value;
+        applyTargetUrl(target, u);
+        setPicStatus('✓ Successfully applied to ' + target.toUpperCase() + '!', 'success');
+      };
+
+      function applyTargetUrl(target, url) {
+        var fieldMap = {
+          profile: 'profilePicUrl',
+          logo: 'logoUrl',
+          banner: 'bannerUrl',
+          lh: 'letterheadUrl',
+          favicon: 'faviconUrl',
+          stamp: 'stampUrl',
+          sig: 'signatureUrl',
+          qr: 'paymentQrUrl'
+        };
+        var fieldId = fieldMap[target];
+        var el = document.getElementById(fieldId);
+        if (el) {
+          el.value = url;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          updateLivePreview();
+        }
+      }
+
+      // Initial Data Loading
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function (data) {
+            if (data && typeof data === 'object') {
+              setSetupMode(data.setupMode || 'GLOBAL');
+              setFieldValue('selectedCountry', data.selectedCountry || 'GLOBAL');
+              setFieldValue('businessName', data.businessName);
+              setFieldValue('appName', data.appName);
+              setFieldValue('founderName', data.founderName);
+              setFieldValue('founderTitle', data.founderTitle);
+              setFieldValue('founderEmail', data.founderEmail);
+              setFieldValue('founderPhone', data.founderPhone);
+              setFieldValue('tagline', data.tagline);
+              setFieldValue('websiteUrl', data.websiteUrl);
+              setCheckboxValue('printWebsite', data.printWebsite);
+              setFieldValue('personalPortfolioUrl', data.personalPortfolioUrl);
+              setCheckboxValue('printPersonalPortfolio', data.printPersonalPortfolio);
+              setFieldValue('companyPortfolioUrl', data.companyPortfolioUrl);
+              setCheckboxValue('printCompanyPortfolio', data.printCompanyPortfolio);
+              setFieldValue('linkedinUrl', data.linkedinUrl);
+              setCheckboxValue('printLinkedin', data.printLinkedin);
+              setFieldValue('twitterUrl', data.twitterUrl);
+              setCheckboxValue('printTwitter', data.printTwitter);
+              setFieldValue('instagramUrl', data.instagramUrl);
+              setCheckboxValue('printInstagram', data.printInstagram);
+              setFieldValue('youtubeUrl', data.youtubeUrl);
+              setCheckboxValue('printYoutube', data.printYoutube);
+              setFieldValue('facebookUrl', data.facebookUrl);
+              setCheckboxValue('printFacebook', data.printFacebook);
+              setFieldValue('profilePicUrl', data.profilePicUrl);
+              setFieldValue('faviconUrl', data.faviconUrl);
+              setFieldValue('logoUrl', data.logoUrl);
+              setFieldValue('bannerUrl', data.bannerUrl);
+              setFieldValue('letterheadUrl', data.letterheadUrl);
+              setFieldValue('signatureUrl', data.signatureUrl);
+              setFieldValue('stampUrl', data.stampUrl);
+              setFieldValue('paymentQrUrl', data.paymentQrUrl);
+              setFieldValue('companyAddress', data.companyAddress);
+              setFieldValue('taxId', data.taxId);
+              setFieldValue('registrationNo', data.registrationNo);
+              setFieldValue('supportEmail', data.supportEmail);
+              setFieldValue('phone', data.phone);
+              setFieldValue('currency', data.currency || 'USD');
+              setFieldValue('currencySymbol', data.currencySymbol || '$');
+              setFieldValue('locale', data.locale || 'en-US');
+              setFieldValue('timezone', data.timezone || 'UTC');
+              setFieldValue('timezoneOffset', data.timezoneOffset || '+00:00');
+              setFieldValue('dateFormat', data.dateFormat || 'YYYY-MM-DD');
+              setFieldValue('timeFormat', data.timeFormat || '24-hour');
+              setFieldValue('brandColor', data.brandColor || '#0f766e');
+              if (colorPicker) colorPicker.value = data.brandColor || '#0f766e';
+              setFieldValue('bankName', data.bankName);
+              setFieldValue('accountHolder', data.accountHolder);
+              setFieldValue('accountNumber', data.accountNumber);
+              setFieldValue('bankIfsc', data.bankIfsc);
+              setFieldValue('upiId', data.upiId);
+              setFieldValue('docPrefix', data.docPrefix || 'INV-');
+              setFieldValue('paymentTerms', data.paymentTerms);
+              updateTimezoneOffset();
+              updateLivePreview();
+            }
+          })
+          .withFailureHandler(function (err) {
+            showAlert('alert-error', 'Could not load existing settings: ' + (err.message || err));
+          })
+          .loadCompanySettings();
+      }
+
+      function setFieldValue(id, val) {
+        var el = document.getElementById(id);
+        if (el && val != null) {
+          el.value = val;
+        }
+      }
+
+      function setCheckboxValue(id, val) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.checked = Boolean(val);
+        }
+      }
+
+      // Form Save
+      var btnSave = document.getElementById('btnSave');
+      var btnSpinner = document.getElementById('btnSpinner');
+      var btnSaveText = document.getElementById('btnSaveText');
+      var btnClose = document.getElementById('btnClose');
+
+      btnClose.addEventListener('click', function () {
+        if (typeof google !== 'undefined' && google.script && google.script.host) {
+          google.script.host.close();
+        } else {
+          window.close();
+        }
+      });
+
+      btnSave.addEventListener('click', function () {
+        hideAlerts();
+        var bName = document.getElementById('businessName').value.trim();
+        if (!bName) {
+          showAlert('alert-error', 'Company / Business Name is required.');
+          var idTab = document.querySelector('[data-tab="tab-identity"]');
+          if (idTab) idTab.click();
+          return;
+        }
+
+        var payload = {
+          setupMode: currentMode,
+          selectedCountry: document.getElementById('selectedCountry').value,
+          businessName: bName,
+          appName: document.getElementById('appName').value.trim(),
+          founderName: document.getElementById('founderName').value.trim(),
+          founderTitle: document.getElementById('founderTitle').value.trim(),
+          founderEmail: document.getElementById('founderEmail').value.trim(),
+          founderPhone: document.getElementById('founderPhone').value.trim(),
+          tagline: document.getElementById('tagline').value.trim(),
+          websiteUrl: document.getElementById('websiteUrl').value.trim(),
+          printWebsite: document.getElementById('printWebsite').checked,
+          personalPortfolioUrl: document.getElementById('personalPortfolioUrl').value.trim(),
+          printPersonalPortfolio: document.getElementById('printPersonalPortfolio').checked,
+          companyPortfolioUrl: document.getElementById('companyPortfolioUrl').value.trim(),
+          printCompanyPortfolio: document.getElementById('printCompanyPortfolio').checked,
+          linkedinUrl: document.getElementById('linkedinUrl').value.trim(),
+          printLinkedin: document.getElementById('printLinkedin').checked,
+          twitterUrl: document.getElementById('twitterUrl').value.trim(),
+          printTwitter: document.getElementById('printTwitter').checked,
+          instagramUrl: document.getElementById('instagramUrl').value.trim(),
+          printInstagram: document.getElementById('printInstagram').checked,
+          youtubeUrl: document.getElementById('youtubeUrl').value.trim(),
+          printYoutube: document.getElementById('printYoutube').checked,
+          facebookUrl: document.getElementById('facebookUrl').value.trim(),
+          printFacebook: document.getElementById('printFacebook').checked,
+          profilePicUrl: document.getElementById('profilePicUrl').value.trim(),
+          faviconUrl: document.getElementById('faviconUrl').value.trim(),
+          logoUrl: document.getElementById('logoUrl').value.trim(),
+          bannerUrl: document.getElementById('bannerUrl').value.trim(),
+          letterheadUrl: document.getElementById('letterheadUrl').value.trim(),
+          signatureUrl: document.getElementById('signatureUrl').value.trim(),
+          stampUrl: document.getElementById('stampUrl').value.trim(),
+          paymentQrUrl: document.getElementById('paymentQrUrl').value.trim(),
+          companyAddress: document.getElementById('companyAddress').value.trim(),
+          taxId: document.getElementById('taxId').value.trim(),
+          registrationNo: document.getElementById('registrationNo').value.trim(),
+          supportEmail: document.getElementById('supportEmail').value.trim(),
+          phone: document.getElementById('phone').value.trim(),
+          currency: document.getElementById('currency').value,
+          currencySymbol: document.getElementById('currencySymbol').value.trim(),
+          locale: document.getElementById('locale').value,
+          timezone: document.getElementById('timezone').value,
+          timezoneOffset: document.getElementById('timezoneOffset').value.trim(),
+          dateFormat: document.getElementById('dateFormat').value,
+          timeFormat: document.getElementById('timeFormat').value,
+          brandColor: document.getElementById('brandColor').value.trim(),
+          bankName: document.getElementById('bankName').value.trim(),
+          accountHolder: document.getElementById('accountHolder').value.trim(),
+          accountNumber: document.getElementById('accountNumber').value.trim(),
+          bankIfsc: document.getElementById('bankIfsc').value.trim(),
+          upiId: document.getElementById('upiId').value.trim(),
+          docPrefix: document.getElementById('docPrefix').value.trim(),
+          paymentTerms: document.getElementById('paymentTerms').value.trim()
+        };
+
+        setBusy(true);
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(function (res) {
+              setBusy(false);
+              showAlert('alert-success', res && res.message ? res.message : 'Settings saved successfully!');
+              updateLivePreview();
+            })
+            .withFailureHandler(function (err) {
+              setBusy(false);
+              showAlert('alert-error', 'Save failed: ' + (err.message || err));
+            })
+            .saveCompanySettings(payload);
+        } else {
+          // Simulation fallback for browser preview
+          setTimeout(function () {
+            setBusy(false);
+            showAlert('alert-success', '[Simulation] Settings saved successfully!');
+          }, 600);
+        }
+      });
+
+      function setBusy(busy) {
+        btnSave.disabled = busy;
+        btnClose.disabled = busy;
+        btnSpinner.style.display = busy ? 'inline-block' : 'none';
+        btnSaveText.textContent = busy ? 'Saving...' : 'Save Configuration';
+      }
+
+      function showAlert(id, msg) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.textContent = msg;
+          el.style.display = 'flex';
+        }
+      }
+
+      function hideAlerts() {
+        var err = document.getElementById('alert-error');
+        var suc = document.getElementById('alert-success');
+        if (err) err.style.display = 'none';
+        if (suc) suc.style.display = 'none';
+      }
+    })();
+  </script>
+</body>
+</html>

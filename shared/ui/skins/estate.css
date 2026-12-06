@@ -1,0 +1,75 @@
+/* ==========================================================================
+   Identity: ESTATE (real-estate agents, brokers, property desks)
+
+   A street of houses: warm sand page, KPI tiles cut as little gabled houses
+   with a coloured roof, slab-serif titles like a sale board, cards with a
+   roof-coloured top edge.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Rockwell", "Roboto Slab", "Cambria", "Georgia", serif;
+  --ak-radius: 10px;
+  --ak-radius-sm: 8px;
+  --ak-tile-radius: 0px;
+  --ak-bg: #f6f0e6;
+  --ak-wall: #fffdf8;
+  --ak-roof: var(--ak-brand-strong);
+  --ak-tile-ink: #2a1a0e;
+  --ak-tile-label: #5b4636;
+  --ak-tile-foot: #6b5646;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #120e0a;
+  --ak-wall: #221b15;
+  --ak-tile-ink: #f7ecdd;
+  --ak-tile-label: #dcc7b0;
+  --ak-tile-foot: #bda893;
+}
+body { background-image: none; }
+
+/* ------------------------------------------------------- sidebar, header */
+.app-sidebar .brand-title, .layout > .sidebar .brand b { font-family: var(--ak-font-display); font-size: 16px; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 8px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active { background-image: none; background-color: var(--ak-roof); border-radius: 8px; }
+.top-header, .main > .top { border-image: none; border-bottom: 3px solid var(--ak-roof); box-shadow: none; }
+.page-title, .main > .top h1 { font-weight: 700; letter-spacing: 0; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card { background-image: none; border: 1px solid var(--ak-line-strong); border-top: 3px solid var(--ak-roof); box-shadow: 0 16px 26px -22px rgba(90, 50, 10, .55); }
+.card-header, .card-head { background: transparent; border-bottom: 1px solid var(--ak-line); border-radius: 0; }
+.card-title { font-weight: 700; letter-spacing: 0; }
+
+/* ----------------------------------------------------------- house tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-tile-roof: var(--ak-roof);
+  background-color: var(--ak-wall);
+  background-image: linear-gradient(180deg, var(--ak-tile-roof) 0 27px, transparent 27px);
+  border: 0;
+  clip-path: polygon(50% 0, 100% 22px, 100% 100%, 0 100%, 0 22px);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ak-tile-roof) 45%, transparent);
+  padding: 38px 14px 14px;
+  text-align: center;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-tile-roof: #be123c; }
+.kpi[class]::after, .kpi-card[class]::after, .kpi[class]::before, .kpi-card[class]::before { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: inset 0 0 0 2.5px var(--ak-tile-roof); }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 27px; font-weight: 700; letter-spacing: 0; text-shadow: none; }
+:is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #be123c !important; }
+:root[data-theme="dark"] :is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #fda4af !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: var(--ak-surface-3); color: var(--ak-tile-label); box-shadow: none; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th { background: color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface)); color: var(--ak-ink-2); border-bottom: 2px solid var(--ak-roof); }
+.btn-primary, .btn.primary { background-image: none; background-color: var(--ak-brand-strong); text-shadow: none; box-shadow: 0 3px 0 var(--ak-brand-deep); }
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; box-shadow: 0 3px 0 var(--ak-brand-deep); }
+.tabs .tab { border-radius: 8px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-roof); }
+.hero-banner { border-radius: 12px; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-display); }
+.modal, .modal-box, .modal-card { border-radius: 12px; border-top: 4px solid var(--ak-roof); }
+.modal-head, .modal-header, .modal-box-header { border-radius: 0; background: var(--ak-surface); }
+.modal-title, .modal-head h2, .modal-header h2 { font-family: var(--ak-font-display); letter-spacing: 0; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 12px 12px; }

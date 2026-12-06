@@ -1,0 +1,27 @@
+{
+  "$comment": "What this app is and needs, in one place. Read by tools/validate (id, version and srcDir must match deployment/manifests/apps.json). Not read by the Apps Script runtime. Scopes and web-app settings are copied from src/appsscript.json: change them there.",
+  "id": "security-staffing-manager",
+  "name": "AKcelerateHQ Security Guard & Facility Staffing Manager",
+  "version": "0.1.0",
+  "srcDir": "src",
+  "runtime": "Apps Script V8",
+  "binding": "Bound to the spreadsheet that holds its data (Extensions > Apps Script).",
+  "webApp": {
+    "executeAs": "USER_DEPLOYING",
+    "access": "DOMAIN"
+  },
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets.currentonly",
+    "https://www.googleapis.com/auth/script.container.ui",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.send_mail",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ],
+  "advancedServices": [],
+  "deployTool": null,
+  "docs": {
+    "readme": "README.md",
+    "changes": "docs/CHANGES.md",
+    "continuation": "docs/CONTINUATION.md"
+  }
+}

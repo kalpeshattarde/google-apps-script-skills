@@ -1,0 +1,79 @@
+# Release app: turns the current version of ONE app on main into a versioned release.
+# Manual only (Actions > Release app > Run workflow, on branch main > pick the app).
+#
+#   1. refuses to run from any branch but main (approved, stable code only);
+#   2. runs the full app validation (validate-app.yml);
+#   3. builds the release package <app>-v<version>.package.json: every Apps Script file with its SHA-256, the
+#      commit it was built from, the Google permissions it asks for, and the matching client tooling;
+#   4. creates the tag <app>-v<version> on that commit and a GitHub Release with the package attached.
+# It refuses a version that is already released: raise "version" in deployment/manifests/apps.json first.
+# Nothing is deployed. Clients are updated one by one from their own repositories (tooling/update-core.mjs).
+#
+# Keep the app list below equal to the enabled apps in deployment/manifests/apps.json (npm run validate checks it).
+name: Release app
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to release (its version comes from deployment/manifests/apps.json)
+        required: true
+        type: choice
+        options: [sales-crm, appointment-booking, invoice-manager, coaching-academy-manager, inventory-manager, order-manager, enquiry-quote-tracker, property-lead-tracker, agency-client-manager, ca-compliance-tracker, recruitment-pipeline, interior-project-tracker, travel-booking-tracker, membership-manager, clinic-patient-manager, logistics-dispatch-tracker, salon-spa-manager, car-service-manager, marketing-planner, password-locker, cold-email-engine, equipment-rental-tracker, legal-case-manager, photo-studio-manager, catering-event-manager, jewellery-order-tracker, construction-billing-tracker, insurance-policy-manager, tenant-lease-manager, solar-installation-tracker, security-staffing-manager, coworking-space-manager]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Releases come from main only
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Run Release app from the main branch (it was started from $GITHUB_REF)."; exit 1; fi
+
+  validate:
+    needs: guard
+    uses: ./.github/workflows/validate-app.yml
+    with:
+      app: ${{ inputs.app }}
+
+  release:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the tag and the GitHub Release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags are needed to refuse a version that is already released
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Build the release package
+        id: pkg
+        env:
+          APP: ${{ inputs.app }}
+        run: node deployment/scripts/package-app.mjs --app "$APP" --require-new-tag --out dist/releases --github-output "$GITHUB_OUTPUT"
+
+      - name: Create the tag and the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pkg.outputs.tag }}
+          FILE: ${{ steps.pkg.outputs.file }}
+          NOTES: ${{ steps.pkg.outputs.notes }}
+        run: gh release create "$TAG" "$FILE" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$NOTES"
+
+      - name: Summary
+        env:
+          TAG: ${{ steps.pkg.outputs.tag }}
+          NOTES: ${{ steps.pkg.outputs.notes }}
+        run: |
+          { echo "### Released $TAG"; echo; cat "$NOTES"; } >> "$GITHUB_STEP_SUMMARY"

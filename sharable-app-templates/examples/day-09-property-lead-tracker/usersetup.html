@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Property Tracker — Operations Manual</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-light: #f0fdfa;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --surface: #ffffff;
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: #f8fafc;
+      line-height: 1.6;
+      padding: 1.5rem;
+    }
+    .container { max-width: 860px; margin: 0 auto; background: var(--surface); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); }
+    h1 { color: var(--primary); font-size: 1.5rem; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem; color: #1e293b; }
+    p { margin-bottom: 0.75rem; font-size: 0.95rem; }
+    ul, ol { margin-left: 1.5rem; margin-bottom: 1rem; font-size: 0.95rem; }
+    li { margin-bottom: 0.35rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.5rem; background: var(--primary-light); color: var(--primary); border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
+    .callout { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 0.75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin-bottom: 1rem; font-size: 0.9rem; }
+    .table-responsive { overflow-x: auto; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.5rem 0.75rem; border: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; }
+    code { background: #f1f5f9; padding: 0.15rem 0.35rem; border-radius: 4px; font-size: 0.85rem; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏢 Property Site-Visit &amp; Lead Tracker</h1>
+    <p class="badge">AKcelerateHQ • 30 Apps in 30 Days • Day 9</p>
+
+    <div class="callout" style="margin-top: 1rem;">
+      <strong>Welcome!</strong> This operations manual guides real estate agencies, property brokers, and builders in organizing buyer lead pipelines, coordinating physical site visits, tracking unit inventory, and locking token deposits without race conditions.
+    </div>
+
+    <h2>🚀 Quick Start (3-Step Setup)</h2>
+    <ol>
+      <li><strong>Run 1-Click Master Setup:</strong> In Google Sheets, navigate to the <code>🏢 Property Tracker</code> menu and click <strong>1-Click Master Auto-Setup</strong>. This creates the 4 database sheets: `Properties`, `Leads`, `SiteVisits`, and `Tokens`.</li>
+      <li><strong>Load Property Inventory:</strong> Enter your active towers, floor units, carpet areas, and prices in the <code>Properties</code> sheet.</li>
+      <li><strong>Launch the Property CRM:</strong> Open the management panel via <strong>🏢 Menu &gt; Open Property CRM</strong> or deploy as a Web App to coordinate agent site visits.</li>
+    </ol>
+
+    <h2>🔒 Anti-Double-Tokening &amp; Concurrency Architecture</h2>
+    <p>
+      In hot property markets, multiple sales agents may simultaneously attempt to accept token deposits on the same desirable residential unit (e.g. penthouse or corner apartment). Without transactional locks, two buyers could pay tokens for the same apartment.
+    </p>
+    <p>
+      This template implements strict concurrency locking:
+    </p>
+    <ul>
+      <li><strong>Lock Acquisition:</strong> When a token deposit is recorded, <code>LockService.getScriptLock().waitLock(10000)</code> acquires an exclusive script lock.</li>
+      <li><strong>In-Lock Availability Verification:</strong> Inside the lock, the server verifies that the unit status is still strictly <code>Available</code>. If another agent tokened it milliseconds prior, the second transaction is safely blocked.</li>
+      <li><strong>Atomic State Update:</strong> The property is flipped to <code>Tokened</code>, the token record is appended, and broker commissions are computed before the lock releases.</li>
+    </ul>
+
+    <h2>📊 Data Dictionary</h2>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Sheet</th>
+            <th>Primary Keys / Fields</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Properties</code></td>
+            <td><code>id</code>, <code>title</code>, <code>type</code>, <code>pricePaise</code>, <code>carpetAreaSqFt</code>, <code>status</code></td>
+            <td>Property unit inventory, configurations, pricing, and availability states</td>
+          </tr>
+          <tr>
+            <td><code>Leads</code></td>
+            <td><code>id</code>, <code>name</code>, <code>phone</code>, <code>budgetPaise</code>, <code>preferredType</code>, <code>stage</code></td>
+            <td>Prospective buyer CRM pipeline, budgets, and sales agent assignments</td>
+          </tr>
+          <tr>
+            <td><code>SiteVisits</code></td>
+            <td><code>id</code>, <code>leadId</code>, <code>propertyId</code>, <code>scheduledDate</code>, <code>timeSlot</code>, <code>agentName</code></td>
+            <td>Physical property tour schedule, attendee feedback, and outcome status</td>
+          </tr>
+          <tr>
+            <td><code>Tokens</code></td>
+            <td><code>id</code>, <code>leadId</code>, <code>propertyId</code>, <code>tokenAmountPaise</code>, <code>brokerCommissionPaise</code></td>
+            <td>Earnest money booking deposits, transaction receipts, and broker commission payouts</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

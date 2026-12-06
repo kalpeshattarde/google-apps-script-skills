@@ -1,0 +1,234 @@
+<!--
+  OfflineQueue.html — Client-side offline mutation queue and background sync manager.
+  Dual storage architecture: records persist instantly to localStorage, then sync
+  reliably to Google Sheets via google.script.run when connected.
+  Include in templates: include('OfflineQueue')
+-->
+<script>
+(function(window) {
+  'use strict';
+
+  var STORAGE_KEY = 'gas_offline_mutations_v1';
+  var SYNC_INTERVAL = 30000; // 30 seconds retry
+  var listeners = [];
+  var isSyncing = false;
+  var timerId = null;
+
+  function generateUuid() {
+    if (window.crypto && window.crypto.randomUUID) {
+      return window.crypto.randomUUID();
+    }
+    return 'mut_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 9);
+  }
+
+  function getQueue() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      console.warn('OfflineQueue: Failed to read from localStorage', e);
+      return [];
+    }
+  }
+
+  function saveQueue(queue) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(queue));
+    } catch (e) {
+      console.error('OfflineQueue: Failed to save to localStorage', e);
+    }
+  }
+
+  function notify(status, pendingCount, error) {
+    listeners.forEach(function(fn) {
+      try {
+        fn({
+          status: status,
+          pendingCount: pendingCount,
+          error: error || null,
+          isOnline: navigator.onLine !== false
+        });
+      } catch (err) {
+        console.error('OfflineQueue listener error:', err);
+      }
+    });
+  }
+
+  var OfflineQueue = {
+    /**
+     * Subscribe to sync state changes: 'synced', 'syncing', 'pending', 'offline'
+     */
+    onStatusChange: function(fn) {
+      if (typeof fn === 'function') {
+        listeners.push(fn);
+        var q = getQueue();
+        fn({
+          status: q.length === 0 ? 'synced' : (navigator.onLine === false ? 'offline' : 'pending'),
+          pendingCount: q.length,
+          isOnline: navigator.onLine !== false
+        });
+      }
+    },
+
+    /**
+     * Enqueue a new mutation. Saves immediately to localStorage and triggers sync if online.
+     */
+    enqueue: function(action, payload) {
+      var item = {
+        id: generateUuid(),
+        action: action,
+        payload: payload,
+        timestamp: Date.now(),
+        attempts: 0
+      };
+      var queue = getQueue();
+      queue.push(item);
+      saveQueue(queue);
+
+      if (navigator.onLine === false) {
+        notify('offline', queue.length);
+      } else {
+        notify('pending', queue.length);
+        this.flush();
+      }
+      return item.id;
+    },
+
+    /**
+     * Retrieve all pending mutations.
+     */
+    getPending: function() {
+      return getQueue();
+    },
+
+    /**
+     * Count pending items.
+     */
+    count: function() {
+      return getQueue().length;
+    },
+
+    /**
+     * Attempt to flush pending mutations to the Google Apps Script backend.
+     */
+    flush: function() {
+      if (isSyncing) return Promise.resolve({ status: 'already_syncing' });
+      var queue = getQueue();
+      if (queue.length === 0) {
+        notify('synced', 0);
+        return Promise.resolve({ status: 'synced', count: 0 });
+      }
+
+      if (navigator.onLine === false) {
+        notify('offline', queue.length);
+        return Promise.resolve({ status: 'offline', count: queue.length });
+      }
+
+      isSyncing = true;
+      notify('syncing', queue.length);
+
+      return new Promise(function(resolve) {
+        if (!window.google || !google.script || !google.script.run) {
+          // Running in pure standalone browser mode (no Apps Script backend)
+          isSyncing = false;
+          notify('pending', queue.length);
+          resolve({ status: 'standalone_mode', count: queue.length });
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            isSyncing = false;
+            if (response && response.success) {
+              var syncedIds = response.syncedIds || queue.map(function(item) { return item.id; });
+              var remaining = getQueue().filter(function(item) {
+                return syncedIds.indexOf(item.id) === -1;
+              });
+              saveQueue(remaining);
+
+              if (remaining.length === 0) {
+                notify('synced', 0);
+              } else {
+                notify('pending', remaining.length);
+              }
+              resolve({ success: true, remaining: remaining.length });
+            } else {
+              notify('pending', getQueue().length, response ? response.error : 'Sync failed');
+              resolve({ success: false, error: response ? response.error : 'Sync error' });
+            }
+          })
+          .withFailureHandler(function(err) {
+            isSyncing = false;
+            var currentQueue = getQueue();
+            currentQueue.forEach(function(item) { item.attempts = (item.attempts || 0) + 1; });
+            saveQueue(currentQueue);
+
+            notify('pending', currentQueue.length, err && err.message ? err.message : 'Network error');
+            resolve({ success: false, error: err });
+          })
+          .api('sync.batch', { mutations: queue });
+      });
+    },
+
+    /**
+     * Download pending local data as a JSON file backup.
+     */
+    exportBackup: function(filename) {
+      var queue = getQueue();
+      var dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(queue, null, 2));
+      var downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute('href', dataStr);
+      downloadAnchor.setAttribute('download', filename || 'offline-backup-' + new Date().toISOString().slice(0, 10) + '.json');
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    },
+
+    /**
+     * Clear the local mutation queue (use after user confirmation).
+     */
+    clear: function() {
+      localStorage.removeItem(STORAGE_KEY);
+      notify('synced', 0);
+    },
+
+    /**
+     * Start background sync timer and connectivity event listeners.
+     */
+    start: function() {
+      var self = this;
+      if (timerId) clearInterval(timerId);
+
+      window.addEventListener('online', function() {
+        notify('pending', self.count());
+        self.flush();
+      });
+
+      window.addEventListener('offline', function() {
+        notify('offline', self.count());
+      });
+
+      timerId = setInterval(function() {
+        if (navigator.onLine !== false && self.count() > 0) {
+          self.flush();
+        }
+      }, SYNC_INTERVAL);
+
+      // Initial check
+      var count = this.count();
+      if (count > 0 && navigator.onLine !== false) {
+        this.flush();
+      }
+    }
+  };
+
+  // Auto-start on load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { OfflineQueue.start(); });
+  } else {
+    OfflineQueue.start();
+  }
+
+  window.OfflineQueue = OfflineQueue;
+})(window);
+</script>

@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coaching Academy &amp; Batch Management Hub</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-light: #f0fdfa;
+      --primary-dark: #115e59;
+      --surface: #ffffff;
+      --background: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+      --warning: #b45309;
+      --danger: #b91c1c;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--background);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1rem;
+    }
+
+    header {
+      background: var(--surface);
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    h1 { font-size: 1.25rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+    .subtitle { font-size: 0.85rem; color: var(--text-muted); }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 1rem;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding-bottom: 0.25rem;
+    }
+
+    .tab-btn {
+      padding: 0.5rem 1rem;
+      background: none;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: var(--radius) var(--radius) 0 0;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover { color: var(--primary); background: var(--primary-light); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom: 3px solid var(--primary);
+      background: var(--surface);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease-in-out;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-secondary:hover { background: var(--background); }
+    .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+
+    .input, .select {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .grid-batches {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .batch-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .batch-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+    .progress-bar-bg {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+    }
+    .progress-bar-fill { height: 100%; background: var(--primary); border-radius: 4px; transition: width 0.3s; }
+
+    .table-responsive { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.65rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; font-weight: 600; color: var(--text-muted); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-success { background: #dcfce7; color: var(--success); }
+    .badge-warning { background: #fef3c7; color: var(--warning); }
+    .badge-danger { background: #fee2e2; color: var(--danger); }
+    .badge-info { background: #e0f2fe; color: #0284c7; }
+
+    .calc-box {
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin-top: 0.75rem;
+    }
+
+    .instalment-chips {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+    }
+    .instalment-chip {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 140px;
+    }
+
+    .roll-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .roll-item:last-child { border-bottom: none; }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .toast {
+      background: #1e293b;
+      color: #fff;
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🎓 Coaching Academy &amp; Batch Hub</h1>
+      <div class="subtitle">Admissions pipeline, batch scheduling, penny-exact fee instalment plans, and session attendance</div>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="?page=manual" class="btn btn-secondary btn-sm" target="_blank">📖 Operations Manual</a>
+      <button id="btn-master-setup" type="button" class="btn btn-primary btn-sm">⚡ 1-Click Master Setup</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" aria-label="Sections">
+    <button type="button" class="tab-btn active" data-tab="batches">📚 Batches &amp; Rosters</button>
+    <button type="button" class="tab-btn" data-tab="admissions">🎯 Admissions Pipeline</button>
+    <button type="button" class="tab-btn" data-tab="fees">💰 Penny-Exact Fees</button>
+    <button type="button" class="tab-btn" data-tab="attendance">📋 Class Attendance</button>
+  </nav>
+
+  <!-- PANE 1: BATCHES -->
+  <section id="pane-batches" class="tab-pane">
+    <div class="card">
+      <div class="card-title">
+        <span>Active Batches &amp; Seat Utilization</span>
+        <button id="btn-refresh-batches" type="button" class="btn btn-secondary btn-sm">🔄 Refresh</button>
+      </div>
+      <div id="batches-grid" class="grid-batches">
+        <!-- Rendered via el() -->
+      </div>
+    </div>
+  </section>
+
+  <!-- PANE 2: ADMISSIONS -->
+  <section id="pane-admissions" class="tab-pane" hidden>
+    <div class="card">
+      <div class="card-title">
+        <span>Enquiry &amp; Admission Pipeline</span>
+        <div style="display: flex; gap: 0.5rem;">
+          <select id="select-stage-filter" class="select" style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+            <option value="all">All Stages</option>
+            <option value="Enquiry">Enquiry</option>
+            <option value="Interview">Interview</option>
+            <option value="Offer Sent">Offer Sent</option>
+            <option value="Admitted">Admitted</option>
+          </select>
+          <button id="btn-refresh-admissions" type="button" class="btn btn-secondary btn-sm">🔄 Refresh</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Applicant</th>
+              <th>Course</th>
+              <th>Date</th>
+              <th>Stage</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="admissions-tbody">
+            <!-- Rendered via el() -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANE 3: FEES -->
+  <section id="pane-fees" class="tab-pane" hidden>
+    <div class="card">
+      <div class="card-title">
+        <span>Penny-Exact Fee Instalment Calculator</span>
+        <span class="badge badge-info">Zero Rounding Drift</span>
+      </div>
+      <p class="subtitle" style="margin-bottom: 0.75rem;">
+        Distributes uneven total amounts across monthly instalments without dropping paise/cents. Any remainder is deterministically allocated to the first payment.
+      </p>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end;">
+        <div style="flex: 1; min-width: 140px;">
+          <label for="inp-calc-total" style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Total Fee Amount (₹)</label>
+          <input id="inp-calc-total" type="number" class="input" value="45000">
+        </div>
+        <div style="flex: 1; min-width: 140px;">
+          <label for="inp-calc-count" style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Instalments Count</label>
+          <select id="inp-calc-count" class="select">
+            <option value="1">1 (Single Payment)</option>
+            <option value="2">2 Instalments</option>
+            <option value="3" selected>3 Instalments</option>
+            <option value="4">4 Instalments</option>
+            <option value="6">6 Instalments</option>
+          </select>
+        </div>
+        <button id="btn-run-calc" type="button" class="btn btn-primary" style="height: 38px;">Calculate Split</button>
+      </div>
+
+      <div class="calc-box">
+        <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">Calculated Payment Schedule</div>
+        <div id="calc-chips-container" class="instalment-chips">
+          <!-- Rendered via el() -->
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Upcoming &amp; Pending Dues</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Batch</th>
+              <th>Instalment</th>
+              <th>Due Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Reminder</th>
+            </tr>
+          </thead>
+          <tbody id="dues-tbody">
+            <!-- Rendered via el() -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANE 4: ATTENDANCE -->
+  <section id="pane-attendance" class="tab-pane" hidden>
+    <div class="card">
+      <div class="card-title">
+        <span>Session Roll Call</span>
+        <div style="display: flex; gap: 0.5rem;">
+          <select id="select-roll-batch" class="select" style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+            <option value="B-FSWD-01">Full-Stack Web Dev (Morning)</option>
+            <option value="B-DS-02">Data Science &amp; AI (Weekend)</option>
+          </select>
+          <input type="date" id="inp-roll-date" class="input" style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.85rem;" value="2026-10-27">
+        </div>
+      </div>
+      <div id="roll-list" style="margin-bottom: 1rem;">
+        <!-- Rendered via el() -->
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+        <button id="btn-mark-all" type="button" class="btn btn-secondary btn-sm">Mark All Present</button>
+        <button id="btn-save-roll" type="button" class="btn btn-primary btn-sm">💾 Save Session Attendance</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // DOM Helper - 100% compliant with zero innerHTML rule
+      function el(tag, attrs, children) {
+        var element = document.createElement(tag);
+        if (attrs) {
+          for (var key in attrs) {
+            if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+              if (key === 'className' || key === 'class') {
+                element.className = attrs[key];
+              } else if (key.startsWith('on') && typeof attrs[key] === 'function') {
+                element.addEventListener(key.slice(2).toLowerCase(), attrs[key]);
+              } else if (key === 'style') {
+                element.style.cssText = attrs[key];
+              } else if (key === 'checked') {
+                element.checked = Boolean(attrs[key]);
+              } else {
+                element.setAttribute(key, attrs[key]);
+              }
+            }
+          }
+        }
+        if (children) {
+          if (!Array.isArray(children)) children = [children];
+          children.forEach(function (child) {
+            if (child === null || child === undefined) return;
+            if (typeof child === 'string' || typeof child === 'number') {
+              element.appendChild(document.createTextNode(String(child)));
+            } else if (child.nodeType) {
+              element.appendChild(child);
+            }
+          });
+        }
+        return element;
+      }
+
+      function showToast(message) {
+        var container = document.getElementById('toast-container');
+        var toast = el('div', { class: 'toast' }, [message]);
+        container.appendChild(toast);
+        setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 3500);
+      }
+
+      // Backend call dispatcher
+      function callBackend(action, payload) {
+        return new Promise(function (resolve, reject) {
+          if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .doPost({ postData: { contents: JSON.stringify(Object.assign({ action: action }, payload)) } });
+          } else {
+            // Standalone mock dispatcher
+            setTimeout(function () {
+              if (action === 'batches') {
+                resolve({
+                  status: 'success',
+                  batches: [
+                    { id: 'B-FSWD-01', name: 'Full-Stack Web Dev (Morning)', faculty: 'Dr. Alan Turing', timing: '08:00 AM - 10:00 AM', days: 'Mon, Wed, Fri', capacity: 30, enrolled: 24, feeTotal: 45000 },
+                    { id: 'B-DS-02', name: 'Data Science & AI (Weekend)', faculty: 'Prof. Ada Lovelace', timing: '10:00 AM - 02:00 PM', days: 'Sat, Sun', capacity: 25, enrolled: 23, feeTotal: 55000 },
+                    { id: 'B-UIUX-03', name: 'Product UI/UX Design', faculty: 'Sarah Connor', timing: '06:00 PM - 08:00 PM', days: 'Tue, Thu', capacity: 20, enrolled: 15, feeTotal: 35000 },
+                    { id: 'B-PY-04', name: 'Python Core & Django', faculty: 'Guido van Rossum', timing: '04:00 PM - 06:00 PM', days: 'Mon, Wed, Fri', capacity: 25, enrolled: 18, feeTotal: 28000 }
+                  ]
+                });
+              } else if (action === 'admissions') {
+                var stage = payload.stage;
+                var all = [
+                  { id: 'ENQ-201', name: 'Rohan Verma', phone: '+91 98200 11223', course: 'Full-Stack Web Dev', date: '2026-10-24', stage: 'Enquiry' },
+                  { id: 'ENQ-202', name: 'Sneha Deshmukh', phone: '+91 98200 44556', course: 'Data Science & AI', date: '2026-10-25', stage: 'Interview' },
+                  { id: 'ENQ-203', name: 'Vikram Joshi', phone: '+91 98200 77889', course: 'Product UI/UX Design', date: '2026-10-26', stage: 'Offer Sent' },
+                  { id: 'ENQ-204', name: 'Ananya Roy', phone: '+91 98200 99001', course: 'Python Core & Django', date: '2026-10-26', stage: 'Admitted' }
+                ];
+                var filtered = (stage && stage !== 'all') ? all.filter(function (x) { return x.stage.toLowerCase() === stage.toLowerCase(); }) : all;
+                resolve({ status: 'success', admissions: filtered });
+              } else if (action === 'calculateFees') {
+                var tot = Number(payload.total) || 45000;
+                var cnt = Number(payload.count) || 3;
+                var base = Math.floor(tot / cnt);
+                var rem = tot - (base * cnt);
+                var inst = [];
+                for (var i = 1; i <= cnt; i++) {
+                  inst.push({
+                    instalmentNo: i,
+                    label: 'Instalment #' + i + (i === 1 && rem > 0 ? ' (Adjusted)' : ''),
+                    amount: (i === 1) ? (base + rem) : base,
+                    dueDate: '2026-11-0' + i
+                  });
+                }
+                resolve({ status: 'success', instalments: inst });
+              } else if (action === 'convertEnquiry') {
+                resolve({ status: 'success', message: 'Student successfully admitted and fee plan initialized.' });
+              } else if (action === 'saveAttendance') {
+                resolve({ status: 'success', message: 'Roll call saved for ' + (payload.records ? payload.records.length : 0) + ' students.' });
+              } else if (action === 'sendReminder') {
+                resolve({ status: 'success', message: 'Reminder dispatched to student/parent.' });
+              } else {
+                resolve({ status: 'success', message: 'Action executed: ' + action });
+              }
+            }, 100);
+          }
+        });
+      }
+
+      // UI Initializers
+      function initTabs() {
+        var buttons = document.querySelectorAll('.tab-btn');
+        var panes = document.querySelectorAll('.tab-pane');
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            buttons.forEach(function (b) { b.classList.remove('active'); });
+            panes.forEach(function (p) { p.hidden = true; });
+
+            btn.classList.add('active');
+            var tab = btn.getAttribute('data-tab');
+            var target = document.getElementById('pane-' + tab);
+            if (target) target.hidden = false;
+          });
+        });
+      }
+
+      function loadBatches() {
+        var grid = document.getElementById('batches-grid');
+        while (grid.firstChild) grid.removeChild(grid.firstChild);
+
+        callBackend('batches', {}).then(function (res) {
+          res.batches.forEach(function (b) {
+            var pct = Math.min(100, Math.round((b.enrolled / b.capacity) * 100));
+            var badgeClass = pct >= 90 ? 'badge-danger' : (pct >= 70 ? 'badge-warning' : 'badge-success');
+
+            var card = el('div', { class: 'batch-card' }, [
+              el('div', {}, [
+                el('div', { style: 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;' }, [
+                  el('span', { class: 'badge badge-info' }, [b.id]),
+                  el('span', { class: 'badge ' + badgeClass }, [pct + '% seats full'])
+                ]),
+                el('h3', { style: 'font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;' }, [b.name]),
+                el('div', { class: 'subtitle' }, ['Faculty: ' + b.faculty]),
+                el('div', { class: 'subtitle' }, ['🕒 ' + b.timing + ' (' + b.days + ')']),
+                el('div', { class: 'progress-bar-bg' }, [
+                  el('div', { class: 'progress-bar-fill', style: 'width: ' + pct + '%;' })
+                ]),
+                el('div', { style: 'display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);' }, [
+                  el('span', {}, [b.enrolled + ' enrolled']),
+                  el('span', {}, [b.capacity + ' total capacity'])
+                ])
+              ]),
+              el('div', { style: 'margin-top: 1rem;' }, [
+                el('button', {
+                  type: 'button',
+                  class: 'btn btn-secondary btn-sm',
+                  style: 'width: 100%;',
+                  onClick: function () { showToast('Roster loaded for ' + b.name); }
+                }, ['View Roster'])
+              ])
+            ]);
+            grid.appendChild(card);
+          });
+        });
+      }
+
+      function loadAdmissions() {
+        var tbody = document.getElementById('admissions-tbody');
+        while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+        var stage = document.getElementById('select-stage-filter').value;
+
+        callBackend('admissions', { stage: stage }).then(function (res) {
+          if (!res.admissions || res.admissions.length === 0) {
+            tbody.appendChild(el('tr', {}, [
+              el('td', { colspan: 5, style: 'text-align: center; color: var(--text-muted);' }, ['No admissions found.'])
+            ]));
+            return;
+          }
+
+          res.admissions.forEach(function (adm) {
+            var badgeClass = adm.stage === 'Admitted' ? 'badge-success' : 'badge-warning';
+            var actionBtn = adm.stage === 'Admitted' ?
+              el('span', { class: 'subtitle' }, ['Enrolled']) :
+              el('button', {
+                type: 'button',
+                class: 'btn btn-primary btn-sm',
+                onClick: function () {
+                  callBackend('convertEnquiry', { enquiryId: adm.id, batchId: 'B-FSWD-01', feeCount: 3 }).then(function (r) {
+                    showToast(r.message);
+                    adm.stage = 'Admitted';
+                    loadAdmissions();
+                    loadBatches();
+                  });
+                }
+              }, ['Enroll']);
+
+            var row = el('tr', {}, [
+              el('td', {}, [
+                el('strong', {}, [adm.name]),
+                el('div', { class: 'subtitle' }, [adm.phone])
+              ]),
+              el('td', {}, [adm.course]),
+              el('td', {}, [adm.date]),
+              el('td', {}, [el('span', { class: 'badge ' + badgeClass }, [adm.stage])]),
+              el('td', {}, [actionBtn])
+            ]);
+            tbody.appendChild(row);
+          });
+        });
+      }
+
+      function setupCalculator() {
+        function runCalc() {
+          var tot = document.getElementById('inp-calc-total').value;
+          var cnt = document.getElementById('inp-calc-count').value;
+
+          callBackend('calculateFees', { total: tot, count: cnt }).then(function (res) {
+            var container = document.getElementById('calc-chips-container');
+            while (container.firstChild) container.removeChild(container.firstChild);
+
+            res.instalments.forEach(function (inst) {
+              var chip = el('div', { class: 'instalment-chip' }, [
+                el('strong', {}, [inst.label]),
+                el('div', { style: 'font-size: 1.1rem; font-weight: 700; color: var(--primary);' }, ['₹' + inst.amount.toLocaleString()]),
+                el('span', { class: 'subtitle' }, ['Due: ' + inst.dueDate])
+              ]);
+              container.appendChild(chip);
+            });
+          });
+        }
+
+        document.getElementById('btn-run-calc').addEventListener('click', runCalc);
+        runCalc();
+      }
+
+      function loadDues() {
+        var tbody = document.getElementById('dues-tbody');
+        while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+
+        var mockDues = [
+          { id: 'FEE-101', student: 'Alice Smith', batch: 'B-FSWD-01', inst: 'Instalment #2', dueDate: '2026-11-01', amount: 15000, status: 'Due' },
+          { id: 'FEE-102', student: 'Rahul Sharma', batch: 'B-FSWD-01', inst: 'Instalment #1', dueDate: '2026-10-01', amount: 15000, status: 'Overdue' },
+          { id: 'FEE-103', student: 'Priya Patel', batch: 'B-DS-02', inst: 'Instalment #1', dueDate: '2026-10-15', amount: 18334, status: 'Due' }
+        ];
+
+        mockDues.forEach(function (due) {
+          var badgeClass = due.status === 'Overdue' ? 'badge-danger' : 'badge-warning';
+          var row = el('tr', {}, [
+            el('td', {}, [el('strong', {}, [due.student])]),
+            el('td', {}, [due.batch]),
+            el('td', {}, [due.inst]),
+            el('td', {}, [due.dueDate]),
+            el('td', {}, [el('strong', {}, ['₹' + due.amount.toLocaleString()])]),
+            el('td', {}, [el('span', { class: 'badge ' + badgeClass }, [due.status])]),
+            el('td', {}, [
+              el('button', {
+                type: 'button',
+                class: 'btn btn-secondary btn-sm',
+                onClick: function () {
+                  callBackend('sendReminder', { feeId: due.id }).then(function (r) {
+                    showToast(r.message);
+                  });
+                }
+              }, ['💬 Remind'])
+            ])
+          ]);
+          tbody.appendChild(row);
+        });
+      }
+
+      var mockStudents = [
+        { id: 'STU-101', name: 'Alice Smith', email: 'alice@example.com', present: true },
+        { id: 'STU-102', name: 'Rahul Sharma', email: 'rahul@example.com', present: true },
+        { id: 'STU-103', name: 'Priya Patel', email: 'priya@example.com', present: false },
+        { id: 'STU-104', name: 'David Kim', email: 'david@example.com', present: true }
+      ];
+
+      function loadRoll() {
+        var list = document.getElementById('roll-list');
+        while (list.firstChild) list.removeChild(list.firstChild);
+
+        mockStudents.forEach(function (s) {
+          var checkbox = el('input', {
+            type: 'checkbox',
+            checked: s.present,
+            style: 'transform: scale(1.2); cursor: pointer;',
+            onChange: function () { s.present = this.checked; }
+          });
+
+          var item = el('div', { class: 'roll-item' }, [
+            el('div', {}, [
+              el('strong', {}, [s.name]),
+              el('div', { class: 'subtitle' }, [s.email + ' • ID: ' + s.id])
+            ]),
+            el('label', { style: 'display: flex; align-items: center; gap: 0.5rem; cursor: pointer;' }, [
+              checkbox,
+              el('span', { style: 'font-size: 0.85rem;' }, ['Present'])
+            ])
+          ]);
+          list.appendChild(item);
+        });
+      }
+
+      function initRollActions() {
+        document.getElementById('btn-mark-all').addEventListener('click', function () {
+          mockStudents.forEach(function (s) { s.present = true; });
+          loadRoll();
+          showToast('All students marked present.');
+        });
+
+        document.getElementById('btn-save-roll').addEventListener('click', function () {
+          var batchId = document.getElementById('select-roll-batch').value;
+          var date = document.getElementById('inp-roll-date').value;
+          var records = mockStudents.map(function (s) {
+            return { studentId: s.id, studentName: s.name, status: s.present ? 'Present' : 'Absent' };
+          });
+
+          callBackend('saveAttendance', { batchId: batchId, date: date, records: records }).then(function (res) {
+            showToast(res.message);
+          });
+        });
+      }
+
+      // Master Setup trigger
+      document.getElementById('btn-master-setup').addEventListener('click', function () {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(function (r) {
+              showToast(r.message);
+              loadBatches();
+              loadAdmissions();
+              loadDues();
+            })
+            .withFailureHandler(function (err) { showToast('Error: ' + err.message); })
+            .autoSetupAllAtOnce();
+        } else {
+          showToast('Master auto-setup simulated in standalone preview.');
+        }
+      });
+
+      document.getElementById('btn-refresh-batches').addEventListener('click', loadBatches);
+      document.getElementById('btn-refresh-admissions').addEventListener('click', loadAdmissions);
+      document.getElementById('select-stage-filter').addEventListener('change', loadAdmissions);
+
+      // Boot
+      initTabs();
+      loadBatches();
+      loadAdmissions();
+      setupCalculator();
+      loadDues();
+      loadRoll();
+      initRollActions();
+    })();
+  </script>
+</body>
+</html>

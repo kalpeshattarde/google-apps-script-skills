@@ -1,0 +1,28 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+dist/
+tests/screenshots/
+src/SeedData.gs
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.token
+
+# Lead Finder: local settings (holds the private dashboard link)
+lead-finder/config.json
+.scratch/
+
+# Master repository (docs/migration/SECURITY_AUDIT.md)
+# Personal data: the lead workbook, its exports and the portal bundle never enter git.
+data/
+portal/leads_data.js
+# Environment-specific Apps Script IDs: local clasp file and deployment targets.
+.clasp.json
+deployments/*.json
+!deployments/example.json

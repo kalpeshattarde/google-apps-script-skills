@@ -1,0 +1,7 @@
+{
+  "$comment": "DEMO: synthetic data in its own Google resources, for sales demos.",
+  "environment": "demo",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

@@ -1,0 +1,128 @@
+/* ==========================================================================
+   Identity: ARENA (gyms, fitness studios, sports clubs)
+
+   A gym poster: black and one loud colour, heavy slanted figures, speed
+   stripes, parallelogram buttons, slant-cut KPI tiles. Energetic, legible
+   from across the front desk.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Impact", "Haettenschweiler", "Franklin Gothic Heavy", "Arial Black", var(--ak-font);
+  --ak-black: #0b0b0c;
+  --ak-neon: color-mix(in oklab, var(--ak-brand) 58%, #fff);
+  --ak-radius: 4px;
+  --ak-radius-sm: 3px;
+  --ak-tile-radius: 0px;
+  --ak-bg: #f0f1f3;
+  --ak-grad-sidebar:
+    linear-gradient(118deg, transparent 0 60%, color-mix(in oklab, var(--ak-brand) 42%, transparent) 60% 65%, transparent 65% 69%, color-mix(in oklab, var(--ak-brand) 24%, transparent) 69% 71%, transparent 71%),
+    linear-gradient(180deg, #151517 0%, #060607 100%);
+  --ak-tile-ink: var(--ak-neon);
+  --ak-tile-label: #fff;
+  --ak-tile-foot: rgba(255, 255, 255, .74);
+}
+@supports (color: oklch(from red l c h)) {
+  :root { --ak-neon: oklch(from var(--ak-brand) .87 .2 h); }
+}
+:root[data-theme="dark"], body[data-theme="dark"] { --ak-bg: #050506; }
+body { background-image: none; }
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar { background-color: var(--ak-black); box-shadow: inset -4px 0 0 var(--ak-brand-strong); }
+.app-sidebar .brand-title, .layout > .sidebar .brand b {
+  font-family: var(--ak-font-display);
+  font-size: 19px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.app-sidebar .brand-badge, .layout > .sidebar .mark { border-radius: 2px; transform: skewX(-10deg); }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 0; margin-right: 10px; font-weight: 700; text-transform: uppercase; font-size: 12.5px; letter-spacing: .05em; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: var(--ak-brand-strong);
+  border-radius: 0;
+  transform: skewX(-10deg);
+  box-shadow: 5px 0 0 var(--ak-neon);
+}
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { border-image: none; border-bottom: 4px solid var(--ak-black); box-shadow: none; }
+.page-title, .main > .top h1 { font-size: 24px; font-style: italic; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card { background-image: none; border: 1px solid var(--ak-line-strong); border-top: 4px solid var(--ak-black); box-shadow: 0 16px 24px -22px rgba(0, 0, 0, .6); }
+:root[data-theme="dark"] :is(.card, .table-card, .data-card) { border-top-color: var(--ak-brand-strong); }
+.card-header, .card-head { background: transparent; border-bottom: 1px solid var(--ak-line); border-radius: 0; }
+.card-title { font-size: 20px; font-style: italic; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; }
+
+/* ------------------------------------------------------- slant-cut tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-hot: var(--ak-neon);
+  background-color: var(--ak-black);
+  background-image: linear-gradient(118deg, transparent 0 72%, color-mix(in oklab, var(--ak-hot) 22%, transparent) 72% 80%, transparent 80% 84%, color-mix(in oklab, var(--ak-hot) 12%, transparent) 84% 87%, transparent 87%), linear-gradient(135deg, #1c1c1f 0%, var(--ak-black) 100%);
+  border: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+  box-shadow: inset 6px 0 0 var(--ak-hot);
+  padding-left: 20px;
+  padding-right: 26px;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-hot: #ff5d7a; }
+.kpi::after, .kpi-card::after { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: inset 10px 0 0 var(--ak-hot); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) { font-weight: 800; letter-spacing: .08em; }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-hot) !important;
+  font-size: 31px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: .01em;
+  line-height: 1.05;
+  text-shadow: none;
+}
+
+/* --------------------------------------------- tables, buttons, the banner */
+th, .table th { background: var(--ak-black); color: #fff; border-bottom: 3px solid var(--ak-brand-strong); }
+.btn, .btn-sm, .btn.small { border-radius: 2px; }
+.btn-primary, .btn.primary {
+  background-image: none;
+  background-color: var(--ak-brand-strong);
+  text-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-weight: 800;
+  transform: skewX(-10deg);
+  box-shadow: 4px 4px 0 var(--ak-black);
+}
+.btn-primary:hover, .btn.primary:hover {
+  background-image: none;
+  background-color: var(--ak-brand-deep);
+  filter: none;
+  transform: skewX(-10deg) translateY(-1px);
+  box-shadow: 5px 5px 0 var(--ak-black);
+}
+.btn-primary:active, .btn.primary:active { transform: skewX(-10deg) translate(2px, 2px); box-shadow: 2px 2px 0 var(--ak-black); }
+:root[data-theme="dark"] :is(.btn-primary, .btn.primary) { box-shadow: 4px 4px 0 var(--ak-neon); }
+.badge, .chip, .pill, .status-pill { border-radius: 2px; text-transform: uppercase; letter-spacing: .05em; font-size: 10.5px; font-weight: 800; }
+.tabs .tab { border-radius: 2px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-black); box-shadow: inset 0 -3px 0 var(--ak-brand-strong); }
+.modal, .modal-box, .modal-card { border-radius: 4px; border-top: 5px solid var(--ak-brand-strong); }
+.modal-head, .modal-header, .modal-box-header { border-radius: 0; background: var(--ak-black); }
+:is(.modal-head, .modal-header, .modal-box-header) :is(h2, h3, .modal-title) { color: #fff; font-family: var(--ak-font-display); font-style: italic; font-weight: 400; letter-spacing: .03em; text-transform: uppercase; }
+:is(.modal-head, .modal-header, .modal-box-header) :is(.modal-close, .btn-close, button) { color: #fff; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0; }
+.hero-banner {
+  background-color: var(--ak-black);
+  background-image: linear-gradient(115deg, transparent 0 56%, var(--ak-brand-strong) 56% 72%, transparent 72% 76%, var(--ak-brand-strong) 76% 80%, transparent 80% 83%, color-mix(in oklab, var(--ak-brand) 45%, transparent) 83% 85%, transparent 85%);
+  border-radius: 4px;
+  box-shadow: inset 8px 0 0 var(--ak-neon), 0 20px 30px -24px #000;
+}
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-display); font-style: italic; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; }
+@media print {
+  th, .table th { background: #fff; color: #000; }
+}

@@ -1,0 +1,46 @@
+{
+  "$comment": "EXAMPLE of the client registry: which client runs which app, on which plan, at which version. Copy it to deployment/manifests/clients.json (git-ignored, so the real list never enters git) and keep it up to date after every release. Non-sensitive facts only: no names of people, no e-mail addresses, no Script or deployment IDs, no credentials. The source of truth for each client is its own repository's project.config.json. Field reference: deployment/README.md. Validate: npm run validate:clients.",
+  "schemaVersion": 1,
+  "clients": [
+    {
+      "client_id": "CLIENT-001",
+      "label": "Example Traders (fictional)",
+      "application": "sales-crm",
+      "plan": "master",
+      "repository": {
+        "ownership": "akceleratehq",
+        "owner": "akceleratehq-example",
+        "name": "client-001-sales-crm",
+        "transfer": "after-acceptance"
+      },
+      "environments": {
+        "test": { "github_environment": "test", "secret_prefix": "TEST", "google_owner": "client", "status": "configured" },
+        "production": { "github_environment": "production", "secret_prefix": "PRODUCTION", "google_owner": "client", "status": "not-configured" }
+      },
+      "deployed_version": { "test": "0.4.0", "production": null },
+      "last_release": { "version": "0.4.0", "status": "deployed-test", "date": "2026-11-06" },
+      "relationship": { "status": "active", "maintenance": true, "access_revoked_on": null },
+      "notes": "Pilot. Repository moves to the client's GitHub account after final payment and acceptance."
+    },
+    {
+      "client_id": "CLIENT-002",
+      "label": "Example Academy (fictional)",
+      "application": "coaching-academy-manager",
+      "plan": "middle",
+      "repository": {
+        "ownership": "akceleratehq",
+        "owner": "akceleratehq-example",
+        "name": "client-002-coaching-academy-manager",
+        "transfer": "never"
+      },
+      "environments": {
+        "test": { "github_environment": "test", "secret_prefix": "TEST", "google_owner": "client", "status": "verified" },
+        "production": { "github_environment": "production", "secret_prefix": "PRODUCTION", "google_owner": "client", "status": "verified" }
+      },
+      "deployed_version": { "test": "0.7.0", "production": "0.7.0" },
+      "last_release": { "version": "0.7.0", "status": "deployed-production", "date": "2026-11-06" },
+      "relationship": { "status": "active", "maintenance": true, "access_revoked_on": null },
+      "notes": "AKcelerateHQ keeps the repository and manages updates."
+    }
+  ]
+}

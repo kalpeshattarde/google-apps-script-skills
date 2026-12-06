@@ -1,0 +1,3032 @@
+<!DOCTYPE html>
+<!--
+  AKcelerateHQ Property Lead & Site Visit Tracker — single-page app (SPA), self-contained in one file (no include()).
+  Runs as the Google Apps Script web app (doGet) and in the spreadsheet dialog (showDialog).
+  Every value from the server is escaped before it is put into the page (esc()).
+-->
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKcelerateHQ Property Lead &amp; Site Visit Tracker</title>
+<style>
+:root {
+  --primary: #b45309; --primary-hover: #92400e; --primary-soft: #fffbeb; --primary-ink: #ffffff;
+  --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #f1f5f9;
+  --border: #e2e8f0; --border-strong: #cbd5e1; --text: #0f172a; --text-muted: #64748b;
+  --success: #15803d; --success-bg: #f0fdf4; --warning: #b45309; --warning-bg: #fffbeb;
+  --danger: #b91c1c; --danger-bg: #fef2f2; --info: #1d4ed8; --info-bg: #eff6ff;
+  --radius: 10px; --shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 12px rgba(15,23,42,.06);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--surface-2); }
+button, input, select, textarea { font: inherit; }
+.app-layout { display: flex; min-height: 100vh; }
+.app-sidebar { width: 220px; flex: 0 0 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.app-brand { display: flex; gap: 10px; align-items: center; padding: 16px; border-bottom: 1px solid var(--border); }
+.brand-badge { width: 36px; height: 36px; border-radius: 9px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.brand-title { font-weight: 700; line-height: 1.2; }
+.brand-sub { font-size: 12px; color: var(--text-muted); }
+.nav-group { padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; background: none; border-radius: 8px; text-align: left; cursor: pointer; color: var(--text); }
+.nav-item:hover { background: var(--surface-3); }
+.nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.nav-count { margin-left: auto; background: var(--danger); color: #fff; border-radius: 10px; font-size: 11px; padding: 0 7px; font-weight: 700; }
+.nav-count:empty { display: none; }
+.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.top-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.page-title { font-size: 17px; font-weight: 700; }
+.user-pill { font-size: 12px; background: var(--surface-3); border-radius: 20px; padding: 3px 10px; color: var(--text-muted); }
+.content-wrap { padding: 18px 20px 40px; }
+.view-panel { display: none; }
+.view-panel.active { display: block; }
+.row { display: flex; gap: 10px; align-items: center; }
+.wrap { flex-wrap: wrap; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { background: var(--surface-3); }
+.btn-primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-danger { color: var(--danger); border-color: #fecaca; }
+.btn-success { color: var(--success); border-color: #bbf7d0; }
+.btn-wa { background: #16a34a; border-color: #16a34a; color: #fff; }
+.btn-wa:hover { background: #15803d; }
+.btn-sm { padding: 4px 9px; font-size: 12px; }
+.btn[disabled], .btn.off { opacity: .5; pointer-events: none; }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; text-align: left; }
+button.kpi { cursor: pointer; }
+button.kpi:hover { border-color: var(--primary); }
+.kpi-label { font-size: 12px; color: var(--text-muted); }
+.kpi-value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+.kpi.alert .kpi-value { color: var(--danger); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-head { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.card-body { padding: 14px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tab { border: 1px solid var(--border); background: var(--surface); border-radius: 20px; padding: 4px 11px; cursor: pointer; font-size: 13px; }
+.tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.tab.active .muted { color: rgba(255,255,255,.85); }
+.search, .sel { border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; background: #fff; }
+.search { min-width: 220px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: var(--surface-2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
+.muted { color: var(--text-muted); }
+.small { font-size: 12px; }
+.strong { font-weight: 600; }
+.late { color: var(--danger); font-weight: 600; }
+.badge { display: inline-block; border-radius: 20px; padding: 1px 9px; font-size: 12px; font-weight: 600; background: var(--surface-3); color: var(--text-muted); white-space: nowrap; }
+.b-New { background: #fee2e2; color: #b91c1c; }
+.b-Contacted { background: #e0f2fe; color: #0369a1; }
+.b-Quoted { background: #e0e7ff; color: #4338ca; }
+.b-Negotiation { background: #fef3c7; color: #92400e; }
+.b-Won, .b-Accepted { background: var(--success-bg); color: var(--success); }
+.b-Lost, .b-Rejected { background: #ffedd5; color: #c2410c; }
+.b-Junk, .b-Superseded { background: var(--surface-3); color: var(--text-muted); }
+.b-Draft { background: #f1f5f9; color: #334155; }
+.b-Sent { background: #dbeafe; color: #1d4ed8; }
+.p-Hot { color: #dc2626; } .p-Warm { color: #d97706; } .p-Cold { color: #64748b; }
+.empty { padding: 30px; text-align: center; color: var(--text-muted); }
+.notice { border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; border: 1px solid; }
+.notice-info { background: var(--info-bg); border-color: #bfdbfe; color: #1e3a8a; }
+.notice-warn { background: var(--warning-bg); border-color: #fcd34d; color: #78350f; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.field input, .field select, .field textarea { border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 9px; background: #fff; width: 100%; }
+.field .err, .err { color: var(--danger); font-size: 12px; }
+.check { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; z-index: 50; overflow: auto; }
+.modal-backdrop.open { display: flex; }
+.modal { background: var(--surface); border-radius: 12px; width: 100%; max-width: 760px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.modal.wide { max-width: 980px; }
+.modal.narrow { max-width: 460px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.modal-title { font-weight: 700; font-size: 16px; }
+.modal-body { padding: 16px; }
+.modal-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 12px 12px; }
+.x { border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--text-muted); }
+.line-row { display: grid; grid-template-columns: 1.8fr .7fr .6fr .6fr .8fr .5fr 30px; gap: 6px; margin-bottom: 6px; }
+.line-row input, .line-row select { border: 1px solid var(--border-strong); border-radius: 7px; padding: 6px 7px; min-width: 0; width: 100%; }
+.line-head { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+.totals { margin-left: auto; width: 280px; }
+.totals .row { justify-content: space-between; padding: 3px 0; }
+.timeline { list-style: none; padding: 0; margin: 0; max-height: 300px; overflow: auto; }
+.timeline li { padding: 6px 0 6px 16px; border-left: 2px solid var(--border); position: relative; }
+.timeline li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); position: absolute; left: -5px; top: 12px; }
+.dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; margin: 0; }
+.dl dt { color: var(--text-muted); font-size: 12px; }
+.dl dd { margin: 0; }
+.quote-frame { width: 100%; height: 620px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.toast-container { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 100; }
+.toast { color: #fff; padding: 10px 14px; border-radius: 8px; box-shadow: var(--shadow); animation: slideUp .2s ease; max-width: 380px; }
+.toast-success { background: var(--success); } .toast-danger { background: var(--danger); } .toast-warning { background: var(--warning); }
+@keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.bar { height: 8px; background: var(--surface-3); border-radius: 4px; overflow: hidden; min-width: 70px; }
+.bar > span { display: block; height: 100%; background: var(--success); }
+.show-sm { display: none; }
+@media (max-width: 920px) {
+  .app-layout { flex-direction: column; }
+  .app-sidebar { width: auto; flex: none; border-right: 0; border-bottom: 1px solid var(--border); }
+  .app-brand { display: none; }
+  .nav-group { flex-direction: row; overflow-x: auto; }
+  .nav-item { width: auto; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .hide-sm { display: none; }
+  .show-sm { display: block; margin-top: 6px; }
+  td, th { padding: 8px 8px; }
+  .line-row { grid-template-columns: 1fr 1fr 1fr; }
+}
+/* Phones (v0.3.0): the header wraps instead of pushing the page sideways (every view was 435 to 456 px wide on a
+   390 px phone: "+ New lead", the user pill, ⚡ and the bell in one row). */
+@media (max-width: 600px) {
+  .app-main > .top-header { flex-wrap: wrap; row-gap: 8px; padding: 10px 12px; }
+  .app-main > .top-header > .row { flex-wrap: wrap; gap: 8px; }
+  #user-display { display: none; }
+}
+.b-New { background: #fee2e2; color: #b91c1c; }
+.b-Contacted { background: #e0f2fe; color: #0369a1; }
+.b-Visitscheduled, .b-Scheduled { background: #e0e7ff; color: #4338ca; }
+.b-Visited, .b-Done { background: #ccfbf1; color: #0f766e; }
+.b-Negotiation, .b-Onhold { background: #fef3c7; color: #92400e; }
+.b-Booked, .b-Available { background: var(--success-bg); color: var(--success); }
+.b-Lost, .b-Noshow { background: #ffedd5; color: #c2410c; }
+.b-Junk, .b-Cancelled, .b-Withdrawn { background: var(--surface-3); color: var(--text-muted); }
+.b-Sold, .b-Rented { background: #ede9fe; color: #6d28d9; }
+</style>
+<!-- SHARED: ui/theme.css (edit shared/ui/theme.css, then run: npm run shared:sync) -->
+<style id="akc-theme">
+/* ==========================================================================
+   AKcelerateHQ shared visual theme ("Aurora")
+
+   One look for every kit app: a deep brand-tinted sidebar, gradient KPI tiles,
+   layered cards, gradient buttons, a soft aurora page background.
+
+   EDIT ONLY HERE (shared/ui/theme.css), then run `npm run shared:sync`: it
+   writes this block into every kit app's src/Index.html and rebuilds the
+   previews. `npm run validate` fails on a copy edited inside an app.
+
+   How it works
+   - It comes after the app's own style element, so at equal specificity it wins.
+   - Never write an angle bracket in this file, not even in a comment: the preview
+     builder and the browser both look for tags in the page (a test enforces it).
+   - Every colour derives from the app's brand colour, --primary, which admins
+     change in Settings -> Branding. Never hard-code a brand colour here.
+   - It restyles the class names the two page families already use
+     (app-layout/app-sidebar/top-header/content-wrap and layout/sidebar/top/content).
+     An app needs no markup change to get the look.
+   - White text only ever sits on colours clamped dark enough to read
+     (--ak-brand-strong and darker: at least 4.5:1 against white).
+   - An identity (shared/ui/skins/NAME.css, one per kind of business) comes after
+     this block and gives an app its own shapes, tiles, type and sidebar. The
+     tokens marked "identity" below are the ones identities change most.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --ak-brand: var(--primary, #4f46e5);
+
+  /* Fallbacks (color-mix). The @supports block below refines them where the browser can shift hue. */
+  --ak-brand-strong: color-mix(in oklab, var(--ak-brand) 84%, #000);
+  --ak-brand-2: color-mix(in oklab, var(--ak-brand) 72%, #4f46e5);
+  --ak-brand-deep: color-mix(in oklab, var(--ak-brand) 56%, #05060f);
+  --ak-brand-ink: color-mix(in oklab, var(--ak-brand) 26%, #0b1020);
+  --ak-brand-ink-2: color-mix(in oklab, var(--ak-brand) 10%, #070a14);
+
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 8%, #fff);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 16%, #fff);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 28%, #fff);
+  --ak-brand-glow: color-mix(in oklab, var(--ak-brand) 55%, transparent);
+
+  --ak-ink: #0b1220;
+  --ak-ink-2: #334155;
+  --ak-muted: #64748b;
+  --ak-bg: #f2f4fa;
+  --ak-surface: #ffffff;
+  --ak-surface-2: #f7f8fc;
+  --ak-surface-3: #eef1f8;
+  --ak-line: #e3e8f2;
+  --ak-line-strong: #cbd3e3;
+
+  --ak-radius: 16px;
+  --ak-radius-sm: 10px;
+  --ak-shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --ak-shadow-2: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -14px rgba(16, 24, 40, .22);
+  --ak-shadow-3: 0 28px 70px -18px rgba(8, 12, 28, .45), 0 8px 20px -12px rgba(8, 12, 28, .3);
+  --ak-shadow-brand: 0 12px 24px -12px var(--ak-brand-glow);
+
+  --ak-grad-brand: linear-gradient(135deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 50%, var(--ak-brand-deep) 100%);
+  --ak-grad-sidebar:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in oklab, var(--ak-brand) 50%, transparent) 0%, transparent 64%),
+    radial-gradient(100% 45% at 100% 100%, color-mix(in oklab, var(--ak-brand-2) 34%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ak-brand-ink) 0%, var(--ak-brand-ink-2) 100%);
+
+  --ak-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --ak-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* identity: what a skin usually changes */
+  --ak-font-display: var(--ak-font);        /* page title, card titles, tile numbers */
+  --ak-side-fg: #fff;                       /* text and icons on the sidebar */
+  --ak-tile-ink: #fff;                      /* the number on a KPI tile */
+  --ak-tile-label: rgba(255, 255, 255, .9); /* its label */
+  --ak-tile-foot: rgba(255, 255, 255, .84); /* its small print */
+  --ak-tile-radius: 18px;
+}
+
+/* Hue-shifted, lightness-clamped brand ramp (relative colours: Chrome 119+, Safari 16.4+, Firefox 128+).
+   The gradient partner sits 30 degrees *before* the brand hue: orange gains red, blue gains cyan, teal gains
+   green. Going the other way pushes warm brands into a muddy olive. Lightness .56 keeps white text at 4.5:1. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --ak-brand-strong: oklch(from var(--ak-brand) min(l, .56) c h);
+    --ak-brand-2: oklch(from var(--ak-brand) min(l, .56) c calc(h - 30));
+    --ak-brand-deep: oklch(from var(--ak-brand) min(calc(l - .15), .38) calc(c * .9) calc(h + 10));
+    --ak-brand-ink: oklch(from var(--ak-brand) .25 min(c, .08) h);
+    --ak-brand-ink-2: oklch(from var(--ak-brand) .15 min(c, .05) calc(h + 18));
+  }
+}
+
+/* Dark surfaces (apps that have a theme switch set data-theme on the html or the body element). */
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-ink: #eef2ff;
+  --ak-ink-2: #c7d0e4;
+  --ak-muted: #97a3ba;
+  --ak-bg: #090d18;
+  --ak-surface: #121a2c;
+  --ak-surface-2: #0e1525;
+  --ak-surface-3: #1a2439;
+  --ak-line: #24304a;
+  --ak-line-strong: #344363;
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 16%, #121a2c);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 26%, #121a2c);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 44%, #121a2c);
+  --ak-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --ak-shadow-2: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -14px rgba(0, 0, 0, .7);
+}
+
+/* The apps' own variable names, pointed at the tokens above, so their existing rules follow the theme.
+   Both selectors on purpose: the second outranks an app's own :root[data-theme=dark] block. */
+:root, :root[data-theme] {
+  /* family A (app-layout) */
+  --primary-hover: var(--ak-brand-deep);
+  --primary-soft: var(--ak-brand-soft);
+  --surface: var(--ak-surface);
+  --surface-2: var(--ak-surface-2);
+  --surface-3: var(--ak-surface-3);
+  --border: var(--ak-line);
+  --border-strong: var(--ak-line-strong);
+  --text: var(--ak-ink);
+  --text-muted: var(--ak-muted);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: var(--ak-shadow-1);
+  --shadow: var(--ak-shadow-2);
+  --shadow-lg: var(--ak-shadow-3);
+  --font: var(--ak-font);
+  /* family B (layout) */
+  --primary-light: var(--ak-brand-2);
+  --primary-dark: var(--ak-brand-deep);
+  --primary-grad: var(--ak-grad-brand);
+  --primary-glow: var(--ak-shadow-brand);
+  --card-grad: linear-gradient(160deg, var(--ak-surface) 0%, var(--ak-surface-2) 100%);
+  --ink: var(--ak-ink);
+  --muted: var(--ak-muted);
+  --bg: var(--ak-bg);
+  --panel: var(--ak-surface);
+  --soft: var(--ak-brand-soft);
+  --line: var(--ak-line);
+  --line-subtle: color-mix(in oklab, var(--ak-line) 55%, var(--ak-surface));
+  /* pages that name their colours --color-* (the construction app): without these, their dark switch
+     leaves dark text on a dark card */
+  --color-bg: var(--ak-bg);
+  --color-surface: var(--ak-surface);
+  --color-text: var(--ak-ink);
+  --color-text-muted: var(--ak-muted);
+  --color-border: var(--ak-line);
+}
+
+/* -------------------------------------------------------------------- base */
+body {
+  font-family: var(--ak-font);
+  color: var(--ak-ink);
+  background-color: var(--ak-bg);
+  background-image:
+    radial-gradient(1100px 520px at 104% -8%, color-mix(in oklab, var(--ak-brand) 15%, transparent) 0%, transparent 62%),
+    radial-gradient(900px 480px at -6% 108%, color-mix(in oklab, var(--ak-brand-2) 12%, transparent) 0%, transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--ak-brand) 26%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ak-muted) 45%, transparent) transparent; }
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--ak-brand-strong); }
+a { color: var(--ak-brand-strong); }
+
+/* ----------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-brand-ink);
+  background-image: var(--ak-grad-sidebar);
+  border-right: 0;
+  border-bottom: 0;
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ak-side-fg) 5%, transparent), 10px 0 40px -24px rgba(8, 12, 28, .55);
+  position: relative;
+  z-index: 3;
+}
+.app-sidebar .app-brand, .layout > .sidebar .brand { border-bottom: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent); }
+.layout > .sidebar .brand { padding-bottom: 18px; }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { color: var(--ak-side-fg); letter-spacing: -.01em; }
+.app-sidebar .brand-sub,
+.layout > .sidebar .brand .muted,
+.layout > .sidebar .brand .small,
+.layout > .sidebar .brand .eyebrow,
+.layout > .sidebar .brand span { color: color-mix(in srgb, var(--ak-side-fg) 58%, transparent); }
+.app-sidebar .brand-badge, .layout > .sidebar .mark {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 60%), var(--ak-grad-brand);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 20px -10px var(--ak-brand-glow);
+}
+.app-sidebar .nav-section-title { color: color-mix(in srgb, var(--ak-side-fg) 46%, transparent); letter-spacing: .09em; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item {
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  border-left: 0;
+  border-radius: 11px;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s var(--ak-ease);
+}
+.app-sidebar .nav-item:hover, .layout > .sidebar .nav-item:hover {
+  background: color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+  color: var(--ak-side-fg);
+}
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--ak-brand-2), var(--ak-brand-strong));
+  color: #fff;
+  font-weight: 650;
+  border-left: 0;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 22px -12px var(--ak-brand-glow);
+}
+.app-sidebar .nav-item:focus-visible, .layout > .sidebar .nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ak-side-fg) 70%, transparent);
+  outline-offset: 2px;
+}
+/* The small icon in front of a nav label sits in a soft glass tile. */
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) {
+  width: 28px; height: 28px; flex: 0 0 28px;
+  display: inline-grid; place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ak-side-fg) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ak-side-fg) 12%, transparent);
+  font-size: 14px; line-height: 1;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: rgba(255, 255, 255, .24); }
+.nav-count { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ak-side-fg) 16%, transparent); }
+.layout > .sidebar .sidebar-foot {
+  color: color-mix(in srgb, var(--ak-side-fg) 54%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+}
+.layout > .sidebar .sidebar-foot .btn {
+  background: color-mix(in srgb, var(--ak-side-fg) 8%, transparent);
+  border-color: color-mix(in srgb, var(--ak-side-fg) 16%, transparent);
+  color: var(--ak-side-fg);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- top header */
+.top-header, .main > .top {
+  background: color-mix(in oklab, var(--ak-surface) 80%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(14px);
+  backdrop-filter: saturate(170%) blur(14px);
+  border-bottom: 1px solid var(--ak-line);
+  box-shadow: 0 10px 24px -22px rgba(16, 24, 40, .5);
+}
+/* A brand hairline under the header: fades out to the right. */
+.top-header, .main > .top {
+  border-image: linear-gradient(90deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 22%, var(--ak-line) 60%) 1;
+  border-bottom-width: 2px;
+}
+.page-title, .main > .top h1 {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ak-ink);
+}
+.user-pill, .main > .top .user {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+
+/* ------------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 97%, var(--ak-brand-soft-2)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px color-mix(in oklab, var(--ak-brand) 8%, rgba(16, 24, 40, .14));
+  position: relative;
+  transition: transform .2s var(--ak-ease), box-shadow .2s ease, border-color .2s ease;
+}
+/* Not the KPI tiles that are also cards (class="card kpi"): they keep the tile background. */
+:root[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card),
+body[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card) {
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 96%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) {
+  background: var(--ak-surface);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px rgba(16, 24, 40, .12);
+  overflow-x: auto;
+}
+:root[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)),
+body[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)) {
+  background: var(--ak-surface);
+  border-color: color-mix(in oklab, var(--ak-brand) 20%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.card-header, .card-head {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 12%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-brand-2) 6%, var(--ak-surface)) 55%, var(--ak-surface) 100%);
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius) var(--ak-radius) 0 0;
+  padding: 16px 22px;
+}
+:root[data-theme="dark"] :is(.card-header, .card-head),
+body[data-theme="dark"] :is(.card-header, .card-head) {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface)) 0%, var(--ak-surface) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+.card-title {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.015em;
+  color: var(--ak-ink);
+}
+.card-subtitle {
+  color: var(--ak-muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+/* Item cards inside boards or grids */
+.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 98%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius-sm);
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 8px rgba(16, 24, 40, .04);
+  transition: transform .18s var(--ak-ease), box-shadow .18s ease, border-color .18s ease;
+}
+.work-card:hover, .bay-jobcard:hover, .fleet-card:hover, .doc-card:hover, .checkin-card:hover, .plan-card:hover, .item-card:hover, .lead-card:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 12px 28px -8px color-mix(in oklab, var(--ak-brand) 16%, rgba(16, 24, 40, .16));
+  border-color: var(--ak-brand-line);
+}
+:root[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card),
+body[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card) {
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px -4px rgba(0, 0, 0, .5);
+}
+
+/* -------------------------------------------------------- kanban and columns */
+.board, .kanban-board {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.column, .kanban-col {
+  background: color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2));
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  padding: 16px;
+  min-height: 220px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 16px -8px rgba(16, 24, 40, .06);
+}
+:root[data-theme="dark"] :is(.column, .kanban-col),
+body[data-theme="dark"] :is(.column, .kanban-col) {
+  background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface-2));
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.column-head, .kanban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  padding: 4px 4px 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+}
+.column-head span:last-child, .kanban-head span:last-child {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--ak-muted);
+}
+
+/* --------------------------------------------------------------- KPI tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-k1: var(--ak-brand-2);
+  --ak-k2: var(--ak-brand-strong);
+  --ak-k3: var(--ak-brand-deep);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--ak-k2);
+  background-image: linear-gradient(135deg, var(--ak-k1) 0%, var(--ak-k2) 52%, var(--ak-k3) 100%);
+  color: var(--ak-tile-ink);
+  border: 0;
+  border-radius: var(--ak-tile-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 16px 28px -16px color-mix(in oklab, var(--ak-k2) 80%, transparent);
+  transition: transform .22s var(--ak-ease), box-shadow .22s ease, filter .22s ease;
+}
+/* Tile 1 carries the brand. Tiles 2-6 are fixed hues; every first stop reads with white text at 4.5:1.
+   Order: fuchsia, emerald, blue, burnt orange, cyan. Fuchsia is second because no app's brand colour is
+   near it, so the tile beside the brand tile never looks like a repeat of it. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-k1: #c026d3; --ak-k2: #a21caf; --ak-k3: #701a75; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-k1: #088457; --ak-k2: #047857; --ak-k3: #064e3b; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-k1: #3567ea; --ak-k2: #1d4ed8; --ak-k3: #1e3a8a; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-k1: #c94d0c; --ak-k2: #b4400c; --ak-k3: #7c2d12; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-k1: #0d7d99; --ak-k2: #0e7490; --ak-k3: #164e63; }
+/* A tile that reports a problem turns rose, wherever it sits. The first selector matches the position rules
+   above in specificity and comes after them, so it wins over a tile's position colour. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-k1: #e02348; --ak-k2: #be123c; --ak-k3: #881337; }
+/* One row on a wide screen: a grid that auto-fits leaves the last tile alone on a second row. */
+@media (min-width: 1280px) {
+  :is(.kpis, .kpi-grid):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(7):last-child),
+  :is(.kpis, .kpi-grid):has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Soft light and rings in the top-right corner, away from the label. */
+.kpi::after, .kpi-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -38px; top: -50px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 62%);
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, .06), 0 0 0 54px rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+.kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08) brightness(1.05);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 22px 34px -16px color-mix(in oklab, var(--ak-k2) 85%, transparent);
+}
+.kpi-card.is-active, .kpi.is-active, .kpi.active {
+  background-color: var(--ak-k2);
+  outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff);
+  outline-offset: 2px;
+}
+/* Text on a tile follows the tile tokens (white by default): !important because apps colour these with inline
+   styles and state classes (.value.warn, style="color:…") that were written for a white card. */
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  color: var(--ak-tile-label) !important;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-tile-ink) !important;
+  font-family: var(--ak-font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+}
+:is(.kpi, .kpi-card) :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .muted) { color: var(--ak-tile-foot) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: rgba(255, 255, 255, .18);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+}
+.kpi:focus-visible, .kpi-card:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff); outline-offset: 2px; }
+
+/* ----------------------------------------------------------------- buttons */
+.btn {
+  border-radius: var(--ak-radius-sm);
+  font-weight: 600;
+  border: 1px solid var(--ak-line-strong);
+  background: var(--ak-surface);
+  color: var(--ak-ink);
+  box-shadow: 0 1px 1px rgba(16, 24, 40, .04);
+  transition: transform .16s var(--ak-ease), box-shadow .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease, filter .16s ease;
+}
+.btn:hover {
+  background: var(--ak-brand-soft);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -10px rgba(16, 24, 40, .35);
+}
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-brand) 36%, transparent); outline-offset: 2px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 22px -12px var(--ak-brand-glow), 0 2px 4px -2px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08) saturate(1.06);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 16px 26px -12px var(--ak-brand-glow);
+}
+.btn-wa, .btn-success {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 12px 22px -12px rgba(21, 128, 61, .7);
+}
+.btn-wa:hover, .btn-success:hover {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08);
+}
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--ak-brand-soft); border-color: transparent; box-shadow: none; }
+.btn-danger:hover, .btn.danger:hover { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.btn-sm, .btn.small { border-radius: 8px; }
+.btn[disabled], .btn:disabled { transform: none; filter: none; box-shadow: none; }
+
+/* --------------------------------------------------------- badges and chips */
+.badge, .chip, .pill, .status-pill, [class*="role-badge"] {
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 11px;
+  padding: 3px 9px;
+  line-height: 1.35;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
+}
+.chip {
+  background: linear-gradient(135deg, var(--ak-brand-soft) 0%, var(--ak-brand-soft-2) 100%);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+}
+/* Vibrant status gradients for chips and badges */
+:is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #b45309;
+  border: 1px solid #fde68a;
+  box-shadow: 0 1px 2px rgba(245, 158, 11, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  box-shadow: 0 1px 2px rgba(239, 68, 68, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 1px 2px rgba(59, 130, 246, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, rgba(5, 150, 105, .28) 0%, rgba(5, 150, 105, .14) 100%);
+  color: #6ee7b7;
+  border-color: rgba(5, 150, 105, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, rgba(217, 119, 6, .28) 0%, rgba(217, 119, 6, .14) 100%);
+  color: #fde68a;
+  border-color: rgba(217, 119, 6, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, rgba(220, 38, 38, .28) 0%, rgba(220, 38, 38, .14) 100%);
+  color: #fca5a5;
+  border-color: rgba(220, 38, 38, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, rgba(37, 99, 235, .28) 0%, rgba(37, 99, 235, .14) 100%);
+  color: #93c5fd;
+  border-color: rgba(37, 99, 235, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, rgba(148, 163, 184, .2) 0%, rgba(148, 163, 184, .08) 100%);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, .3);
+}
+
+/* -------------------------------------------------------------------- tabs */
+.tab-btn { border-radius: 10px 10px 0 0; font-weight: 600; transition: color .15s ease, background-color .15s ease; }
+.tab-btn:hover { background: var(--ak-surface-2); }
+.tab-btn.active {
+  color: var(--ak-brand-strong);
+  background: linear-gradient(180deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 100%);
+  border-bottom-color: var(--ak-brand-strong);
+}
+.tabs .tab {
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  padding: 6px 14px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tabs .tab:hover { border-color: var(--ak-brand-line); background: var(--ak-brand-soft); }
+.tabs .tab.active {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+
+/* ------------------------------------------------------------------ tables */
+table, .data-table { font-variant-numeric: tabular-nums; }
+th, .table th, .data-table th {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface-2)) 0%, color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2)) 100%);
+  color: var(--ak-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  padding: 13px 18px;
+}
+:root[data-theme="dark"] :is(th, .table th, .data-table th),
+body[data-theme="dark"] :is(th, .table th, .data-table th) {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface-2)) 0%, var(--ak-surface-2) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+td, .table td, .data-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-line) 75%, transparent);
+}
+tbody tr { transition: background-color .14s ease; }
+tbody tr:hover > td, .table tr:hover td, .data-table tr:hover td, tr.clickable:hover td {
+  background: color-mix(in oklab, var(--ak-brand) 6%, var(--ak-surface));
+}
+
+/* ------------------------------------------------------------------- forms */
+.input, .select, .textarea, .search, .form-control,
+.field input, .field select, .field textarea,
+.toolbar input, .toolbar select, .item-row input, .item-row select {
+  border: 1px solid var(--ak-line-strong);
+  border-radius: var(--ak-radius-sm);
+  background-color: var(--ak-surface);
+  color: var(--ak-ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:hover, .select:hover, .textarea:hover, .search:hover, .form-control:hover,
+.field input:hover, .field select:hover, .field textarea:hover,
+.toolbar input:hover, .toolbar select:hover {
+  border-color: color-mix(in oklab, var(--ak-brand) 42%, var(--ak-line-strong));
+}
+.input:focus, .select:focus, .textarea:focus, .search:focus, .form-control:focus,
+.field input:focus, .field select:focus, .field textarea:focus,
+.toolbar input:focus, .toolbar select:focus, .item-row input:focus, .item-row select:focus {
+  outline: none;
+  border-color: var(--ak-brand-strong);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ak-brand) 18%, transparent);
+}
+.field input[type="checkbox"], .field input[type="radio"] { box-shadow: none; }
+
+/* ------------------------------------------------------- modals and drawers */
+.modal-overlay, .modal-backdrop, .modal-shade, .drawer-overlay {
+  background: rgba(9, 13, 26, .58);
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+  backdrop-filter: blur(7px) saturate(120%);
+}
+.modal, .modal-box, .modal-card {
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  box-shadow: var(--ak-shadow-3);
+}
+.drawer-panel { box-shadow: var(--ak-shadow-3); border-left: 1px solid var(--ak-line); }
+.modal-head, .modal-header, .modal-box-header, .drawer-header {
+  background: linear-gradient(135deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  border-bottom: 1px solid var(--ak-line);
+}
+.modal-head, .modal-header, .modal-box-header { border-radius: 20px 20px 0 0; }
+.modal-title, .modal-head h2, .modal-header h2 { font-weight: 750; letter-spacing: -.01em; }
+.modal-foot, .modal-footer, .modal-box-footer, .drawer-footer { background: var(--ak-surface-2); border-top: 1px solid var(--ak-line); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 20px 20px; }
+
+/* ------------------------------------------------------------- hero banner */
+.hero-banner {
+  background-color: var(--ak-brand-strong);
+  background-image:
+    radial-gradient(60% 130% at 100% 0%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(55% 100% at 0% 100%, rgba(0, 0, 0, .26) 0%, rgba(0, 0, 0, 0) 60%),
+    var(--ak-grad-brand);
+  color: #fff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 26px 48px -26px var(--ak-brand-glow);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+}
+.hero-banner h1, .hero-banner h2, .hero-banner h3, .hero-banner p { color: #fff; }
+/* On the banner: the first (or primary) button is solid white, the others are glass. */
+.hero-banner .btn {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .4);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hero-banner .btn:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .6); color: #fff; filter: none; }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: #fff;
+  border-color: transparent;
+  color: var(--ak-brand-deep);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .45);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: #fff;
+  color: var(--ak-brand-strong);
+}
+
+/* ----------------------------------------------- notices, toasts and empties */
+.notice {
+  border-radius: 14px;
+  border: 1px solid var(--ak-brand-line);
+  border-left: 4px solid var(--ak-brand-strong);
+  background: linear-gradient(90deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 45%, var(--ak-surface) 100%);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+.notice-info { border-color: #bfdbfe; border-left-color: #2563eb; background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 45%, var(--ak-surface) 100%); color: #1e3a8a; }
+.notice-warn { border-color: #fde68a; border-left-color: #d97706; background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 45%, var(--ak-surface) 100%); color: #78350f; }
+.notice.danger, .notice-danger { border-color: #fecaca; border-left-color: #dc2626; background: linear-gradient(90deg, #fee2e2 0%, #fef2f2 45%, var(--ak-surface) 100%); color: #7f1d1d; }
+:root[data-theme="dark"] .notice { color: var(--ak-ink-2); }
+:root[data-theme="dark"] .notice-info { border-color: rgba(59, 130, 246, .38); border-left-color: #3b82f6; background: linear-gradient(90deg, rgba(37, 99, 235, .24) 0%, rgba(37, 99, 235, .08) 55%, transparent 100%); color: #bfdbfe; }
+:root[data-theme="dark"] .notice-warn { border-color: rgba(217, 119, 6, .42); border-left-color: #f59e0b; background: linear-gradient(90deg, rgba(217, 119, 6, .24) 0%, rgba(217, 119, 6, .08) 55%, transparent 100%); color: #fde68a; }
+:root[data-theme="dark"] :is(.notice.danger, .notice-danger) { border-color: rgba(244, 63, 94, .42); border-left-color: #f43f5e; background: linear-gradient(90deg, rgba(225, 29, 72, .24) 0%, rgba(225, 29, 72, .08) 55%, transparent 100%); color: #fecdd3; }
+:root[data-theme="dark"] .notice a { color: inherit; text-decoration: underline; }
+.toast, .toast-msg { border-radius: 12px; box-shadow: var(--ak-shadow-3); }
+.empty { color: var(--ak-muted); }
+
+/* ------------------------------------------------------------------ motion */
+@keyframes ak-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop.open > .modal, .modal-shade.open > .modal, .modal-overlay > .modal-box, .modal-overlay > .modal-card { animation: ak-pop .2s var(--ak-ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .kpi-card, .btn, .nav-item { transition: none; }
+  .kpi:hover, .kpi-card:hover, .btn:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------------- print */
+@media print {
+  body { background: #fff; }
+  .app-sidebar, .layout > .sidebar { background: #fff; color: #000; box-shadow: none; }
+}
+</style>
+<!-- /SHARED: ui/theme.css -->
+<!-- SHARED: ui/skins/estate.css (edit shared/ui/skins/estate.css, then run: npm run shared:sync) -->
+<style id="akc-estate">
+/* ==========================================================================
+   Identity: ESTATE (real-estate agents, brokers, property desks)
+
+   A street of houses: warm sand page, KPI tiles cut as little gabled houses
+   with a coloured roof, slab-serif titles like a sale board, cards with a
+   roof-coloured top edge.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Rockwell", "Roboto Slab", "Cambria", "Georgia", serif;
+  --ak-radius: 10px;
+  --ak-radius-sm: 8px;
+  --ak-tile-radius: 0px;
+  --ak-bg: #f6f0e6;
+  --ak-wall: #fffdf8;
+  --ak-roof: var(--ak-brand-strong);
+  --ak-tile-ink: #2a1a0e;
+  --ak-tile-label: #5b4636;
+  --ak-tile-foot: #6b5646;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #120e0a;
+  --ak-wall: #221b15;
+  --ak-tile-ink: #f7ecdd;
+  --ak-tile-label: #dcc7b0;
+  --ak-tile-foot: #bda893;
+}
+body { background-image: none; }
+
+/* ------------------------------------------------------- sidebar, header */
+.app-sidebar .brand-title, .layout > .sidebar .brand b { font-family: var(--ak-font-display); font-size: 16px; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 8px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active { background-image: none; background-color: var(--ak-roof); border-radius: 8px; }
+.top-header, .main > .top { border-image: none; border-bottom: 3px solid var(--ak-roof); box-shadow: none; }
+.page-title, .main > .top h1 { font-weight: 700; letter-spacing: 0; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card { background-image: none; border: 1px solid var(--ak-line-strong); border-top: 3px solid var(--ak-roof); box-shadow: 0 16px 26px -22px rgba(90, 50, 10, .55); }
+.card-header, .card-head { background: transparent; border-bottom: 1px solid var(--ak-line); border-radius: 0; }
+.card-title { font-weight: 700; letter-spacing: 0; }
+
+/* ----------------------------------------------------------- house tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-tile-roof: var(--ak-roof);
+  background-color: var(--ak-wall);
+  background-image: linear-gradient(180deg, var(--ak-tile-roof) 0 27px, transparent 27px);
+  border: 0;
+  clip-path: polygon(50% 0, 100% 22px, 100% 100%, 0 100%, 0 22px);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ak-tile-roof) 45%, transparent);
+  padding: 38px 14px 14px;
+  text-align: center;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-tile-roof: #be123c; }
+.kpi[class]::after, .kpi-card[class]::after, .kpi[class]::before, .kpi-card[class]::before { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: inset 0 0 0 2.5px var(--ak-tile-roof); }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 27px; font-weight: 700; letter-spacing: 0; text-shadow: none; }
+:is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #be123c !important; }
+:root[data-theme="dark"] :is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #fda4af !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: var(--ak-surface-3); color: var(--ak-tile-label); box-shadow: none; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th { background: color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface)); color: var(--ak-ink-2); border-bottom: 2px solid var(--ak-roof); }
+.btn-primary, .btn.primary { background-image: none; background-color: var(--ak-brand-strong); text-shadow: none; box-shadow: 0 3px 0 var(--ak-brand-deep); }
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; box-shadow: 0 3px 0 var(--ak-brand-deep); }
+.tabs .tab { border-radius: 8px; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-roof); }
+.hero-banner { border-radius: 12px; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-display); }
+.modal, .modal-box, .modal-card { border-radius: 12px; border-top: 4px solid var(--ak-roof); }
+.modal-head, .modal-header, .modal-box-header { border-radius: 0; background: var(--ak-surface); }
+.modal-title, .modal-head h2, .modal-header h2 { font-family: var(--ak-font-display); letter-spacing: 0; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 12px 12px; }
+</style>
+<!-- /SHARED: ui/skins/estate.css -->
+</head>
+<body data-boot="<?= bootJson ?>" data-akc-settings="off">
+
+<div class="app-layout">
+  <aside class="app-sidebar">
+    <div class="app-brand">
+      <div class="brand-badge">PL</div>
+      <div><div class="brand-title" id="brand-title">Property Lead &amp; Site Visit Tracker</div><div class="brand-sub">by AKcelerateHQ</div></div>
+    </div>
+    <nav class="nav-group" aria-label="Sections">
+      <button type="button" class="nav-item active" data-view="leads"><span>📥</span><span>Leads</span><span class="nav-count" id="nav-count-new"></span></button>
+      <button type="button" class="nav-item" data-view="visits"><span>🏠</span><span>Site visits</span><span class="nav-count" id="nav-count-visits"></span></button>
+      <button type="button" class="nav-item" data-view="insights"><span>📊</span><span>Insights</span></button>
+      <button type="button" class="nav-item" data-view="listings"><span>🏷️</span><span>Listings</span></button>
+      <button type="button" class="nav-item" data-view="customers"><span>👥</span><span>Buyers &amp; tenants</span></button>
+      <button type="button" class="nav-item" data-view="settings" data-min-role="admin"><span>⚙️</span><span>Office settings</span></button>
+    </nav>
+  </aside>
+
+  <main class="app-main">
+    <header class="top-header">
+      <div class="page-title" id="top-title">Leads</div>
+      <div class="row">
+        <button type="button" class="btn btn-primary" id="new-lead-btn" data-min-role="editor">+ New lead</button>
+        <span class="user-pill" id="user-display">…</span>
+      </div>
+    </header>
+
+    <div class="content-wrap">
+      <!-- LEADS -->
+      <section id="view-leads" class="view-panel active">
+        <div id="store-name-notice"></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="card">
+          <div class="card-head row wrap">
+            <div class="tabs" id="lead-tabs"></div>
+            <span class="spacer"></span>
+            <select class="sel" id="lead-owner" aria-label="Owner"><option value="">Everyone</option><option value="me">Mine</option></select>
+            <input type="search" class="search" id="lead-search" placeholder="Search name, phone, area, BHK, LEAD no.">
+          </div>
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th>Lead</th><th>Buyer / tenant</th><th class="hide-sm">Source</th><th class="hide-sm">Looking for</th><th class="num hide-sm">Budget</th><th class="hide-sm">Owner</th><th>Status</th><th class="hide-sm"></th></tr></thead>
+            <tbody id="lead-body"><tr><td colspan="8" class="empty">Loading leads…</td></tr></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- SITE VISITS -->
+      <section id="view-visits" class="view-panel">
+        <div class="row wrap" style="margin-bottom:12px">
+          <div class="tabs" id="visit-tabs"></div><span class="spacer"></span>
+          <label class="check" style="margin:0"><input type="checkbox" id="visits-mine"> Only mine</label>
+        </div>
+        <div class="card" style="overflow-x:auto"><table>
+          <thead><tr><th>When</th><th>Buyer / tenant</th><th>Property</th><th class="hide-sm">Agent</th><th>Status</th><th></th></tr></thead>
+          <tbody id="visit-body"></tbody>
+        </table></div>
+        <p class="small muted">A daily e-mail at 08:00 sends each agent today's visits and the leads to call (menu → Install triggers).</p>
+      </section>
+
+      <!-- INSIGHTS -->
+      <section id="view-insights" class="view-panel">
+        <div class="kpis" id="insight-kpis"></div>
+        <div class="card" style="margin-bottom:14px"><div class="card-head strong">By source: which portals bring bookings, not just leads</div><div style="overflow-x:auto"><table>
+          <thead><tr><th>Source</th><th class="num">Leads</th><th class="num">Visited</th><th class="num">Booked</th><th class="num">Lost</th><th>Lead → booking</th><th class="num">First reply</th><th class="num">Brokerage</th></tr></thead>
+          <tbody id="source-body"></tbody></table></div></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-head strong">Why leads were lost</div><div class="card-body" id="lost-body"></div></div>
+          <div class="card"><div class="card-head strong">Most-asked areas</div><div class="card-body" id="areas-body"></div></div>
+        </div>
+      </section>
+
+      <!-- LISTINGS -->
+      <section id="view-listings" class="view-panel">
+        <div class="row wrap" style="margin-bottom:12px"><div class="tabs" id="listing-tabs"></div><span class="spacer"></span>
+          <button type="button" class="btn btn-primary" id="add-listing-btn" data-min-role="editor">+ Add listing</button></div>
+        <div class="card" style="overflow-x:auto"><table>
+          <thead><tr><th>Property</th><th>Area</th><th class="hide-sm">Type</th><th class="num">Price</th><th class="num hide-sm">Size</th><th>Status</th><th></th></tr></thead>
+          <tbody id="listing-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- BUYERS -->
+      <section id="view-customers" class="view-panel">
+        <div class="row" style="margin-bottom:12px"><input type="search" class="search" id="customer-search" placeholder="Search buyers and tenants"></div>
+        <div class="card" style="overflow-x:auto"><table>
+          <thead><tr><th>Name</th><th>Phone</th><th class="hide-sm">E-mail</th><th class="hide-sm">First lead via</th></tr></thead>
+          <tbody id="customers-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view-panel">
+        <div class="grid-2">
+          <div class="card"><div class="card-head strong">Your office (in WhatsApp messages)</div><div class="card-body">
+            <div class="field"><label for="set-business">Agency name *</label><input id="set-business" maxlength="120" placeholder="e.g. Sahyadri Realty"><div class="err" id="err-set-business"></div></div>
+            <div class="row"><div class="field" style="flex:1"><label for="set-rera">RERA registration (optional)</label><input id="set-rera" maxlength="60"><div class="err" id="err-set-rera"></div></div>
+              <div class="field" style="flex:1"><label for="set-phone">Office phone</label><input id="set-phone" maxlength="40"></div></div>
+            <button type="button" class="btn btn-primary" id="save-settings-btn">Save</button>
+          </div></div>
+          <div class="card"><div class="card-head strong">Try it with sample data</div><div class="card-body">
+            <p class="small muted">Loads 6 listings and 10 leads in every stage, with site visits. It only loads into an empty office: delete the sample rows in the sheet tabs before you start for real.</p>
+            <button type="button" class="btn" id="seed-demo-btn">🌱 Load sample data</button>
+          </div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- New lead -->
+<div class="modal-backdrop" id="lead-modal" role="dialog" aria-modal="true" aria-labelledby="lead-modal-title">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title" id="lead-modal-title">New lead</div><button type="button" class="x" data-close>×</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div>
+          <div class="row"><div class="field" style="flex:1"><label for="f-source">Source</label><select id="f-source"></select></div>
+            <div class="field" style="flex:1"><label for="f-receivedAt">Received</label><input id="f-receivedAt" type="datetime-local"><div class="err" id="err-receivedAt"></div></div></div>
+          <div class="field"><label for="f-name">Name *</label><input id="f-name" maxlength="120"><div class="err" id="err-name"></div></div>
+          <div class="row"><div class="field" style="flex:1"><label for="f-phone">Phone (WhatsApp)</label><input id="f-phone" inputmode="tel"><div class="err" id="err-phone"></div></div>
+            <div class="field" style="flex:1"><label for="f-email">E-mail</label><input id="f-email" type="email"><div class="err" id="err-email"></div></div></div>
+          <div class="field"><label for="f-requirement">What they said</label><textarea id="f-requirement" rows="3" maxlength="2000" placeholder="Paste the portal enquiry here"></textarea></div>
+        </div>
+        <div>
+          <div class="row"><div class="field" style="flex:1"><label for="f-intent">Buy or rent</label><select id="f-intent"><option>Buy</option><option>Rent</option></select></div>
+            <div class="field" style="flex:1"><label for="f-propertyType">Type</label><select id="f-propertyType"></select></div>
+            <div class="field" style="flex:1"><label for="f-config">BHK / size</label><input id="f-config" maxlength="40" placeholder="2 BHK"></div></div>
+          <div class="field"><label for="f-locations">Preferred areas (comma-separated)</label><input id="f-locations" maxlength="300" placeholder="Baner, Balewadi"></div>
+          <div class="row"><div class="field" style="flex:1"><label for="f-budgetMin">Budget from</label><input id="f-budgetMin" type="number" min="0" step="any"><div class="err" id="err-budgetMin"></div></div>
+            <div class="field" style="flex:1"><label for="f-budgetMax">Budget up to</label><input id="f-budgetMax" type="number" min="0" step="any"><div class="err" id="err-budgetMax"></div></div></div>
+          <div class="row"><div class="field" style="flex:1"><label for="f-timeline">Timeline</label><select id="f-timeline"></select></div>
+            <div class="field" style="flex:1"><label for="f-priority">Priority</label><select id="f-priority"><option>Hot</option><option selected>Warm</option><option>Cold</option></select></div>
+            <div class="field" style="flex:1"><label for="f-owner">Owner</label><select id="f-owner"></select><div class="err" id="err-owner"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-primary" id="save-lead-btn">Save lead</button></div>
+  </div>
+</div>
+
+<!-- Lead detail -->
+<div class="modal-backdrop" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+  <div class="modal wide">
+    <div class="modal-head"><div class="modal-title" id="detail-title">Lead</div><button type="button" class="x" data-close>×</button></div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-foot" id="detail-actions"></div>
+  </div>
+</div>
+
+<!-- Small step form -->
+<div class="modal-backdrop" id="step-modal" role="dialog" aria-modal="true" aria-labelledby="step-title">
+  <div class="modal narrow">
+    <div class="modal-head"><div class="modal-title" id="step-title">Next step</div><button type="button" class="x" data-close>×</button></div>
+    <div class="modal-body" id="step-body"></div>
+    <div class="modal-foot" id="step-actions"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-shelf"></div>
+
+<script>
+(function () {
+  // --- Server bridge. Opened as a plain file, outside Apps Script, there is no server: say so once.
+  function notConnected() {
+    if (!document.getElementById('gas-not-connected')) {
+      var bar = document.createElement('div');
+      bar.id = 'gas-not-connected';
+      bar.setAttribute('role', 'alert');
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;background:#7c2d12;color:#fff;padding:10px 16px;font:13px/1.5 system-ui,sans-serif';
+      bar.textContent = 'Not connected to Google Apps Script: this is the app template opened as a plain file. ' +
+        'To try the app with sample data, open localindex.html in this project folder. To use it for real, make your copy of the template (see README).';
+      (document.body || document.documentElement).appendChild(bar);
+    }
+    var err = new Error('Not connected to Google Apps Script. Open localindex.html for the local preview.');
+    err.code = 'NOT_CONNECTED';
+    return err;
+  }
+  function gasRun(action, payload) {
+    payload = payload || {};
+    return new Promise(function (resolve, reject) {
+      var done = function (res) {
+        if (res && res.ok) resolve(res.data);
+        else {
+          var e = new Error((res && res.error && res.error.message) || 'Server error');
+          e.details = res && res.error && res.error.details;
+          e.code = res && res.error && res.error.code;
+          reject(e);
+        }
+      };
+      if (typeof window.__gasCall === 'function') { window.__gasCall({ fn: 'api', args: [action, payload] }).then(done, reject); return; }
+      if (window.google && window.google.script && window.google.script.run) {
+        window.google.script.run.withSuccessHandler(done).withFailureHandler(reject).api(action, payload);
+        return;
+      }
+      reject(notConnected());
+    });
+  }
+
+  // --- Helpers
+  var boot = {};
+  try { boot = JSON.parse(document.body.getAttribute('data-boot') || '{}'); } catch (e) { boot = {}; }
+  var brand = boot.brand || {};
+  var businessZone = boot.timeZone || 'Asia/Kolkata';
+  var me = boot.user || { email: '', role: 'none' };
+  var ROLES = ['none', 'customer', 'viewer', 'editor', 'admin'];
+  function atLeast(role) { return ROLES.indexOf(me.role) >= ROLES.indexOf(role); }
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  var moneyFmt;
+  try { moneyFmt = new Intl.NumberFormat(brand.locale || 'en-IN', { style: 'currency', currency: brand.currency || 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }); } catch (e) { moneyFmt = null; }
+  function money(n) { n = Number(n) || 0; return moneyFmt ? moneyFmt.format(n) : n.toFixed(2); }
+  function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function day(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString(brand.locale || 'en-IN', { day: 'numeric', month: 'short', timeZone: businessZone });
+  }
+  function dayKey(iso) {
+    if (!iso) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return String(iso);
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return localInput(d).slice(0, 10);
+  }
+  function todayKey() { return dayKey(new Date().toISOString()); }
+  function ago(iso) {
+    var m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (!(m >= 0)) return '';
+    if (m < 60) return m + ' min ago';
+    if (m < 48 * 60) return Math.round(m / 60) + ' h ago';
+    return Math.round(m / 1440) + ' days ago';
+  }
+  function minutes(m) {
+    if (m === null || m === undefined || m === '') return '—';
+    m = Number(m);
+    if (m < 60) return m + ' min';
+    if (m < 1440) return Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : '');
+    return Math.floor(m / 1440) + ' d ' + Math.round((m % 1440) / 60) + ' h';
+  }
+  /** 919876543210 → +91 98765 43210; other countries: +<digits>. */
+  function phone(p) {
+    var d = String(p || '').replace(/\D/g, '');
+    if (/^91\d{10}$/.test(d)) return '+91 ' + d.slice(2, 7) + ' ' + d.slice(7);
+    return d ? '+' + d : '';
+  }
+  function $(id) { return document.getElementById(id); }
+  function toast(msg, type) {
+    var t = document.createElement('div');
+    t.className = 'toast toast-' + (type || 'success');
+    t.textContent = msg;
+    $('toast-shelf').appendChild(t);
+    setTimeout(function () { t.remove(); }, 4500);
+  }
+  function fail(err) { toast(err && err.message ? err.message : String(err), 'danger'); }
+  function openModal(id) { $(id).classList.add('open'); }
+  function closeModal(id) { $(id).classList.remove('open'); }
+  document.querySelectorAll('[data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('.modal-backdrop').classList.remove('open'); });
+  });
+  document.querySelectorAll('[data-min-role]').forEach(function (el) {
+    if (!atLeast(el.getAttribute('data-min-role'))) el.style.display = 'none';
+  });
+  function showErrors(map, prefix) {
+    document.querySelectorAll('[id^="' + prefix + '"]').forEach(function (el) { if (el.classList.contains('err')) el.textContent = ''; });
+    Object.keys(map || {}).forEach(function (k) {
+      var el = $(prefix + k.split('.')[0]);
+      if (el) el.textContent = map[k];
+    });
+  }
+  function badge(s) { return '<span class="badge b-' + esc(s) + '">' + esc(s) + '</span>'; }
+
+  $('user-display').textContent = (me.email || 'Signed in') + ' · ' + (me.role || 'none');
+
+  // --- State
+  var leads = [], listings = [], owners = [], dash = null;
+  var filter = 'answer', search = '', ownerFilter = '', visitScope = 'today', listingFilter = 'Available';
+  var SOURCES = ['99acres', 'MagicBricks', 'Housing.com', 'NoBroker', 'Facebook/Instagram ads', 'Google ads', 'Website', 'WhatsApp', 'Phone', 'Walk-in', 'Referral', 'Bayut', 'Property Finder', 'realestate.com.au', 'Domain', 'Other'];
+  var TYPES = ['Apartment', 'Villa / House', 'Plot', 'Office', 'Shop', 'Warehouse', 'Other'];
+  var TIMELINES = ['Immediately', 'Within 3 months', '3–6 months', 'Just exploring'];
+  var LOST = ['Budget mismatch', 'Location', 'Bought or rented elsewhere', 'No response', 'Loan not approved', 'Plan dropped', 'Other'];
+  var OPEN = ['New', 'Contacted', 'Visit scheduled', 'Visited', 'Negotiation'];
+  function pbadge(s) { return '<span class="badge b-' + String(s || '').replace(/[^A-Za-z]/g, '') + '">' + esc(s) + '</span>'; }
+  function isDue(l) { return OPEN.indexOf(l.status) !== -1 && l.nextFollowUp && dayKey(l.nextFollowUp) <= todayKey(); }
+  function price(n, intent) {
+    n = Number(n) || 0;
+    if (intent === 'Rent') return money(n) + '/mo';
+    if ((brand.currency || 'INR') !== 'INR') return money(n);
+    if (n >= 1e7) return '₹' + (Math.round(n / 1e5) / 100) + ' Cr';
+    if (n >= 1e5) return '₹' + (Math.round(n / 1e3) / 100) + ' L';
+    return money(n);
+  }
+  function budget(l) {
+    var i = l.intent === 'Rent' ? 'Rent' : 'Sale';
+    if (l.budgetMin && l.budgetMax) return price(l.budgetMin, i) + '–' + price(l.budgetMax, i);
+    if (l.budgetMax) return 'up to ' + price(l.budgetMax, i);
+    if (l.budgetMin) return 'from ' + price(l.budgetMin, i);
+    return '—';
+  }
+  function when(iso) {
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : d.toLocaleString(brand.locale || 'en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: businessZone });
+  }
+  function localInput(d) {
+    var parts = {};
+    new Intl.DateTimeFormat('en-CA', { timeZone: businessZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(d).forEach(function (p) { parts[p.type] = p.value; });
+    return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute;
+  }
+  function nextSlot() {
+    var d = new Date(localInput(new Date(Date.now() + 26 * 3600000)) + ':00Z');
+    d.setUTCMinutes(0, 0, 0);
+    if (d.getUTCHours() < 10 || d.getUTCHours() > 18) d.setUTCHours(11);
+    return d.toISOString().slice(0, 16);
+  }
+
+  var FILTERS = [
+    ['answer', 'To answer', function (l) { return l.status === 'New'; }],
+    ['due', 'Follow-up due', isDue],
+    ['visit', 'Visit booked', function (l) { return l.status === 'Visit scheduled'; }],
+    ['open', 'Open', function (l) { return OPEN.indexOf(l.status) !== -1; }],
+    ['booked', 'Booked', function (l) { return l.status === 'Booked'; }],
+    ['lost', 'Lost', function (l) { return l.status === 'Lost'; }],
+    ['junk', 'Junk', function (l) { return l.status === 'Junk'; }],
+    ['all', 'All', function () { return true; }]
+  ];
+
+  // --- Router
+  var TITLES = { leads: 'Leads', visits: 'Site visits', insights: 'Insights', listings: 'Listings', customers: 'Buyers & tenants', settings: 'Office settings' };
+  function switchView(v) {
+    if (!TITLES[v]) v = 'leads';
+    document.querySelectorAll('.view-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'view-' + v); });
+    document.querySelectorAll('.nav-item').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === v); });
+    $('top-title').textContent = TITLES[v];
+    ({ leads: loadLeads, visits: loadVisits, insights: loadInsights, listings: loadListings, customers: loadCustomers, settings: loadSettings })[v]();
+  }
+  document.querySelectorAll('.nav-item').forEach(function (b) {
+    b.addEventListener('click', function () { var v = b.getAttribute('data-view'); try { history.replaceState(null, '', '#' + v); } catch (e) { /* dialog */ } switchView(v); });
+  });
+  function refresh() {
+    var active = document.querySelector('.view-panel.active');
+    if (active && active.id === 'view-visits') return loadVisits();
+    return loadLeads();
+  }
+
+  // --- Leads view
+  function nextAction(l) {
+    if (!atLeast('editor')) return '';
+    if (l.status === 'New') return ['reply', 'Reply'];
+    if (l.status === 'Contacted') return ['visit', 'Schedule visit'];
+    if (l.status === 'Visit scheduled' && l.visitOverdue) return ['outcome', 'Visit outcome'];
+    if ((l.status === 'Visited' || l.status === 'Negotiation') && isDue(l)) return ['followup', 'Follow up'];
+    return '';
+  }
+  function actBtn(a, l) { return '<button type="button" class="btn btn-sm btn-primary" data-act="' + esc(a[0]) + '" data-id="' + esc(l.id) + '">' + esc(a[1]) + '</button>'; }
+  function renderKpis() {
+    if (!dash) return;
+    var k = [
+      ['answer', 'Not answered yet', dash.awaitingReply + (dash.lateReply ? ' (' + dash.lateReply + ' late)' : ''), dash.lateReply > 0],
+      ['', 'Site visits today', dash.visitsToday + (dash.visitsNeedOutcome ? ' · ' + dash.visitsNeedOutcome + ' need outcome' : ''), dash.visitsNeedOutcome > 0],
+      ['due', 'Follow-ups due', dash.dueFollowups, dash.dueFollowups > 0],
+      ['', 'First reply (avg, 30 days)', minutes(dash.avgResponseMinutes), dash.avgResponseMinutes > 30],
+      ['booked', 'Booked this month', dash.bookedThisMonth + ' · ' + money(dash.brokerageThisMonth) + ' brokerage', false],
+      ['', 'Lead → booking', dash.conversion + '%', false]
+    ];
+    $('kpis').innerHTML = k.map(function (x) {
+      var tag = x[0] ? 'button' : 'div';
+      return '<' + tag + (x[0] ? ' type="button" data-kpi="' + x[0] + '"' : '') + ' class="kpi' + (x[3] ? ' alert' : '') + '"><div class="kpi-label">' + esc(x[1]) + '</div><div class="kpi-value" style="font-size:19px">' + esc(x[2]) + '</div></' + tag + '>';
+    }).join('');
+    $('kpis').querySelectorAll('[data-kpi]').forEach(function (b) { b.addEventListener('click', function () { filter = b.getAttribute('data-kpi'); renderTabs(); renderLeads(); }); });
+    $('nav-count-new').textContent = dash.awaitingReply ? String(dash.awaitingReply) : '';
+    $('nav-count-visits').textContent = dash.visitsToday ? String(dash.visitsToday) : '';
+    $('store-name-notice').innerHTML = !dash.storeName && atLeast('admin')
+      ? '<div class="notice notice-warn">Add your agency name in <a href="#settings" id="go-settings">Office settings</a>: WhatsApp messages say "our office" until you do.</div>' : '';
+    var gs = $('go-settings');
+    if (gs) gs.addEventListener('click', function (ev) { ev.preventDefault(); switchView('settings'); });
+  }
+  function visible() { return leads.filter(function (l) { return ownerFilter !== 'me' || String(l.owner || '').toLowerCase() === String(me.email || '').toLowerCase(); }); }
+  function renderTabs() {
+    var rows = visible();
+    $('lead-tabs').innerHTML = FILTERS.map(function (f) {
+      return '<button type="button" class="tab' + (f[0] === filter ? ' active' : '') + '" data-filter="' + f[0] + '">' + esc(f[1]) + ' <span class="muted">' + rows.filter(f[2]).length + '</span></button>';
+    }).join('');
+    $('lead-tabs').querySelectorAll('[data-filter]').forEach(function (b) { b.addEventListener('click', function () { filter = b.getAttribute('data-filter'); renderTabs(); renderLeads(); }); });
+  }
+  function matches(l) {
+    if (!search) return true;
+    var s = search.toLowerCase();
+    return [l.number, l.name, l.phone, l.email, l.locations, l.config, l.requirement, l.propertyType].some(function (v) { return String(v || '').toLowerCase().indexOf(s) !== -1; });
+  }
+  function renderLeads() {
+    var f = FILTERS.filter(function (x) { return x[0] === filter; })[0] || FILTERS[0];
+    var rows = visible().filter(f[2]).filter(matches);
+    if (!rows.length) {
+      $('lead-body').innerHTML = '<tr><td colspan="8" class="empty">' + (leads.length ? 'Nothing here. 👍' : 'No leads yet. Click <b>+ New lead</b> and paste the first portal enquiry' + (atLeast('admin') ? ', or load sample data in Office settings' : '') + '.') + '</td></tr>';
+      return;
+    }
+    $('lead-body').innerHTML = rows.map(function (l) {
+      var a = nextAction(l);
+      var lateNew = l.status === 'New' && (Date.now() - new Date(l.receivedAt).getTime()) > 30 * 60000;
+      var extra = l.nextVisitAt ? '<div class="small ' + (l.visitOverdue ? 'late' : 'muted') + '">visit ' + esc(when(l.nextVisitAt)) + '</div>'
+        : OPEN.indexOf(l.status) !== -1 && l.nextFollowUp ? '<div class="small ' + (isDue(l) ? 'late' : 'muted') + '">follow up ' + esc(day(l.nextFollowUp)) + '</div>' : '';
+      var looking = [l.intent === 'Rent' ? 'Rent' : 'Buy', l.config, l.propertyType].filter(Boolean).join(' · ');
+      return '<tr class="clickable" data-id="' + esc(l.id) + '">' +
+        '<td class="nowrap"><div class="strong">' + esc(l.number) + ' <span class="p-' + esc(l.priority) + '" title="' + esc(l.priority) + '">●</span></div><div class="small ' + (lateNew ? 'late' : 'muted') + '">' + esc(ago(l.receivedAt)) + '</div></td>' +
+        '<td><div>' + esc(l.name) + '</div><div class="small muted">' + esc(phone(l.phone)) + '</div></td>' +
+        '<td class="hide-sm">' + esc(l.source) + '</td>' +
+        '<td class="hide-sm small"><div>' + esc(looking) + '</div><div class="muted">' + esc(l.locations || '') + '</div></td>' +
+        '<td class="num nowrap hide-sm small">' + esc(budget(l)) + '</td>' +
+        '<td class="hide-sm small">' + esc(String(l.owner || '—').split('@')[0]) + '</td>' +
+        '<td>' + pbadge(l.status) + extra + (a ? '<div class="show-sm">' + actBtn(a, l) + '</div>' : '') + '</td>' +
+        '<td class="hide-sm">' + (a ? actBtn(a, l) : '') + '</td></tr>';
+    }).join('');
+    $('lead-body').querySelectorAll('tr.clickable').forEach(function (tr) {
+      tr.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-act]');
+        if (btn) { ev.stopPropagation(); return runAction(btn.getAttribute('data-act'), btn.getAttribute('data-id')); }
+        openDetail(tr.getAttribute('data-id'));
+      });
+    });
+  }
+  function loadLeads() {
+    return Promise.all([gasRun('leads.list', {}), gasRun('leads.dashboard', {})]).then(function (r) {
+      leads = r[0]; dash = r[1];
+      renderKpis(); renderTabs(); renderLeads();
+    }).catch(fail);
+  }
+  $('lead-search').addEventListener('input', function (e) { search = e.target.value.trim(); renderLeads(); });
+  $('lead-owner').addEventListener('change', function (e) { ownerFilter = e.target.value; renderTabs(); renderLeads(); });
+
+  // --- Steps and actions
+  function step(title, bodyHtml, buttons) {
+    $('step-title').textContent = title;
+    $('step-body').innerHTML = bodyHtml;
+    $('step-actions').innerHTML = '<button type="button" class="btn" data-close-step>Close</button>' + buttons.map(function (b, i) {
+      return '<button type="button" class="btn ' + (b.cls || 'btn-primary') + '" data-step="' + i + '">' + esc(b.label) + '</button>';
+    }).join('');
+    $('step-actions').querySelector('[data-close-step]').addEventListener('click', function () { closeModal('step-modal'); });
+    buttons.forEach(function (b, i) {
+      var el = $('step-actions').querySelector('[data-step="' + i + '"]');
+      el.addEventListener('click', function () {
+        el.disabled = true;
+        Promise.resolve(b.run()).catch(function (err) { showErrors(err.details, 'err-s-'); fail(err); }).then(function () { el.disabled = false; });
+      });
+    });
+    openModal('step-modal');
+  }
+  function after(p, msg, id) {
+    return p.then(function () { toast(msg); closeModal('step-modal'); refresh(); if (id) return openDetail(id); });
+  }
+  function waLink(id, kind, label, extra) {
+    return '<a class="btn btn-wa off" data-wa="' + esc(kind) + '" data-for="' + esc(id) + '"' + (extra ? ' data-visit="' + esc(extra) + '"' : '') + ' target="_blank" rel="noopener" href="#">' + esc(label) + '</a>';
+  }
+  function fillWa(scope) {
+    scope.querySelectorAll('a[data-wa]').forEach(function (a) {
+      var payload = { id: a.getAttribute('data-for'), kind: a.getAttribute('data-wa') };
+      if (a.getAttribute('data-visit')) payload.visitId = a.getAttribute('data-visit');
+      gasRun('leads.whatsapp', payload).then(function (w) {
+        if (/^https:\/\/wa\.me\//.test(w.url)) { a.href = w.url; a.classList.remove('off'); a.title = w.text; }
+      }).catch(function () { a.textContent = a.getAttribute('data-wa') === 'shortlist' ? 'No matching listings yet' : 'No WhatsApp number'; });
+    });
+  }
+  function loadOwners() { return gasRun('leads.owners', {}).then(function (o) { owners = o; return o; }); }
+  function loadListingsQuiet() { return gasRun('records.list', { table: 'Listings', query: { pageSize: 500, sort: { field: 'createdAt', dir: 'desc' } } }).then(function (r) { listings = r.rows || []; return listings; }); }
+  function runAction(act, id) {
+    if (act === 'reply') return openDetail(id, { focusLog: true });
+    if (act === 'visit') return gasRun('leads.get', { id: id }).then(function (l) { scheduleVisit(l, (l.matches[0] || {}).id); }).catch(fail);
+    if (act === 'outcome') return gasRun('leads.get', { id: id }).then(function (l) {
+      var v = (l.visits || []).filter(function (x) { return x.status === 'Scheduled'; }).sort(function (a, b) { return new Date(a.scheduledAt) - new Date(b.scheduledAt); })[0];
+      if (v) visitOutcome(v, l.id); else openDetail(id);
+    }).catch(fail);
+    if (act === 'followup') return openDetail(id, { focusLog: true });
+  }
+  function scheduleVisit(l, listingId) {
+    return Promise.all([loadOwners(), loadListingsQuiet()]).then(function () {
+      var avail = listings.filter(function (s) { return s.status === 'Available' && s.intent === (l.intent === 'Rent' ? 'Rent' : 'Sale'); });
+      step('Site visit · ' + l.name,
+        '<div class="field"><label for="s-listing">Property</label><select id="s-listing"><option value="">(not decided yet)</option>' + avail.map(function (s) {
+          return '<option value="' + esc(s.id) + '"' + (s.id === listingId ? ' selected' : '') + '>' + esc(s.title + ' · ' + s.location + ' · ' + price(s.price, s.intent)) + '</option>';
+        }).join('') + '</select></div>' +
+        '<div class="field"><label for="s-when">When *</label><input id="s-when" type="datetime-local" value="' + esc(nextSlot()) + '"><div class="err" id="err-s-scheduledAt"></div></div>' +
+        '<div class="field"><label for="s-agent">Agent</label><select id="s-agent">' + owners.map(function (o) {
+          return '<option value="' + esc(o.email) + '"' + (String(o.email).toLowerCase() === String(me.email || '').toLowerCase() ? ' selected' : '') + '>' + esc(o.name || o.email) + '</option>';
+        }).join('') + '</select><div class="err" id="err-s-agent"></div></div>' +
+        '<div class="field"><label for="s-note">Note</label><input id="s-note" maxlength="500" placeholder="Meet at the society gate"></div>' +
+        '<label class="check"><input type="checkbox" id="s-force"> Book even if the agent has another visit near this time</label>',
+        [{ label: 'Schedule visit', run: function () {
+          return after(gasRun('visits.schedule', { leadId: l.id, listingId: $('s-listing').value, scheduledAt: $('s-when').value, agent: $('s-agent').value, notes: $('s-note').value, force: $('s-force').checked }), 'Visit scheduled: send the confirmation on WhatsApp', l.id);
+        } }]);
+    }).catch(fail);
+  }
+  function visitOutcome(v, leadId) {
+    step('Site visit outcome · ' + when(v.scheduledAt),
+      '<div class="field"><label for="s-outcome">What happened? *</label><select id="s-outcome"><option>Done</option><option>No-show</option><option>Cancelled</option></select></div>' +
+      '<div class="field"><label for="s-feedback">Their feedback</label><select id="s-feedback"><option value="">—</option><option>Liked it</option><option>Maybe</option><option>Not for me</option></select></div>' +
+      '<div class="field"><label for="s-next">Next follow-up</label><input id="s-next" type="date"></div>' +
+      '<div class="field"><label for="s-note">Note</label><input id="s-note" maxlength="500" placeholder="Wants a higher floor, ok with 82 L"></div>',
+      [{ label: 'Save', run: function () {
+        return after(gasRun('visits.complete', { id: v.id, outcome: $('s-outcome').value, feedback: $('s-feedback').value, nextFollowUp: $('s-next').value, notes: $('s-note').value }), 'Visit outcome saved', leadId);
+      } }]);
+  }
+  function moveVisit(v, leadId) {
+    step('Move the site visit', '<div class="field"><label for="s-when">New time *</label><input id="s-when" type="datetime-local" value="' + esc(localInput(new Date(v.scheduledAt))) + '"><div class="err" id="err-s-scheduledAt"></div></div>' +
+      '<label class="check"><input type="checkbox" id="s-force"> Move even if the agent has another visit near this time</label>',
+      [{ label: 'Move', run: function () { return after(gasRun('visits.reschedule', { id: v.id, scheduledAt: $('s-when').value, force: $('s-force').checked }), 'Visit moved', leadId); } }]);
+  }
+
+  // --- Lead detail
+  function openDetail(id, opts) {
+    opts = opts || {};
+    return gasRun('leads.get', { id: id }).then(function (l) {
+      $('detail-title').textContent = l.number + ' · ' + l.name;
+      var open = OPEN.indexOf(l.status) !== -1;
+      var nextVisit = (l.visits || []).filter(function (v) { return v.status === 'Scheduled'; }).sort(function (a, b) { return new Date(a.scheduledAt) - new Date(b.scheduledAt); })[0];
+      var matchRows = (l.matches || []).map(function (s) {
+        return '<tr><td><div>' + esc(s.title) + '</div><div class="small muted">' + esc(s.location) + (s.areaSqft ? ' · ' + esc(s.areaSqft) + ' sq ft' : '') + '</div></td><td class="num nowrap">' + esc(price(s.price, s.intent)) + '</td>' +
+          '<td class="small muted hide-sm">' + esc((s.why || []).join(', ')) + '</td><td>' + (atLeast('editor') && open ? '<button type="button" class="btn btn-sm" data-visit-for="' + esc(s.id) + '">Schedule visit</button>' : '') + '</td></tr>';
+      }).join('');
+      var visitRows = (l.visits || []).map(function (v) {
+        var btns = v.status === 'Scheduled' && atLeast('editor') ? '<button type="button" class="btn btn-sm btn-primary" data-v="outcome" data-vid="' + esc(v.id) + '">Outcome</button> <button type="button" class="btn btn-sm" data-v="move" data-vid="' + esc(v.id) + '">Move</button> ' + waLink(l.id, 'visit', 'Confirm', v.id) : '';
+        return '<tr><td class="nowrap">' + esc(when(v.scheduledAt)) + '</td><td>' + esc(v.listingTitle || '—') + '</td><td>' + pbadge(v.status) + (v.feedback ? ' <span class="small">' + esc(v.feedback) + '</span>' : '') + '</td><td class="nowrap">' + btns + '</td></tr>';
+      }).join('');
+      var logForm = atLeast('editor') ? '<div class="card" style="margin-top:12px"><div class="card-body"><div class="row wrap">' +
+        '<select class="sel" id="log-type" aria-label="Activity type"><option>Call</option><option>WhatsApp</option><option>Email</option><option>Meeting</option><option>Note</option></select>' +
+        '<input class="search" id="log-summary" style="flex:1" maxlength="500" placeholder="What happened? e.g. Wants 2 BHK near metro, ok up to 90 L">' +
+        '<label class="small muted" for="log-next">Next follow-up</label><input class="sel" type="date" id="log-next" value="' + esc(dayKey(l.nextFollowUp)) + '">' +
+        '<button type="button" class="btn btn-primary" id="log-save">Save</button></div><div class="err" id="err-log-summary"></div></div></div>' : '';
+      $('detail-body').innerHTML =
+        '<div class="row wrap" style="margin-bottom:12px">' + pbadge(l.status) + '<span class="small strong p-' + esc(l.priority) + '">● ' + esc(l.priority) + '</span><span class="small muted">' + esc(l.source) + ' · received ' + esc(ago(l.receivedAt)) +
+        (l.responseMinutes !== '' && l.responseMinutes !== null && l.responseMinutes !== undefined ? ' · first reply in ' + esc(minutes(l.responseMinutes)) : '') + '</span><span class="spacer"></span>' +
+        waLink(l.id, 'reply', 'WhatsApp: reply') + ((l.matches || []).length ? ' ' + waLink(l.id, 'shortlist', 'WhatsApp: shortlist') : '') + (open && l.status !== 'New' ? ' ' + waLink(l.id, 'followup', 'WhatsApp: follow up') : '') + '</div>' +
+        '<div class="grid-2"><dl class="dl">' +
+        '<dt>Phone</dt><dd>' + esc(phone(l.phone) || '—') + '</dd><dt>E-mail</dt><dd>' + esc(l.email || '—') + '</dd>' +
+        '<dt>Looking for</dt><dd>' + esc([l.intent === 'Rent' ? 'Rent' : 'Buy', l.config, l.propertyType].filter(Boolean).join(' · ') || '—') + '</dd>' +
+        '<dt>Areas</dt><dd>' + esc(l.locations || '—') + '</dd><dt>Budget</dt><dd>' + esc(budget(l)) + '</dd><dt>Timeline</dt><dd>' + esc(l.timeline || '—') + '</dd>' +
+        (l.requirement ? '<dt>They said</dt><dd style="white-space:pre-wrap">' + esc(l.requirement) + '</dd>' : '') +
+        '<dt>Owner</dt><dd>' + esc(l.owner || 'Unassigned') + '</dd>' +
+        '<dt>Follow-up</dt><dd>' + (l.nextFollowUp ? '<span class="' + (isDue(l) ? 'late' : '') + '">' + esc(day(l.nextFollowUp)) + '</span>' : '—') + '</dd>' +
+        (l.status === 'Booked' ? '<dt>Deal</dt><dd class="strong">' + esc(money(l.dealValue)) + (l.brokerage ? ' · brokerage ' + esc(money(l.brokerage)) : '') + '</dd>' : '') +
+        (l.status === 'Lost' ? '<dt>Lost because</dt><dd>' + esc(l.lostReason) + '</dd>' : '') +
+        '</dl><div><div class="strong small" style="margin-bottom:6px">Activity</div><ul class="timeline">' + (l.activities || []).map(function (x) {
+          return '<li><div class="small"><b>' + esc(x.type) + '</b> <span class="muted">' + esc(when(x.at)) + ' · ' + esc(String(x.by || '').split('@')[0]) + '</span></div><div class="small">' + esc(x.summary) + '</div></li>';
+        }).join('') + '</ul></div></div>' + logForm +
+        '<div class="strong" style="margin:14px 0 6px">Matching listings</div>' +
+        (matchRows ? '<table><tbody>' + matchRows + '</tbody></table>' : '<div class="small muted">No available listing matches yet: add listings, or widen the budget or areas.</div>') +
+        '<div class="strong" style="margin:14px 0 6px">Site visits</div>' +
+        (visitRows ? '<table><tbody>' + visitRows + '</tbody></table>' : '<div class="small muted">No visit yet.</div>');
+      var acts = [];
+      if (atLeast('editor')) {
+        if (open) {
+          acts.push(['visit', 'Schedule visit', 'btn-primary']);
+          acts.push(['assign', 'Assign', '']);
+          if (l.status !== 'Negotiation') acts.push(['negotiation', 'Negotiating', '']);
+          acts.push(['booked', 'Booked', 'btn-success']);
+          acts.push(['lost', 'Lost', 'btn-danger']);
+          acts.push(['junk', 'Junk', 'btn-danger']);
+        } else acts.push(['reopen', 'Reopen', '']);
+      }
+      $('detail-actions').innerHTML = '<button type="button" class="btn" data-close-detail>Close</button>' + acts.map(function (a) {
+        return '<button type="button" class="btn ' + a[2] + '" data-dact="' + esc(a[0]) + '">' + esc(a[1]) + '</button>';
+      }).join('');
+      $('detail-actions').querySelector('[data-close-detail]').addEventListener('click', function () { closeModal('detail-modal'); });
+      $('detail-actions').querySelectorAll('[data-dact]').forEach(function (b) { b.addEventListener('click', function () { detailAction(b.getAttribute('data-dact'), l); }); });
+      $('detail-body').querySelectorAll('[data-visit-for]').forEach(function (b) { b.addEventListener('click', function () { closeModal('detail-modal'); scheduleVisit(l, b.getAttribute('data-visit-for')); }); });
+      $('detail-body').querySelectorAll('[data-v]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var v = (l.visits || []).filter(function (x) { return x.id === b.getAttribute('data-vid'); })[0];
+          closeModal('detail-modal');
+          if (b.getAttribute('data-v') === 'outcome') visitOutcome(v, l.id); else moveVisit(v, l.id);
+        });
+      });
+      var save = $('log-save');
+      if (save) save.addEventListener('click', function () {
+        save.disabled = true;
+        gasRun('leads.log', { id: l.id, type: $('log-type').value, summary: $('log-summary').value, nextFollowUp: $('log-next').value })
+          .then(function () { toast('Saved'); refresh(); return openDetail(l.id); })
+          .catch(function (err) { showErrors({ summary: err.details && (err.details.summary || err.details.nextFollowUp) }, 'err-log-'); fail(err); })
+          .then(function () { save.disabled = false; });
+      });
+      openModal('detail-modal');
+      fillWa($('detail-body'));
+      if (opts.focusLog && $('log-summary')) $('log-summary').focus();
+      void nextVisit;
+    }).catch(fail);
+  }
+  function detailAction(act, l) {
+    if (act === 'visit') { closeModal('detail-modal'); return scheduleVisit(l, (l.matches[0] || {}).id); }
+    if (act === 'negotiation') return after(gasRun('leads.setStatus', { id: l.id, to: 'Negotiation' }), l.number + ' → Negotiation', l.id).catch(fail);
+    if (act === 'reopen') return after(gasRun('leads.setStatus', { id: l.id, to: 'Contacted' }), l.number + ' reopened', l.id).catch(fail);
+    if (act === 'junk') return step('Mark ' + l.number + ' as junk?', '<p>Spam, a broker posing as a buyer, or not a real enquiry. It leaves the lists and the conversion numbers.</p>',
+      [{ label: 'Mark junk', cls: 'btn-danger', run: function () { return after(gasRun('leads.setStatus', { id: l.id, to: 'Junk' }), l.number + ' marked junk', l.id); } }]);
+    if (act === 'booked') return loadListingsQuiet().then(function () {
+      step('Booked ' + l.number + ' 🎉',
+        '<div class="field"><label for="s-listing">Property</label><select id="s-listing"><option value="">(not in my listings)</option>' + listings.filter(function (s) { return (s.status === 'Available' || s.status === 'On hold') && s.intent === (l.intent === 'Rent' ? 'Rent' : 'Sale'); }).map(function (s) {
+          return '<option value="' + esc(s.id) + '">' + esc(s.title + ' · ' + s.location) + '</option>';
+        }).join('') + '</select></div>' +
+        '<div class="row"><div class="field" style="flex:1"><label for="s-value">Deal value (price or monthly rent) *</label><input id="s-value" type="number" min="0" step="any"><div class="err" id="err-s-value"></div></div>' +
+        '<div class="field" style="flex:1"><label for="s-brokerage">Brokerage</label><input id="s-brokerage" type="number" min="0" step="any"><div class="err" id="err-s-brokerage"></div></div></div>' +
+        '<div class="field"><label for="s-note">Note</label><input id="s-note" maxlength="200" placeholder="Token received, agreement date…"></div>',
+        [{ label: 'Mark booked', run: function () { return after(gasRun('leads.setStatus', { id: l.id, to: 'Booked', listingId: $('s-listing').value, value: $('s-value').value, brokerage: $('s-brokerage').value, note: $('s-note').value }), l.number + ' booked', l.id); } }]);
+    }).catch(fail);
+    if (act === 'lost') return step('Lost ' + l.number, '<div class="field"><label for="s-reason">Why? *</label><select id="s-reason"><option value="">Choose…</option>' + LOST.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select><div class="err" id="err-s-reason"></div></div>' +
+      '<div class="field"><label for="s-note">Note</label><input id="s-note" maxlength="200"></div>',
+      [{ label: 'Mark lost', cls: 'btn-danger', run: function () { return after(gasRun('leads.setStatus', { id: l.id, to: 'Lost', reason: $('s-reason').value, note: $('s-note').value }), l.number + ' lost', l.id); } }]);
+    if (act === 'assign') return loadOwners().then(function () {
+      step('Assign ' + l.number, '<div class="field"><label for="s-owner">Owner</label><select id="s-owner"><option value="">Unassigned</option>' + owners.map(function (o) {
+        return '<option value="' + esc(o.email) + '"' + (String(o.email).toLowerCase() === String(l.owner || '').toLowerCase() ? ' selected' : '') + '>' + esc(o.name ? o.name + ' · ' + o.email : o.email) + '</option>';
+      }).join('') + '</select><div class="err" id="err-s-owner"></div></div>',
+      [{ label: 'Assign', run: function () { return after(gasRun('leads.assign', { id: l.id, owner: $('s-owner').value }), 'Assigned', l.id); } }]);
+    });
+  }
+
+  // --- New lead
+  function localNow() { return localInput(new Date()); }
+  $('f-source').innerHTML = SOURCES.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+  $('f-propertyType').innerHTML = '<option value="">—</option>' + TYPES.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+  $('f-timeline').innerHTML = '<option value="">—</option>' + TIMELINES.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+  $('new-lead-btn').addEventListener('click', function () {
+    loadOwners().then(function () {
+      ['name', 'phone', 'email', 'requirement', 'config', 'locations', 'budgetMin', 'budgetMax'].forEach(function (f) { $('f-' + f).value = ''; });
+      $('f-source').value = '99acres'; $('f-intent').value = 'Buy'; $('f-propertyType').value = 'Apartment'; $('f-timeline').value = ''; $('f-priority').value = 'Warm'; $('f-receivedAt').value = localNow();
+      $('f-owner').innerHTML = '<option value="">Unassigned</option>' + owners.map(function (o) {
+        return '<option value="' + esc(o.email) + '"' + (String(o.email).toLowerCase() === String(me.email || '').toLowerCase() ? ' selected' : '') + '>' + esc(o.name || o.email) + '</option>';
+      }).join('');
+      showErrors({}, 'err-');
+      openModal('lead-modal');
+      $('f-name').focus();
+    }).catch(fail);
+  });
+  $('save-lead-btn').addEventListener('click', function () {
+    var btn = $('save-lead-btn');
+    btn.disabled = true;
+    var payload = { source: $('f-source').value, receivedAt: $('f-receivedAt').value, name: $('f-name').value, phone: $('f-phone').value, email: $('f-email').value,
+      requirement: $('f-requirement').value, intent: $('f-intent').value, propertyType: $('f-propertyType').value, config: $('f-config').value, locations: $('f-locations').value,
+      budgetMin: $('f-budgetMin').value, budgetMax: $('f-budgetMax').value, timeline: $('f-timeline').value, priority: $('f-priority').value, owner: $('f-owner').value };
+    gasRun('leads.create', payload).then(function (l) {
+      closeModal('lead-modal');
+      toast(l.number + ' saved: reply now');
+      filter = 'answer';
+      return loadLeads().then(function () { return openDetail(l.id, { focusLog: true }); });
+    }).catch(function (err) { showErrors(err.details, 'err-'); fail(err); }).then(function () { btn.disabled = false; });
+  });
+
+  // --- Site visits view
+  var VISIT_TABS = [['today', 'Today'], ['upcoming', 'Upcoming'], ['needsOutcome', 'Needs outcome'], ['all', 'All']];
+  function loadVisits() {
+    $('visit-tabs').innerHTML = VISIT_TABS.map(function (t) { return '<button type="button" class="tab' + (t[0] === visitScope ? ' active' : '') + '" data-scope="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('');
+    $('visit-tabs').querySelectorAll('[data-scope]').forEach(function (b) { b.addEventListener('click', function () { visitScope = b.getAttribute('data-scope'); loadVisits(); }); });
+    gasRun('visits.list', { scope: visitScope, mine: $('visits-mine').checked }).then(function (rows) {
+      $('visit-body').innerHTML = rows.length ? rows.map(function (v) {
+        var late = v.status === 'Scheduled' && new Date(v.scheduledAt).getTime() < Date.now() - 3600000;
+        return '<tr><td class="nowrap ' + (late ? 'late' : '') + '">' + esc(when(v.scheduledAt)) + '</td><td><a href="#" data-lead="' + esc(v.leadId) + '">' + esc(v.leadName) + '</a><div class="small muted">' + esc(phone(v.leadPhone)) + '</div></td>' +
+          '<td>' + esc(v.listingTitle || '—') + '<div class="small muted">' + esc(v.listingLocation || '') + '</div></td><td class="hide-sm small">' + esc(String(v.agent || '—').split('@')[0]) + '</td>' +
+          '<td>' + pbadge(v.status) + (v.feedback ? '<div class="small">' + esc(v.feedback) + '</div>' : '') + '</td>' +
+          '<td class="nowrap">' + (v.status === 'Scheduled' && atLeast('editor') ? '<button type="button" class="btn btn-sm btn-primary" data-out="' + esc(v.id) + '">Outcome</button> ' + waLink(v.leadId, 'visit', 'Confirm', v.id) : '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="empty">' + (visitScope === 'needsOutcome' ? 'Every past visit has an outcome. 👍' : 'No site visits here.') + '</td></tr>';
+      $('visit-body').querySelectorAll('[data-out]').forEach(function (b) {
+        b.addEventListener('click', function () { var v = rows.filter(function (x) { return x.id === b.getAttribute('data-out'); })[0]; visitOutcome(v, v.leadId); });
+      });
+      $('visit-body').querySelectorAll('[data-lead]').forEach(function (a) { a.addEventListener('click', function (ev) { ev.preventDefault(); openDetail(a.getAttribute('data-lead')); }); });
+      fillWa($('visit-body'));
+    }).catch(fail);
+  }
+  $('visits-mine').addEventListener('change', loadVisits);
+
+  // --- Insights
+  function loadInsights() {
+    gasRun('leads.dashboard', {}).then(function (d) {
+      dash = d;
+      var k = [['Leads (7 days)', d.week], ['First reply (avg)', minutes(d.avgResponseMinutes)], ['Visits done (30 days)', d.visitsDone30 + ' · no-show ' + d.noShowRate + '%'],
+        ['Booked this month', d.bookedThisMonth + ' · ' + money(d.bookedValueThisMonth)], ['Brokerage this month', money(d.brokerageThisMonth)], ['Available listings', d.availableListings]];
+      $('insight-kpis').innerHTML = k.map(function (x) { return '<div class="kpi"><div class="kpi-label">' + esc(x[0]) + '</div><div class="kpi-value" style="font-size:18px">' + esc(x[1]) + '</div></div>'; }).join('');
+      $('source-body').innerHTML = d.bySource.length ? d.bySource.map(function (s) {
+        return '<tr><td>' + esc(s.source) + '</td><td class="num">' + esc(s.leads) + '</td><td class="num">' + esc(s.visited) + '</td><td class="num">' + esc(s.booked) + '</td><td class="num">' + esc(s.lost) + '</td>' +
+          '<td><div class="row"><div class="bar"><span style="width:' + Math.min(100, Number(s.conversion) || 0) + '%"></span></div><span class="small">' + esc(s.conversion) + '%</span></div></td>' +
+          '<td class="num">' + esc(minutes(s.avgResponseMinutes)) + '</td><td class="num">' + esc(money(s.brokerage)) + '</td></tr>';
+      }).join('') : '<tr><td colspan="8" class="empty">No leads yet.</td></tr>';
+      $('lost-body').innerHTML = d.lostReasons.length ? '<table><tbody>' + d.lostReasons.map(function (r) { return '<tr><td>' + esc(r.reason) + '</td><td class="num">' + esc(r.count) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted small">Nothing lost yet.</div>';
+      $('areas-body').innerHTML = d.topAreas.length ? '<table><tbody>' + d.topAreas.map(function (r) { return '<tr><td>' + esc(r.area) + '</td><td class="num">' + esc(r.count) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted small">No areas named yet.</div>';
+    }).catch(fail);
+  }
+
+  // --- Listings
+  var LISTING_TABS = ['Available', 'On hold', 'Sold', 'Rented', 'Withdrawn', 'All'];
+  function loadListings() {
+    loadListingsQuiet().then(function (rows) {
+      $('listing-tabs').innerHTML = LISTING_TABS.map(function (t) {
+        var n = t === 'All' ? rows.length : rows.filter(function (s) { return s.status === t; }).length;
+        return '<button type="button" class="tab' + (t === listingFilter ? ' active' : '') + '" data-ls="' + esc(t) + '">' + esc(t) + ' <span class="muted">' + n + '</span></button>';
+      }).join('');
+      $('listing-tabs').querySelectorAll('[data-ls]').forEach(function (b) { b.addEventListener('click', function () { listingFilter = b.getAttribute('data-ls'); loadListings(); }); });
+      var shown = rows.filter(function (s) { return listingFilter === 'All' || s.status === listingFilter; });
+      $('listing-body').innerHTML = shown.length ? shown.map(function (s) {
+        return '<tr><td><div>' + esc(s.title) + '</div><div class="small muted">' + esc([s.intent === 'Rent' ? 'For rent' : 'For sale', s.config, s.project].filter(Boolean).join(' · ')) + '</div></td><td>' + esc(s.location) + '</td>' +
+          '<td class="hide-sm">' + esc(s.propertyType) + '</td><td class="num nowrap">' + esc(price(s.price, s.intent)) + '</td><td class="num hide-sm">' + (s.areaSqft ? esc(s.areaSqft) + ' sq ft' : '') + '</td>' +
+          '<td>' + pbadge(s.status) + '</td><td>' + (atLeast('editor') ? '<button type="button" class="btn btn-sm" data-edit="' + esc(s.id) + '">Edit</button>' : '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="empty">' + (rows.length ? 'None here.' : 'No listings yet. Add the properties you have for sale or rent.') + '</td></tr>';
+      $('listing-body').querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { listingForm(rows.filter(function (s) { return s.id === b.getAttribute('data-edit'); })[0]); }); });
+    }).catch(fail);
+  }
+  function opts(list, cur) { return list.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+  function listingForm(s) {
+    s = s || {};
+    step(s.id ? 'Edit listing' : 'Add listing',
+      '<div class="field"><label for="s-title">Title *</label><input id="s-title" maxlength="160" value="' + esc(s.title || '') + '" placeholder="Skyline Heights 2 BHK, 9th floor"><div class="err" id="err-s-title"></div></div>' +
+      '<div class="row"><div class="field" style="flex:1"><label for="s-intent">For</label><select id="s-intent">' + opts(['Sale', 'Rent'], s.intent || 'Sale') + '</select></div>' +
+      '<div class="field" style="flex:1"><label for="s-type">Type</label><select id="s-type">' + opts(TYPES, s.propertyType || 'Apartment') + '</select></div>' +
+      '<div class="field" style="flex:1"><label for="s-config">BHK / size</label><input id="s-config" maxlength="40" value="' + esc(s.config || '') + '"></div></div>' +
+      '<div class="row"><div class="field" style="flex:1"><label for="s-price">Price (or monthly rent) *</label><input id="s-price" type="number" min="0" step="any" value="' + esc(s.price === undefined ? '' : s.price) + '"><div class="err" id="err-s-price"></div></div>' +
+      '<div class="field" style="flex:1"><label for="s-size">Size (sq ft)</label><input id="s-size" type="number" min="0" step="any" value="' + esc(s.areaSqft || '') + '"></div></div>' +
+      '<div class="row"><div class="field" style="flex:1"><label for="s-location">Area *</label><input id="s-location" maxlength="120" value="' + esc(s.location || '') + '" placeholder="Baner"><div class="err" id="err-s-location"></div></div>' +
+      '<div class="field" style="flex:1"><label for="s-city">City</label><input id="s-city" maxlength="80" value="' + esc(s.city || '') + '"></div></div>' +
+      '<div class="row"><div class="field" style="flex:1"><label for="s-project">Project / society</label><input id="s-project" maxlength="120" value="' + esc(s.project || '') + '"></div>' +
+      '<div class="field" style="flex:1"><label for="s-status">Status</label><select id="s-status">' + opts(['Available', 'On hold', 'Sold', 'Rented', 'Withdrawn'], s.status || 'Available') + '</select></div></div>' +
+      '<div class="row"><div class="field" style="flex:1"><label for="s-owner-name">Owner / builder</label><input id="s-owner-name" maxlength="120" value="' + esc(s.ownerName || '') + '"></div>' +
+      '<div class="field" style="flex:1"><label for="s-owner-phone">Owner phone</label><input id="s-owner-phone" value="' + esc(s.ownerPhone || '') + '"><div class="err" id="err-s-ownerPhone"></div></div></div>',
+      [{ label: s.id ? 'Save' : 'Add listing', run: function () {
+        var rec = { title: $('s-title').value, intent: $('s-intent').value, propertyType: $('s-type').value, config: $('s-config').value, price: $('s-price').value, areaSqft: $('s-size').value,
+          location: $('s-location').value, city: $('s-city').value, project: $('s-project').value, status: $('s-status').value, ownerName: $('s-owner-name').value, ownerPhone: $('s-owner-phone').value };
+        // An edit goes as `patch` (the route's name for the changes); until v0.3.0 it went as `record`, which the
+        // server ignored: "Listing saved" while the price or status stayed as it was.
+        var call = s.id ? gasRun('records.update', { table: 'Listings', id: s.id, patch: rec }) : gasRun('records.create', { table: 'Listings', record: rec });
+        return call.then(function () { toast('Listing saved'); closeModal('step-modal'); loadListings(); });
+      } }]);
+  }
+  $('add-listing-btn').addEventListener('click', function () { listingForm(null); });
+
+  // --- Buyers & tenants
+  var custTimer = null;
+  function loadCustomers() {
+    gasRun('records.list', { table: 'Customers', query: { search: $('customer-search').value.trim(), pageSize: 200, sort: { field: 'createdAt', dir: 'desc' } } }).then(function (res) {
+      var rows = res.rows || [];
+      $('customers-body').innerHTML = rows.length ? rows.map(function (c) {
+        return '<tr><td>' + esc(c.name) + '</td><td class="nowrap">' + esc(phone(c.phone)) + '</td><td class="hide-sm">' + esc(c.email) + '</td><td class="hide-sm">' + esc(c.source) + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="empty">Buyers and tenants are added automatically with their first lead.</td></tr>';
+    }).catch(fail);
+  }
+  $('customer-search').addEventListener('input', function () { clearTimeout(custTimer); custTimer = setTimeout(loadCustomers, 250); });
+
+  // --- Office settings
+  function loadSettings() {
+    if (!atLeast('admin')) return;
+    Promise.all([gasRun('settings.get', {}), gasRun('property.settings.get', {})]).then(function (r) {
+      var v = (r[0] && r[0].values) || {};
+      $('set-business').value = v.businessName && v.businessName !== (brand.appName || '') ? v.businessName : '';
+      $('set-rera').value = r[1].rera || '';
+      $('set-phone').value = r[1].phone || '';
+    }).catch(fail);
+  }
+  $('save-settings-btn').addEventListener('click', function () {
+    var btn = $('save-settings-btn');
+    btn.disabled = true;
+    showErrors({}, 'err-set-');
+    gasRun('settings.save', { values: { businessName: $('set-business').value.trim() } })
+      .then(function () { return gasRun('property.settings.save', { values: { rera: $('set-rera').value, phone: $('set-phone').value } }); })
+      .then(function () { toast('Office settings saved'); return gasRun('leads.dashboard', {}).then(function (d) { dash = d; renderKpis(); }); })
+      .catch(function (err) { var d = err.details || {}; showErrors({ business: d.businessName, rera: d.rera }, 'err-set-'); fail(err); })
+      .then(function () { btn.disabled = false; });
+  });
+  $('seed-demo-btn').addEventListener('click', function () {
+    var b = $('seed-demo-btn');
+    b.disabled = true;
+    gasRun('demo.seed', {}).then(function (res) { toast(res.message || 'Sample data loaded'); switchView('leads'); })
+      .catch(fail).then(function () { b.disabled = false; });
+  });
+
+  // --- Start
+  var connected = typeof window.__gasCall === 'function' || !!(window.google && window.google.script && window.google.script.run);
+  if (!connected) {
+    notConnected();
+    $('lead-body').innerHTML = '<tr><td colspan="8" class="empty">Not connected to Google Apps Script.</td></tr>';
+  } else if (atLeast('viewer')) {
+    switchView((location.hash || '').replace('#', '') || 'leads');
+  } else {
+    $('lead-body').innerHTML = '<tr><td colspan="8" class="empty">You do not have access yet. Ask the owner to add you in the _Users sheet.</td></tr>';
+  }
+})();
+</script>
+<!-- SHARED: ui/inbox.js (edit shared/ui/inbox.js, then run: npm run shared:sync) -->
+<script id="akc-inbox">
+/* AKcelerateHQ in-app inbox: a bell in the page header with the signed-in person's notifications.
+   Shared by every kit app. Edit it only here (shared/ui/inbox.js), then run: npm run shared:sync.
+
+   Server side: the shared Notifications module. Routes notifications.list and notifications.markRead (role
+   "customer" and up; everyone only ever sees their own rows). Daily digests, follow-up reminders and every
+   NotificationsModule.notify() call land here, as well as in e-mail.
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in with textContent only, never as markup.
+   - It mounts itself (a page needs no markup for it) and stays hidden for a visitor without a role. */
+(function () {
+  'use strict';
+  if (window.AKC_INBOX) return; // one inbox per page
+
+  var POLL_MS = 5 * 60 * 1000;
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var state = { show: 'unread', items: [], unread: 0, open: false, mounted: false, loading: false, view: 'list', prefs: null };
+  var el = {};
+  /** The events a person can choose channels for (NotificationsModule.EVENTS on the server). WhatsApp is not offered:
+      the server stores that preference but does not send by WhatsApp. */
+  var EVENT_LABELS = {
+    followup: 'Follow-ups and daily digests', approval: 'Approvals needed', booking: 'New bookings',
+    payment: 'Payments received', lowStock: 'Low stock', jobFailed: 'Background job failures'
+  };
+  var CHANNELS = [['inapp', 'In app'], ['email', 'E-mail']];
+
+  var CSS = [
+    '.akc-inbox{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-inbox.akc-floating{position:fixed;top:12px;right:16px;z-index:1000;margin:0}',
+    '.akc-inbox-btn{position:relative;width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);' +
+      'background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;' +
+      'display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-inbox-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-inbox-btn:focus-visible,.akc-inbox-panel button:focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-inbox-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;' +
+      'background:#e11d48;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}',
+    '.akc-inbox-badge[hidden]{display:none}',
+    // Fixed and attached to the body (not the header): a header's stacking context would let later page content
+    // (KPI tiles with their own stacking) paint over the panel. open() places it under the bell.
+    '.akc-inbox-panel{position:fixed;top:64px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);' +
+      'display:flex;flex-direction:column;background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);' +
+      'border:1px solid var(--ak-line,#e3e8f2);border-radius:var(--ak-radius,16px);overflow:hidden;z-index:10000;text-align:left;' +
+      'box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));font-size:14px}',
+    '.akc-inbox-panel[hidden]{display:none}',
+    '.akc-inbox-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-inbox-head strong{flex:1;font-size:15px}',
+    '.akc-inbox-seg{display:inline-flex;border:1px solid var(--ak-line,#e3e8f2);border-radius:999px;overflow:hidden}',
+    '.akc-inbox-seg button{border:0;background:transparent;color:inherit;padding:4px 10px;font-size:12px;cursor:pointer}',
+    '.akc-inbox-seg button[aria-pressed="true"]{background:var(--ak-brand-soft,#eef2ff);color:var(--ak-brand-strong,#4338ca);font-weight:600}',
+    '.akc-inbox-all{border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);font-size:12px;cursor:pointer;padding:4px 2px}',
+    '.akc-inbox-all[disabled]{opacity:.45;cursor:default}',
+    '.akc-inbox-list{overflow:auto;flex:1}',
+    '.akc-inbox-item{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;width:100%;padding:12px 14px;border:0;' +
+      'border-bottom:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}',
+    '.akc-inbox-item:hover{background:var(--ak-surface-2,#f7f8fc)}',
+    '.akc-inbox-item.akc-unread{background:var(--ak-brand-soft,#eef2ff)}',
+    '.akc-inbox-dot{width:8px;height:8px;margin-top:6px;border-radius:999px;background:var(--ak-brand,#4f46e5)}',
+    '.akc-inbox-item:not(.akc-unread) .akc-inbox-dot{visibility:hidden}',
+    '.akc-inbox-title{font-weight:600}',
+    '.akc-inbox-body{margin-top:2px;color:var(--ak-ink-2,#334155);white-space:pre-line;max-height:12em;overflow:auto;font-size:13px}',
+    '.akc-inbox-time{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-note{padding:22px 16px;text-align:center;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-note button{margin-left:6px;border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);cursor:pointer;font:inherit;text-decoration:underline}',
+    '.akc-inbox-gear{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:16px;cursor:pointer;padding:2px 4px;line-height:1}',
+    '.akc-inbox-gear[aria-pressed="true"]{color:var(--ak-brand-strong,#4338ca)}',
+    '.akc-inbox-prefs{padding:10px 14px 14px}',
+    '.akc-inbox-prefs table{width:100%;border-collapse:collapse;font-size:13px}',
+    '.akc-inbox-prefs th,.akc-inbox-prefs td{padding:7px 4px;border-bottom:1px solid var(--ak-line,#e3e8f2);text-align:left}',
+    '.akc-inbox-prefs th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-prefs .akc-c{text-align:center;width:64px}',
+    '.akc-inbox-prefs input{width:16px;height:16px;accent-color:var(--ak-brand,#4f46e5);cursor:pointer}',
+    '.akc-inbox-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:12px}',
+    '.akc-inbox-actions span{flex:1;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-back{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-inbox-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}',
+    '.akc-inbox-save[disabled]{opacity:.6;cursor:default}',
+    '@media (prefers-reduced-motion:no-preference){.akc-inbox-panel{animation:akcInboxIn .14s ease-out}}',
+    '@keyframes akcInboxIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) resolve(res.data);
+        else reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  /** The page's boot data (body data-boot), or null when the page has none. */
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function ago(at) {
+    var t = new Date(at).getTime();
+    if (!isFinite(t)) return '';
+    var s = Math.round((Date.now() - t) / 1000);
+    if (60 > s) return 'just now';
+    var m = Math.round(s / 60);
+    if (60 > m) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (24 > h) return h + ' h ago';
+    var d = Math.round(h / 24);
+    if (2 > d) return 'yesterday';
+    if (7 > d) return d + ' days ago';
+    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function setUnread(n) {
+    state.unread = Math.max(0, n || 0);
+    if (!el.badge) return;
+    el.badge.textContent = state.unread > 99 ? '99+' : String(state.unread);
+    el.badge.hidden = state.unread === 0;
+    el.btn.setAttribute('aria-label', state.unread ? 'Notifications, ' + state.unread + ' unread' : 'Notifications');
+    if (el.all) el.all.disabled = state.unread === 0;
+  }
+
+  /** Follows a stored link: '#view' opens that view through the page's own navigation, https:// a new tab. */
+  function follow(link) {
+    var s = String(link || '');
+    if (!s) return;
+    if (s.charAt(0) === '#') {
+      var name = s.slice(1);
+      var safe = window.CSS && window.CSS.escape ? window.CSS.escape(name) : name.replace(/[^A-Za-z0-9_-]/g, '');
+      var nav = safe && document.querySelector('[data-view="' + safe + '"], [data-page="' + safe + '"], [data-tab="' + safe + '"]');
+      if (nav && typeof nav.click === 'function') nav.click();
+      else window.location.hash = s;
+      return;
+    }
+    if (/^https:\/\//i.test(s)) { window.open(s, '_blank', 'noopener'); return; }
+    var b = boot();
+    if (s.charAt(0) === '?' && b && b.baseUrl) window.open(b.baseUrl + s, '_top');
+  }
+
+  function note(text, retry) {
+    var n = node('div', 'akc-inbox-note', text);
+    if (retry) {
+      var again = node('button', '', 'Try again');
+      again.type = 'button';
+      again.addEventListener('click', retry);
+      n.appendChild(again);
+    }
+    el.list.replaceChildren(n);
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setView(view) {
+    state.view = view;
+    if (el.gear) el.gear.setAttribute('aria-pressed', String(view === 'prefs'));
+  }
+
+  /** Delivery preferences: which events reach this person in the app and by e-mail. */
+  function showPrefs() {
+    setView('prefs');
+    note('Loading…');
+    run('notifications.prefs.get').then(function (prefs) {
+      if (state.view !== 'prefs') return;
+      state.prefs = prefs || {};
+      renderPrefs('');
+    }, function (err) {
+      if (state.view === 'prefs') note('Could not load your preferences. ' + message(err), showPrefs);
+    });
+  }
+
+  function renderPrefs(status) {
+    var box = node('div', 'akc-inbox-prefs');
+    var table = node('table');
+    var head = node('tr');
+    head.appendChild(node('th', '', 'Notify me about'));
+    CHANNELS.forEach(function (c) { head.appendChild(node('th', 'akc-c', c[1])); });
+    var thead = node('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var body = node('tbody');
+    Object.keys(state.prefs).forEach(function (ev) {
+      var label = EVENT_LABELS[ev] || ev;
+      var tr = node('tr');
+      tr.appendChild(node('td', '', label));
+      CHANNELS.forEach(function (c) {
+        var td = node('td', 'akc-c');
+        var cb = node('input');
+        cb.type = 'checkbox';
+        cb.checked = !!(state.prefs[ev] && state.prefs[ev][c[0]]);
+        cb.setAttribute('data-ev', ev);
+        cb.setAttribute('data-ch', c[0]);
+        cb.setAttribute('aria-label', label + ': ' + c[1]);
+        td.appendChild(cb);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+    var actions = node('div', 'akc-inbox-actions');
+    actions.appendChild(node('span', '', status || 'E-mails go to the address you sign in with.'));
+    var back = node('button', 'akc-inbox-back', 'Back');
+    back.type = 'button';
+    back.addEventListener('click', load);
+    var save = node('button', 'akc-inbox-save', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function () { savePrefs(save); });
+    actions.appendChild(back);
+    actions.appendChild(save);
+    box.appendChild(actions);
+    el.list.replaceChildren(box);
+  }
+
+  function savePrefs(button) {
+    // The server stores every event and channel from what it is sent (a missing one means "off"), so send the whole
+    // set as loaded, with only the ticked boxes changed: the WhatsApp choice is kept as it was.
+    var next = JSON.parse(JSON.stringify(state.prefs || {}));
+    el.list.querySelectorAll('input[data-ev]').forEach(function (cb) {
+      var ev = cb.getAttribute('data-ev');
+      next[ev] = next[ev] || {};
+      next[ev][cb.getAttribute('data-ch')] = cb.checked;
+    });
+    button.disabled = true;
+    run('notifications.prefs.save', { prefs: next }).then(function (saved) {
+      state.prefs = saved || next;
+      if (state.view === 'prefs') renderPrefs('Saved.');
+    }, function (err) {
+      button.disabled = false;
+      if (state.view === 'prefs') renderPrefs('Not saved: ' + message(err));
+    });
+  }
+
+  function render() {
+    var shown = state.show === 'unread' ? state.items.filter(function (n) { return !n.readAt; }) : state.items;
+    if (!shown.length) {
+      note(state.show === 'unread' ? 'You are all caught up.' : 'No notifications yet.');
+      return;
+    }
+    el.list.replaceChildren.apply(el.list, shown.map(function (n) {
+      var item = node('button', 'akc-inbox-item' + (n.readAt ? '' : ' akc-unread'));
+      item.type = 'button';
+      var text = node('div');
+      text.appendChild(node('div', 'akc-inbox-title', n.title || 'Notification'));
+      if (n.body) text.appendChild(node('div', 'akc-inbox-body', n.body));
+      text.appendChild(node('div', 'akc-inbox-time', ago(n.at)));
+      item.appendChild(node('span', 'akc-inbox-dot'));
+      item.appendChild(text);
+      item.addEventListener('click', function () { openItem(n); });
+      return item;
+    }));
+  }
+
+  function load() {
+    setView('list');
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length) note('Loading…');
+    run('notifications.list', { show: state.show }).then(function (list) {
+      state.loading = false;
+      state.items = list || [];
+      if (state.show === 'unread') setUnread(state.items.length);
+      if (state.view === 'list') render();
+    }, function (err) {
+      state.loading = false;
+      if (state.view === 'list') note('Could not load notifications. ' + message(err), load);
+    });
+  }
+
+  function openItem(n) {
+    var unread = !n.readAt;
+    if (unread) {
+      n.readAt = new Date().toISOString();
+      setUnread(state.unread - 1);
+      render();
+      run('notifications.markRead', { ids: [n.id] }).then(function (res) {
+        if (res && typeof res.unread === 'number') setUnread(res.unread);
+      }, function () { refreshCount(); });
+    }
+    if (n.link) { close(); follow(n.link); }
+  }
+
+  function markAll() {
+    el.all.disabled = true;
+    run('notifications.markRead', { all: true }).then(function () {
+      state.items.forEach(function (n) { if (!n.readAt) n.readAt = new Date().toISOString(); });
+      setUnread(0);
+      if (state.view === 'list') render();
+    }, function (err) {
+      el.all.disabled = false;
+      setView('list');
+      note('Could not mark them as read. ' + message(err), markAll);
+    });
+  }
+
+  /** Puts the panel just under the bell, its right edge in line with the bell's, inside the window. */
+  function place() {
+    var r = el.btn.getBoundingClientRect();
+    el.panel.style.top = Math.round(r.bottom + 8) + 'px';
+    el.panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    place();
+    el.panel.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+    el.panel.focus();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.panel.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function setShow(show) {
+    state.show = show;
+    el.seg.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-show') === show)); });
+    state.items = [];
+    load();
+  }
+
+  function refreshCount() {
+    if (!state.mounted || state.open || document.visibilityState === 'hidden') return;
+    run('notifications.list', { show: 'unread' }).then(function (list) { setUnread((list || []).length); }, function () {});
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-inbox-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-inbox-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-inbox' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-inbox-ui'; // not 'akc-inbox': that is the id of this script's own block in the page
+
+    el.btn = node('button', 'akc-inbox-btn', '🔔');
+    el.btn.type = 'button';
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.setAttribute('aria-controls', 'akc-inbox-panel');
+    el.badge = node('span', 'akc-inbox-badge');
+    el.badge.setAttribute('aria-hidden', 'true');
+    el.btn.appendChild(el.badge);
+
+    el.panel = node('div', 'akc-inbox-panel');
+    el.panel.id = 'akc-inbox-panel';
+    el.panel.hidden = true;
+    el.panel.tabIndex = -1;
+    el.panel.setAttribute('role', 'dialog');
+    el.panel.setAttribute('aria-label', 'Notifications');
+    var head = node('div', 'akc-inbox-head');
+    head.appendChild(node('strong', '', 'Notifications'));
+    var seg = node('div', 'akc-inbox-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Show');
+    el.seg = [['unread', 'Unread'], ['all', 'All']].map(function (pair) {
+      var b = node('button', '', pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-show', pair[0]);
+      b.setAttribute('aria-pressed', String(pair[0] === state.show));
+      b.addEventListener('click', function () { setShow(pair[0]); });
+      seg.appendChild(b);
+      return b;
+    });
+    head.appendChild(seg);
+    el.all = node('button', 'akc-inbox-all', 'Mark all read');
+    el.all.type = 'button';
+    el.all.addEventListener('click', markAll);
+    head.appendChild(el.all);
+    el.gear = node('button', 'akc-inbox-gear', '⚙');
+    el.gear.type = 'button';
+    el.gear.setAttribute('aria-label', 'Notification preferences');
+    el.gear.setAttribute('aria-pressed', 'false');
+    el.gear.addEventListener('click', function () { if (state.view === 'prefs') load(); else showPrefs(); });
+    head.appendChild(el.gear);
+    el.list = node('div', 'akc-inbox-list');
+    el.list.setAttribute('aria-live', 'polite');
+    el.panel.appendChild(head);
+    el.panel.appendChild(el.list);
+
+    wrap.appendChild(el.btn);
+    (host ? (host.querySelector(ACTIONS) || host) : document.body).appendChild(wrap);
+    document.body.appendChild(el.panel);
+
+    el.btn.addEventListener('click', function () { if (state.open) close(); else open(); });
+    document.addEventListener('mousedown', function (e) {
+      if (state.open && !wrap.contains(e.target) && !el.panel.contains(e.target)) close();
+    });
+    window.addEventListener('resize', function () { if (state.open) place(); });
+    window.addEventListener('scroll', function () { if (state.open) place(); }, true);
+    document.addEventListener('keydown', function (e) {
+      if (state.open && e.key === 'Escape') { close(); el.btn.focus(); }
+    });
+    document.addEventListener('visibilitychange', refreshCount);
+    setInterval(refreshCount, POLL_MS);
+    state.mounted = true;
+  }
+
+  function start() {
+    var b = boot();
+    // Who is signed in: the boot data, or session.get on a page without it (that route never fails, so a visitor
+    // without a role costs one quiet call instead of a refused one).
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) {
+      if (!user || !user.role || user.role === 'none') return; // not signed in with a role
+      run('notifications.list', { show: 'unread' }).then(function (list) {
+        mount();
+        state.items = list || [];
+        setUnread(state.items.length);
+      }, function () { /* no inbox for this visitor: the app has no Notifications module */ });
+    });
+  }
+
+  window.AKC_INBOX = {
+    open: open,
+    close: close,
+    refresh: refreshCount,
+    status: function () { return { mounted: state.mounted, open: state.open, unread: state.unread }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/inbox.js -->
+<!-- SHARED: ui/settings.js (edit shared/ui/settings.js, then run: npm run shared:sync) -->
+<script id="akc-settings">
+/* AKcelerateHQ business settings: a header button, for admins only, that opens the business's own details: the name
+   its customers see, address, tax ID, e-mail sender and brand colour. Shared by every kit app. Edit it only here
+   (shared/ui/settings.js), then run: npm run shared:sync.
+
+   Server side: the shared Settings module (routes settings.get and settings.save, admin only). It validates every
+   value and keeps it in Script Properties; Branding, Messaging and businessName_() read them, so messages, e-mails
+   and documents use the new details at once. A page with its own screen for these settings turns the button off
+   with the body attribute data-akc-settings="off".
+   Other shared panels may add a button to the dialog's header: window.AKC_SETTINGS_LINKS.push({ label, title,
+   onClick }) (automations.js does, for phones, where the page header has no room for another button).
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text or as an input's value, never as markup.
+   - Only the fields the admin changed are sent: an untouched default (the app's name from its code, the brand
+     colour) is never frozen into a Script Property. */
+(function () {
+  'use strict';
+  if (window.AKC_SETTINGS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var FIELDS = [
+    { key: 'businessName', label: 'Business name', hint: 'What your customers see in messages, e-mails and documents.', type: 'text', max: 120, required: true },
+    { key: 'appName', label: 'App name', hint: 'The title of these pages and of the spreadsheet menu.', type: 'text', max: 60 },
+    { key: 'companyAddress', label: 'Address', type: 'textarea', max: 300 },
+    { key: 'taxId', label: 'GSTIN / tax ID', type: 'text', max: 40 },
+    { key: 'supportEmail', label: 'Support e-mail', hint: 'Where customers can write to you.', type: 'email' },
+    { key: 'senderName', label: 'E-mail sender name', hint: 'The name your e-mails come from.', type: 'text', max: 80 },
+    { key: 'replyTo', label: 'Reply-to e-mail', hint: 'Where replies to your e-mails go.', type: 'email' },
+    { key: 'brandColor', label: 'Brand colour', hint: 'Reload the page after saving to see it.', type: 'color' }
+  ];
+  var state = { mounted: false, open: false, loaded: {}, appName: '' };
+  var el = {};
+
+  var CSS = [
+    '.akc-settings{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-settings.akc-floating{position:fixed;top:12px;right:64px;z-index:1000;margin:0}',
+    '.akc-settings-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-settings-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-settings-btn:focus-visible,.akc-settings-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-settings-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-settings-backdrop[hidden]{display:none}',
+    '.akc-settings-dialog{width:min(560px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-settings-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-settings-links{display:flex;gap:6px;flex-wrap:wrap}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-settings-backdrop{justify-content:flex-start}}',
+    '.akc-settings-link{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-settings-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-settings-body{padding:14px 20px 4px}',
+    '.akc-settings-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-settings-field{margin-bottom:12px}',
+    '.akc-settings-field label{display:block;font-weight:600;margin-bottom:4px}',
+    '.akc-settings-field label b{color:#e11d48;font-weight:700}',
+    '.akc-settings-field input,.akc-settings-field textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--ak-line-strong,#cbd3e3);' +
+      'border-radius:10px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-settings-field textarea{min-height:64px;resize:vertical}',
+    '.akc-settings-field input[type="color"]{width:72px;height:38px;padding:3px;cursor:pointer}',
+    '.akc-settings-field .akc-hint{margin-top:3px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-settings-field .akc-error{margin-top:3px;color:#e11d48;font-size:12px}',
+    '.akc-settings-field .akc-error:empty{display:none}',
+    '.akc-settings-field.akc-invalid input,.akc-settings-field.akc-invalid textarea{border-color:#e11d48}',
+    '.akc-settings-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}',
+    '.akc-settings-cancel{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}',
+    '.akc-settings-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit;font-weight:600}',
+    '.akc-settings-save[disabled]{opacity:.6;cursor:default}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data (errors keep their details). */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        var e = new Error((res && res.error && res.error.message) || 'Something went wrong.');
+        e.details = res && res.error && res.error.details;
+        reject(e);
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setStatus(text) {
+    el.status.textContent = text || '';
+  }
+
+  function setBusy(busy) {
+    el.save.disabled = !!busy;
+  }
+
+  function clearErrors() {
+    FIELDS.forEach(function (f) {
+      f.error.textContent = '';
+      f.box.classList.remove('akc-invalid');
+    });
+  }
+
+  function showError(key, text) {
+    var f = FIELDS.filter(function (x) { return x.key === key; })[0];
+    if (!f) return;
+    f.error.textContent = String(text || 'Check this value.');
+    f.box.classList.add('akc-invalid');
+  }
+
+  /** The values as the form shows them. Until a business name is saved the server answers with the app's own name:
+      that is never offered as the business's name. */
+  function fill(values, appName) {
+    state.loaded = {};
+    FIELDS.forEach(function (f) {
+      var v = values && values[f.key];
+      v = v === null || v === undefined ? '' : String(v);
+      if (f.key === 'businessName' && v === appName) v = '';
+      if (f.type === 'color') v = /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '#4f46e5';
+      f.input.value = v;
+      state.loaded[f.key] = v;
+    });
+  }
+
+  /** The buttons other shared panels registered (window.AKC_SETTINGS_LINKS), read at each open. */
+  function renderLinks() {
+    el.links.replaceChildren();
+    (window.AKC_SETTINGS_LINKS || []).forEach(function (l) {
+      if (!l || typeof l.onClick !== 'function') return;
+      var b = node('button', 'akc-settings-link', l.label);
+      b.type = 'button';
+      if (l.title) b.title = l.title;
+      b.addEventListener('click', function () { close(); l.onClick(); });
+      el.links.appendChild(b);
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    renderLinks();
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    clearErrors();
+    setBusy(true);
+    setStatus('Loading…');
+    run('settings.get').then(function (res) {
+      if (!state.open) return;
+      state.appName = (res && res.brand && res.brand.appName) || '';
+      fill(res && res.values, state.appName);
+      setBusy(false);
+      setStatus('');
+      FIELDS[0].input.focus();
+    }, function (err) {
+      setStatus('Could not load the settings. ' + message(err));
+    });
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function save() {
+    clearErrors();
+    var values = {};
+    FIELDS.forEach(function (f) {
+      var v = f.type === 'color' ? f.input.value.toLowerCase() : f.input.value.trim();
+      if (v !== state.loaded[f.key]) values[f.key] = v;
+    });
+    var changed = Object.keys(values);
+    if (!changed.length) { setStatus('Nothing changed.'); return; }
+    if (Object.prototype.hasOwnProperty.call(values, 'businessName') && !values.businessName) {
+      showError('businessName', 'Required.');
+      setStatus('Please fix the highlighted field.');
+      return;
+    }
+    setBusy(true);
+    setStatus('Saving…');
+    run('settings.save', { values: values }).then(function (saved) {
+      if (values.appName) state.appName = values.appName;
+      fill(saved, state.appName || '');
+      // The server's answer gives back defaults for empty fields; what the admin typed is what the form keeps.
+      changed.forEach(function (k) {
+        var f = FIELDS.filter(function (x) { return x.key === k; })[0];
+        if (f && f.type !== 'color') { f.input.value = values[k]; state.loaded[k] = values[k]; }
+      });
+      setBusy(false);
+      setStatus(values.brandColor ? 'Saved. Reload the page to see the new colour.' : 'Saved. Messages, e-mails and documents use these details now.');
+    }, function (err) {
+      setBusy(false);
+      if (err && err.details && typeof err.details === 'object') Object.keys(err.details).forEach(function (k) { showError(k, err.details[k]); });
+      setStatus(message(err) || 'Not saved.');
+    });
+  }
+
+  function field(f) {
+    var box = node('div', 'akc-settings-field');
+    var id = 'akc-settings-' + f.key;
+    var label = node('label', '', f.label);
+    label.setAttribute('for', id);
+    if (f.required) { label.appendChild(document.createTextNode(' ')); label.appendChild(node('b', '', '*')); }
+    var input = node(f.type === 'textarea' ? 'textarea' : 'input');
+    input.id = id;
+    input.name = f.key;
+    if (f.type !== 'textarea') input.type = f.type === 'color' ? 'color' : f.type === 'email' ? 'email' : 'text';
+    if (f.max) input.maxLength = f.max;
+    if (f.required) input.setAttribute('aria-required', 'true');
+    if (f.key === 'businessName') input.placeholder = 'Your business name';
+    var error = node('div', 'akc-error');
+    error.id = id + '-error';
+    error.setAttribute('aria-live', 'polite');
+    var described = [error.id];
+    box.appendChild(label);
+    box.appendChild(input);
+    if (f.hint) {
+      var hint = node('div', 'akc-hint', f.hint);
+      hint.id = id + '-hint';
+      described.unshift(hint.id);
+      box.appendChild(hint);
+    }
+    box.appendChild(error);
+    input.setAttribute('aria-describedby', described.join(' '));
+    f.box = box;
+    f.input = input;
+    f.error = error;
+    return box;
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-settings-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-settings-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-settings' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-settings-ui'; // not 'akc-settings': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-settings-btn', '⚙');
+    el.btn.type = 'button';
+    el.btn.title = 'Business settings';
+    el.btn.setAttribute('aria-label', 'Business settings');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var bell = document.getElementById('akc-inbox-ui');
+    if (bell && bell.parentNode === parent) parent.insertBefore(wrap, bell);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-settings-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('form', 'akc-settings-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-settings-title');
+    dialog.noValidate = true;
+    var head = node('div', 'akc-settings-head');
+    var title = node('h2', '', 'Business settings');
+    title.id = 'akc-settings-title';
+    var x = node('button', 'akc-settings-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    el.links = node('div', 'akc-settings-links');
+    head.appendChild(title);
+    head.appendChild(el.links);
+    head.appendChild(x);
+    var body = node('div', 'akc-settings-body');
+    body.appendChild(node('p', 'akc-settings-intro', 'Your own details: your customers see these in messages, e-mails and documents.'));
+    FIELDS.forEach(function (f) { body.appendChild(field(f)); });
+    var foot = node('div', 'akc-settings-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var cancel = node('button', 'akc-settings-cancel', 'Close');
+    cancel.type = 'button';
+    cancel.addEventListener('click', close);
+    el.save = node('button', 'akc-settings-save', 'Save');
+    el.save.type = 'submit';
+    foot.appendChild(el.status);
+    foot.appendChild(cancel);
+    foot.appendChild(el.save);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    dialog.addEventListener('submit', function (e) { e.preventDefault(); save(); });
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-settings') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_SETTINGS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/settings.js -->
+<!-- SHARED: ui/automations.js (edit shared/ui/automations.js, then run: npm run shared:sync) -->
+<script id="akc-automations">
+/* AKcelerateHQ automations: a header button (⚡), for admins only, that shows the jobs the app does by itself
+   (briefings, reminders, monthly routines) and lets the admin turn each one on or off, choose its time, run it now
+   and see what happened last time; with Google's limits for the account and how the app stays within them.
+   Shared by every kit app. Edit it only here (shared/ui/automations.js), then run: npm run shared:sync.
+
+   Server side: Automations in shared/kit/core/Triggers.gs (routes automations.list, .save, .run, .scheduler; admin
+   only). Every automation runs inside one hourly trigger (runAutomations), so turning more on never uses more of
+   Google's 20 triggers per person per app. A page with its own automations screen turns the button off with the
+   body attribute data-akc-automations="off".
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text, never as markup.
+   - Nothing is asked of the server until the admin opens the panel. */
+(function () {
+  'use strict';
+  if (window.AKC_AUTOMATIONS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var AUDIENCE = { team: 'For your team', customers: 'Reaches your customers', data: 'Updates your records' };
+  var state = { mounted: false, open: false, data: null, busy: false };
+  var el = {};
+
+  var CSS = [
+    '.akc-auto{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-auto.akc-floating{position:fixed;top:12px;right:116px;z-index:1000;margin:0}',
+    '@media (max-width:640px){.akc-auto.akc-auto-compact{display:none}}', // on a phone: ⚡ Automations in the settings dialog
+    '.akc-auto-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-auto-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-auto-btn:focus-visible,.akc-auto-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-auto-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-auto-backdrop[hidden]{display:none}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-auto-backdrop{justify-content:flex-start}}',
+    '.akc-auto-dialog{width:min(720px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-auto-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-auto-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-auto-body{padding:14px 20px 6px}',
+    '.akc-auto-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-sched{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:12px;' +
+      'background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-sched.akc-on{border-color:#86efac;background:#f0fdf4;color:#14532d}',
+    '.akc-auto-sched span{flex:1;min-width:220px}',
+    '.akc-auto-item{border:1px solid var(--ak-line,#e3e8f2);border-radius:12px;padding:10px 12px;margin-bottom:10px}',
+    '.akc-auto-item.akc-off{opacity:.72}',
+    '.akc-auto-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.akc-auto-top label{font-weight:650;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:200px}',
+    '.akc-auto-top input[type="checkbox"]{width:18px;height:18px;cursor:pointer}',
+    '.akc-auto-chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--ak-surface-2,#eef2ff);color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-chip.akc-customers{background:#fff1f2;color:#be123c}',
+    '.akc-auto-desc{margin:6px 0;color:var(--ak-ink-2,#334155);font-size:13px}',
+    '.akc-auto-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}',
+    '.akc-auto-ctl select{padding:5px 8px;border:1px solid var(--ak-line-strong,#cbd3e3);border-radius:8px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-auto-last{flex:1;min-width:180px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-last.akc-failed{color:#be123c}',
+    '.akc-auto-next{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-run,.akc-auto-sched button,.akc-auto-close{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-auto-sched button.akc-primary{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;font-weight:600}',
+    '.akc-auto-run[disabled],.akc-auto-sched button[disabled]{opacity:.6;cursor:default}',
+    '.akc-auto-limits{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-limits h3{margin:0 0 8px;font-size:14px}',
+    '.akc-auto-limits ul{margin:0;padding-left:18px}',
+    '.akc-auto-limits li{margin-bottom:7px;font-size:13px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-meter{height:6px;border-radius:999px;background:var(--ak-line,#e3e8f2);overflow:hidden;margin-top:4px;max-width:320px}',
+    '.akc-auto-meter i{display:block;height:100%;background:var(--ak-brand,#4f46e5)}',
+    '.akc-auto-meter.akc-high i{background:#e11d48}',
+    '.akc-auto-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function two(n) { return (n > 9 ? '' : '0') + n; }
+
+  function setStatus(text) { el.status.textContent = text || ''; }
+
+  function minutes(ms) { return Math.round((Number(ms) || 0) / 60000); }
+
+  /** "19 Nov, 08:03" from an ISO time, on the viewer's clock (the server records instants). */
+  function when(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  function lastLine(a) {
+    var l = a.last;
+    var m = a.lastManual;
+    var newest = l && m ? (m.at > l.at ? m : l) : (l || m);
+    if (!newest) return { text: 'Not run yet.', failed: false };
+    return { text: 'Last run ' + when(newest.at) + (newest.by === 'manual' ? ' (by hand)' : '') + ': ' + (newest.summary || 'Done'), failed: newest.ok === false };
+  }
+
+  function select(options, value, label) {
+    var s = node('select');
+    s.setAttribute('aria-label', label);
+    options.forEach(function (o) {
+      var opt = node('option', '', o[1]);
+      opt.value = String(o[0]);
+      if (String(o[0]) === String(value)) opt.selected = true;
+      s.appendChild(opt);
+    });
+    return s;
+  }
+
+  function save(id, change) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus('Saving…');
+    var payload = { id: id };
+    Object.keys(change).forEach(function (k) { payload[k] = change[k]; });
+    run('automations.save', payload).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(data && data.scheduler && data.scheduler.on ? 'Saved.' : 'Saved. Automations are off: turn them on above to let them run by themselves.');
+    }, function (err) {
+      state.busy = false;
+      setStatus('Not saved. ' + (err && err.message || ''));
+      load();
+    });
+  }
+
+  function runNow(a, button) {
+    if (state.busy) return;
+    if (a.audience === 'customers' && !window.confirm('Run "' + a.title + '" now? It sends messages to your customers.')) return;
+    state.busy = true;
+    button.disabled = true;
+    setStatus('Running "' + a.title + '"…');
+    run('automations.run', { id: a.id }).then(function (res) {
+      state.busy = false;
+      render(res.list);
+      setStatus(a.title + ': ' + ((res.result && res.result.summary) || 'Done'));
+    }, function (err) {
+      state.busy = false;
+      button.disabled = false;
+      setStatus('Did not run. ' + (err && err.message || ''));
+    });
+  }
+
+  function setScheduler(on) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus(on ? 'Turning automations on…' : 'Pausing automations…');
+    run('automations.scheduler', { on: on }).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(on ? 'Automations are on: the app checks every hour for what is due.' : 'Automations are paused.');
+    }, function (err) {
+      state.busy = false;
+      setStatus((err && err.message) || 'That did not work.');
+    });
+  }
+
+  function timeControls(a, ctl) {
+    if (a.schedule === 'weekly') {
+      ctl.appendChild(node('span', '', 'Every'));
+      var wd = select([1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, WEEKDAYS[d]]; }), a.day, 'Day of the week');
+      wd.addEventListener('change', function () { save(a.id, { day: Number(wd.value) }); });
+      ctl.appendChild(wd);
+    } else if (a.schedule === 'monthly') {
+      ctl.appendChild(node('span', '', 'On day'));
+      var days = [];
+      for (var d = 1; 28 >= d; d++) days.push([d, String(d)]);
+      var md = select(days, a.day, 'Day of the month');
+      md.addEventListener('change', function () { save(a.id, { day: Number(md.value) }); });
+      ctl.appendChild(md);
+    } else {
+      ctl.appendChild(node('span', '', 'Every day'));
+    }
+    ctl.appendChild(node('span', '', 'at'));
+    var hours = [];
+    for (var h = 0; 23 >= h; h++) hours.push([h, two(h) + ':00']);
+    var hs = select(hours, a.hour, 'Hour');
+    hs.addEventListener('change', function () { save(a.id, { hour: Number(hs.value) }); });
+    ctl.appendChild(hs);
+  }
+
+  function item(a) {
+    var box = node('div', 'akc-auto-item' + (a.on ? '' : ' akc-off'));
+    box.setAttribute('data-automation', a.id);
+    var top = node('div', 'akc-auto-top');
+    var label = node('label');
+    var check = node('input');
+    check.type = 'checkbox';
+    check.checked = !!a.on;
+    check.disabled = !!a.system;
+    check.setAttribute('aria-label', 'Run "' + a.title + '" by itself');
+    check.addEventListener('change', function () { save(a.id, { on: check.checked }); });
+    label.appendChild(check);
+    label.appendChild(document.createTextNode(a.title));
+    top.appendChild(label);
+    top.appendChild(node('span', 'akc-auto-chip' + (a.audience === 'customers' ? ' akc-customers' : ''), AUDIENCE[a.audience] || AUDIENCE.team));
+    box.appendChild(top);
+    if (a.description) box.appendChild(node('p', 'akc-auto-desc', a.description));
+
+    var ctl = node('div', 'akc-auto-ctl');
+    if (a.system || a.schedule === 'hourly') ctl.appendChild(node('span', '', a.when));
+    else timeControls(a, ctl);
+    var last = lastLine(a);
+    ctl.appendChild(node('span', 'akc-auto-last' + (last.failed ? ' akc-failed' : ''), last.text));
+    var go = node('button', 'akc-auto-run', 'Run now');
+    go.type = 'button';
+    go.addEventListener('click', function () { runNow(a, go); });
+    ctl.appendChild(go);
+    box.appendChild(ctl);
+    if (a.next) box.appendChild(node('div', 'akc-auto-next', a.next));
+    return box;
+  }
+
+  function meter(used, max) {
+    var m = node('div', 'akc-auto-meter' + (max && used / max * 100 >= 80 ? ' akc-high' : ''));
+    var fill = node('i');
+    fill.style.width = Math.min(100, max ? Math.round(used / max * 100) : 0) + '%';
+    m.appendChild(fill);
+    return m;
+  }
+
+  function limits(l) {
+    var box = node('div', 'akc-auto-limits');
+    box.appendChild(node('h3', '', 'Google\'s limits, and how this app stays within them'));
+    var ul = node('ul');
+    function li(text, used, max) {
+      var x = node('li', '', text);
+      if (max) x.appendChild(meter(used, max));
+      ul.appendChild(x);
+    }
+    li('Triggers: ' + l.triggersUsed + ' of ' + l.triggersMax + ' used by this app on your account. Every automation above runs inside one hourly check, so turning more of them on uses no more triggers.', l.triggersUsed, l.triggersMax);
+    li('Run time today: this app\'s automations ran ' + minutes(l.runtimeUsedMs) + ' minutes. Google allows ' + (l.gmail ? 'your Gmail account' : 'a free Google account') + ' 90 minutes a day' +
+      (l.gmail ? '' : ' (6 hours on Google Workspace)') + ' for all its apps and scripts together. If this app nears 90, automations wait until tomorrow; housekeeping still runs.', minutes(l.runtimeUsedMs), minutes(l.runtimeLimitMs));
+    if (l.emailsLeft !== null && l.emailsLeft !== undefined) {
+      li('E-mails left today: ' + l.emailsLeft + ' (Google allows about 100 a day on a free account, 1,500 on Google Workspace, for all your apps together). Briefings and reminders sent by e-mail count; notifications inside the app do not. Each person can keep these in the app only: bell, then preferences, "Follow-ups and daily digests".');
+    }
+    li('One run stops after ' + l.runMaxMinutes + ' minutes. Automations that do not fit run at the next hourly check.');
+    li('Times are a window, not a minute: Google runs the hourly check at a minute of its choosing, so an automation set for 08:00 runs between 08:00 and 09:00.');
+    li('Good habits: turn on what your team reads; keep monthly jobs at a quiet hour; several AKcelerateHQ apps on one Gmail account share these limits (a Google Workspace account has larger ones).');
+    box.appendChild(ul);
+    return box;
+  }
+
+  function schedulerBanner(data) {
+    var s = data.scheduler || {};
+    var box = node('div', 'akc-auto-sched' + (s.on ? ' akc-on' : ''));
+    var text;
+    if (s.on) {
+      text = 'Automations are on. The app checks every hour (' + (data.timeZone || 'your time zone') + ' time) for what is due.' +
+        (s.lastCheck ? ' Last check: ' + when(s.lastCheck) + '.' : ' The first check runs within the hour.');
+    } else if (s.installed) {
+      text = 'Automations are paused: nothing below runs by itself (housekeeping still does).';
+    } else {
+      text = 'Automations are not running yet: the hourly check is not set up for this app. Turning them on sets it up (it uses 1 of Google\'s 20 triggers).';
+    }
+    box.appendChild(node('span', '', text));
+    var toggle = node('button', s.on ? '' : 'akc-primary', s.on ? 'Pause all' : 'Turn on');
+    toggle.type = 'button';
+    toggle.addEventListener('click', function () { setScheduler(!s.on); });
+    box.appendChild(toggle);
+    return box;
+  }
+
+  function render(data) {
+    if (!data) return;
+    state.data = data;
+    el.list.replaceChildren();
+    el.list.appendChild(schedulerBanner(data));
+    (data.automations || []).forEach(function (a) { el.list.appendChild(item(a)); });
+    if (data.limits) el.list.appendChild(limits(data.limits));
+  }
+
+  function load() {
+    setStatus('Loading…');
+    return run('automations.list').then(function (data) {
+      if (!state.open) return;
+      render(data);
+      setStatus('');
+    }, function (err) {
+      setStatus('Could not load the automations. ' + (err && err.message || ''));
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-automations-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-automations-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    // On a phone the header has no room for another button: with the shared settings on this page, ⚡ moves into
+    // the settings dialog (shared/ui/settings.js reads window.AKC_SETTINGS_LINKS when it opens).
+    var viaSettings = document.body.getAttribute('data-akc-settings') !== 'off';
+    if (viaSettings) {
+      window.AKC_SETTINGS_LINKS = window.AKC_SETTINGS_LINKS || [];
+      window.AKC_SETTINGS_LINKS.push({ label: '⚡ Automations', title: 'What the app does by itself', onClick: open });
+    }
+    var wrap = node('div', 'akc-auto' + (host ? '' : ' akc-floating') + (viaSettings ? ' akc-auto-compact' : ''));
+    wrap.id = 'akc-automations-ui'; // not 'akc-automations': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-auto-btn', '⚡');
+    el.btn.type = 'button';
+    el.btn.title = 'Automations';
+    el.btn.setAttribute('aria-label', 'Automations');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var before = document.getElementById('akc-settings-ui') || document.getElementById('akc-inbox-ui');
+    if (before && before.parentNode === parent) parent.insertBefore(wrap, before);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-auto-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('div', 'akc-auto-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-automations-title');
+    var head = node('div', 'akc-auto-head');
+    var title = node('h2', '', 'Automations');
+    title.id = 'akc-automations-title';
+    var x = node('button', 'akc-auto-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    head.appendChild(title);
+    head.appendChild(x);
+    var body = node('div', 'akc-auto-body');
+    body.appendChild(node('p', 'akc-auto-intro', 'What this app does by itself: briefings for your team, reminders, monthly routines. Choose which ones run, and when. Ones that reach your customers stay off until you turn them on.'));
+    el.list = node('div');
+    body.appendChild(el.list);
+    var foot = node('div', 'akc-auto-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var done = node('button', 'akc-auto-close', 'Close');
+    done.type = 'button';
+    done.addEventListener('click', close);
+    foot.appendChild(el.status);
+    foot.appendChild(done);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-automations') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_AUTOMATIONS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open, loaded: !!state.data }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/automations.js -->
+</body>
+</html>

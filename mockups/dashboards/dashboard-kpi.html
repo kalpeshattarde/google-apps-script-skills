@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>KPI overview — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .kpi-row { display: grid; gap: var(--gap); grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); }
+  .kpi-hero { grid-row: span 1; }
+  .kpi .spark { margin-top: 6px; }
+  .goal-meta { display: flex; justify-content: space-between; font-size: var(--fs-sm); color: var(--text-3); margin-top: 6px; }
+  .feed li { align-items: flex-start; }
+  .feed .amount { margin-left: auto; font-weight: 600; white-space: nowrap; }
+  .updated { font-size: var(--fs-sm); color: var(--text-3); }
+  @media (max-width: 1100px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .kpi-row { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Dashboards</li><li aria-current="page">Collections</li></ol></nav>
+      <h1>Collections overview</h1>
+      <p>Money collected, due and overdue across all plans.</p>
+    </div>
+    <div class="row">
+      <div class="segmented" role="group" aria-label="Date range" id="range">
+        <button type="button" data-range="7d">7 days</button>
+        <button type="button" data-range="30d" aria-pressed="true">30 days</button>
+        <button type="button" data-range="90d">90 days</button>
+        <button type="button" data-range="mtd">Month to date</button>
+      </div>
+      <button type="button" class="btn" id="refresh"><span class="icon-slot"></span>Refresh</button>
+    </div>
+  </div>
+
+  <div id="error" hidden></div>
+  <div id="empty" hidden></div>
+  <div id="content" class="stack">
+    <section class="kpi-row" aria-label="Key metrics">
+      <article class="card kpi kpi-hero">
+        <span class="kpi-label">Collected</span>
+        <span class="kpi-value" id="k-collected"><span class="skeleton" style="width:60%;height:44px"></span></span>
+        <span class="kpi-foot"><span id="k-collected-delta"></span><span>vs previous period</span></span>
+        <div class="spark" id="k-spark"></div>
+      </article>
+      <article class="card kpi">
+        <span class="kpi-label">Due (not yet late)</span>
+        <span class="kpi-value" id="k-due"><span class="skeleton" style="width:70%;height:28px"></span></span>
+        <span class="kpi-foot" id="k-due-foot"></span>
+      </article>
+      <article class="card kpi">
+        <span class="kpi-label">Overdue</span>
+        <span class="kpi-value" id="k-overdue"><span class="skeleton" style="width:60%;height:28px"></span></span>
+        <span class="kpi-foot" id="k-overdue-foot"></span>
+      </article>
+      <article class="card kpi">
+        <span class="kpi-label">Monthly goal</span>
+        <span class="kpi-value" id="k-goal"><span class="skeleton" style="width:50%;height:28px"></span></span>
+        <div class="progress" role="progressbar" aria-label="Goal progress" aria-valuemin="0" aria-valuemax="100" id="k-goal-bar"><span style="width:0"></span></div>
+        <div class="goal-meta"><span id="k-goal-done"></span><span id="k-goal-target"></span></div>
+      </article>
+    </section>
+
+    <section class="split">
+      <article class="card">
+        <div class="card-header"><h2>Collected per day</h2><span class="muted small">This period vs previous</span></div>
+        <div class="card-body"><div id="trend"><span class="skeleton" style="height:240px"></span></div></div>
+      </article>
+      <article class="card">
+        <div class="card-header"><h2>By plan</h2><span class="muted small">Collected</span></div>
+        <div class="card-body"><div id="plans"><span class="skeleton" style="height:200px"></span></div></div>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Recent payments</h2><a class="small" href="../business/payment-tracker.html">View all</a></div>
+      <div class="card-body"><ul class="list feed" id="feed"></ul></div>
+    </section>
+    <p class="updated" id="updated" aria-live="polite"></p>
+  </div>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "KPI dashboard — implementation",
+  "catalogId": "kpi-cards",
+  "summary": "Headline numbers with period comparison, a goal meter, a trend chart and an activity feed. All numbers come from ONE server call so they always agree.",
+  "contexts": ["Web app (best: room for a grid)", "Modal dialog in Sheets (1000×680)", "Sidebar only for 1–2 KPIs (300 px wide)"],
+  "services": ["SpreadsheetApp (one getValues() per table)", "CacheService (cache the aggregate for 5–10 min)", "HtmlService (template + include())"],
+  "server": ["api('dashboard.kpis', { range: '30d' }) → { kpis, collectedByDay, previousByDay, byPlan, recent }", "templates/data/AppRoutes.gs → dashboardKpis_()"],
+  "client": ["gasRun() promise wrapper", "Skeletons on first load; .is-refreshing keeps the frame on refetch", "Charts.line / Charts.bar with table view", "Intl.NumberFormat for ₹ and compact numbers"],
+  "files": ["Api.gs", "AppRoutes.gs", "Db.gs", "Index.html", "UiKit.html", "Dashboard.html (this page's script)"],
+  "production": ["Compute aggregates server-side with Db.all() (never paginate aggregates)", "Return ISO date strings, not Date objects", "Cache with CacheService keyed by range (≤100 KB per key)", "Show 'last updated' and a manual refresh instead of auto-polling"],
+  "limits": ["A sheet with 50k+ rows makes each call slow; pre-aggregate on a schedule into a summary sheet", "google.script.run calls are asynchronous and can complete out of order — ignore stale responses (see requestSeq)"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/charts.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (in production: AppRoutes.gs) ---------------- */
+(function () {
+  const r = MockData.rng(42);
+  const plans = ['Monthly coaching', 'Quarterly program', 'Group sessions', 'Assessment'];
+  MockServer.routes({
+    'dashboard.kpis': function (p, flags) {
+      const days = p.range === '7d' ? 7 : p.range === '90d' ? 90 : p.range === 'mtd' ? new Date().getDate() : 30;
+      if (flags.empty) return { empty: true, days: days };
+      const series = function (seed, scale) {
+        const rr = MockData.rng(seed + days);
+        return Array.from({ length: days }, function (_, i) { return Math.round((18000 + 9000 * Math.sin(i / 3) + rr() * 14000) * scale / 100) * 100; });
+      };
+      const current = series(1, 1), previous = series(2, 0.86);
+      const sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+      const people = MockData.people(12, 3);
+      return {
+        days: days,
+        x: Array.from({ length: days }, function (_, i) { return MockData.day(i - days + 1); }),
+        collectedByDay: current,
+        previousByDay: previous,
+        kpis: {
+          collected: sum(current), collectedPrev: sum(previous),
+          due: 412000 + days * 900, dueCount: 38,
+          overdue: 96500, overdueCount: 11,
+          goal: 1500000, goalDone: sum(current.slice(-new Date().getDate()))
+        },
+        byPlan: plans.map(function (name, i) { return { plan: name, amount: Math.round((sum(current) * [0.46, 0.27, 0.18, 0.09][i]) / 100) * 100 }; }),
+        recent: people.slice(0, 6).map(function (pp, i) {
+          return { name: pp.name, plan: plans[i % plans.length], amount: [4999, 12999, 2499, 7999, 4999, 1999][i], method: ['UPI', 'Card', 'UPI', 'Netbanking', 'UPI', 'Card'][i], at: new Date(Date.now() - (i * 47 + 5) * 60000).toISOString() };
+        })
+      };
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC (in production: Dashboard.html <script>) ---------------- */
+(function () {
+  KitShell.mount({ active: 'dashboard-kpi', title: 'KPI overview' });
+  const $ = UI.$;
+  const money = function (n) { return UI.format.money(n); };
+  let trendChart = null, planChart = null, loadedOnce = false, requestSeq = 0;
+  let range = '30d';
+
+  $('#refresh .icon-slot').replaceWith(UI.icon('refresh'));
+  UI.$$('#range button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      UI.$$('#range button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      range = b.dataset.range;
+      load();
+    });
+  });
+  $('#refresh').addEventListener('click', function () { load(); });
+  document.addEventListener('mock:reload', function () { load(); });
+
+  function delta(cur, prev) {
+    if (!prev) return UI.h('span', { class: 'delta flat' }, '—');
+    const d = (cur - prev) / prev;
+    const cls = d > 0.005 ? 'up' : d < -0.005 ? 'down' : 'flat';
+    return UI.h('span', { class: 'delta ' + cls }, (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + Math.abs(d * 100).toFixed(1) + '%');
+  }
+
+  function render(data) {
+    $('#error').hidden = true;
+    // The empty state has its own box, so the KPI markup survives and the next load can fill it again.
+    $('#empty').hidden = !data.empty;
+    $('#content').hidden = !!data.empty;
+    if (data.empty) {
+      UI.mount($('#empty'), UI.emptyState('No payments in this period', 'Payments appear here as soon as they are recorded in the Payments sheet.', { label: 'Add a payment', onClick: function () { MockServer.navigate('../business/payment-tracker.html'); } }));
+      return;
+    }
+    const k = data.kpis;
+    UI.mount($('#k-collected'), money(k.collected));
+    UI.mount($('#k-collected-delta'), delta(k.collected, k.collectedPrev));
+    Charts.sparkline($('#k-spark'), data.collectedByDay.slice(-14), { width: 160, height: 30, label: 'Last 14 days of collections' });
+    UI.mount($('#k-due'), money(k.due));
+    UI.mount($('#k-due-foot'), k.dueCount + ' invoices');
+    UI.mount($('#k-overdue'), money(k.overdue));
+    UI.mount($('#k-overdue-foot'), UI.badge(k.overdueCount + ' customers', 'danger'));
+    // goal is null until the Script Property SETTING_MONTHLY_GOAL is set (see dashboardKpis_).
+    const pct = k.goal ? Math.min(100, Math.round((k.goalDone / k.goal) * 100)) : 0;
+    UI.mount($('#k-goal'), k.goal ? pct + '%' : 'No goal set');
+    $('#k-goal-bar').setAttribute('aria-valuenow', String(pct));
+    $('#k-goal-bar span').style.width = pct + '%';
+    UI.mount($('#k-goal-done'), money(k.goalDone) + ' collected this month');
+    UI.mount($('#k-goal-target'), k.goal ? 'of ' + money(k.goal) : 'Script Property SETTING_MONTHLY_GOAL');
+
+    const xFmt = function (iso) { return UI.format.date(iso, { day: 'numeric', month: 'short' }); };
+    const lineOpts = { x: data.x, xFormat: xFmt, format: Charts.compact, area: true, title: 'Collected per day',
+      series: [{ name: 'This period', values: data.collectedByDay }, { name: 'Previous period', values: data.previousByDay }] };
+    trendChart = trendChart ? trendChart.update(lineOpts) : Charts.line($('#trend'), lineOpts);
+    const barOpts = { horizontal: true, categories: data.byPlan.map(function (p) { return p.plan; }), series: [{ name: 'Collected', values: data.byPlan.map(function (p) { return p.amount; }) }], title: 'Collected by plan' };
+    planChart = planChart ? planChart.update(barOpts) : Charts.bar($('#plans'), barOpts);
+
+    UI.mount($('#feed'), data.recent.map(function (p) {
+      return UI.h('li', null, UI.avatar(p.name),
+        UI.h('div', { style: { minWidth: 0 } }, UI.h('div', { style: { fontWeight: 600 } }, p.name), UI.h('div', { class: 'muted small' }, p.plan + ' · ' + p.method + ' · ' + UI.format.relative(p.at))),
+        UI.h('span', { class: 'amount num' }, money(p.amount)));
+    }));
+    UI.mount($('#updated'), 'Updated ' + new Date().toLocaleTimeString(UI.format.locale(), { hour: 'numeric', minute: '2-digit' }));
+  }
+
+  function load() {
+    const seq = ++requestSeq; // google.script.run responses can arrive out of order
+    if (loadedOnce) $('#content').classList.add('is-refreshing');
+    const refresh = $('#refresh');
+    return UI.busy(refresh, gasRun('dashboard.kpis', { range: range }), 'Refreshing…').then(function (data) {
+      if (seq !== requestSeq) return;
+      loadedOnce = true;
+      render(data);
+    }).catch(function (err) {
+      if (seq !== requestSeq) return;
+      if (!loadedOnce) {
+        $('#content').hidden = true;
+        UI.mount($('#error'), UI.errorState(err, load));
+        $('#error').hidden = false;
+      } else {
+        UI.toast(err.message, { type: 'danger', action: { label: 'Retry', onClick: load } });
+      }
+    }).finally(function () {
+      $('#content').classList.remove('is-refreshing');
+    });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

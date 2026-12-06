@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>Secret vault & password locker — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .vault-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+  .secret-box { font-family: monospace; font-size: 14px; background: var(--surface-2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .badge-category { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 600; text-transform: uppercase; }
+  .cat-db { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
+  .cat-server { background: rgba(16, 185, 129, 0.15); color: #059669; }
+  .cat-saas { background: rgba(245, 158, 11, 0.15); color: #d97706; }
+  .cat-office { background: rgba(139, 92, 246, 0.15); color: #7c3aed; }
+  .strength-meter { height: 4px; border-radius: 2px; background: var(--border); margin-top: 4px; overflow: hidden; }
+  .strength-meter div { height: 100%; border-radius: 2px; }
+  .strength-high { width: 100%; background: var(--success); }
+  .strength-med { width: 60%; background: var(--warning); }
+  .strength-low { width: 30%; background: var(--danger); }
+  .reveal-card { border: 2px dashed var(--primary); background: var(--surface-2); padding: 16px; border-radius: var(--radius); text-align: center; }
+  .countdown-timer { font-weight: 700; color: var(--danger); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Records</li><li aria-current="page">Vault</li></ol></nav>
+      <h1>Secret vault & password locker</h1>
+      <p>Zero-trust AES-256 envelope encryption. Plaintext is decrypted in memory and never stored in plain cells.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="btn-export-backup">Backup archive</button>
+      <button type="button" class="btn btn-primary" id="btn-add-secret">Add credential</button>
+    </div>
+  </div>
+
+  <section class="grid grid-4" aria-label="Vault metrics" style="margin-bottom:16px">
+    <article class="card kpi"><span class="kpi-label">Stored secrets</span><span class="kpi-value num" id="k-total">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Needs rotation (&gt;90d)</span><span class="kpi-value num" id="k-rotation">—</span><span class="kpi-foot" id="k-rotation-note"></span></article>
+    <article class="card kpi"><span class="kpi-label">Active departments</span><span class="kpi-value num" id="k-departments">—</span></article>
+    <article class="card kpi"><span class="kpi-label">Audit accesses today</span><span class="kpi-value num" id="k-audit">—</span></article>
+  </section>
+
+  <!-- MOCKUP ONLY: Role Switcher for preview -->
+  <div class="panel row-between" style="margin-bottom:16px; border-left: 4px solid var(--primary);">
+    <div class="small">
+      <strong>Active Preview Role:</strong>
+      <span class="muted">Access is restricted by department boundary and RBAC policy.</span>
+    </div>
+    <div class="row">
+      <select class="select" id="role-switcher" style="width: auto;">
+        <option value="super_admin">Super Admin (All Depts)</option>
+        <option value="dept_admin">Dept Admin (Engineering)</option>
+        <option value="member">Member (Engineering)</option>
+        <option value="auditor">Auditor (Audit Log Only)</option>
+      </select>
+    </div>
+  </div>
+  <!-- /MOCKUP ONLY -->
+
+  <section class="card">
+    <div class="tabs" role="tablist" aria-label="Vault views" style="padding:0 12px">
+      <button type="button" role="tab" aria-selected="true" class="tab active" data-target="tab-credentials">Credentials</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-target="tab-audit">Access audit log</button>
+    </div>
+
+    <!-- Credentials Pane -->
+    <div id="tab-credentials" class="tab-pane active stack-sm" style="padding:16px">
+      <div class="row-between" style="flex-wrap:wrap; gap:8px">
+        <div class="row" style="flex:1; min-width:260px">
+          <input type="search" class="input" id="search-vault" placeholder="Search by title, username, or tag...">
+          <select class="select" id="filter-cat" style="width:auto">
+            <option value="">All categories</option>
+            <option value="Database">Database</option>
+            <option value="Server / SSH">Server / SSH</option>
+            <option value="SaaS / API Key">SaaS / API Key</option>
+            <option value="Office Account">Office Account</option>
+          </select>
+          <select class="select" id="filter-dept" style="width:auto">
+            <option value="">All departments</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Finance">Finance</option>
+            <option value="Operations">Operations</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:12px">
+        <table class="table table-stack" id="vault-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Username / Key</th>
+              <th>Department</th>
+              <th>Last rotated</th>
+              <th>Strength</th>
+              <th class="col-actions"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="vault-body"></tbody>
+        </table>
+      </div>
+      <div class="card-footer"><span class="muted small" id="vault-count"></span></div>
+    </div>
+
+    <!-- Audit Log Pane -->
+    <div id="tab-audit" class="tab-pane stack-sm" style="padding:16px">
+      <p class="muted small">Immutable append-only log. Plaintext passwords are strictly redacted from audit records.</p>
+      <div class="table-wrap">
+        <table class="table" id="audit-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Secret title</th>
+              <th>Department</th>
+              <th>Payload</th>
+            </tr>
+          </thead>
+          <tbody id="audit-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ephemeral Secret Reveal Modal / Drawer -->
+  <dialog id="reveal-dialog" class="dialog" style="max-width:440px">
+    <div class="dialog-header">
+      <h2 id="reveal-title">Decrypted credential</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-close-reveal">✕</button>
+    </div>
+    <div class="dialog-body stack-sm">
+      <div class="muted small" id="reveal-dept"></div>
+      <div class="field">
+        <label class="label">Username / Identity</label>
+        <input type="text" class="input" id="reveal-user" readonly style="font-family:monospace">
+      </div>
+      <div class="field">
+        <label class="label">Secret password / API Key</label>
+        <div class="row">
+          <input type="password" class="input" id="reveal-pass" readonly style="font-family:monospace; font-weight:700">
+          <button type="button" class="btn" id="btn-copy-secret">Copy</button>
+        </div>
+      </div>
+      <div class="reveal-card">
+        <div class="small">Concealing in <span class="countdown-timer" id="reveal-countdown">15s</span></div>
+        <div class="muted small" style="margin-top:4px">Clipboard auto-clears 30 seconds after copy.</div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add / Rotate Secret Dialog -->
+  <dialog id="edit-dialog" class="dialog" style="max-width:500px">
+    <form id="vault-form" class="stack-sm" novalidate>
+      <div class="dialog-header">
+        <h2 id="edit-dialog-title">Add credential</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-edit">✕</button>
+      </div>
+      <div class="dialog-body stack-sm">
+        <input type="hidden" id="edit-id" name="id">
+        <div class="field">
+          <label class="label" for="edit-title">Title</label>
+          <input type="text" class="input" id="edit-title" name="title" required placeholder="e.g. Production PostgreSQL DB">
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label class="label" for="edit-cat">Category</label>
+            <select class="select" id="edit-cat" name="category" required>
+              <option value="Database">Database</option>
+              <option value="Server / SSH">Server / SSH</option>
+              <option value="SaaS / API Key">SaaS / API Key</option>
+              <option value="Office Account">Office Account</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="edit-dept">Department</label>
+            <select class="select" id="edit-dept" name="department" required>
+              <option value="Engineering">Engineering</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Finance">Finance</option>
+              <option value="Operations">Operations</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="edit-username">Username / Access Key ID</label>
+          <input type="text" class="input" id="edit-username" name="username" placeholder="admin / svc-pipeline">
+        </div>
+        <div class="field">
+          <div class="row-between">
+            <label class="label" for="edit-secret">Secret / Password</label>
+            <button type="button" class="btn btn-link btn-sm" id="btn-gen-pass">Generate strong</button>
+          </div>
+          <input type="text" class="input" id="edit-secret" name="secret" required style="font-family:monospace">
+        </div>
+        <div class="field">
+          <label class="label" for="edit-notes">Notes / Host IP</label>
+          <textarea class="textarea" id="edit-notes" name="notes" rows="2" placeholder="Port, server hostname, rotation instructions..."></textarea>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn" id="btn-cancel-edit">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-vault">Save & Encrypt</button>
+      </div>
+    </form>
+  </dialog>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "Secret vault & password locker — implementation",
+  "catalogId": "encrypted-vault",
+  "summary": "Zero-trust envelope encrypted secret manager inside Google Sheets. AES-256-CBC with PBKDF2 key derivation and Encrypt-then-MAC authentication. Secrets are decrypted in memory only and protected by 15s auto-hide and 30s clipboard wiping.",
+  "contexts": ["Web app for team staff", "Modal dialog inside spreadsheet"],
+  "services": ["CryptoService.gs (AES-256-CBC, PBKDF2, HMAC-SHA256)", "CredentialService.gs (RBAC department filtering)", "AuditService.gs (redacted access logs)", "LockService.getScriptLock()"],
+  "server": ["api('vault.list', { department, category })", "api('vault.reveal', { id }) -> { username, secret } with audit log", "api('vault.save', { title, category, department, username, secret, notes })", "api('vault.delete', { id })", "api('vault.audit')"],
+  "client": ["15-second ephemeral reveal countdown timer", "30-second clipboard clearing via navigator.clipboard.writeText(' ')", "Client-side strong password generator", "Department boundary enforcement"],
+  "files": ["Schemas.gs (Credentials, VaultAudit)", "modules/Vault.gs", "CryptoService.gs", "CredentialService.gs", "AuditService.gs", "PageVault.html"],
+  "production": ["Store master secret key in Script Properties (VAULT_MASTER_KEY), never in sheet cells", "Enforce department access boundaries: non-admins only see credentials belonging to their assigned department", "Redact all secret values before writing to audit sheet", "Keep Google Sheet column holding ciphertext formatted as Plain Text (@) to prevent date coercion"],
+  "limits": ["Script Properties: 9 KB per property value", "Execution budget: 6 minutes (PBKDF2 10,000 iterations takes ~25ms on V8)", "Drive backups: maintain weekly encrypted JSON snapshots in Drive folder"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK DATA & ROUTES ---------------- */
+(function () {
+  const r = MockData.rng(42);
+
+  let mockSecrets = [
+    { id: 'sec_1', title: 'Production PostgreSQL Cluster', category: 'Database', username: 'postgres_admin', department: 'Engineering', lastRotatedAt: '2026-10-15', strength: 'high', secret: 'pG_99#kLm$8829!xQ', notes: 'db-prod.internal.vpc:5432' },
+    { id: 'sec_2', title: 'AWS Production Root Key', category: 'Server / SSH', username: 'AKIA_DEMO_KEY_EXAMPLE', department: 'Engineering', lastRotatedAt: '2026-07-10', strength: 'high', secret: 'demo-aws-key-example', notes: 'Rotate every 90 days' },
+    { id: 'sec_3', title: 'Stripe Live Secret Key', category: 'SaaS / API Key', username: 'sk_test_app', department: 'Finance', lastRotatedAt: '2026-09-01', strength: 'high', secret: 'sk_test_demo_0011223344', notes: 'Payment webhook relay' },
+    { id: 'sec_4', title: 'Hostinger Outreach Mailer', category: 'SaaS / API Key', username: 'outreach@example.com', department: 'Marketing', lastRotatedAt: '2026-10-28', strength: 'med', secret: 'Hst_Mailer#2026!Go', notes: 'Hostinger REST Mail API token' },
+    { id: 'sec_5', title: 'Office 365 Shared Helpdesk', category: 'Office Account', username: 'support@example.com', department: 'Operations', lastRotatedAt: '2026-06-12', strength: 'low', secret: 'HelpDesk2026!', notes: 'Needs urgent rotation' }
+  ];
+
+  let mockAudits = [
+    { timestamp: new Date(Date.now() - 3600000).toISOString(), actor: 'alex@example.com', action: 'VIEW_SECRET', title: 'Production PostgreSQL Cluster', department: 'Engineering', payload: '[REDACTED]' },
+    { timestamp: new Date(Date.now() - 7200000).toISOString(), actor: 'sara@example.com', action: 'VIEW_SECRET', title: 'Stripe Live Secret Key', department: 'Finance', payload: '[REDACTED]' },
+    { timestamp: new Date(Date.now() - 86400000).toISOString(), actor: 'alex@example.com', action: 'ROTATE_SECRET', title: 'Hostinger Outreach Mailer', department: 'Marketing', payload: '[REDACTED]' }
+  ];
+
+  let currentRole = 'super_admin';
+
+  MockServer.routes({
+    'vault.list': function (params) {
+      let filtered = mockSecrets.slice();
+      if (currentRole === 'dept_admin' || currentRole === 'member') {
+        filtered = filtered.filter(s => s.department === 'Engineering');
+      }
+      if (params.category) {
+        filtered = filtered.filter(s => s.category === params.category);
+      }
+      if (params.department && currentRole === 'super_admin') {
+        filtered = filtered.filter(s => s.department === params.department);
+      }
+      if (params.search) {
+        const q = params.search.toLowerCase();
+        filtered = filtered.filter(s => s.title.toLowerCase().includes(q) || s.username.toLowerCase().includes(q));
+      }
+
+      // Check rotation (>90 days)
+      const now = Date.now();
+      const needsRot = mockSecrets.filter(s => {
+        const diff = (now - new Date(s.lastRotatedAt).getTime()) / (1000 * 60 * 60 * 24);
+        return diff > 90;
+      }).length;
+
+      return {
+        secrets: filtered.map(s => ({
+          id: s.id,
+          title: s.title,
+          category: s.category,
+          username: s.username,
+          department: s.department,
+          lastRotatedAt: s.lastRotatedAt,
+          strength: s.strength
+        })),
+        metrics: {
+          total: mockSecrets.length,
+          needsRotation: needsRot,
+          departments: 4,
+          auditCount: mockAudits.length
+        }
+      };
+    },
+
+    'vault.reveal': function (params) {
+      if (currentRole === 'auditor') {
+        throw new Error('Auditor role is restricted to audit log inspection. Plaintext access denied.');
+      }
+      const item = mockSecrets.find(s => s.id === params.id);
+      if (!item) throw new Error('Secret not found');
+      if ((currentRole === 'dept_admin' || currentRole === 'member') && item.department !== 'Engineering') {
+        throw new Error('Access denied: cross-department secret viewing forbidden');
+      }
+
+      // Record audit
+      mockAudits.unshift({
+        timestamp: new Date().toISOString(),
+        actor: 'user@example.com',
+        action: 'VIEW_SECRET',
+        title: item.title,
+        department: item.department,
+        payload: '[REDACTED]'
+      });
+
+      return {
+        id: item.id,
+        title: item.title,
+        username: item.username,
+        department: item.department,
+        secret: item.secret
+      };
+    },
+
+    'vault.save': function (data) {
+      if (currentRole === 'member' || currentRole === 'auditor') {
+        throw new Error('Unauthorized: only super_admin and dept_admin can save credentials');
+      }
+      if (data.id) {
+        const idx = mockSecrets.findIndex(s => s.id === data.id);
+        if (idx !== -1) {
+          mockSecrets[idx].title = data.title;
+          mockSecrets[idx].category = data.category;
+          mockSecrets[idx].department = data.department;
+          mockSecrets[idx].username = data.username;
+          if (data.secret) {
+            mockSecrets[idx].secret = data.secret;
+            mockSecrets[idx].lastRotatedAt = new Date().toISOString().slice(0, 10);
+          }
+          mockSecrets[idx].notes = data.notes;
+        }
+      } else {
+        const newSec = {
+          id: 'sec_' + (mockSecrets.length + 1),
+          title: data.title,
+          category: data.category,
+          username: data.username,
+          department: data.department,
+          lastRotatedAt: new Date().toISOString().slice(0, 10),
+          strength: data.secret.length > 15 ? 'high' : 'med',
+          secret: data.secret,
+          notes: data.notes
+        };
+        mockSecrets.push(newSec);
+      }
+      mockAudits.unshift({
+        timestamp: new Date().toISOString(),
+        actor: 'user@example.com',
+        action: data.id ? 'UPDATE_SECRET' : 'CREATE_SECRET',
+        title: data.title,
+        department: data.department,
+        payload: '[REDACTED]'
+      });
+      return { success: true };
+    },
+
+    'vault.delete': function (params) {
+      if (currentRole !== 'super_admin') {
+        throw new Error('Only super_admin can permanently delete credentials');
+      }
+      const item = mockSecrets.find(s => s.id === params.id);
+      mockSecrets = mockSecrets.filter(s => s.id !== params.id);
+      if (item) {
+        mockAudits.unshift({
+          timestamp: new Date().toISOString(),
+          actor: 'user@example.com',
+          action: 'DELETE_SECRET',
+          title: item.title,
+          department: item.department,
+          payload: '[REDACTED]'
+        });
+      }
+      return { success: true };
+    },
+
+    'vault.audit': function () {
+      return { audits: mockAudits };
+    }
+  });
+
+  window.__setMockRole = function (role) {
+    currentRole = role;
+  };
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  let revealTimer = null;
+
+  function loadVault() {
+    const search = document.getElementById('search-vault').value;
+    const cat = document.getElementById('filter-cat').value;
+    const dept = document.getElementById('filter-dept').value;
+
+    gasRun('vault.list', { search: search, category: cat, department: dept })
+      .then(function (res) {
+        document.getElementById('k-total').textContent = res.metrics.total;
+        document.getElementById('k-rotation').textContent = res.metrics.needsRotation;
+        document.getElementById('k-departments').textContent = res.metrics.departments;
+        document.getElementById('k-audit').textContent = res.metrics.auditCount;
+
+        const tbody = UI.clear(document.getElementById('vault-body'));
+
+        if (!res.secrets.length) {
+          tbody.appendChild(UI.h('tr', null, UI.h('td', { colspan: 7, class: 'text-center muted', style: 'padding:24px' }, 'No credentials match filter criteria')));
+          document.getElementById('vault-count').textContent = '0 credentials';
+          return;
+        }
+
+        res.secrets.forEach(function (sec) {
+          const catClass = sec.category.includes('DB') || sec.category === 'Database' ? 'cat-db' :
+                           sec.category.includes('SSH') ? 'cat-server' :
+                           sec.category.includes('API') ? 'cat-saas' : 'cat-office';
+
+          const strengthClass = 'strength-' + sec.strength;
+
+          const tr = UI.h('tr', null,
+            UI.h('td', null, UI.h('strong', null, sec.title)),
+            UI.h('td', null, UI.h('span', { class: 'badge-category ' + catClass }, sec.category)),
+            UI.h('td', null, UI.h('code', null, sec.username || '—')),
+            UI.h('td', null, sec.department),
+            UI.h('td', null, sec.lastRotatedAt),
+            UI.h('td', null, UI.h('div', { class: 'strength-meter' }, UI.h('div', { class: strengthClass }))),
+            UI.h('td', { class: 'col-actions' },
+              UI.h('button', { type: 'button', class: 'btn btn-sm btn-reveal', dataset: { id: sec.id } }, 'Reveal'),
+              UI.h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-del', dataset: { id: sec.id } }, 'Delete')
+            )
+          );
+
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('vault-count').textContent = res.secrets.length + ' credentials shown';
+      })
+      .catch(function (err) {
+        UI.toast(err.message, 'error');
+      });
+  }
+
+  function loadAudit() {
+    gasRun('vault.audit')
+      .then(function (res) {
+        const tbody = UI.clear(document.getElementById('audit-body'));
+        res.audits.forEach(function (a) {
+          const tr = UI.h('tr', null,
+            UI.h('td', null, new Date(a.timestamp).toLocaleString()),
+            UI.h('td', null, UI.h('code', null, a.actor)),
+            UI.h('td', null, UI.h('span', { class: 'badge' }, a.action)),
+            UI.h('td', null, a.title),
+            UI.h('td', null, a.department),
+            UI.h('td', null, UI.h('code', { style: 'color:var(--text-muted)' }, a.payload))
+          );
+          tbody.appendChild(tr);
+        });
+      })
+      .catch(function (err) {
+        UI.toast(err.message, 'error');
+      });
+  }
+
+  // Handle Reveal Click
+  document.getElementById('vault-body').addEventListener('click', function (e) {
+    const revealBtn = e.target.closest('.btn-reveal');
+    const delBtn = e.target.closest('.btn-del');
+
+    if (revealBtn) {
+      const id = revealBtn.getAttribute('data-id');
+      gasRun('vault.reveal', { id: id })
+        .then(function (res) {
+          document.getElementById('reveal-title').textContent = res.title;
+          document.getElementById('reveal-dept').textContent = 'Department: ' + res.department;
+          document.getElementById('reveal-user').value = res.username || '—';
+          document.getElementById('reveal-pass').value = res.secret;
+          document.getElementById('reveal-pass').type = 'text';
+
+          const dialog = document.getElementById('reveal-dialog');
+          if (dialog.showModal) dialog.showModal();
+          else dialog.setAttribute('open', 'true');
+
+          let seconds = 15;
+          const countdown = document.getElementById('reveal-countdown');
+          countdown.textContent = seconds + 's';
+          if (revealTimer) clearInterval(revealTimer);
+
+          revealTimer = setInterval(function () {
+            seconds--;
+            if (seconds <= 0) {
+              clearInterval(revealTimer);
+              document.getElementById('reveal-pass').value = '••••••••••••••••';
+              document.getElementById('reveal-pass').type = 'password';
+              countdown.textContent = 'Expired (concealed)';
+            } else {
+              countdown.textContent = seconds + 's';
+            }
+          }, 1000);
+        })
+        .catch(function (err) {
+          UI.toast(err.message, 'error');
+        });
+    }
+
+    if (delBtn) {
+      const id = delBtn.getAttribute('data-id');
+      if (confirm('Permanently delete this encrypted credential from the vault?')) {
+        gasRun('vault.delete', { id: id })
+          .then(function () {
+            UI.toast('Credential removed');
+            loadVault();
+          })
+          .catch(function (err) {
+            UI.toast(err.message, 'error');
+          });
+      }
+    }
+  });
+
+  // Clipboard copy with 30s auto-clear notification
+  document.getElementById('btn-copy-secret').addEventListener('click', function () {
+    const val = document.getElementById('reveal-pass').value;
+    if (!val || val.startsWith('•••')) return;
+    navigator.clipboard.writeText(val).then(function () {
+      UI.toast('Copied! Clipboard will auto-clear in 30 seconds.');
+      setTimeout(function () {
+        navigator.clipboard.writeText(' ');
+      }, 30000);
+    });
+  });
+
+  // Tabs
+  document.querySelectorAll('.tabs .tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      const targetId = tab.getAttribute('data-target');
+      document.getElementById(targetId).classList.add('active');
+      if (targetId === 'tab-audit') loadAudit();
+      else loadVault();
+    });
+  });
+
+  // Password Generator
+  document.getElementById('btn-gen-pass').addEventListener('click', function () {
+    const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%^&*()_+';
+    let pass = '';
+    for (let i = 0; i < 20; i++) {
+      pass += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    document.getElementById('edit-secret').value = pass;
+  });
+
+  // Modal open/close
+  document.getElementById('btn-add-secret').addEventListener('click', function () {
+    document.getElementById('vault-form').reset();
+    document.getElementById('edit-id').value = '';
+    document.getElementById('edit-dialog-title').textContent = 'Add credential';
+    const d = document.getElementById('edit-dialog');
+    if (d.showModal) d.showModal(); else d.setAttribute('open', 'true');
+  });
+
+  function closeDialogs() {
+    if (revealTimer) clearInterval(revealTimer);
+    document.getElementById('reveal-dialog').close();
+    document.getElementById('edit-dialog').close();
+  }
+  document.getElementById('btn-close-reveal').addEventListener('click', closeDialogs);
+  document.getElementById('btn-close-edit').addEventListener('click', closeDialogs);
+  document.getElementById('btn-cancel-edit').addEventListener('click', closeDialogs);
+
+  // Form submit
+  document.getElementById('vault-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const data = {
+      id: document.getElementById('edit-id').value,
+      title: document.getElementById('edit-title').value,
+      category: document.getElementById('edit-cat').value,
+      department: document.getElementById('edit-dept').value,
+      username: document.getElementById('edit-username').value,
+      secret: document.getElementById('edit-secret').value,
+      notes: document.getElementById('edit-notes').value
+    };
+    gasRun('vault.save', data)
+      .then(function () {
+        closeDialogs();
+        UI.toast('Credential encrypted and saved');
+        loadVault();
+      })
+      .catch(function (err) {
+        UI.toast(err.message, 'error');
+      });
+  });
+
+  // Search & Filters
+  document.getElementById('search-vault').addEventListener('input', UI.debounce(loadVault, 250));
+  document.getElementById('filter-cat').addEventListener('change', loadVault);
+  document.getElementById('filter-dept').addEventListener('change', loadVault);
+
+  // Preview Role Switcher
+  const roleSelect = document.getElementById('role-switcher');
+  if (roleSelect) {
+    roleSelect.addEventListener('change', function () {
+      window.__setMockRole(this.value);
+      loadVault();
+    });
+  }
+
+  // Mount Shell
+  KitShell.mount({ active: 'encrypted-vault', title: 'Secret vault & password locker' });
+  loadVault();
+})();
+</script>
+</body>
+</html>

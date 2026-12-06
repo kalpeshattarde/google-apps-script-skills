@@ -1,0 +1,7 @@
+{
+  "$comment": "DEV environment overrides: never sends real emails or external API requests.",
+  "environment": "dev",
+  "data": "synthetic",
+  "allowRealSends": false,
+  "settings": {}
+}

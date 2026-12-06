@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kit-root" content="../../">
+<title>File uploads & CSV import — Kit UI mockup</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+  .dropzone { border: 2px dashed var(--border-strong); border-radius: var(--radius-lg); padding: 32px 16px; text-align: center; background: var(--surface); cursor: pointer; transition: border-color .15s, background .15s; }
+  .dropzone:hover, .dropzone.is-over { border-color: var(--primary); background: var(--primary-soft); }
+  .dropzone:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .file:last-child { border-bottom: 0; }
+  .file .ext { width: 36px; height: 36px; border-radius: 8px; background: var(--surface-2); display: grid; place-items: center; font-size: 10px; font-weight: 700; color: var(--text-2); text-transform: uppercase; }
+  .mapping { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .preview td.bad { background: var(--danger-soft); }
+  .preview td { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li>Forms & files</li><li aria-current="page">Uploads</li></ol></nav>
+      <h1>File uploads & CSV import</h1>
+      <p>Upload documents to a Drive folder, or import customers from a CSV with column mapping and validation.</p>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Upload or import" style="margin-bottom:16px">
+    <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="tab-upload" data-tab="upload">Upload to Drive</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-csv" data-tab="csv">Import CSV</button>
+  </div>
+
+  <section id="tab-upload" class="split">
+    <div class="stack">
+      <div class="dropzone" id="drop" role="button" tabindex="0" aria-describedby="drop-help">
+        <div style="font-size:28px" aria-hidden="true">⇪</div>
+        <strong>Drop files here or click to choose</strong>
+        <p class="muted small" id="drop-help" style="margin:6px 0 0">PDF, JPG or PNG · up to 5 MB each in this demo · files go to <code>Clients/Uploads</code> in Drive</p>
+        <input type="file" id="picker" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
+      </div>
+      <section class="card"><div class="card-header"><h2>Upload queue</h2><span class="muted small" id="queue-count"></span></div><div class="card-body" id="queue"><p class="muted small" style="margin:0">No files yet.</p></div></section>
+    </div>
+    <section class="card"><div class="card-header"><h2>In Drive</h2></div><div class="card-body" id="uploaded"></div></section>
+  </section>
+
+  <section id="tab-csv" class="stack" hidden>
+    <div class="card card-body stack-sm">
+      <div class="row">
+        <label class="btn" for="csv-file">Choose CSV…</label><input type="file" id="csv-file" accept=".csv,text/csv" class="sr-only">
+        <button type="button" class="btn btn-ghost" id="sample">Use a sample CSV</button>
+        <span class="muted small" id="csv-name"></span>
+      </div>
+      <p class="help" style="margin:0">Parsed in the browser for the preview. The server re-validates every row (never trust the preview).</p>
+    </div>
+    <div id="csv-work"></div>
+  </section>
+</main>
+
+<script type="application/json" id="gas-notes">
+{
+  "title": "File upload & CSV import — implementation",
+  "catalogId": "file-upload-dropzone",
+  "summary": "Drag-and-drop uploads to a Drive folder and a CSV import wizard (parse → map → validate → import) with per-row error reporting.",
+  "contexts": ["Web app or modal dialog (sidebars work for small single files)", "Large files (tens of MB+) need a different path: Google Picker upload view or a resumable Drive API upload"],
+  "services": ["DriveApp.getFolderById().createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, name)) (scope: drive or drive.file)", "Utilities.parseCsv (server-side parsing alternative)", "Db.importRows → per-row Validate with a single batched write", "Jobs.gs for imports larger than a few thousand rows"],
+  "server": ["api('files.upload', { name, mimeType, size, base64 }) → { id, name, url } (validates type/size again)", "api('files.list') / api('files.trash', { id })", "api('records.import', { table, rows }) → { created, failed: [{ row, details }] }"],
+  "client": ["FileReader.readAsDataURL with onprogress for read progress; strip the data: prefix before sending", "Client-side checks are UX only — the server rejects bad types/sizes", "Column auto-mapping by header similarity; preview highlights invalid cells", "Import in chunks of 500 rows per call so each call stays well under limits"],
+  "files": ["DriveFiles.gs (upload/list/trash)", "Db.gs (importRows)", "Uploads.html"],
+  "production": ["Upload into a dedicated folder; never accept a client-provided folder id without an allowlist", "Check MIME type AND extension server-side; never serve uploaded HTML/JS back to users", "Limit file size: google.script.run's maximum payload is not documented — test your largest file and keep single-call uploads to a few MB", "Store the Drive file id, not the URL, in your sheet"],
+  "limits": ["Base64 inflates size by ~33%", "Very large files: use Picker (DocsUploadView) or a resumable upload with a narrow drive.file token — exposing ScriptApp.getOAuthToken() to the page hands the browser ALL the script's scopes", "Drive storage and per-user upload limits apply"]
+}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script>
+/* ---------------- MOCK ROUTES (production: DriveFiles.gs, Db.importRows) ---------------- */
+(function () {
+  const files = [
+    { id: 'drv_1', name: 'consent-form-aarav.pdf', mimeType: 'application/pdf', size: 182344, url: 'https://drive.google.com/file/d/EXAMPLE1/view', createdAt: MockData.day(-3) },
+    { id: 'drv_2', name: 'progress-photo-week4.jpg', mimeType: 'image/jpeg', size: 942113, url: 'https://drive.google.com/file/d/EXAMPLE2/view', createdAt: MockData.day(-1) }
+  ];
+  const ALLOWED = ['application/pdf', 'image/jpeg', 'image/png'];
+  MockServer.routes({
+    'files.list': function (p, flags) { return flags.empty ? [] : files; },
+    'files.upload': function (p) {
+      if (ALLOWED.indexOf(p.mimeType) === -1) throw MockServer.error('VALIDATION', 'File type not allowed: ' + p.mimeType);
+      const bytes = Math.floor((p.base64 || '').length * 3 / 4);
+      if (bytes > 5 * 1024 * 1024) throw MockServer.error('VALIDATION', 'File is larger than 5 MB.');
+      const f = { id: 'drv_' + Math.random().toString(36).slice(2, 8), name: p.name, mimeType: p.mimeType, size: bytes, url: 'https://drive.google.com/file/d/EXAMPLE/view', createdAt: new Date().toISOString() };
+      files.unshift(f);
+      return f;
+    },
+    'files.trash': function (p) { const i = files.findIndex(function (f) { return f.id === p.id; }); if (i < 0) throw MockServer.error('NOT_FOUND', 'File not found.'); files.splice(i, 1); return { id: p.id }; },
+    'records.import': function (p) {
+      if (!Array.isArray(p.rows) || p.rows.length > 500) throw MockServer.error('VALIDATION', 'Send 1–500 rows per call.');
+      const failed = [], seen = {};
+      let created = 0;
+      p.rows.forEach(function (r, i) {
+        const d = {};
+        if (!String(r.name || '').trim()) d.name = 'Required.';
+        if (r.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(r.email)) d.email = 'Enter a valid email address.';
+        if (r.email && seen[r.email.toLowerCase()]) d.email = 'Duplicate in file.';
+        if (r.status && ['Lead', 'Active', 'Paused', 'Churned'].indexOf(r.status) === -1) d.status = 'Choose one of: Lead, Active, Paused, Churned.';
+        if (Object.keys(d).length) failed.push({ row: (p.offset || 0) + i + 2, details: d }); else { created++; if (r.email) seen[r.email.toLowerCase()] = true; }
+      });
+      return { created: created, failed: failed };
+    }
+  });
+})();
+
+/* ---------------- PAGE LOGIC ---------------- */
+(function () {
+  KitShell.mount({ active: 'file-upload-manager', title: 'File uploads' });
+  const $ = UI.$, h = UI.h;
+  const MAX = 5 * 1024 * 1024, TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+  const size = function (b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
+  let queue = [];
+
+  // ---------- tabs
+  UI.tabs($('[role=tablist]'), function (name) { $('#tab-upload').hidden = name !== 'upload'; $('#tab-csv').hidden = name !== 'csv'; });
+
+  // ---------- uploads
+  const drop = $('#drop'), picker = $('#picker');
+  drop.addEventListener('click', function () { picker.click(); });
+  drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); picker.click(); } });
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('is-over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove('is-over'); }); });
+  drop.addEventListener('drop', function (e) { e.preventDefault(); addFiles(e.dataTransfer.files); });
+  picker.addEventListener('change', function () { addFiles(picker.files); picker.value = ''; });
+
+  function addFiles(list) {
+    Array.prototype.forEach.call(list, function (file) {
+      const item = { file: file, status: 'waiting', progress: 0, error: '' };
+      if (!TYPES[file.type]) { item.status = 'error'; item.error = 'Only PDF, JPG or PNG.'; }
+      else if (file.size > MAX) { item.status = 'error'; item.error = 'Larger than 5 MB.'; }
+      queue.push(item);
+      if (item.status === 'waiting') upload(item);
+    });
+    renderQueue();
+  }
+  function upload(item) {
+    item.status = 'reading'; item.progress = 0; item.error = ''; renderQueue();
+    const reader = new FileReader();
+    reader.onprogress = function (e) { if (e.lengthComputable) { item.progress = Math.round(e.loaded / e.total * 60); renderQueue(); } };
+    reader.onerror = function () { item.status = 'error'; item.error = 'Could not read the file.'; renderQueue(); };
+    reader.onload = function () {
+      const base64 = String(reader.result).split(',')[1]; // strip "data:<mime>;base64,"
+      item.status = 'uploading'; item.progress = 70; renderQueue();
+      gasRun('files.upload', { name: item.file.name, mimeType: item.file.type, size: item.file.size, base64: base64 }).then(function () {
+        item.status = 'done'; item.progress = 100; renderQueue(); loadDrive();
+      }).catch(function (err) { item.status = 'error'; item.error = err.message; renderQueue(); });
+    };
+    reader.readAsDataURL(item.file);
+  }
+  function renderQueue() {
+    UI.mount($('#queue-count'), queue.filter(function (q) { return q.status === 'done'; }).length + ' / ' + queue.length + ' uploaded');
+    UI.mount($('#queue'), queue.length ? queue.map(function (q) {
+      const label = { waiting: 'Waiting', reading: 'Reading…', uploading: 'Uploading…', done: 'Uploaded', error: q.error }[q.status];
+      return h('div', { class: 'file' }, h('span', { class: 'ext', 'aria-hidden': 'true' }, (q.file.name.split('.').pop() || '?').slice(0, 4)),
+        h('div', { style: { minWidth: 0 } }, h('div', { class: 'truncate', style: { fontWeight: 600 } }, q.file.name),
+          h('div', { class: 'small ' + (q.status === 'error' ? 'error-text' : 'muted') }, size(q.file.size) + ' · ' + label),
+          q.status !== 'error' && q.status !== 'done' ? h('div', { class: 'progress', style: { marginTop: '6px' }, role: 'progressbar', 'aria-label': 'Upload ' + q.file.name, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(q.progress) }, h('span', { style: { width: q.progress + '%' } })) : null),
+        q.status === 'error' && TYPES[q.file.type] && q.file.size <= MAX ? h('button', { type: 'button', class: 'btn btn-sm', on: { click: function () { upload(q); } } }, 'Retry')
+          : q.status === 'done' ? UI.badge('Done', 'success') : q.status === 'error' ? UI.badge('Rejected', 'danger') : h('span', { class: 'spinner', 'aria-hidden': 'true' }));
+    }) : h('p', { class: 'muted small', style: { margin: 0 } }, 'No files yet.'));
+  }
+  function loadDrive() {
+    gasRun('files.list').then(function (files) {
+      UI.mount($('#uploaded'), files.length ? files.map(function (f) {
+        return h('div', { class: 'file' }, h('span', { class: 'ext' }, TYPES[f.mimeType] || 'file'),
+          h('div', { style: { minWidth: 0 } }, h('a', { href: f.url, target: '_blank', rel: 'noopener', class: 'truncate', style: { display: 'block', fontWeight: 600 } }, f.name), h('div', { class: 'muted small' }, size(f.size) + ' · ' + UI.format.relative(f.createdAt))),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', 'aria-label': 'Move ' + f.name + ' to trash', on: { click: function () {
+            UI.confirm({ title: 'Move to trash?', message: f.name + ' will be moved to the Drive trash (recoverable for 30 days).', confirmText: 'Move to trash', danger: true }).then(function (yes) {
+              if (yes) gasRun('files.trash', { id: f.id }).then(function () { UI.toast('Moved to trash'); loadDrive(); }).catch(function (e) { UI.toast(e.message, { type: 'danger' }); });
+            });
+          } } }, UI.icon('trash')));
+      }) : UI.emptyState('No files in the folder', 'Uploaded files appear here.'));
+    }).catch(function (err) { UI.mount($('#uploaded'), UI.errorState(err, loadDrive)); });
+  }
+
+  // ---------- CSV import
+  const FIELDS = { name: 'Full name', email: 'Email', phone: 'Phone', city: 'City', status: 'Status', '': '— skip —' };
+  const SAMPLE = 'Name,E-mail,Mobile,City,Stage\nAnaya Kapoor,anaya.kapoor@example.com,9100000101,Pune,Lead\n"Desai, Rohan",rohan.desai@example.com,9100000102,Mumbai,Active\nMira Nair,mira.nair@,9100000103,Kochi,Active\n,ghost@example.com,9100000104,Delhi,Lead\nTara Bose,tara.bose@example.com,9100000105,Kolkata,VIP\nAnaya Kapoor,anaya.kapoor@example.com,9100000101,Pune,Lead\n';
+
+  /** RFC 4180 CSV parser (quotes, escaped quotes, CRLF). Server alternative: Utilities.parseCsv. */
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim() !== ''; }); });
+  }
+  function guess(header) {
+    const k = header.toLowerCase().replace(/[^a-z]/g, '');
+    if (/name/.test(k)) return 'name'; if (/mail/.test(k)) return 'email'; if (/phone|mobile|whatsapp/.test(k)) return 'phone';
+    if (/city|town/.test(k)) return 'city'; if (/status|stage/.test(k)) return 'status'; return '';
+  }
+  function startImport(name, text) {
+    UI.mount($('#csv-name'), name);
+    const rows = parseCsv(text);
+    if (rows.length < 2) { UI.mount($('#csv-work'), h('div', { class: 'alert alert-danger' }, h('span', { class: 'alert-icon' }, '!'), 'The file needs a header row and at least one data row.')); return; }
+    const headers = rows[0], data = rows.slice(1);
+    const map = headers.map(guess);
+    const work = $('#csv-work');
+    function records() { return data.map(function (r) { const o = {}; map.forEach(function (f, i) { if (f) o[f] = (r[i] || '').trim(); }); return o; }); }
+    function draw(errors) {
+      const bad = {};
+      (errors || []).forEach(function (e) { bad[e.row] = e.details; });
+      UI.mount(work,
+        h('section', { class: 'card' }, h('div', { class: 'card-header' }, h('h2', null, 'Map columns'), h('span', { class: 'muted small' }, data.length + ' data rows')),
+          h('div', { class: 'card-body mapping' }, headers.map(function (hd, i) {
+            const sel = h('select', { class: 'select', id: 'map-' + i, on: { change: function () { map[i] = sel.value; draw(); } } }, Object.keys(FIELDS).map(function (f) { return h('option', { value: f, selected: map[i] === f }, FIELDS[f]); }));
+            return h('div', { class: 'field' }, h('label', { class: 'label', for: 'map-' + i }, '“' + hd + '” →'), sel);
+          }))),
+        h('section', { class: 'card' }, h('div', { class: 'card-header' }, h('h2', null, 'Preview'), errors ? UI.badge(errors.length + ' rows with errors', errors.length ? 'danger' : 'success') : h('span', { class: 'muted small' }, 'First 20 rows')),
+          h('div', { class: 'table-wrap' }, h('table', { class: 'table table-compact preview' },
+            h('thead', null, h('tr', null, h('th', null, 'Row'), Object.keys(FIELDS).filter(function (f) { return f && map.indexOf(f) !== -1; }).map(function (f) { return h('th', null, FIELDS[f]); }), errors ? h('th', null, 'Problem') : null)),
+            h('tbody', null, records().slice(0, 20).map(function (r, i) {
+              const d = bad[i + 2] || {};
+              return h('tr', null, h('td', { class: 'muted' }, String(i + 2)),
+                Object.keys(FIELDS).filter(function (f) { return f && map.indexOf(f) !== -1; }).map(function (f) { return h('td', { class: d[f] ? 'bad' : '', title: d[f] || '' }, r[f] || ''); }),
+                errors ? h('td', { class: 'small ' + (Object.keys(d).length ? 'error-text' : 'muted') }, Object.keys(d).map(function (k) { return k + ': ' + d[k]; }).join(' · ') || 'OK') : null);
+            })))),
+          h('div', { class: 'card-footer' }, h('span', { class: 'muted small' }, map.indexOf('name') === -1 ? 'Map a column to “Full name” to import.' : 'Valid rows are created; invalid rows are reported and skipped.'),
+            h('button', { type: 'button', class: 'btn btn-primary', id: 'do-import', disabled: map.indexOf('name') === -1 }, 'Import ' + data.length + ' rows'))));
+      const btn = $('#do-import');
+      if (btn) btn.addEventListener('click', function () {
+        const all = records();
+        const chunks = [];
+        for (let i = 0; i < all.length; i += 500) chunks.push(all.slice(i, i + 500));
+        let created = 0, failed = [];
+        UI.busy(btn, chunks.reduce(function (p, chunk, k) {
+          return p.then(function () { return gasRun('records.import', { table: 'Customers', rows: chunk, offset: k * 500 }).then(function (res) { created += res.created; failed = failed.concat(res.failed); }); });
+        }, Promise.resolve()), 'Importing…').then(function () {
+          UI.toast('Imported ' + created + ' customers' + (failed.length ? '; ' + failed.length + ' rows need fixing' : ''), { type: failed.length ? 'warning' : 'success' });
+          draw(failed);
+        }).catch(function (err) { UI.toast(err.message, { type: 'danger' }); });
+      });
+    }
+    draw();
+  }
+  $('#csv-file').addEventListener('change', function (e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { UI.toast('For files over 2 MB, upload to Drive and import with a background job.', { type: 'warning' }); return; }
+    const reader = new FileReader();
+    reader.onload = function () { startImport(f.name, String(reader.result)); };
+    reader.readAsText(f);
+  });
+  $('#sample').addEventListener('click', function () { startImport('sample-customers.csv', SAMPLE); });
+  document.addEventListener('mock:reload', loadDrive);
+  renderQueue(); loadDrive();
+})();
+</script>
+</body>
+</html>

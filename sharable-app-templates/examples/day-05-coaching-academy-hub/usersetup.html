@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coaching Academy Hub — Operations Manual</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-light: #f0fdfa;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --surface: #ffffff;
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: #f8fafc;
+      line-height: 1.6;
+      padding: 1.5rem;
+    }
+    .container { max-width: 860px; margin: 0 auto; background: var(--surface); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); }
+    h1 { color: var(--primary); font-size: 1.5rem; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem; color: #1e293b; }
+    p { margin-bottom: 0.75rem; font-size: 0.95rem; }
+    ul, ol { margin-left: 1.5rem; margin-bottom: 1rem; font-size: 0.95rem; }
+    li { margin-bottom: 0.35rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.5rem; background: var(--primary-light); color: var(--primary); border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
+    .callout { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 0.75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin-bottom: 1rem; font-size: 0.9rem; }
+    .table-responsive { overflow-x: auto; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.5rem 0.75rem; border: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; }
+    code { background: #f1f5f9; padding: 0.15rem 0.35rem; border-radius: 4px; font-size: 0.85rem; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎓 Coaching Academy &amp; Batch Management Hub</h1>
+    <p class="badge">AKcelerateHQ • 30 Apps in 30 Days • Day 5</p>
+
+    <div class="callout" style="margin-top: 1rem;">
+      <strong>Welcome!</strong> This operations manual guides tuition centres, coaching institutes, and training academies in configuring automated admissions, batch scheduling, penny-exact fee instalment plans, and session attendance tracking.
+    </div>
+
+    <h2>🚀 Quick Start (3-Step Setup)</h2>
+    <ol>
+      <li><strong>Run 1-Click Master Setup:</strong> Open the spreadsheet, navigate to <code>🎓 Coaching Academy</code> menu, and click <strong>1-Click Master Auto-Setup</strong>. This creates all 5 database sheets with pre-formatted headers and sample data.</li>
+      <li><strong>Open the Academy Portal:</strong> Click <strong>Open Academy Portal</strong> from the menu or deploy as a standalone Web App via <code>Extensions &gt; Apps Script &gt; Deploy</code>.</li>
+      <li><strong>Admissions &amp; Batches:</strong> Review applicant inquiries in the Admissions Pipeline tab, click <strong>Enroll</strong> to convert candidates into active students, and automatically split their fees into monthly instalments.</li>
+    </ol>
+
+    <h2>💰 Penny-Exact Fee Calculation Architecture</h2>
+    <p>
+      Standard fee calculations often suffer from floating-point rounding errors when dividing odd course fee totals by instalment counts (e.g., ₹55,000 across 3 instalments equals ₹18,333.3333...). Over hundreds of students, lost paise/cents result in spreadsheet reconciliation discrepancies.
+    </p>
+    <p>
+      Our deterministic algorithm eliminates this drift entirely:
+    </p>
+    <ul>
+      <li><code>base = Math.floor(totalAmount / numInstalments)</code></li>
+      <li><code>remainder = Math.round((totalAmount - (base * numInstalments)) * 100) / 100</code></li>
+      <li><strong>Instalment 1:</strong> Takes <code>base + remainder</code></li>
+      <li><strong>Instalments 2..N:</strong> Take <code>base</code></li>
+    </ul>
+    <p>
+      Example: ₹55,000 in 3 parts &rarr; Part 1: ₹18,334; Part 2: ₹18,333; Part 3: ₹18,333. Sum equals <strong>exactly ₹55,000.00</strong>.
+    </p>
+
+    <h2>📊 Database Sheets Reference</h2>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Sheet Name</th>
+            <th>Primary Key</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Batches</code></td>
+            <td><code>ID</code> (e.g. B-FSWD-01)</td>
+            <td>Maintains course names, faculty assignments, schedule timings, and seat capacity limits.</td>
+          </tr>
+          <tr>
+            <td><code>Admissions</code></td>
+            <td><code>ID</code> (e.g. ENQ-201)</td>
+            <td>Tracks applicant enquiries from initial lead through interview, offer, and enrolled stages.</td>
+          </tr>
+          <tr>
+            <td><code>Students</code></td>
+            <td><code>ID</code> (e.g. STU-101)</td>
+            <td>Active student roster with contact details, parent telephone, and assigned batch.</td>
+          </tr>
+          <tr>
+            <td><code>FeeInstalments</code></td>
+            <td><code>ID</code> (e.g. FEE-101)</td>
+            <td>Stores individual instalment amounts, due dates, payment status (Due, Paid, Overdue), and receipts.</td>
+          </tr>
+          <tr>
+            <td><code>Attendance</code></td>
+            <td><code>ID</code> (e.g. ATT-1001)</td>
+            <td>Session-by-session roll call recording student presence, absences, and reason remarks.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>⏰ Daily Automated Payment Reminders</h2>
+    <p>
+      To notify parents and students of upcoming fee instalments automatically:
+    </p>
+    <ol>
+      <li>In the Apps Script editor, click <strong>Triggers</strong> (alarm clock icon).</li>
+      <li>Click <strong>Add Trigger</strong>.</li>
+      <li>Select <code>sendFeeReminder</code> as the function to run.</li>
+      <li>Choose event source: <strong>Time-driven</strong> &rarr; <strong>Day timer</strong> &rarr; <strong>9am to 10am</strong>.</li>
+    </ol>
+    <p>
+      The trigger queries all instalments due within 3 days and sends personalized email notifications with online payment instructions.
+    </p>
+  </div>
+</body>
+</html>

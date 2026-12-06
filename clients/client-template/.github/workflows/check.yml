@@ -1,0 +1,37 @@
+# Check: runs on every push and pull request. Read-only: no secrets, no Google account, no deployment.
+# It proves the repository is safe to deploy: config valid, core/ untouched, customisations consistent with core,
+# no committed credentials, access register in date, and that build/ can be assembled.
+# This file comes from the AKcelerateHQ release package (refreshed by tooling/update-core.mjs).
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the secret scan reads the whole history
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Project checks (config, core integrity, customisations, secrets, access register)
+        run: node tooling/check.mjs
+
+      - name: Build (core + custom)
+        run: node tooling/build.mjs
+
+      - name: Secret scan (gitleaks, pinned and checksum-verified)
+        run: bash tooling/gitleaks.sh git .

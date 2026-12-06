@@ -1,0 +1,36 @@
+{
+  "$comment": "Reviewed exceptions for `npm run validate:security`. Every entry needs a reason and the date it was reviewed. An entry that no longer matches anything is reported, so delete it. Never allowlist a real credential: rotate or revoke it (docs/migration/SECURITY_AUDIT.md).",
+  "emailDomains": [],
+  "entries": [
+    {
+      "path": "apps/password-locker/src/TestRunner.gs",
+      "rules": ["hardcoded-credential"],
+      "reason": "Sample plaintext for the in-app crypto self-test (encrypt/decrypt round trip), not a credential.",
+      "reviewed": "2026-11-06"
+    },
+    {
+      "path": "apps/password-locker/localindex.html",
+      "rules": ["hardcoded-credential"],
+      "reason": "Generated preview that embeds apps/password-locker/src/TestRunner.gs; the same self-test sample plaintext.",
+      "reviewed": "2026-11-06"
+    },
+    {
+      "path": "apps/cold-email-engine/tests/ai-writer.test.js",
+      "rules": ["hardcoded-credential"],
+      "reason": "Fake API keys that exercise the AI connect flow (a deliberately wrong key, a rotated key); the mocks never call a provider.",
+      "reviewed": "2026-11-06"
+    },
+    {
+      "path": "apps/cold-email-engine/tests/gas-mock.js",
+      "rules": ["hardcoded-credential"],
+      "reason": "Mock Hostinger mailbox token (hm-test-…) inside the in-memory Hostinger fake.",
+      "reviewed": "2026-11-06"
+    },
+    {
+      "path": "apps/cold-email-engine/tests/engine.test.js",
+      "rules": ["personal-data"],
+      "reason": "26 invented fixture addresses (alpha.in, beta.ae, company1.in …). Cross-checked against the legacy lead dataset on 2026-11-06: none occurs there. The one real phone number was pseudonymised during the import.",
+      "reviewed": "2026-11-06"
+    }
+  ]
+}

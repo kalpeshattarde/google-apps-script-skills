@@ -1,0 +1,79 @@
+{
+  "$comment": "Every access grant and credential for this client: what it is, who holds it, WHERE the secret is kept, when it expires and how to revoke it. NEVER the secret itself. tooling/check.mjs fails on a pasted secret or an expired item, and warns 30 days before an expiry or rotation date. Guide: docs/client-onboarding/CLIENT_ACCESS_AND_CREDENTIALS.md in the master repository.",
+  "review_every_days": 90,
+  "last_reviewed": "2026-01-01",
+  "items": [
+    {
+      "id": "ACC-001",
+      "what": "Editor access to the TEST spreadsheet (and so to its bound Apps Script project)",
+      "type": "google-sharing",
+      "environment": "test",
+      "owner": "client",
+      "granted_to": "AKcelerateHQ development identity",
+      "stored_in": "Google Drive sharing (no secret value)",
+      "created_on": "2026-01-01",
+      "expires_on": null,
+      "rotate_by": null,
+      "revoke_how": "Client: open the spreadsheet > Share > remove the AKcelerateHQ account",
+      "status": "requested"
+    },
+    {
+      "id": "ACC-002",
+      "what": "Editor access to the PRODUCTION spreadsheet (and so to its bound Apps Script project)",
+      "type": "google-sharing",
+      "environment": "production",
+      "owner": "client",
+      "granted_to": "AKcelerateHQ deploy identity for this client",
+      "stored_in": "Google Drive sharing (no secret value)",
+      "created_on": "2026-01-01",
+      "expires_on": null,
+      "rotate_by": null,
+      "revoke_how": "Client: open the spreadsheet > Share > remove the AKcelerateHQ account",
+      "status": "requested"
+    },
+    {
+      "id": "ACC-003",
+      "what": "clasp login used by the Deploy client TEST workflow",
+      "type": "clasp-login",
+      "environment": "test",
+      "owner": "akceleratehq",
+      "granted_to": "AKcelerateHQ development identity",
+      "stored_in": "GitHub environment secret TEST_CLASPRC_JSON (this repository)",
+      "created_on": "2026-01-01",
+      "expires_on": null,
+      "rotate_by": null,
+      "last_used_on": null,
+      "revoke_how": "Delete the secret in GitHub; then the identity's owner signs in at myaccount.google.com > Security > Third-party connections and removes clasp, or logs in again to replace the token",
+      "status": "requested"
+    },
+    {
+      "id": "ACC-004",
+      "what": "clasp login used by the Deploy client production workflow",
+      "type": "clasp-login",
+      "environment": "production",
+      "owner": "akceleratehq",
+      "granted_to": "AKcelerateHQ deploy identity for this client",
+      "stored_in": "GitHub environment secret PRODUCTION_CLASPRC_JSON (this repository)",
+      "created_on": "2026-01-01",
+      "expires_on": null,
+      "rotate_by": null,
+      "last_used_on": null,
+      "revoke_how": "Delete the secret in GitHub; then the identity's owner removes clasp at myaccount.google.com > Security > Third-party connections. Client: remove the identity from the spreadsheet's sharing",
+      "status": "requested"
+    },
+    {
+      "id": "ACC-005",
+      "what": "Client's read access to this GitHub repository",
+      "type": "github-access",
+      "environment": "all",
+      "owner": "akceleratehq",
+      "granted_to": "Client's GitHub account",
+      "stored_in": "GitHub repository collaborators (no secret value)",
+      "created_on": "2026-01-01",
+      "expires_on": null,
+      "rotate_by": null,
+      "revoke_how": "GitHub: repository Settings > Collaborators and teams > Remove",
+      "status": "requested"
+    }
+  ]
+}

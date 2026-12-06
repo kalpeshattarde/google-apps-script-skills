@@ -1,0 +1,7 @@
+{
+  "$comment": "LIVE is disabled for this app (prototype, not for sale).",
+  "environment": "live",
+  "data": "production",
+  "allowRealSends": false,
+  "settings": {}
+}

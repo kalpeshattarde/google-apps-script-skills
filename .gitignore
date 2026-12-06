@@ -1,0 +1,49 @@
+# Clasp / deploy credentials — never commit
+.clasp.json
+.clasprc.json
+.clasprc*.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+client_secret*.json
+credentials.json
+token.json
+service-account*.json
+
+# Deploy tooling: per-target IDs stay local (each app commits only deployments/example.json); build copies
+**/deployments/*.json
+!**/deployments/example.json
+.deploy/
+
+# Release packages built by deployment/scripts/package-app.mjs (dist/gas-*.html and dist/standalone/ stay tracked)
+/dist/releases/
+
+# The real client registry stays out of git: deployment/manifests/clients.example.json shows its shape
+deployment/manifests/clients.json
+
+# Client projects never live inside this repository: only the README and the template do (SECURITY.md)
+clients/*
+!clients/README.md
+!clients/client-template/
+
+# Local outreach / data files (never commit)
+/outreach_dashboard.html
+/real_verified_indian_businesses.csv
+/real_verified_leads_india.csv
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.gas-sync/
+jsconfig.json

@@ -1,0 +1,657 @@
+{
+  "$comment": "AKcelerateHQ template catalog: which app is published as a copyable template, in which business-category folder on the TEMPLATE account's Drive (inside \"AKcelerateHQ Workspace / 04 Template\", the only public environment folder), and what its setup guide says. No IDs here (the repository is public): the Drive folder, Sheet and script IDs live in the git-ignored deployment/templates/deployments/registry.json, written by deployment/scripts/publish-template.mjs. Guide: docs/templates/README.md.",
+  "schemaVersion": 1,
+  "driveRoot": "04 Template",
+  "support": {
+    "site": "https://github.com/kalpeshattarde/google-apps-script-skills",
+    "email": "support@example.com"
+  },
+  "kitMenu": {
+    "open": "Open app in dialog",
+    "setup": "⚡ Set up the app",
+    "sample": "🌱 Seed sample demo data"
+  },
+  "edition": {
+    "$comment": "The Business Edition (the paid copy sold on Gumroad; docs/gumroad/GUMROAD_PLAN.md): its own PRIVATE root folder on the template account, never inside driveRoot (publish-template.mjs refuses), and the words its 'Start here' tab and guide add. The terms are the plan's ideas until the owner decides them (plan sections 2 and 4).",
+    "driveRoot": "08 Business Edition",
+    "licence": "Licence for one business: use it and change it for your own business. No resale, and please do not pass this copy link on.",
+    "support": "Setup questions by e-mail for 14 days after you buy.",
+    "updates": "12 months of updates: when a new version is out, Gumroad e-mails you its link. Your copy keeps working; make a new copy to move to the new version."
+  },
+  "niches": {
+    "d2c": {
+      "folder": "01 Online Stores & D2C Brands",
+      "who": "Online stores selling through a website, Instagram, WhatsApp or marketplaces (fashion, beauty, food, jewellery, home decor).",
+      "evidence": "5,545 of the 6,348 leads in the cold-email list are online stores (D2C); 1,698 are style & fashion. Instagram: shopping & retail, clothing, jewellery and home decor accounts in India, UAE and Australia."
+    },
+    "b2b": {
+      "folder": "02 Manufacturers, Traders & B2B Suppliers",
+      "who": "Manufacturers, wholesalers and traders who get enquiries from IndiaMART, TradeIndia, JustDial, calls and WhatsApp.",
+      "evidence": "IndiaMART database: 2,057,154 B2B leads (construction, chemicals & pharma, food & agri, packaging, IT, professional services). HubSpot: 12,763 business & industrial companies; cold-email list: 1,279."
+    },
+    "agencies": {
+      "folder": "03 Agencies, Consultants & B2B Services",
+      "who": "Marketing, social media and web agencies, consultants and small IT firms.",
+      "evidence": "Indian Instagram: 97 advertising/marketing, 69 marketing agency, 35 internet marketing, 29 advertising agency, 22 social media agency. Cold-email list: 133 marketing agencies, 91 consulting & B2B services, 56 software & IT."
+    },
+    "education": {
+      "folder": "04 Coaching, Classes & Education",
+      "who": "Coaching centres, tutors, training institutes and academies.",
+      "evidence": "Cold-email list: 146 education & coaching. Instagram: 56 education (India), 97 coaches (Australia). Separate coaching lead files exist on Drive."
+    },
+    "wellness": {
+      "folder": "05 Clinics, Salons, Gyms & Wellness",
+      "who": "Clinics, salons, spas, gyms, studios, therapists and coaches who run on appointments.",
+      "evidence": "Australian Instagram: 110 health/beauty, 50 health & wellness, 49 holistic health, 38 medical & health, 31 beauty, 24 gyms. US LinkedIn: 426 hospital & health care, 114 health & fitness."
+    },
+    "real-estate": {
+      "folder": "06 Real Estate Agents & Developers",
+      "who": "Real estate agents, brokers and small developers.",
+      "evidence": "Cold-email list: 85 real estate. LinkedIn: 251 (USA), 150 (UAE), 320 (Australia). Instagram: real estate agents in Australia and UAE."
+    },
+    "finance": {
+      "folder": "07 Freelancers, CAs & Accounting",
+      "who": "Freelancers, small businesses, chartered accountants and bookkeepers.",
+      "evidence": "Cold-email list: 51 CA & accounting. LinkedIn accounting: 859 (Australia), 476 (UAE), 172 (USA). Instagram: entrepreneurs and digital creators (99 in India)."
+    },
+    "recruitment": {
+      "folder": "08 Recruitment & HR",
+      "who": "Recruitment and staffing agencies, HR consultants.",
+      "evidence": "Cold-email list: 67 recruitment & HR. LinkedIn staffing & recruiting: 224 (Australia), 108 (USA), 96 (UAE)."
+    },
+    "interiors": {
+      "folder": "09 Interior Design, Construction & Architecture",
+      "who": "Interior designers, architects, contractors and fit-out firms.",
+      "evidence": "Cold-email list: 65 interior & architecture. LinkedIn: 230 construction (USA), 366 civil engineering (UAE). Instagram: 26 interior design studios, 24 construction companies (Australia)."
+    },
+    "travel": {
+      "folder": "10 Travel, Events & Hospitality",
+      "who": "Travel agencies, tour operators, event planners and small hotels.",
+      "evidence": "Cold-email list: 77 travel, events & moving. LinkedIn: hospitality and leisure & travel in all three countries."
+    },
+    "legal": {
+      "folder": "11 Legal, Law Firms & Corporate Compliance",
+      "who": "Independent advocates, litigation law firms, dispute resolution attorneys, and corporate legal retainers.",
+      "evidence": "144 law firms in US LinkedIn leads, corporate legal counsels in UAE, and litigation practitioners across High Courts and District Courts in India."
+    },
+    "media": {
+      "folder": "12 Creative Studios, Photography & Media Production",
+      "who": "Wedding photographers, commercial product studios, fashion photographers, and media production agencies.",
+      "evidence": "73 photographers and 126 product/service creators in Australia Instagram leads, plus high-ticket wedding media studios across India and UAE."
+    }
+  },
+  "templates": {
+    "agency-client-manager": {
+      "source": "app",
+      "niche": "agencies",
+      "alsoIn": [],
+      "keyword": "RETAINER",
+      "summary": "Monthly retainer scope, versioned creative approvals, overage proposals, renewals and billing statements for agencies.",
+      "features": [
+        "Clients with monthly retainers and included deliverables (posts, reels, ad creatives)",
+        "Start-of-month fee and scope snapshot with automatic work generation",
+        "Deliverable workflow from Planned to Delivered, with asset links and revision locking",
+        "Customer review portal for clients to approve versions or request changes",
+        "Overage proposals for extra work with client decision recording",
+        "Monthly billing drafts combining agreed retainer fees and approved extras",
+        "Payment receipt recording with balance tracking and deduplication",
+        "Upcoming renewals within 30 days and key office metrics"
+      ]
+    },
+    "property-lead-tracker": {
+      "source": "app",
+      "niche": "real-estate",
+      "alsoIn": [],
+      "keyword": "SITEVISIT",
+      "summary": "Portal leads, property shortlists and site visits in one office workspace, from the first reply to a booking with brokerage.",
+      "features": [
+        "Leads with buy/rent intent, BHK, preferred areas, budget and first-reply timing",
+        "Scored suggestions from available sale or rental listings",
+        "Agent site visits with time-conflict checks, rescheduling and Done / No-show outcomes",
+        "Follow-up dates and an optional daily agent digest in the 08:00 hour",
+        "Bookings with recorded brokerage and conversion by source",
+        "WhatsApp drafts for replies, shortlists, visit confirmation and follow-ups"
+      ]
+    },
+    "enquiry-quote-tracker": {
+      "source": "app",
+      "niche": "b2b",
+      "alsoIn": [
+        "interiors"
+      ],
+      "keyword": "ENQUIRY",
+      "summary": "Every buyer enquiry from IndiaMART, TradeIndia, JustDial, your website and calls in one list, with how fast you replied, follow-up dates, GST quotations you can print or save as PDF, and which source brings the orders.",
+      "features": [
+        "One list for IndiaMART, TradeIndia, JustDial, website, phone and WhatsApp enquiries",
+        "First-reply time on every enquiry, and a warning when one waits more than an hour",
+        "GST quotations (CGST + SGST or IGST) with HSN, freight, terms and the amount in words; revisions keep the number",
+        "Follow-up dates, and a 9 AM e-mail to each salesperson of who to call",
+        "Won and lost with reasons; win rate and order value by source",
+        "One-click WhatsApp reply, quotation and follow-up messages (opens WhatsApp; nothing is sent by itself)"
+      ]
+    },
+    "order-manager": {
+      "source": "app",
+      "niche": "d2c",
+      "alsoIn": [],
+      "keyword": "ORDERS",
+      "summary": "Every order from your website, Instagram, WhatsApp and marketplaces in one sheet: COD confirmation, packing, courier and tracking number, delivery, RTO and returns, COD remittance from the courier, and stock that updates itself.",
+      "features": [
+        "One order list for every channel, with a status board from New to Delivered",
+        "COD orders wait for a confirmation call or WhatsApp before you pack them",
+        "Courier, AWB/tracking number and dispatch date on every shipment",
+        "RTO and returns with reasons; stock goes back automatically",
+        "COD remittance: what each courier still owes you",
+        "One-click WhatsApp status message to the customer (opens WhatsApp; nothing is sent by itself)"
+      ]
+    },
+    "inventory-manager": {
+      "source": "app",
+      "niche": "b2b",
+      "alsoIn": [
+        "d2c"
+      ],
+      "keyword": "STOCK",
+      "summary": "Stock levels, low-stock alerts, purchase orders to suppliers, goods receiving and a stocktake, in your own Google Sheet.",
+      "features": [
+        "Products with live stock and every movement logged",
+        "Low-stock list so you reorder before you run out",
+        "Purchase orders to suppliers, with partial receiving",
+        "Physical stocktake that records the difference"
+      ]
+    },
+    "sales-crm": {
+      "source": "app",
+      "niche": "agencies",
+      "alsoIn": [
+        "real-estate",
+        "b2b"
+      ],
+      "keyword": "FOLLOWUP",
+      "summary": "Leads, a drag-and-drop deal pipeline and a follow-up date on every deal, with a daily e-mail of the follow-ups due today.",
+      "features": [
+        "Pipeline board from New lead to Won or Lost",
+        "Next follow-up date on every deal; a daily digest e-mail of what is due",
+        "Calls, meetings and notes on each lead",
+        "Win rate, cycle time and customer value"
+      ]
+    },
+    "appointment-booking": {
+      "source": "app",
+      "niche": "wellness",
+      "alsoIn": [
+        "education"
+      ],
+      "keyword": "BOOKING",
+      "summary": "Appointments, staff schedules and reminders for clinics, salons, studios and coaches, with Google Calendar sync.",
+      "features": [
+        "Bookings with staff, service, time and status",
+        "Reminder e-mails before each appointment",
+        "Google Calendar sync and .ics export",
+        "No double booking of the same staff member"
+      ]
+    },
+    "coaching-academy-manager": {
+      "source": "app",
+      "niche": "education",
+      "alsoIn": [],
+      "keyword": "ACADEMY",
+      "summary": "Batches, admissions, attendance, fee instalments and exam marks for a coaching centre or academy.",
+      "features": [
+        "Batches with timings, teachers and capacity",
+        "Admissions pipeline from enquiry to enrolled",
+        "Daily attendance per batch",
+        "Fee plans with instalments and dues",
+        "Exam marks per student"
+      ]
+    },
+    "invoice-manager": {
+      "source": "app",
+      "niche": "finance",
+      "alsoIn": [
+        "agencies",
+        "b2b"
+      ],
+      "keyword": "BILLING",
+      "summary": "Quotes that become GST tax invoices, recurring billing, payments received and an ageing report of who owes you what.",
+      "features": [
+        "Itemised quotes and GST tax invoices with automatic numbering",
+        "Quote to invoice in one click",
+        "Recurring invoices",
+        "Receivables ageing (0–30, 31–60, 61–90, 90+ days) and customer statements"
+      ]
+    },
+    "password-locker": {
+      "source": "app",
+      "niche": "agencies",
+      "alsoIn": [],
+      "keyword": "VAULT",
+      "title": "AKcelerateHQ Password Locker",
+      "menu": "🔒 AKcelerateHQ Password Locker",
+      "steps": [
+        "⚡ Run setup (create missing tables)",
+        "🚀 Open the web app"
+      ],
+      "webAppRequired": true,
+      "summary": "A company password vault in your own Google account: departments, who can see which password, encryption and an audit log.",
+      "features": [
+        "Passwords stored encrypted, by department",
+        "Each person sees only what they are allowed to",
+        "Audit log of who revealed what",
+        "Your company name, logo and colours"
+      ]
+    },
+    "invoice-generator": {
+      "source": "external",
+      "repository": "akceleratehq-apps",
+      "niche": "finance",
+      "alsoIn": [],
+      "keyword": "INVOICE",
+      "title": "Invoice Generator & Business Toolkit",
+      "menu": "🚀 AKcelerateHQ",
+      "steps": [
+        "⚡ 1-Click Master Auto-Setup",
+        "Open Toolkit (full screen)"
+      ],
+      "summary": "GST invoices, quotes, proposals, contracts and payment follow-ups for freelancers and small agencies.",
+      "features": [
+        "GST invoices (CGST/SGST or IGST) and export invoices under LUT",
+        "Quotes, proposals and contracts",
+        "Payment follow-ups and a daily digest"
+      ]
+    },
+    "expense-tracker": {
+      "source": "external",
+      "repository": "akceleratehq-apps",
+      "niche": "finance",
+      "alsoIn": [],
+      "keyword": "EXPENSES",
+      "title": "Expense Tracker & GST Input Credit Ledger",
+      "menu": "💸 Expense Tracker",
+      "steps": [
+        "Run setup / repair tabs",
+        "Open tracker (new tab)"
+      ],
+      "summary": "Business expenses with bills attached and the GST input credit you can claim, with a monthly summary e-mail.",
+      "features": [
+        "Expenses by category with the bill photo",
+        "GST input credit ledger",
+        "Monthly summary e-mail"
+      ]
+    },
+    "ca-compliance-tracker": {
+      "source": "app",
+      "niche": "finance",
+      "alsoIn": [],
+      "keyword": "COMPLIANCE",
+      "summary": "Statutory due-date radar, recurring GST/TDS obligation generator, document checklists, WhatsApp chase reminders, challan/ARN tracking, and practice fee billing for CAs and tax professionals.",
+      "features": [
+        "Client directory with PAN, GSTIN, entity types, and compliance flags (GST, TDS, Tax Audit)",
+        "Automated monthly GSTR-1, GSTR-3B and quarterly TDS obligation generator with duplicate protection",
+        "Statutory document checklists auto-populated by return type with automatic status advancement",
+        "Instant WhatsApp document reminder draft generator with 1-click send",
+        "Filing workflow from Document Collection to Ready to File and Filed",
+        "Mandatory acknowledgement / ARN number recording with edit lock on filed returns",
+        "Tax payable, challan CIN/BSR references, and practice fee billing tracking",
+        "Statutory due date radar with overdue alerts and automated daily 8 AM staff digest"
+      ]
+    },
+    "recruitment-pipeline": {
+      "source": "app",
+      "niche": "recruitment",
+      "alsoIn": [],
+      "keyword": "HIRING",
+      "summary": "Mandates, candidate talent pool, interview radar, stage pipeline, and automated placement fee billing with replacement guarantees for recruitment agencies.",
+      "features": [
+        "Client directory with agreed placement fee percentages and guarantee terms",
+        "Job openings with budgets, experience brackets, positions count, and skill tags",
+        "Candidate talent pool with current/expected CTC, notice periods, and resume links",
+        "Multi-stage application pipeline from Sourced to Joined with duplicate prevention",
+        "Structured interview scheduling with video links, panel details, and outcomes",
+        "Automated placement fee calculation upon candidate joining with guarantee expiry tracking",
+        "Placement billing and invoice tracking from Pending Invoice to Paid",
+        "Daily 8 AM morning recruiter digest for today's interviews and stale submissions"
+      ]
+    },
+    "interior-project-tracker": {
+      "source": "app",
+      "niche": "interiors",
+      "alsoIn": [],
+      "keyword": "PROJECT",
+      "summary": "Turnkey projects with BOQ scope items, stage payment milestones, vendor purchase orders, daily site progress logs, and snag lists for interior designers.",
+      "features": [
+        "Projects directory with carpet area, contract values, target handover dates, and lead designers",
+        "Itemized Bill of Quantities (BOQ) with unit rates, quantities, and trade categories",
+        "Automated 5-stage milestone payment schedules with balance tracking and stage invoices",
+        "1-click WhatsApp payment request draft generator with studio bank transfer details",
+        "Vendor purchase orders with materials specifications, order amounts, and delivery tracking",
+        "Daily site progress logs with workforce manpower counts, trade breakdowns, and blockers",
+        "1-click WhatsApp daily site update draft generator with Google Drive photos links",
+        "Pre-handover snag and punch list tracking with severity levels, vendor assignments, and resolution notes",
+        "Daily 8 AM studio briefing digest for stage payments due, vendor deliveries, and critical snags"
+      ]
+    },
+    "travel-booking-tracker": {
+      "source": "app",
+      "niche": "travel",
+      "alsoIn": [],
+      "keyword": "TRIP",
+      "summary": "Holiday leads, custom itinerary proposals with margin calculations, confirmed bookings with part payments, passenger document checklists, and supplier vouchers for travel agencies.",
+      "features": [
+        "Holiday lead register with travel dates, passenger counts, budget, and trip style preferences",
+        "Itinerary proposals with day-wise plans, hotel details, net vendor costs, margins, and taxes",
+        "1-click WhatsApp luxury itinerary proposal generator ready to share with clients",
+        "1-click quote acceptance automatically generating bookings, payment stages, and passenger manifests",
+        "Multi-stage milestone installment payments with balance due tracking and receipt recording",
+        "1-click WhatsApp installment payment reminder generator with agency bank and UPI transfer details",
+        "Passenger manifest and document verification radar for passport validity, visas, and IDs",
+        "1-click WhatsApp document checklist reminder itemizing passport, photo, and ID requirements",
+        "Supplier purchase bookings and vouchers for airlines, hotels, transporters, and local DMCs",
+        "Daily 8 AM operations briefing digest for upcoming 7-day departures and urgent passenger documents"
+      ]
+    },
+    "membership-manager": {
+      "source": "app",
+      "niche": "wellness",
+      "alsoIn": [],
+      "keyword": "MEMBERS",
+      "summary": "Gym, yoga and fitness studio membership passes, 1-click desk check-in with anti-passback controls, fee collections, 14-day renewal radar, and lapsed member win-back.",
+      "features": [
+        "Member profiles with emergency contacts, blood group, medical alerts, and total visit history",
+        "Membership plans and flexible class packs with duration, session limits, and pricing",
+        "Subscription passes with automatic expiry calculation, fee recording, and pass freeze/suspension extension",
+        "1-click desk check-in console with barcode/phone search, zone gating, and 30-minute anti-passback throttle",
+        "14-day renewal radar with 1-click courteous WhatsApp reminder drafts offering early-renewal bonus days",
+        "Lapsed member win-back center with automated 20% comeback discount WhatsApp drafts",
+        "Official fee payment receipts with 1-click WhatsApp tax receipt generator",
+        "Daily 8 AM morning briefing digest for expiring passes, lapsed members, and revenue collections"
+      ]
+    },
+    "clinic-patient-manager": {
+      "source": "app",
+      "niche": "wellness",
+      "alsoIn": [],
+      "keyword": "PATIENT",
+      "summary": "OPD appointments with live queue tokens, patient medical history, doctor rosters, consultation vitals and prescriptions, billing receipts, and 7-day follow-up radar.",
+      "features": [
+        "Patient directory with emergency contacts, blood groups, allergies, chronic conditions, and visit history",
+        "Doctor roster with specializations, consultation fees, OPD room numbers, and weekly availability schedules",
+        "Live OPD queue & appointment booking with daily doctor token generation and status advancement (Scheduled to Completed)",
+        "1-click WhatsApp appointment confirmation draft with token number, scheduled time, and room details",
+        "Clinical consultation recording with vitals tracking (BP, pulse, temp, SpO2, weight), diagnosis summary, Rx medications, and lab tests",
+        "1-click WhatsApp digital prescription summary generator ready to share with patients",
+        "OPD billing ledger with official receipts, consultation fees, and payment mode tracking (UPI, Cash, Card, Net Banking)",
+        "1-click WhatsApp payment receipt draft generator",
+        "7-day follow-up review radar with 1-click WhatsApp follow-up reminder generator",
+        "Daily 8 AM clinic briefing digest for scheduled appointments, pending follow-ups, and daily revenue collections"
+      ]
+    },
+    "logistics-dispatch-tracker": {
+      "source": "app",
+      "niche": "b2b",
+      "alsoIn": [
+        "travel"
+      ],
+      "keyword": "DISPATCH",
+      "summary": "Bookings with lorry receipt (LR) numbers, trucks and drivers that cannot be double-booked, transit updates, delivery with the receiver's name, freight receipts and the cash drivers still have to hand over.",
+      "features": [
+        "Dispatch board: what to assign, pickups today, what is on the road or late, balance to collect, cash with drivers",
+        "Bookings with automatic LR (bilty) numbers, advance receipts and a printable LR",
+        "Vehicles (own and attached) and drivers: a truck or driver on a trip cannot be promised to another job",
+        "Insurance, fitness, permit and licence dates: expired documents block a trip, renewals flagged 30 days ahead",
+        "Loaded, transit updates and delivery with the receiver's name, all in each consignment's history",
+        "Freight receipts that never exceed the balance; wrong receipts voided, not deleted",
+        "Cash with drivers: balance collected at the door stays listed until the office receives it",
+        "WhatsApp booking, transit, delivery and payment messages with your office name (opens WhatsApp; nothing is sent by itself)",
+        "Daily 8 AM summary of what needs action, in the app and by e-mail"
+      ]
+    },
+    "salon-spa-manager": {
+      "source": "app",
+      "niche": "wellness",
+      "alsoIn": [],
+      "keyword": "SALON",
+      "summary": "Client beauty & skin profiles, service catalog with chair & stylist allocation, package & prepaid balance redemption, billing ledger with receipts, and 1-click WhatsApp appointment reminders.",
+      "features": [
+        "Executive Salon & Spa Radar tracking Today's Appointments, Waiting Lounge, Active Chairs, Completed Services, Daily Collections, and Stylist Floor Roster",
+        "Client beauty profiles with hair texture, skin type, chemical/color history, ammonia/essential-oil allergy notes, and cumulative visit spend",
+        "Multi-category service treatment menu (Hair Care, Facials & Skin, Body Spa, Hands & Feet, Bridal) with standard duration and pricing",
+        "Stylist & therapist roster with chair stations, specializations, commission percentage, and live operational status",
+        "Appointment booking & chair scheduling with conflict-free slot reservation and status progression (Scheduled → Waiting → In Service → Completed)",
+        "1-click WhatsApp appointment confirmation draft with reserved station, time slot, and allocated stylist",
+        "1-click WhatsApp 24-hour appointment reminder draft with rescheduling link and arrival instructions",
+        "Prepaid beauty packages and membership session tracking (Bridal Glow, Keratin Passes) with remaining session redemption and expiry dates",
+        "Salon billing ledger with itemized tax invoices, stylist tips, multiple payment modes (UPI, Card, Cash, Package Redemption), and receipt numbers",
+        "1-click WhatsApp digital tax receipt generator with service breakdown and thank-you note",
+        "Post-treatment hair/skin care follow-up radar (14-day) with 1-click WhatsApp re-booking check-in drafts",
+        "Daily 8 AM salon operations briefing digest (salonDailyDigest_) with lease protection"
+      ]
+    },
+    "car-service-manager": {
+      "source": "app",
+      "niche": "b2b",
+      "alsoIn": [],
+      "keyword": "GARAGE",
+      "summary": "Vehicle check-in, digital job cards & mechanic bay roster, spare parts stock deductions & labor billing, invoice checkout, and 1-click WhatsApp vehicle ready notifications.",
+      "features": [
+        "Executive Workshop & Service Radar tracking Active Job Cards, In-Service Bays, Ready for Delivery, Delivered Today, Today's Collections, and Low Stock Spare Parts",
+        "Customer & vehicle directory with registration numbers, fuel types (Petrol, Diesel, CNG, EV), manufacture year, and full service history",
+        "Mechanic & technician floor roster with specializations, bay assignments (Lifts, Quick Lube, Paint, Wash), and live duty status",
+        "Digital job cards with inward odometer, fuel gauge %, customer complaints, mechanic bay allocation, and estimated vs actual cost tracking",
+        "1-click WhatsApp job card check-in confirmation draft with promised delivery timetable and advisor contact",
+        "Spare parts inventory catalog with categories, unit cost, selling prices, minimum reorder thresholds, and low-stock alerts",
+        "Itemized job card line items (Spare Parts + Labor) with automatic spare part stock deduction and subtotal recalculation",
+        "1-click WhatsApp job cost estimation approval request draft with parts & labor breakdown",
+        "Quality check inspection workflow with 1-click WhatsApp vehicle ready for pickup notification",
+        "Garage POS invoice billing with tax %, customer discounts, multiple payment modes (UPI, Card, Cash, Net Banking), and receipt numbers",
+        "1-click WhatsApp official tax invoice receipt generator with warranty terms",
+        "Daily 8 AM garage operations briefing digest (garageDailyDigest_) with lease protection"
+      ]
+    },
+    "equipment-rental-tracker": {
+      "source": "app",
+      "niche": "b2b",
+      "alsoIn": [],
+      "keyword": "RENTAL",
+      "summary": "Equipment fleet inventory, contractor rental bookings, asset dispatch & return inspections, damage/overtime penalty billing, security deposit settlement, and 1-click WhatsApp receipts.",
+      "features": [
+        "Equipment asset directory with serial tags, rates, deposit requirements, and live availability",
+        "Contractor directory with site addresses, GST numbers, active hires, and lifetime spend",
+        "Rental contracts with automated sequential numbering (RC-YYYY-NNN) and deposit tracking",
+        "Asset dispatch with condition notes and itemized safety & accessory checklists",
+        "1-Click WhatsApp dispatch receipts, return reminders, and overdue alerts",
+        "Return inspection logging with damage assessments and automatic late fee calculations",
+        "Tax invoicing (INV-YYYY-NNN) with 18% GST and security deposit reconciliation",
+        "Maintenance & service logs with automatic equipment yard status synchronization"
+      ]
+    },
+    "legal-case-manager": {
+      "source": "app",
+      "niche": "legal",
+      "alsoIn": [],
+      "keyword": "LEGAL",
+      "summary": "Court cause list diary, limitation period countdown radar, hearing outcomes, case disbursements, and fee notes with 1-click WhatsApp client updates.",
+      "features": [
+        "Case matters registry with court forums, case types, opposing counsels, and stage tracking",
+        "Daily court diary and hearing cause list with courtroom numbers and attendance counsel",
+        "Statutory limitation period countdown radar with urgent deadline alerts (30d, 15d, 7d, 2d)",
+        "Hearing outcome logger with automatic next-hearing date scheduling and matter progression",
+        "Case disbursements ledger tracking court fees, senior counsel briefings, and process costs",
+        "Professional legal fee notes with itemized disbursements, GST calculation, and payment receipts",
+        "1-click WhatsApp hearing outcome and fee note draft generators",
+        "Automated morning 8 AM legal cause list and limitation briefing digest"
+      ]
+    },
+    "photo-studio-manager": {
+      "source": "app",
+      "niche": "media",
+      "alsoIn": [],
+      "keyword": "SHOOT",
+      "summary": "Shoot booking lifecycle, digital gear checkout, location shot list checklists, client proofing gallery lock, and 3-stage installment billing for photographers.",
+      "features": [
+        "Shoots registry with dates, call times, location, package fees, balance due and stage progression",
+        "Digital gear checklists with pre-departure verification and post-shoot packup security checks",
+        "Location shot lists with mandatory scene priorities, styling props, and real-time capture status",
+        "Proofing gallery manager with cloud links, target client pick limits, and client selection locking",
+        "3-stage milestone payment ledger (Advance, Shoot Day, Final Delivery) with payment receipts",
+        "1-Click WhatsApp drafts: Booking Confirmation, Call Sheet Details, Proofing Ready, and Delivery Release",
+        "Automated morning 8 AM studio briefing digest (photoDailyDigest_) with gear readiness checks"
+      ]
+    },
+    "catering-event-manager": {
+      "source": "app",
+      "niche": "travel",
+      "alsoIn": [],
+      "keyword": "CATERING",
+      "summary": "Per-plate costing, menu tasting sign-offs, kitchen bulk prep BOM, service staff rosters, and night-of Pax settlement billing for banquet halls and event caterers.",
+      "features": [
+        "Banquet event registry with expected vs actual Pax, agreed per-plate pricing, and stage tracking",
+        "Curated menu item master across cuisines, courses, dietary tags, and estimated raw cost per Pax",
+        "Event menu planner with custom spice level notes and client tasting sign-off locks",
+        "Kitchen Prep BOM converter translating headcount and menu choices into bulk ingredient procurement orders",
+        "Service staff and kitchen brigade roster with shift timings, headcounts, roles, and payouts",
+        "Event billing and installment ledger (Advance, Midway, Night-of-Event Settlement, Breakage Deductions)",
+        "1-Click WhatsApp drafts: Tasting Confirmation, Menu Approval Summary, Event Day Briefing, and Settlement Receipt",
+        "Automated morning 8 AM kitchen briefing digest (cateringDailyDigest_) for upcoming banquets"
+      ]
+    },
+    "jewellery-order-tracker": {
+      "source": "app",
+      "niche": "b2b",
+      "alsoIn": [],
+      "keyword": "JEWELLERY",
+      "summary": "Gold rate locks, CAD 3D approvals, karat weights & metal loss tracking, gemstone certificate registries, and hallmark verification for bespoke jewellery ateliers.",
+      "features": [
+        "Custom jewellery order book with locked gold rate per gram, estimated vs actual weights, and stage pipeline",
+        "CAD 3D design approval tracker with cloud render previews, client revision rounds, and casting sign-offs",
+        "Precious gemstone & diamond lot inventory with carats, cut, shape, and certified lab IDs (GIA, IGI, SGL)",
+        "Artisan (Karigar) metal transaction ledger tracking metal issued, returned, and allowed scrap/dust loss",
+        "Milestone billing & old gold scrap exchange calculator with live weight and purity deductions",
+        "Server-side balance guard enforcing zero balance due before marking order delivered",
+        "1-Click WhatsApp drafts: Order Booking & Rate Lock, CAD Ready for Review, Casting Update, and Delivery Receipt",
+        "Automated morning 8 AM atelier briefing digest (jewelleryDailyDigest_) with promised delivery radar"
+      ]
+    },
+    "construction-billing-tracker": {
+      "source": "app",
+      "niche": "interiors",
+      "alsoIn": [],
+      "keyword": "MEASURE",
+      "summary": "Digital Measurement Book (MB), volumetric quantity formulas, running account (RA) bills, retention money tracking, subcontractor ledgers, and concrete cube test quality logs.",
+      "features": [
+        "Civil work packages & contracts with work order value, retention rates, and mobilization advance recovery",
+        "Digital Measurement Book (MB) with automatic volumetric formula calculation (N x L x B x D)",
+        "Multi-stage MB verification workflow from site engineer entry to consultant certification",
+        "Automated Running Account (RA) bill generator with 5% retention, advance recovery, and 18% GST calculation",
+        "Subcontractor accounts ledger tracking certified work, advances paid, retention held, and balance payable",
+        "Concrete compressive strength cube test register (7-day / 28-day MPa) with pass/fail threshold compliance",
+        "1-Click WhatsApp drafts: MB Verification Notice, RA Bill Interim Certificate, and Retention Release Request",
+        "Automated morning 8 AM site briefing digest (civilDailyDigest_) with uncertified bill radar"
+      ]
+    },
+    "insurance-policy-manager": {
+      "source": "app",
+      "niche": "finance",
+      "alsoIn": [
+        "b2b"
+      ],
+      "keyword": "INSURE",
+      "summary": "Executive insurance cockpit with 60d/30d/15d/7d renewal radars, net premium + 18% GST calculation, claims lifecycle desk, carrier commission tracking, and 1-click WhatsApp alerts.",
+      "features": [
+        "Master policy ledger across Health, Motor Comprehensive, Term Life, Fire & Burglary, and Marine Cargo lines",
+        "Automated premium math: Net Premium + 18% GST = Gross Written Premium with carrier brokerage calculation",
+        "Executive policy renewal expiration radar with 60d, 30d, 15d, and 7-day critical NCB loss warning tiers",
+        "1-Click renewal payment recording with automatic 1-year policy extension and audit logging",
+        "End-to-end claims lifecycle processing desk from Intimated to Surveyor Appointed, Cashless Approved, and Settled",
+        "Insured client portfolio management aggregating in-force policies and total annual Gross Written Premium",
+        "Carrier brokerage and POSP sub-agent commission ledger with automated 40% sub-agent payout sharing",
+        "Pre-formatted 1-click WhatsApp drafts: 30-Day Renewal Notice, 7-Day Urgent Expiry Alert, Claim Intimation Acknowledgment, and Payment Receipt",
+        "Autonomous morning 8 AM executive briefing digest (insuranceDailyDigest_) sent via email"
+      ]
+    },
+    "tenant-lease-manager": {
+      "source": "app",
+      "niche": "real-estate",
+      "alsoIn": [
+        "b2b"
+      ],
+      "keyword": "LEASE",
+      "summary": "Commercial and residential lease cockpit with automated rent roll demands, security deposit settlements, vacancy tracking, maintenance ticketing, and WhatsApp notices.",
+      "features": [
+        "Multi-property and multi-unit directory across Residential 2BHK/3BHK, Commercial Offices, and Retail Showrooms",
+        "Automated monthly rent roll demand generator with rent calculation, GST (commercial), and maintenance fees",
+        "Partial and full rent payment recording with instant balance tracking and status transitions (Paid, Partial, Overdue)",
+        "Security deposit management with damage and unpaid rent deduction calculator for move-out refund settlements",
+        "Comprehensive maintenance request lifecycle desk tracking tickets from Reported to In Progress, Resolved, and Closed",
+        "Occupancy rate, monthly rent roll potential, and MTD collection velocity KPI analytics",
+        "Lease expiry countdown radar with 60-day, 30-day, and overdue renewal alert indicators",
+        "Pre-formatted 1-click WhatsApp notices: Rent Demand Notice, Payment Receipt, 60-Day Renewal Alert, and Move-Out Settlement Breakdown",
+        "Autonomous morning 8 AM executive briefing digest (leaseDailyDigest_) sent via email"
+      ]
+    },
+    "solar-installation-tracker": {
+      "source": "app",
+      "niche": "b2b",
+      "alsoIn": [
+        "real-estate"
+      ],
+      "keyword": "SOLAR",
+      "summary": "Executive solar rooftop and ground-mount cockpit with DISCOM net metering lifecycles, PV module & inverter serial warranty tracking, PM Surya Ghar subsidy calculations, and quarterly AMC maintenance.",
+      "features": [
+        "Solar rooftop and ground-mount installation project ledger tracking capacity kW, roof shadow area, and phase",
+        "Automated net customer investment calculation subtracting PM Surya Ghar central and state government subsidies",
+        "End-to-end DISCOM Net Metering tracker from application to sanction approval, joint inspection, and bi-directional meter sync",
+        "Stage gates requiring verified DISCOM net meter synchronization serial before plant commissioning sign-off",
+        "Equipment BOM and serial number barcode registry logging individual PV module batches and on-grid inverter units",
+        "25-year performance warranty and 10-year inverter replacement tracking",
+        "Annual Maintenance Contracts (AMC) manager with automated quarterly panel washing schedules",
+        "Preventive maintenance inspection logs tracking earthing pit resistance in Ohms (< 5.0 Ohms safety limit) and MTD kWh generation",
+        "Pre-formatted 1-click WhatsApp notices: Feasibility & Capacity Proposal, Net Metering Update, Commissioning Notice, and AMC Report",
+        "Autonomous morning 8 AM executive briefing digest (solarDailyDigest_) sent via email"
+      ]
+    },
+    "security-staffing-manager": {
+      "source": "app",
+      "niche": "b2b",
+      "alsoIn": [
+        "real-estate"
+      ],
+      "keyword": "GUARD",
+      "summary": "Executive security guard force and facility operations desk tracking PSARA compliance, daily duty shift muster rolls, reliever deployments, incident escalations, and monthly staffing billing with 18% GST.",
+      "features": [
+        "Guard force personnel directory with PSARA license verification, Aadhaar records, ex-serviceman status, and uniform issue tracking",
+        "Client facility and protected site management with day and night post requirements and shift duration configuration",
+        "Daily shift muster roll scheduling 12-hour day/night and 8-hour posts with automated reliever tracking for absent personnel",
+        "Real-time attendance status tracking (Present, Late, Absent / No-Show, Reliever Deployed) with supervisor remarks",
+        "Urgent security and safety incident log with severity classification (Low, Medium, High, Critical Emergency)",
+        "Immediate incident response workflows recording evidence, action taken, and guard reports",
+        "Monthly staffing billing ledger calculating shift headcount rates, overtime adjustments, and 18% statutory GST",
+        "Invoice payment tracking from draft generation to client submission and final settlement",
+        "1-click pre-filled WhatsApp communications: Daily Guard Duty Muster Roll, Critical Incident Alert, and Monthly Staffing Billing Notice",
+        "Scheduled 8 AM executive operations briefing digest (guardDailyDigest_) dispatched via email"
+      ]
+    },
+    "coworking-space-manager": {
+      "source": "app",
+      "niche": "real-estate",
+      "alsoIn": [
+        "agencies",
+        "b2b"
+      ],
+      "keyword": "COWORK",
+      "summary": "Executive coworking space operations cockpit tracking hot desks, dedicated team cabins, meeting room reservations, member billing, and visitor day passes with 18% GST.",
+      "features": [
+        "Workstation inventory registry for hot desks, dedicated team desks, private cabins, and conference boardrooms",
+        "Member company directory tracking active desk counts, membership plan tiers, security deposits, and GSTIN details",
+        "Live meeting room reservation scheduler with automated time-slot conflict prevention preventing double bookings",
+        "Workstation booking and visitor day pass manager with WiFi guest passcode assignment and arrival check-in tracking",
+        "Monthly member invoicing engine aggregating desk rentals, meeting overages, and cafeteria/printing charges with 18% GST",
+        "1-click pre-filled WhatsApp communications: Meeting Room Confirmation & WiFi Passcode, Monthly Invoice Demand, and Day Pass Welcome",
+        "Automated 8 AM operations briefing digest (coworkDailyDigest_) dispatched via email summarizing occupancy and room schedules"
+      ]
+    }
+  },
+  "backlog": {
+    "$comment": "Niche apps to build next, in order. Each one: generate from the named kit blueprint into apps/<id>/, build the product layer, test, then publish with the steps in docs/templates/README.md. Move an entry to templates once its app exists."
+  }
+}

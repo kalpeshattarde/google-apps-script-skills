@@ -1,0 +1,4085 @@
+<!doctype html><html lang="en"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AKcelerateHQ Clinic &amp; Patient Appointment Manager</title>
+<style>
+:root{
+  color-scheme:light;
+  --primary:#0891b2;
+  --primary-light:#06b6d4;
+  --primary-dark:#0e7490;
+  --primary-grad:linear-gradient(135deg, #0891b2 0%, #06b6d4 55%, #0e7490 100%);
+  --primary-glow:0 8px 24px -4px rgba(8, 145, 178, 0.4);
+  --hero-grad:radial-gradient(circle at 85% 15%, rgba(6,182,212,0.3) 0%, transparent 60%), linear-gradient(135deg, #083344 0%, #155e75 55%, #0891b2 100%);
+  --card-grad:linear-gradient(160deg, #ffffff 0%, #f0fdfa 100%);
+  --ink:#0f172a;
+  --muted:#64748b;
+  --bg:#f8fafc;
+  --panel:#ffffff;
+  --soft:#ecfeff;
+  --line:#e2e8f0;
+  --line-subtle:#f1f5f9;
+  --danger:#dc2626;
+  --good:#059669;
+  --warn:#d97706;
+  --info:#0284c7;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --ink:#f8fafc;
+  --muted:#94a3b8;
+  --bg:#081318;
+  --panel:#0f2027;
+  --soft:#164e6333;
+  --line:#1e3a47;
+  --line-subtle:#152933;
+  --danger:#f87171;
+  --good:#34d399;
+  --warn:#fbbf24;
+  --info:#38bdf8;
+  --card-grad:linear-gradient(160deg, #0f2027 0%, #0a171d 100%);
+  --hero-grad:radial-gradient(circle at 85% 15%, rgba(6,182,212,0.2) 0%, transparent 60%), linear-gradient(135deg, #041014 0%, #0d3846 75%, #0e7490 100%);
+  --primary-glow:0 8px 24px -4px rgba(6, 182, 212, 0.45);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);letter-spacing:-0.01em}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:260px;flex:0 0 260px;background:var(--panel);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px;box-shadow:2px 0 12px rgba(0,0,0,0.02)}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px}
+.mark{background:var(--primary-grad);color:white;border-radius:12px;padding:9px 12px;font-weight:800;font-size:16px;letter-spacing:1px;box-shadow:var(--primary-glow)}
+.brand b{display:block;line-height:1.2;font-size:15px;font-weight:750}
+.muted,.eyebrow{color:var(--muted)}
+.small{font-size:12px}
+.eyebrow{font-size:10px;letter-spacing:1.4px;font-weight:800;text-transform:uppercase}
+.nav{display:grid;gap:6px}
+.nav-item{display:flex;gap:12px;align-items:center;padding:11px 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);text-align:left;font-weight:550;transition:all .15s ease}
+.nav-item:hover{background:var(--soft);color:var(--primary);transform:translateX(3px)}
+.nav-item.active{background:linear-gradient(90deg, var(--soft) 0%, transparent 100%);color:var(--primary);font-weight:700;border-left:3.5px solid var(--primary);border-radius:4px 10px 10px 4px}
+.sidebar-foot{margin-top:auto;padding:14px 10px;color:var(--muted);font-size:11px;border-top:1px solid var(--line-subtle);line-height:1.4}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{padding:18px 32px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:16px;backdrop-filter:blur(10px);position:sticky;top:0;z-index:10}
+.top h1{font-size:20px;font-weight:750;margin:0;letter-spacing:-0.02em}
+.user{margin-left:auto;font-size:12px;color:var(--muted);background:var(--soft);padding:6px 12px;border-radius:20px;border:1px solid var(--line);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.content{padding:28px 32px 70px;max-width:1600px;margin:0 auto;width:100%}
+.toolbar,.section-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.section-head{margin:28px 0 16px}
+.section-head h2{margin:0;font-size:17px;font-weight:750;letter-spacing:-0.01em}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);border-radius:10px;padding:9px 15px;background:var(--panel);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;font-weight:600;font-size:13px;transition:all .16s cubic-bezier(0.16, 1, 0.3, 1);box-shadow:0 1px 3px rgba(0,0,0,0.03)}
+.btn:hover{background:var(--soft);border-color:var(--primary);color:var(--primary);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,0.06)}
+.btn.primary{background:var(--primary-grad);border:none;color:white;box-shadow:var(--primary-glow)}
+.btn.primary:hover{opacity:.95;transform:translateY(-1.5px);box-shadow:0 10px 24px -2px rgba(8, 145, 178, 0.55);color:white}
+.btn.danger{background:#fee2e2;border-color:#fca5a5;color:var(--danger)}
+.btn.danger:hover{background:#fecaca}
+.btn.success{background:#dcfce7;border-color:#86efac;color:var(--good)}
+.btn.success:hover{background:#bbf7d0}
+.btn.small{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn.pulse{animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03);box-shadow:0 0 16px rgba(6,182,212,0.6)}}
+
+/* Hero Banner */
+.hero-banner{background:var(--hero-grad);color:white;border-radius:16px;padding:32px 36px;margin-bottom:28px;box-shadow:0 16px 36px -8px rgba(8, 145, 178, 0.28);display:flex;align-items:center;justify-content:space-between;gap:24px;position:relative;overflow:hidden}
+.hero-content{max-width:700px;z-index:1}
+.hero-content h2{margin:0 0 10px;font-size:24px;font-weight:800;letter-spacing:-0.02em}
+.hero-content p{margin:0;font-size:14px;color:#cffafe;line-height:1.6}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;z-index:1}
+.hero-actions .btn{background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:white;backdrop-filter:blur(8px)}
+.hero-actions .btn:hover{background:white;color:var(--primary-dark)}
+.hero-actions .btn.primary{background:white;color:var(--primary-dark);border:none;font-weight:750;box-shadow:0 8px 20px rgba(0,0,0,0.15)}
+.hero-actions .btn.primary:hover{background:#ecfeff;color:var(--primary)}
+
+/* Modern KPI Grid */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:30px}
+.kpi{background:var(--card-grad);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,0.03);position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.06)}
+.kpi::before{content:"";position:absolute;top:0;left:0;bottom:0;width:4.5px;background:var(--primary)}
+.kpi.apt-kpi::before{background:#0891b2}
+.kpi.waiting-kpi::before{background:#f59e0b}
+.kpi.inconsult-kpi::before{background:#6366f1}
+.kpi.completed-kpi::before{background:#10b981}
+.kpi.revenue-kpi::before{background:#059669}
+.kpi.followup-kpi::before{background:#0284c7}
+.kpi .value{font-size:26px;font-weight:800;letter-spacing:-0.03em;color:var(--ink);line-height:1.2}
+.kpi .value.warn{color:var(--warn)}
+.kpi .value.danger{color:var(--danger)}
+.kpi .value.good{color:var(--good)}
+.kpi .badge{align-self:flex-start;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--soft);color:var(--primary)}
+
+/* OPD Queue Desk Station */
+.queue-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 28px;box-shadow:0 8px 30px rgba(0,0,0,0.04);margin-bottom:30px}
+.queue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:16px}
+.queue-item{background:var(--card-grad);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;position:relative}
+.queue-item.in-consultation{border-left:5px solid #6366f1;background:linear-gradient(145deg, var(--panel) 0%, rgba(99,102,241,0.05) 100%)}
+.queue-item.checked-in{border-left:5px solid #f59e0b;background:linear-gradient(145deg, var(--panel) 0%, rgba(245,158,11,0.05) 100%)}
+.queue-item.scheduled{border-left:5px solid #0891b2}
+.queue-item.completed{border-left:5px solid #10b981;opacity:0.8}
+.token-badge{font-size:13px;font-weight:800;padding:4px 10px;border-radius:20px;background:var(--primary-grad);color:white;display:inline-block}
+/* OPD queue: one card per doctor with the token inside, the tokens waiting and "Call next" */
+.opd-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:0 0 18px}
+.opd-doc{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.opd-doc .room{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.opd-doc .who{font-weight:750;font-size:15px}
+.opd-now{display:flex;align-items:baseline;gap:10px}
+.opd-now .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.opd-now .tok{font-size:36px;font-weight:800;line-height:1;color:var(--primary);font-variant-numeric:tabular-nums}
+.opd-next{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.opd-next .t{min-width:32px;text-align:center;padding:3px 9px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-weight:700;font-size:13px}
+/* The waiting-room screen: a TV in the waiting room. Token numbers only, large, refreshed every 20 seconds. */
+.wr-screen{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;color:#fff;padding:28px 36px;overflow:auto;background-color:#05222b;background-image:radial-gradient(1200px 600px at 100% -10%,rgba(56,189,248,.18),transparent 60%)}
+.wr-screen.open{display:flex}
+.wr-head{display:flex;align-items:baseline;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.wr-head h2{margin:0;font-size:32px;color:#fff;letter-spacing:-.01em}
+.wr-head .sub{font-size:16px;color:rgba(255,255,255,.72);text-transform:uppercase;letter-spacing:.14em}
+.wr-head .clock{margin-left:auto;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.wr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.wr-doc{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:22px 26px}
+.wr-doc .room{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#7dd3fc;font-weight:800}
+.wr-doc .who{font-size:22px;font-weight:700;margin:4px 0 16px}
+.wr-doc .now-lbl{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+.wr-doc .now{font-size:104px;font-weight:800;line-height:1;margin:4px 0 18px;font-variant-numeric:tabular-nums}
+.wr-doc .next{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:18px;color:rgba(255,255,255,.85)}
+.wr-doc .next b{display:inline-block;min-width:56px;text-align:center;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;font-size:26px}
+.wr-doc .wait{margin-top:14px;font-size:16px;color:rgba(255,255,255,.72)}
+.wr-foot{margin-top:auto;padding-top:22px;font-size:19px;color:rgba(255,255,255,.8);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.wr-foot .btn{margin-left:auto}
+@keyframes wrflash{0%,100%{color:#fff}50%{color:#fde047}}
+@media (prefers-reduced-motion:no-preference){.wr-doc .now.flash{animation:wrflash 1.1s ease 3}}
+@media (max-width:640px){.wr-screen{padding:18px}.wr-doc .now{font-size:72px}.wr-head h2{font-size:24px}}
+.status-pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:12px;text-transform:uppercase;letter-spacing:0.5px}
+.status-pill.scheduled{background:#e0f2fe;color:#0369a1}
+.status-pill.checked-in{background:#fef3c7;color:#b45309}
+.status-pill.in-consultation{background:#ede9fe;color:#6d28d9}
+.status-pill.completed{background:#dcfce7;color:#15803d}
+.status-pill.cancelled{background:#fee2e2;color:#b91c1c}
+
+/* Table Card */
+.table-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.03)}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:14px 18px;border-bottom:1px solid var(--line-subtle)}
+th{background:var(--soft);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:750;color:var(--muted)}
+tr:hover td{background:rgba(8,145,178,0.02)}
+.cell-patient{display:flex;align-items:center;gap:12px}
+.patient-avatar{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:1px solid var(--line)}
+
+/* Doctors Grid */
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.doc-card{background:var(--card-grad);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;position:relative;box-shadow:0 4px 16px rgba(0,0,0,0.03)}
+.doc-header{display:flex;gap:16px;align-items:center}
+.doc-avatar{width:56px;height:56px;border-radius:16px;background:var(--primary-grad);color:white;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;box-shadow:var(--primary-glow)}
+.doc-spec{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--soft);color:var(--primary);font-size:12px;font-weight:700}
+
+/* Clinical Vitals Box */
+.vitals-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;background:var(--soft);border:1px solid rgba(8,145,178,0.2);border-radius:12px;padding:14px;margin-bottom:14px}
+.vital-item{display:flex;flex-direction:column;gap:2px}
+.vital-label{font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.vital-val{font-size:14px;font-weight:800;color:var(--ink)}
+
+/* Rx Table */
+.rx-table{width:100%;border-collapse:collapse;margin:10px 0}
+.rx-table th,.rx-table td{padding:8px 10px;border:1px solid var(--line);font-size:12px}
+.rx-table th{background:var(--soft);font-weight:700}
+
+/* WhatsApp Draft Preview Box */
+.wa-preview{background:#e7fbf2;border:1.5px solid #25d366;border-radius:12px;padding:16px;margin:16px 0;font-family:monospace;white-space:pre-wrap;font-size:12px;color:#064e3b;line-height:1.5}
+
+/* Modal styling */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:680px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 48px -12px rgba(0,0,0,0.25);animation:slideUp .2s cubic-bezier(0.16, 1, 0.3, 1)}
+@keyframes slideUp{from{transform:translateY(15px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-head{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{margin:0;font-size:18px;font-weight:750}
+.modal-body{padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.modal-foot{padding:16px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:12px;background:var(--soft);border-radius:0 0 18px 18px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:12px;font-weight:700;color:var(--ink)}
+.form-group input,.form-group select,.form-group textarea{padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);outline:none;transition:border-color .15s ease}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(8,145,178,0.2)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+/* Banner Alert */
+.notice{padding:12px 16px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.notice.info{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd}
+.notice.warn{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.notice.danger{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.notice.good{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+
+/* Filter Bar */
+.filter-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px;background:var(--panel);padding:14px 18px;border-radius:12px;border:1px solid var(--line)}
+.filter-bar input,.filter-bar select{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:13px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700}
+.badge-blood{background:#fee2e2;color:#b91c1c;font-weight:800}
+.badge-allergy{background:#fef3c7;color:#92400e}
+
+@media(max-width:900px){
+  .layout{flex-direction:column}
+  .sidebar{width:100%;flex:none;border-right:none;border-bottom:1px solid var(--line);padding:16px}
+  .nav{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .nav-item{padding:8px 10px;font-size:12px}
+  .content{padding:16px}
+  .top{padding:14px 16px}
+  .hero-banner{flex-direction:column;align-items:flex-start}
+  .form-row,.form-row-3{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .top{padding:10px 12px;gap:8px}
+  .top h1{font-size:16px}
+  .top .user{display:none}
+}
+</style>
+<!-- SHARED: ui/theme.css (edit shared/ui/theme.css, then run: npm run shared:sync) -->
+<style id="akc-theme">
+/* ==========================================================================
+   AKcelerateHQ shared visual theme ("Aurora")
+
+   One look for every kit app: a deep brand-tinted sidebar, gradient KPI tiles,
+   layered cards, gradient buttons, a soft aurora page background.
+
+   EDIT ONLY HERE (shared/ui/theme.css), then run `npm run shared:sync`: it
+   writes this block into every kit app's src/Index.html and rebuilds the
+   previews. `npm run validate` fails on a copy edited inside an app.
+
+   How it works
+   - It comes after the app's own style element, so at equal specificity it wins.
+   - Never write an angle bracket in this file, not even in a comment: the preview
+     builder and the browser both look for tags in the page (a test enforces it).
+   - Every colour derives from the app's brand colour, --primary, which admins
+     change in Settings -> Branding. Never hard-code a brand colour here.
+   - It restyles the class names the two page families already use
+     (app-layout/app-sidebar/top-header/content-wrap and layout/sidebar/top/content).
+     An app needs no markup change to get the look.
+   - White text only ever sits on colours clamped dark enough to read
+     (--ak-brand-strong and darker: at least 4.5:1 against white).
+   - An identity (shared/ui/skins/NAME.css, one per kind of business) comes after
+     this block and gives an app its own shapes, tiles, type and sidebar. The
+     tokens marked "identity" below are the ones identities change most.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --ak-brand: var(--primary, #4f46e5);
+
+  /* Fallbacks (color-mix). The @supports block below refines them where the browser can shift hue. */
+  --ak-brand-strong: color-mix(in oklab, var(--ak-brand) 84%, #000);
+  --ak-brand-2: color-mix(in oklab, var(--ak-brand) 72%, #4f46e5);
+  --ak-brand-deep: color-mix(in oklab, var(--ak-brand) 56%, #05060f);
+  --ak-brand-ink: color-mix(in oklab, var(--ak-brand) 26%, #0b1020);
+  --ak-brand-ink-2: color-mix(in oklab, var(--ak-brand) 10%, #070a14);
+
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 8%, #fff);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 16%, #fff);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 28%, #fff);
+  --ak-brand-glow: color-mix(in oklab, var(--ak-brand) 55%, transparent);
+
+  --ak-ink: #0b1220;
+  --ak-ink-2: #334155;
+  --ak-muted: #64748b;
+  --ak-bg: #f2f4fa;
+  --ak-surface: #ffffff;
+  --ak-surface-2: #f7f8fc;
+  --ak-surface-3: #eef1f8;
+  --ak-line: #e3e8f2;
+  --ak-line-strong: #cbd3e3;
+
+  --ak-radius: 16px;
+  --ak-radius-sm: 10px;
+  --ak-shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --ak-shadow-2: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -14px rgba(16, 24, 40, .22);
+  --ak-shadow-3: 0 28px 70px -18px rgba(8, 12, 28, .45), 0 8px 20px -12px rgba(8, 12, 28, .3);
+  --ak-shadow-brand: 0 12px 24px -12px var(--ak-brand-glow);
+
+  --ak-grad-brand: linear-gradient(135deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 50%, var(--ak-brand-deep) 100%);
+  --ak-grad-sidebar:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in oklab, var(--ak-brand) 50%, transparent) 0%, transparent 64%),
+    radial-gradient(100% 45% at 100% 100%, color-mix(in oklab, var(--ak-brand-2) 34%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ak-brand-ink) 0%, var(--ak-brand-ink-2) 100%);
+
+  --ak-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --ak-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* identity: what a skin usually changes */
+  --ak-font-display: var(--ak-font);        /* page title, card titles, tile numbers */
+  --ak-side-fg: #fff;                       /* text and icons on the sidebar */
+  --ak-tile-ink: #fff;                      /* the number on a KPI tile */
+  --ak-tile-label: rgba(255, 255, 255, .9); /* its label */
+  --ak-tile-foot: rgba(255, 255, 255, .84); /* its small print */
+  --ak-tile-radius: 18px;
+}
+
+/* Hue-shifted, lightness-clamped brand ramp (relative colours: Chrome 119+, Safari 16.4+, Firefox 128+).
+   The gradient partner sits 30 degrees *before* the brand hue: orange gains red, blue gains cyan, teal gains
+   green. Going the other way pushes warm brands into a muddy olive. Lightness .56 keeps white text at 4.5:1. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --ak-brand-strong: oklch(from var(--ak-brand) min(l, .56) c h);
+    --ak-brand-2: oklch(from var(--ak-brand) min(l, .56) c calc(h - 30));
+    --ak-brand-deep: oklch(from var(--ak-brand) min(calc(l - .15), .38) calc(c * .9) calc(h + 10));
+    --ak-brand-ink: oklch(from var(--ak-brand) .25 min(c, .08) h);
+    --ak-brand-ink-2: oklch(from var(--ak-brand) .15 min(c, .05) calc(h + 18));
+  }
+}
+
+/* Dark surfaces (apps that have a theme switch set data-theme on the html or the body element). */
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-ink: #eef2ff;
+  --ak-ink-2: #c7d0e4;
+  --ak-muted: #97a3ba;
+  --ak-bg: #090d18;
+  --ak-surface: #121a2c;
+  --ak-surface-2: #0e1525;
+  --ak-surface-3: #1a2439;
+  --ak-line: #24304a;
+  --ak-line-strong: #344363;
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 16%, #121a2c);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 26%, #121a2c);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 44%, #121a2c);
+  --ak-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --ak-shadow-2: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -14px rgba(0, 0, 0, .7);
+}
+
+/* The apps' own variable names, pointed at the tokens above, so their existing rules follow the theme.
+   Both selectors on purpose: the second outranks an app's own :root[data-theme=dark] block. */
+:root, :root[data-theme] {
+  /* family A (app-layout) */
+  --primary-hover: var(--ak-brand-deep);
+  --primary-soft: var(--ak-brand-soft);
+  --surface: var(--ak-surface);
+  --surface-2: var(--ak-surface-2);
+  --surface-3: var(--ak-surface-3);
+  --border: var(--ak-line);
+  --border-strong: var(--ak-line-strong);
+  --text: var(--ak-ink);
+  --text-muted: var(--ak-muted);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: var(--ak-shadow-1);
+  --shadow: var(--ak-shadow-2);
+  --shadow-lg: var(--ak-shadow-3);
+  --font: var(--ak-font);
+  /* family B (layout) */
+  --primary-light: var(--ak-brand-2);
+  --primary-dark: var(--ak-brand-deep);
+  --primary-grad: var(--ak-grad-brand);
+  --primary-glow: var(--ak-shadow-brand);
+  --card-grad: linear-gradient(160deg, var(--ak-surface) 0%, var(--ak-surface-2) 100%);
+  --ink: var(--ak-ink);
+  --muted: var(--ak-muted);
+  --bg: var(--ak-bg);
+  --panel: var(--ak-surface);
+  --soft: var(--ak-brand-soft);
+  --line: var(--ak-line);
+  --line-subtle: color-mix(in oklab, var(--ak-line) 55%, var(--ak-surface));
+  /* pages that name their colours --color-* (the construction app): without these, their dark switch
+     leaves dark text on a dark card */
+  --color-bg: var(--ak-bg);
+  --color-surface: var(--ak-surface);
+  --color-text: var(--ak-ink);
+  --color-text-muted: var(--ak-muted);
+  --color-border: var(--ak-line);
+}
+
+/* -------------------------------------------------------------------- base */
+body {
+  font-family: var(--ak-font);
+  color: var(--ak-ink);
+  background-color: var(--ak-bg);
+  background-image:
+    radial-gradient(1100px 520px at 104% -8%, color-mix(in oklab, var(--ak-brand) 15%, transparent) 0%, transparent 62%),
+    radial-gradient(900px 480px at -6% 108%, color-mix(in oklab, var(--ak-brand-2) 12%, transparent) 0%, transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--ak-brand) 26%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ak-muted) 45%, transparent) transparent; }
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--ak-brand-strong); }
+a { color: var(--ak-brand-strong); }
+
+/* ----------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-brand-ink);
+  background-image: var(--ak-grad-sidebar);
+  border-right: 0;
+  border-bottom: 0;
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ak-side-fg) 5%, transparent), 10px 0 40px -24px rgba(8, 12, 28, .55);
+  position: relative;
+  z-index: 3;
+}
+.app-sidebar .app-brand, .layout > .sidebar .brand { border-bottom: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent); }
+.layout > .sidebar .brand { padding-bottom: 18px; }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { color: var(--ak-side-fg); letter-spacing: -.01em; }
+.app-sidebar .brand-sub,
+.layout > .sidebar .brand .muted,
+.layout > .sidebar .brand .small,
+.layout > .sidebar .brand .eyebrow,
+.layout > .sidebar .brand span { color: color-mix(in srgb, var(--ak-side-fg) 58%, transparent); }
+.app-sidebar .brand-badge, .layout > .sidebar .mark {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 60%), var(--ak-grad-brand);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 20px -10px var(--ak-brand-glow);
+}
+.app-sidebar .nav-section-title { color: color-mix(in srgb, var(--ak-side-fg) 46%, transparent); letter-spacing: .09em; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item {
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  border-left: 0;
+  border-radius: 11px;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s var(--ak-ease);
+}
+.app-sidebar .nav-item:hover, .layout > .sidebar .nav-item:hover {
+  background: color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+  color: var(--ak-side-fg);
+}
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--ak-brand-2), var(--ak-brand-strong));
+  color: #fff;
+  font-weight: 650;
+  border-left: 0;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 22px -12px var(--ak-brand-glow);
+}
+.app-sidebar .nav-item:focus-visible, .layout > .sidebar .nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ak-side-fg) 70%, transparent);
+  outline-offset: 2px;
+}
+/* The small icon in front of a nav label sits in a soft glass tile. */
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) {
+  width: 28px; height: 28px; flex: 0 0 28px;
+  display: inline-grid; place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ak-side-fg) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ak-side-fg) 12%, transparent);
+  font-size: 14px; line-height: 1;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: rgba(255, 255, 255, .24); }
+.nav-count { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ak-side-fg) 16%, transparent); }
+.layout > .sidebar .sidebar-foot {
+  color: color-mix(in srgb, var(--ak-side-fg) 54%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+}
+.layout > .sidebar .sidebar-foot .btn {
+  background: color-mix(in srgb, var(--ak-side-fg) 8%, transparent);
+  border-color: color-mix(in srgb, var(--ak-side-fg) 16%, transparent);
+  color: var(--ak-side-fg);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- top header */
+.top-header, .main > .top {
+  background: color-mix(in oklab, var(--ak-surface) 80%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(14px);
+  backdrop-filter: saturate(170%) blur(14px);
+  border-bottom: 1px solid var(--ak-line);
+  box-shadow: 0 10px 24px -22px rgba(16, 24, 40, .5);
+}
+/* A brand hairline under the header: fades out to the right. */
+.top-header, .main > .top {
+  border-image: linear-gradient(90deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 22%, var(--ak-line) 60%) 1;
+  border-bottom-width: 2px;
+}
+.page-title, .main > .top h1 {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ak-ink);
+}
+.user-pill, .main > .top .user {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+
+/* ------------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 97%, var(--ak-brand-soft-2)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px color-mix(in oklab, var(--ak-brand) 8%, rgba(16, 24, 40, .14));
+  position: relative;
+  transition: transform .2s var(--ak-ease), box-shadow .2s ease, border-color .2s ease;
+}
+/* Not the KPI tiles that are also cards (class="card kpi"): they keep the tile background. */
+:root[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card),
+body[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card) {
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 96%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) {
+  background: var(--ak-surface);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px rgba(16, 24, 40, .12);
+  overflow-x: auto;
+}
+:root[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)),
+body[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)) {
+  background: var(--ak-surface);
+  border-color: color-mix(in oklab, var(--ak-brand) 20%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.card-header, .card-head {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 12%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-brand-2) 6%, var(--ak-surface)) 55%, var(--ak-surface) 100%);
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius) var(--ak-radius) 0 0;
+  padding: 16px 22px;
+}
+:root[data-theme="dark"] :is(.card-header, .card-head),
+body[data-theme="dark"] :is(.card-header, .card-head) {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface)) 0%, var(--ak-surface) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+.card-title {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.015em;
+  color: var(--ak-ink);
+}
+.card-subtitle {
+  color: var(--ak-muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+/* Item cards inside boards or grids */
+.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 98%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius-sm);
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 8px rgba(16, 24, 40, .04);
+  transition: transform .18s var(--ak-ease), box-shadow .18s ease, border-color .18s ease;
+}
+.work-card:hover, .bay-jobcard:hover, .fleet-card:hover, .doc-card:hover, .checkin-card:hover, .plan-card:hover, .item-card:hover, .lead-card:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 12px 28px -8px color-mix(in oklab, var(--ak-brand) 16%, rgba(16, 24, 40, .16));
+  border-color: var(--ak-brand-line);
+}
+:root[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card),
+body[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card) {
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px -4px rgba(0, 0, 0, .5);
+}
+
+/* -------------------------------------------------------- kanban and columns */
+.board, .kanban-board {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.column, .kanban-col {
+  background: color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2));
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  padding: 16px;
+  min-height: 220px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 16px -8px rgba(16, 24, 40, .06);
+}
+:root[data-theme="dark"] :is(.column, .kanban-col),
+body[data-theme="dark"] :is(.column, .kanban-col) {
+  background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface-2));
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.column-head, .kanban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  padding: 4px 4px 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+}
+.column-head span:last-child, .kanban-head span:last-child {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--ak-muted);
+}
+
+/* --------------------------------------------------------------- KPI tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-k1: var(--ak-brand-2);
+  --ak-k2: var(--ak-brand-strong);
+  --ak-k3: var(--ak-brand-deep);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--ak-k2);
+  background-image: linear-gradient(135deg, var(--ak-k1) 0%, var(--ak-k2) 52%, var(--ak-k3) 100%);
+  color: var(--ak-tile-ink);
+  border: 0;
+  border-radius: var(--ak-tile-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 16px 28px -16px color-mix(in oklab, var(--ak-k2) 80%, transparent);
+  transition: transform .22s var(--ak-ease), box-shadow .22s ease, filter .22s ease;
+}
+/* Tile 1 carries the brand. Tiles 2-6 are fixed hues; every first stop reads with white text at 4.5:1.
+   Order: fuchsia, emerald, blue, burnt orange, cyan. Fuchsia is second because no app's brand colour is
+   near it, so the tile beside the brand tile never looks like a repeat of it. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-k1: #c026d3; --ak-k2: #a21caf; --ak-k3: #701a75; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-k1: #088457; --ak-k2: #047857; --ak-k3: #064e3b; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-k1: #3567ea; --ak-k2: #1d4ed8; --ak-k3: #1e3a8a; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-k1: #c94d0c; --ak-k2: #b4400c; --ak-k3: #7c2d12; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-k1: #0d7d99; --ak-k2: #0e7490; --ak-k3: #164e63; }
+/* A tile that reports a problem turns rose, wherever it sits. The first selector matches the position rules
+   above in specificity and comes after them, so it wins over a tile's position colour. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-k1: #e02348; --ak-k2: #be123c; --ak-k3: #881337; }
+/* One row on a wide screen: a grid that auto-fits leaves the last tile alone on a second row. */
+@media (min-width: 1280px) {
+  :is(.kpis, .kpi-grid):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(7):last-child),
+  :is(.kpis, .kpi-grid):has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Soft light and rings in the top-right corner, away from the label. */
+.kpi::after, .kpi-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -38px; top: -50px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 62%);
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, .06), 0 0 0 54px rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+.kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08) brightness(1.05);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 22px 34px -16px color-mix(in oklab, var(--ak-k2) 85%, transparent);
+}
+.kpi-card.is-active, .kpi.is-active, .kpi.active {
+  background-color: var(--ak-k2);
+  outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff);
+  outline-offset: 2px;
+}
+/* Text on a tile follows the tile tokens (white by default): !important because apps colour these with inline
+   styles and state classes (.value.warn, style="color:…") that were written for a white card. */
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  color: var(--ak-tile-label) !important;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-tile-ink) !important;
+  font-family: var(--ak-font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+}
+:is(.kpi, .kpi-card) :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .muted) { color: var(--ak-tile-foot) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: rgba(255, 255, 255, .18);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+}
+.kpi:focus-visible, .kpi-card:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff); outline-offset: 2px; }
+
+/* ----------------------------------------------------------------- buttons */
+.btn {
+  border-radius: var(--ak-radius-sm);
+  font-weight: 600;
+  border: 1px solid var(--ak-line-strong);
+  background: var(--ak-surface);
+  color: var(--ak-ink);
+  box-shadow: 0 1px 1px rgba(16, 24, 40, .04);
+  transition: transform .16s var(--ak-ease), box-shadow .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease, filter .16s ease;
+}
+.btn:hover {
+  background: var(--ak-brand-soft);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -10px rgba(16, 24, 40, .35);
+}
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-brand) 36%, transparent); outline-offset: 2px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 22px -12px var(--ak-brand-glow), 0 2px 4px -2px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08) saturate(1.06);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 16px 26px -12px var(--ak-brand-glow);
+}
+.btn-wa, .btn-success {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 12px 22px -12px rgba(21, 128, 61, .7);
+}
+.btn-wa:hover, .btn-success:hover {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08);
+}
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--ak-brand-soft); border-color: transparent; box-shadow: none; }
+.btn-danger:hover, .btn.danger:hover { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.btn-sm, .btn.small { border-radius: 8px; }
+.btn[disabled], .btn:disabled { transform: none; filter: none; box-shadow: none; }
+
+/* --------------------------------------------------------- badges and chips */
+.badge, .chip, .pill, .status-pill, [class*="role-badge"] {
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 11px;
+  padding: 3px 9px;
+  line-height: 1.35;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
+}
+.chip {
+  background: linear-gradient(135deg, var(--ak-brand-soft) 0%, var(--ak-brand-soft-2) 100%);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+}
+/* Vibrant status gradients for chips and badges */
+:is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #b45309;
+  border: 1px solid #fde68a;
+  box-shadow: 0 1px 2px rgba(245, 158, 11, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  box-shadow: 0 1px 2px rgba(239, 68, 68, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 1px 2px rgba(59, 130, 246, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, rgba(5, 150, 105, .28) 0%, rgba(5, 150, 105, .14) 100%);
+  color: #6ee7b7;
+  border-color: rgba(5, 150, 105, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, rgba(217, 119, 6, .28) 0%, rgba(217, 119, 6, .14) 100%);
+  color: #fde68a;
+  border-color: rgba(217, 119, 6, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, rgba(220, 38, 38, .28) 0%, rgba(220, 38, 38, .14) 100%);
+  color: #fca5a5;
+  border-color: rgba(220, 38, 38, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, rgba(37, 99, 235, .28) 0%, rgba(37, 99, 235, .14) 100%);
+  color: #93c5fd;
+  border-color: rgba(37, 99, 235, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, rgba(148, 163, 184, .2) 0%, rgba(148, 163, 184, .08) 100%);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, .3);
+}
+
+/* -------------------------------------------------------------------- tabs */
+.tab-btn { border-radius: 10px 10px 0 0; font-weight: 600; transition: color .15s ease, background-color .15s ease; }
+.tab-btn:hover { background: var(--ak-surface-2); }
+.tab-btn.active {
+  color: var(--ak-brand-strong);
+  background: linear-gradient(180deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 100%);
+  border-bottom-color: var(--ak-brand-strong);
+}
+.tabs .tab {
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  padding: 6px 14px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tabs .tab:hover { border-color: var(--ak-brand-line); background: var(--ak-brand-soft); }
+.tabs .tab.active {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+
+/* ------------------------------------------------------------------ tables */
+table, .data-table { font-variant-numeric: tabular-nums; }
+th, .table th, .data-table th {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface-2)) 0%, color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2)) 100%);
+  color: var(--ak-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  padding: 13px 18px;
+}
+:root[data-theme="dark"] :is(th, .table th, .data-table th),
+body[data-theme="dark"] :is(th, .table th, .data-table th) {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface-2)) 0%, var(--ak-surface-2) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+td, .table td, .data-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-line) 75%, transparent);
+}
+tbody tr { transition: background-color .14s ease; }
+tbody tr:hover > td, .table tr:hover td, .data-table tr:hover td, tr.clickable:hover td {
+  background: color-mix(in oklab, var(--ak-brand) 6%, var(--ak-surface));
+}
+
+/* ------------------------------------------------------------------- forms */
+.input, .select, .textarea, .search, .form-control,
+.field input, .field select, .field textarea,
+.toolbar input, .toolbar select, .item-row input, .item-row select {
+  border: 1px solid var(--ak-line-strong);
+  border-radius: var(--ak-radius-sm);
+  background-color: var(--ak-surface);
+  color: var(--ak-ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:hover, .select:hover, .textarea:hover, .search:hover, .form-control:hover,
+.field input:hover, .field select:hover, .field textarea:hover,
+.toolbar input:hover, .toolbar select:hover {
+  border-color: color-mix(in oklab, var(--ak-brand) 42%, var(--ak-line-strong));
+}
+.input:focus, .select:focus, .textarea:focus, .search:focus, .form-control:focus,
+.field input:focus, .field select:focus, .field textarea:focus,
+.toolbar input:focus, .toolbar select:focus, .item-row input:focus, .item-row select:focus {
+  outline: none;
+  border-color: var(--ak-brand-strong);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ak-brand) 18%, transparent);
+}
+.field input[type="checkbox"], .field input[type="radio"] { box-shadow: none; }
+
+/* ------------------------------------------------------- modals and drawers */
+.modal-overlay, .modal-backdrop, .modal-shade, .drawer-overlay {
+  background: rgba(9, 13, 26, .58);
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+  backdrop-filter: blur(7px) saturate(120%);
+}
+.modal, .modal-box, .modal-card {
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  box-shadow: var(--ak-shadow-3);
+}
+.drawer-panel { box-shadow: var(--ak-shadow-3); border-left: 1px solid var(--ak-line); }
+.modal-head, .modal-header, .modal-box-header, .drawer-header {
+  background: linear-gradient(135deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  border-bottom: 1px solid var(--ak-line);
+}
+.modal-head, .modal-header, .modal-box-header { border-radius: 20px 20px 0 0; }
+.modal-title, .modal-head h2, .modal-header h2 { font-weight: 750; letter-spacing: -.01em; }
+.modal-foot, .modal-footer, .modal-box-footer, .drawer-footer { background: var(--ak-surface-2); border-top: 1px solid var(--ak-line); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 20px 20px; }
+
+/* ------------------------------------------------------------- hero banner */
+.hero-banner {
+  background-color: var(--ak-brand-strong);
+  background-image:
+    radial-gradient(60% 130% at 100% 0%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(55% 100% at 0% 100%, rgba(0, 0, 0, .26) 0%, rgba(0, 0, 0, 0) 60%),
+    var(--ak-grad-brand);
+  color: #fff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 26px 48px -26px var(--ak-brand-glow);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+}
+.hero-banner h1, .hero-banner h2, .hero-banner h3, .hero-banner p { color: #fff; }
+/* On the banner: the first (or primary) button is solid white, the others are glass. */
+.hero-banner .btn {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .4);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hero-banner .btn:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .6); color: #fff; filter: none; }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: #fff;
+  border-color: transparent;
+  color: var(--ak-brand-deep);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .45);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: #fff;
+  color: var(--ak-brand-strong);
+}
+
+/* ----------------------------------------------- notices, toasts and empties */
+.notice {
+  border-radius: 14px;
+  border: 1px solid var(--ak-brand-line);
+  border-left: 4px solid var(--ak-brand-strong);
+  background: linear-gradient(90deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 45%, var(--ak-surface) 100%);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+.notice-info { border-color: #bfdbfe; border-left-color: #2563eb; background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 45%, var(--ak-surface) 100%); color: #1e3a8a; }
+.notice-warn { border-color: #fde68a; border-left-color: #d97706; background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 45%, var(--ak-surface) 100%); color: #78350f; }
+.notice.danger, .notice-danger { border-color: #fecaca; border-left-color: #dc2626; background: linear-gradient(90deg, #fee2e2 0%, #fef2f2 45%, var(--ak-surface) 100%); color: #7f1d1d; }
+:root[data-theme="dark"] .notice { color: var(--ak-ink-2); }
+:root[data-theme="dark"] .notice-info { border-color: rgba(59, 130, 246, .38); border-left-color: #3b82f6; background: linear-gradient(90deg, rgba(37, 99, 235, .24) 0%, rgba(37, 99, 235, .08) 55%, transparent 100%); color: #bfdbfe; }
+:root[data-theme="dark"] .notice-warn { border-color: rgba(217, 119, 6, .42); border-left-color: #f59e0b; background: linear-gradient(90deg, rgba(217, 119, 6, .24) 0%, rgba(217, 119, 6, .08) 55%, transparent 100%); color: #fde68a; }
+:root[data-theme="dark"] :is(.notice.danger, .notice-danger) { border-color: rgba(244, 63, 94, .42); border-left-color: #f43f5e; background: linear-gradient(90deg, rgba(225, 29, 72, .24) 0%, rgba(225, 29, 72, .08) 55%, transparent 100%); color: #fecdd3; }
+:root[data-theme="dark"] .notice a { color: inherit; text-decoration: underline; }
+.toast, .toast-msg { border-radius: 12px; box-shadow: var(--ak-shadow-3); }
+.empty { color: var(--ak-muted); }
+
+/* ------------------------------------------------------------------ motion */
+@keyframes ak-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop.open > .modal, .modal-shade.open > .modal, .modal-overlay > .modal-box, .modal-overlay > .modal-card { animation: ak-pop .2s var(--ak-ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .kpi-card, .btn, .nav-item { transition: none; }
+  .kpi:hover, .kpi-card:hover, .btn:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------------- print */
+@media print {
+  body { background: #fff; }
+  .app-sidebar, .layout > .sidebar { background: #fff; color: #000; box-shadow: none; }
+}
+</style>
+<!-- /SHARED: ui/theme.css -->
+<!-- SHARED: ui/skins/clinic.css (edit shared/ui/skins/clinic.css, then run: npm run shared:sync) -->
+<style id="akc-clinic">
+/* ==========================================================================
+   Identity: CLINIC (clinics, OPD practices, appointment desks)
+
+   Calm and clean: a white sidebar with pill-shaped items, soft pastel "vitals"
+   tiles with a small medical cross, pill buttons, plain table headers and a
+   light banner. Nothing shouts; the numbers do the talking.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", var(--ak-font);
+  --ak-radius: 20px;
+  --ak-radius-sm: 12px;
+  --ak-tile-radius: 22px;
+  --ak-bg: #f2f8fa;
+  --ak-side-fg: #12303a;
+  --ak-grad-sidebar: linear-gradient(180deg, #ffffff 0%, color-mix(in oklab, var(--ak-brand) 7%, #ffffff) 100%);
+  --ak-nav-on: var(--ak-brand-strong);
+  --ak-tile-label: #3d5560;
+  --ak-tile-foot: #4f6570;
+  --ak-tile-mix: #0b1220;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #0a1418;
+  --ak-side-fg: #e6f4f8;
+  --ak-grad-sidebar: linear-gradient(180deg, #101e24 0%, #0b161b 100%);
+  --ak-nav-on: #d9f6ff;
+  --ak-tile-label: #b9d2da;
+  --ak-tile-foot: #a9c3cc;
+  --ak-tile-mix: #ffffff;
+}
+body {
+  background-image: radial-gradient(900px 420px at 100% -10%, color-mix(in oklab, var(--ak-brand) 11%, transparent) 0%, transparent 65%);
+}
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-surface);
+  box-shadow: inset -1px 0 0 var(--ak-line), 8px 0 30px -26px rgba(16, 24, 40, .4);
+}
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 999px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: var(--ak-brand-soft-2);
+  color: var(--ak-nav-on);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--ak-brand-line);
+}
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) { border-radius: 50%; background: var(--ak-brand-soft); box-shadow: none; }
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: var(--ak-brand-strong); color: #fff; }
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { border-image: none; border-bottom: 1px solid var(--ak-line); box-shadow: none; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-image: none;
+  border-color: var(--ak-line);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 18px 30px -26px rgba(16, 24, 40, .35);
+}
+.card-header, .card-head { background: transparent; border-bottom: 1px solid var(--ak-line); }
+
+/* ---------------------------------------------------------- vitals tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-tint: var(--ak-brand);
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(160deg, color-mix(in oklab, var(--ak-tint) 14%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-tint) 4%, var(--ak-surface)) 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 24%, var(--ak-line)), 0 16px 26px -24px color-mix(in oklab, var(--ak-tint) 80%, transparent);
+}
+/* Soft neighbours of the brand colour, one per tile. */
+@supports (color: oklch(from red l c h)) {
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-tint: oklch(from var(--ak-brand) l c calc(h - 50)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 55)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-tint: oklch(from var(--ak-brand) l c calc(h - 100)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 110)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 165)); }
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-tint: #e11d48; }
+/* A small medical cross in the corner of each tile. */
+.kpi::after, .kpi-card::after {
+  right: 14px; top: 14px;
+  width: 22px; height: 22px;
+  z-index: 0;
+  border-radius: 0;
+  box-shadow: none;
+  opacity: .3;
+  background:
+    linear-gradient(var(--ak-tint), var(--ak-tint)) center / 100% 6px no-repeat,
+    linear-gradient(var(--ak-tint), var(--ak-tint)) center / 6px 100% no-repeat;
+}
+.kpi:hover, .kpi-card:hover {
+  filter: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 40%, var(--ak-line)), 0 22px 30px -22px color-mix(in oklab, var(--ak-tint) 80%, transparent);
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: color-mix(in oklab, var(--ak-tint) 58%, var(--ak-tile-mix)) !important;
+  font-weight: 700;
+  text-shadow: none;
+}
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .eyebrow)::before {
+  content: "";
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--ak-tint);
+  vertical-align: baseline;
+}
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: color-mix(in oklab, var(--ak-tint) 16%, var(--ak-surface));
+  color: color-mix(in oklab, var(--ak-tint) 62%, var(--ak-tile-mix));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 30%, transparent);
+}
+
+/* ------------------------------------------------ buttons, tables, banner */
+.btn, .btn-sm, .btn.small { border-radius: 999px; }
+.btn-primary, .btn.primary {
+  background-image: none;
+  background-color: var(--ak-brand-strong);
+  text-shadow: none;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; }
+th, .table th { background: transparent; border-bottom: 2px solid var(--ak-line); }
+.tabs .tab.active { background-image: none; background-color: var(--ak-brand-strong); }
+.hero-banner {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(120deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  color: var(--ak-ink);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 1px var(--ak-brand-line), 0 18px 30px -28px var(--ak-brand-glow);
+}
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { color: var(--ak-nav-on); font-family: var(--ak-font-display); }
+.hero-banner p { color: var(--ak-ink-2); }
+.hero-banner .btn {
+  background: var(--ak-surface);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-nav-on);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hero-banner .btn:hover { background: var(--ak-brand-soft); border-color: var(--ak-brand-strong); color: var(--ak-nav-on); }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: var(--ak-brand-strong);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: var(--ak-brand-deep);
+  color: #fff;
+}
+.modal, .modal-box, .modal-card { border-radius: 24px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 24px 24px 0 0; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 24px 24px; }
+</style>
+<!-- /SHARED: ui/skins/clinic.css -->
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">OPD</div>
+      <div>
+        <b>Clinic &amp; OPD</b>
+        <div class="eyebrow small">AKcelerateHQ Clinic</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="overview">Overview</button>
+      <button class="nav-item" data-view="queue">OPD Queue</button>
+      <button class="nav-item" data-view="patients">Patients</button>
+      <button class="nav-item" data-view="doctors">Doctors</button>
+      <button class="nav-item" data-view="appointments">Appointments</button>
+      <button class="nav-item" data-view="consultations">Consultations</button>
+      <button class="nav-item" data-view="billing">OPD Billing</button>
+      <button class="nav-item" data-view="followups">Follow-Ups</button>
+      <button class="nav-item" data-view="settings">Settings</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div>AKcelerateHQ Clinic v1.0.0</div>
+      <div class="small muted">OPD, Rx &amp; Billing Automation</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <h1 id="page-title">Clinic &amp; OPD Dashboard</h1>
+      <div class="spacer"></div>
+      <button id="theme-toggle" class="btn small" title="Toggle theme">Dark / Light</button>
+      <div class="user" id="user-display">Loading...</div>
+    </header>
+    <div class="content">
+
+      <!-- VIEW: OVERVIEW -->
+      <section id="view-overview" class="page-view">
+        <div class="hero-banner">
+          <div class="hero-content">
+            <h2>Seamless Clinic, OPD Queue &amp; Prescription Manager</h2>
+            <p>Real-time patient appointments, token-based waiting room queues, digital prescriptions with clinical vitals, OPD billing receipts, and 1-click WhatsApp alerts.</p>
+          </div>
+          <div class="hero-actions">
+            <button class="btn primary" onclick="openBookModal()">+ Book Appointment</button>
+            <button class="btn" onclick="openPatientModal()">+ New Patient</button>
+            <button class="btn" onclick="navTo('queue')">Live OPD Queue</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi apt-kpi">
+            <div class="eyebrow">Today's Appointments</div>
+            <div class="value" id="kpi-today-apts">-</div>
+            <div class="badge" id="kpi-today-apts-badge">Scheduled</div>
+          </div>
+          <div class="kpi waiting-kpi">
+            <div class="eyebrow">Waiting Room Queue</div>
+            <div class="value warn" id="kpi-waiting">-</div>
+            <div class="badge">In Clinic</div>
+          </div>
+          <div class="kpi inconsult-kpi">
+            <div class="eyebrow">In Consultation</div>
+            <div class="value" id="kpi-in-consult">-</div>
+            <div class="badge">With Doctor</div>
+          </div>
+          <div class="kpi completed-kpi">
+            <div class="eyebrow">Completed Today</div>
+            <div class="value good" id="kpi-completed">-</div>
+            <div class="badge">Discharged</div>
+          </div>
+          <div class="kpi revenue-kpi">
+            <div class="eyebrow">Today's Collections</div>
+            <div class="value good" id="kpi-collections">₹0</div>
+            <div class="badge">OPD Receipts</div>
+          </div>
+          <div class="kpi followup-kpi">
+            <div class="eyebrow">7-Day Follow-ups Due</div>
+            <div class="value" id="kpi-followups">-</div>
+            <div class="badge">Review Radar</div>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Live OPD Queue (Today's Tokens)</h2>
+          <div class="spacer"></div>
+          <button class="btn small" onclick="loadDashboard()">Refresh</button>
+          <button class="btn small primary" onclick="navTo('queue')">View Full Queue &rarr;</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Patient</th>
+                <th>Doctor / Room</th>
+                <th>Time Slot</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="overview-queue-table">
+              <tr><td colspan="6" class="muted" style="text-align:center">Loading today's queue...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-head">
+          <h2>Upcoming 7-Day Follow-Up Reviews</h2>
+          <div class="spacer"></div>
+          <button class="btn small" onclick="navTo('followups')">Open Radar &rarr;</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Scheduled Follow-Up</th>
+                <th>Diagnosis Summary</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="overview-followups-table">
+              <tr><td colspan="5" class="muted" style="text-align:center">No pending follow-ups in next 7 days.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: QUEUE -->
+      <section id="view-queue" class="page-view" style="display:none">
+        <div class="section-head">
+          <h2>Real-Time OPD Token &amp; Waiting Room Station</h2>
+          <div class="spacer"></div>
+          <button class="btn" type="button" id="btn-waiting-screen" onclick="openWaitingScreen()">Waiting-room screen</button>
+          <button class="btn primary" onclick="openBookModal()">+ Book Patient</button>
+        </div>
+        <div class="opd-strip" id="opd-strip"><div class="muted">Loading today's doctors…</div></div>
+        <div class="small muted" id="opd-status" role="status" style="margin:-8px 0 14px"></div>
+        <div class="filter-bar">
+          <label><strong>Doctor:</strong></label>
+          <select id="queue-filter-doctor" onchange="renderQueue()">
+            <option value="">All Doctors</option>
+          </select>
+          <label><strong>Status:</strong></label>
+          <select id="queue-filter-status" onchange="renderQueue()">
+            <option value="">All Active</option>
+            <option value="Checked In">Waiting / Checked In</option>
+            <option value="In Consultation">In Consultation</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="Completed">Completed</option>
+          </select>
+          <div class="spacer"></div>
+          <button class="btn small" onclick="loadDashboard()">Refresh List</button>
+        </div>
+        <div class="queue-grid" id="queue-cards-grid">
+          <div class="muted">Loading OPD Queue...</div>
+        </div>
+      </section>
+
+      <!-- WAITING-ROOM SCREEN: token numbers only (no names), for a TV in the waiting room -->
+      <div class="wr-screen" id="wr-screen" role="dialog" aria-modal="true" aria-labelledby="wr-title">
+        <div class="wr-head"><h2 id="wr-title">OPD</h2><span class="sub">Now serving</span><span class="clock" id="wr-clock"></span></div>
+        <div class="wr-grid" id="wr-grid"></div>
+        <div class="wr-foot"><span>Please wait for your token number. Show your token at the doctor's door.</span><button class="btn" type="button" id="wr-close" onclick="closeWaitingScreen()">Close screen</button></div>
+      </div>
+
+      <!-- VIEW: PATIENTS -->
+      <section id="view-patients" class="page-view" style="display:none">
+        <div class="section-head">
+          <h2>Patient Master Records</h2>
+          <div class="spacer"></div>
+          <button class="btn primary" onclick="openPatientModal()">+ Register New Patient</button>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="patient-search-input" placeholder="Search by name, phone, code or blood group..." style="flex:1" oninput="filterPatients()">
+          <select id="patient-blood-filter" onchange="filterPatients()">
+            <option value="">All Blood Groups</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient ID</th>
+                <th>Full Name</th>
+                <th>Age / Gender</th>
+                <th>Contact</th>
+                <th>Blood Group</th>
+                <th>Allergies &amp; History</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="patients-table-body">
+              <tr><td colspan="7" class="muted" style="text-align:center">Loading patient directory...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: DOCTORS -->
+      <section id="view-doctors" class="page-view" style="display:none">
+        <div class="section-head">
+          <h2>Doctors &amp; OPD Specialization Roster</h2>
+          <div class="spacer"></div>
+          <button class="btn primary" onclick="openDoctorModal()">+ Add Doctor</button>
+        </div>
+        <div class="doc-grid" id="doctors-grid">
+          <div class="muted">Loading doctors roster...</div>
+        </div>
+      </section>
+
+      <!-- VIEW: APPOINTMENTS -->
+      <section id="view-appointments" class="page-view" style="display:none">
+        <div class="section-head">
+          <h2>Appointments Schedule &amp; Bookings</h2>
+          <div class="spacer"></div>
+          <button class="btn primary" onclick="openBookModal()">+ Book Appointment</button>
+        </div>
+        <div class="filter-bar">
+          <label><strong>Date:</strong></label>
+          <input type="date" id="apt-filter-date" onchange="loadAppointments()">
+          <label><strong>Doctor:</strong></label>
+          <select id="apt-filter-doc" onchange="loadAppointments()">
+            <option value="">All Doctors</option>
+          </select>
+          <label><strong>Status:</strong></label>
+          <select id="apt-filter-status" onchange="loadAppointments()">
+            <option value="">All Statuses</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="Checked In">Checked In</option>
+            <option value="In Consultation">In Consultation</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          <div class="spacer"></div>
+          <button class="btn small" onclick="loadAppointments()">Filter</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Token #</th>
+                <th>Date &amp; Time</th>
+                <th>Patient</th>
+                <th>Doctor / Room</th>
+                <th>Complaint / Notes</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="apts-table-body">
+              <tr><td colspan="7" class="muted" style="text-align:center">Loading appointments...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: CONSULTATIONS -->
+      <section id="view-consultations" class="page-view" style="display:none">
+        <div class="section-head">
+          <h2>Clinical Consultation &amp; Digital Prescriptions</h2>
+          <div class="spacer"></div>
+          <button class="btn primary" onclick="openConsultModal()">+ Record Consultation</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Vitals</th>
+                <th>Diagnosis &amp; Rx</th>
+                <th>Follow-up</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="consultations-table-body">
+              <tr><td colspan="7" class="muted" style="text-align:center">Loading clinical history...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: BILLING -->
+      <section id="view-billing" class="page-view" style="display:none">
+        <div class="section-head">
+          <h2>OPD Billing &amp; Payment Receipts</h2>
+          <div class="spacer"></div>
+          <button class="btn primary" onclick="openBillingModal()">+ Create OPD Bill</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Bill No</th>
+                <th>Date</th>
+                <th>Patient</th>
+                <th>Amount</th>
+                <th>Payment Mode</th>
+                <th>Status</th>
+                <th>Receipt Actions</th>
+              </tr>
+            </thead>
+            <tbody id="billing-table-body">
+              <tr><td colspan="7" class="muted" style="text-align:center">Loading billing receipts...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: FOLLOW-UPS -->
+      <section id="view-followups" class="page-view" style="display:none">
+        <div class="section-head">
+          <h2>7-Day Follow-Up Review Radar</h2>
+          <div class="spacer"></div>
+          <button class="btn small" onclick="loadFollowUps()">Refresh Radar</button>
+        </div>
+        <div class="notice info">
+          <strong>Review Radar:</strong> Lists patients whose doctor follow-up review date is within 7 days or overdue. Click <strong>Send WhatsApp Reminder</strong> to alert patients.
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient Name</th>
+                <th>Phone</th>
+                <th>Doctor</th>
+                <th>Target Follow-up Date</th>
+                <th>Diagnosis Summary</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="followups-table-body">
+              <tr><td colspan="6" class="muted" style="text-align:center">Loading follow-ups...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: SETTINGS -->
+      <section id="view-settings" class="page-view" style="display:none">
+        <div class="section-head">
+          <h2>Clinic &amp; System Configuration</h2>
+        </div>
+        <div class="checkin-card">
+          <h3>Sample Data &amp; Reset</h3>
+          <p class="muted">Re-populate clinic records with synthetic patients, OPD appointments, doctors, vitals, prescriptions, and billing receipts for demonstration.</p>
+          <button class="btn primary" onclick="reseedData()">Reset &amp; Load Demo Data</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: BOOK APPOINTMENT -->
+<div id="modal-book" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Book Doctor Appointment</h3>
+      <button class="btn small" onclick="closeModals()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Select Patient *</label>
+        <select id="book-patient-id" required>
+          <option value="">-- Choose Patient --</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Doctor *</label>
+          <select id="book-doctor-id" required onchange="onDoctorSelectForBooking()">
+            <option value="">-- Choose Doctor --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Appointment Date *</label>
+          <input type="date" id="book-apt-date" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Time Slot *</label>
+          <select id="book-apt-time" required>
+            <option value="10:00 AM">10:00 AM</option>
+            <option value="10:30 AM">10:30 AM</option>
+            <option value="11:00 AM">11:00 AM</option>
+            <option value="11:30 AM">11:30 AM</option>
+            <option value="12:00 PM">12:00 PM</option>
+            <option value="05:00 PM">05:00 PM</option>
+            <option value="05:30 PM">05:30 PM</option>
+            <option value="06:00 PM">06:00 PM</option>
+            <option value="06:30 PM">06:30 PM</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Estimated Fee (₹)</label>
+          <input type="text" id="book-apt-fee" readonly value="₹500">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Chief Complaint / Symptoms</label>
+        <textarea id="book-apt-complaint" rows="2" placeholder="e.g. Mild fever, dry cough for 3 days..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModals()">Cancel</button>
+      <button class="btn primary" onclick="submitBooking()">Confirm Booking &amp; Allocate Token</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REGISTER PATIENT -->
+<div id="modal-patient" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="patient-modal-title">Register New Patient</h3>
+      <button class="btn small" onclick="closeModals()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="patient-edit-id">
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" id="patient-name" required placeholder="e.g. Rahul Sharma">
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Phone *</label>
+          <input type="tel" id="patient-phone" required placeholder="e.g. +91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" id="patient-age" min="1" max="120" placeholder="e.g. 34">
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select id="patient-gender">
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Blood Group</label>
+          <select id="patient-blood-group">
+            <option value="Unknown">Unknown</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Emergency Contact</label>
+          <input type="tel" id="patient-emergency" placeholder="Emergency phone &amp; relation">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Known Allergies</label>
+        <input type="text" id="patient-allergies" placeholder="e.g. Penicillin, Peanuts (or None)">
+      </div>
+      <div class="form-group">
+        <label>Chronic Medical Conditions</label>
+        <input type="text" id="patient-chronic" placeholder="e.g. Hypertension, Type 2 Diabetes, Asthma">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModals()">Cancel</button>
+      <button class="btn primary" onclick="submitPatient()">Save Patient Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD / EDIT DOCTOR -->
+<div id="modal-doctor" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Doctor Profile &amp; Room Assignment</h3>
+      <button class="btn small" onclick="closeModals()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="doc-edit-id">
+      <div class="form-group">
+        <label>Doctor Full Name *</label>
+        <input type="text" id="doc-name" required placeholder="e.g. Dr. Priya Nair, MD">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Specialization *</label>
+          <select id="doc-spec" required>
+            <option value="General Physician">General Physician</option>
+            <option value="Pediatrician">Pediatrician</option>
+            <option value="Dermatologist">Dermatologist</option>
+            <option value="Orthopedic">Orthopedic</option>
+            <option value="Cardiologist">Cardiologist</option>
+            <option value="ENT Specialist">ENT Specialist</option>
+            <option value="Gynecologist">Gynecologist</option>
+            <option value="Dental Surgeon">Dental Surgeon</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>OPD Room No *</label>
+          <input type="text" id="doc-room" required placeholder="e.g. Room 102">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Consultation Fee (₹) *</label>
+          <input type="number" id="doc-fee" required value="500">
+        </div>
+        <div class="form-group">
+          <label>Contact Phone</label>
+          <input type="tel" id="doc-phone" placeholder="Doctor mobile number">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Weekly Schedule</label>
+        <input type="text" id="doc-schedule" value="Mon-Sat (10:00 AM - 02:00 PM, 05:00 PM - 08:00 PM)">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModals()">Cancel</button>
+      <button class="btn primary" onclick="submitDoctor()">Save Doctor Details</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: RECORD CONSULTATION & RX -->
+<div id="modal-consult" class="modal-overlay">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-head">
+      <h3>Record Clinical Consultation &amp; Prescription</h3>
+      <button class="btn small" onclick="closeModals()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Select Appointment / Patient *</label>
+          <select id="consult-apt-id" required onchange="onConsultAptSelect()">
+            <option value="">-- Choose Appointment --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Doctor</label>
+          <input type="text" id="consult-doc-name" readonly placeholder="Doctor name">
+        </div>
+      </div>
+
+      <div class="eyebrow" style="margin-top:6px">Clinical Vitals</div>
+      <div class="vitals-box">
+        <div class="vital-item">
+          <div class="vital-label">BP (mmHg)</div>
+          <input type="text" id="vital-bp" placeholder="120/80" style="padding:4px 8px;font-size:13px">
+        </div>
+        <div class="vital-item">
+          <div class="vital-label">Pulse (bpm)</div>
+          <input type="number" id="vital-pulse" placeholder="72" style="padding:4px 8px;font-size:13px">
+        </div>
+        <div class="vital-item">
+          <div class="vital-label">Temp (°F)</div>
+          <input type="text" id="vital-temp" placeholder="98.6" style="padding:4px 8px;font-size:13px">
+        </div>
+        <div class="vital-item">
+          <div class="vital-label">SpO2 (%)</div>
+          <input type="number" id="vital-spo2" placeholder="99" style="padding:4px 8px;font-size:13px">
+        </div>
+        <div class="vital-item">
+          <div class="vital-label">Weight (kg)</div>
+          <input type="number" id="vital-weight" placeholder="68" style="padding:4px 8px;font-size:13px">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Diagnosis Summary *</label>
+        <textarea id="consult-diagnosis" rows="2" required placeholder="Clinical impression, diagnosis notes..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Prescribed Medicines (Rx)</label>
+        <textarea id="consult-medicines" rows="3" placeholder="1. Tab Paracetamol 650mg | 1-0-1 | After food | 3 days&#10;2. Syrup CoughRelief 10ml | 0-0-1 | At bedtime | 5 days"></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Investigations / Lab Tests Ordered</label>
+          <input type="text" id="consult-labs" placeholder="e.g. CBC, Serum Creatinine, Chest X-Ray">
+        </div>
+        <div class="form-group">
+          <label>Review Follow-Up Date</label>
+          <input type="date" id="consult-followup-date">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModals()">Cancel</button>
+      <button class="btn primary" onclick="submitConsultation()">Save Clinical Consultation</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: OPD BILLING -->
+<div id="modal-billing" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Create OPD Billing Receipt</h3>
+      <button class="btn small" onclick="closeModals()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Patient *</label>
+        <select id="bill-patient-id" required>
+          <option value="">-- Choose Patient --</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Consultation / Doctor Fee (₹)</label>
+          <input type="number" id="bill-consult-fee" value="500" oninput="calcBillTotal()">
+        </div>
+        <div class="form-group">
+          <label>Procedures / Dressing Fee (₹)</label>
+          <input type="number" id="bill-proc-fee" value="0" oninput="calcBillTotal()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Medicines / Pharmacy (₹)</label>
+          <input type="number" id="bill-pharm-fee" value="0" oninput="calcBillTotal()">
+        </div>
+        <div class="form-group">
+          <label>Discount (₹)</label>
+          <input type="number" id="bill-discount" value="0" oninput="calcBillTotal()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label><strong>Net Total (₹)</strong></label>
+          <input type="text" id="bill-net-total" readonly value="₹500" style="font-weight:800;font-size:16px;color:var(--good)">
+        </div>
+        <div class="form-group">
+          <label>Payment Method *</label>
+          <select id="bill-pay-method">
+            <option value="UPI">UPI / QR Code</option>
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="Net Banking">Net Banking</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModals()">Cancel</button>
+      <button class="btn primary" onclick="submitBilling()">Generate Bill &amp; Receipt</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: WHATSAPP MESSAGE PREVIEW -->
+<div id="modal-wa" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="wa-modal-title">WhatsApp Notification Draft</h3>
+      <button class="btn small" onclick="closeModals()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="small muted">Ready to send to: <strong id="wa-recipient-phone"></strong></div>
+      <div class="wa-preview" id="wa-message-body"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="copyWaText()">Copy Message Text</button>
+      <button class="btn primary" id="wa-open-btn" onclick="openWaLink()">Open in WhatsApp Web &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+    /** Text for HTML: every value from the server goes through this before it is joined into page markup. */
+    function escHtml_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    /** A value for an inline handler (onclick="f(…)"): a JS string literal, escaped for the attribute. */
+    function jsArg_(v) { return escHtml_(JSON.stringify(v == null ? '' : v)); }
+
+/* Calendar date helper compliant with monorepo lint rules */
+function localDate(d){
+  d = d || new Date();
+  var y = d.getFullYear();
+  var m = String(d.getMonth() + 1).padStart(2, '0');
+  var da = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + da;
+}
+
+/* State cache */
+var appState = {
+  user: { email: 'clinic-admin@akceleratehq.com', role: 'admin' },
+  dashboard: null,
+  patients: [],
+  doctors: [],
+  appointments: [],
+  consultations: [],
+  billings: [],
+  followups: [],
+  currentWaDraft: { phone: '', text: '', url: '' }
+};
+
+/* GAS Bridge with local mock fallback */
+function apiCall(action, params){
+  return new Promise(function(resolve, reject){
+    if(window.__gasCall){
+      window.__gasCall(action, params).then(resolve).catch(reject);
+      return;
+    }
+    if(window.google && window.google.script && window.google.script.run){
+      window.google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(reject)
+        .api(action, params);
+      return;
+    }
+    /* Neither inside Apps Script nor in the local preview: nothing made up. The page shows "Not connected". */
+    reject(new Error('Not connected to Google Apps Script'));
+  });
+}
+
+/* Navigation */
+function navTo(viewName){
+  var views = document.querySelectorAll('.page-view');
+  for(var i=0; i<views.length; i++){
+    views[i].style.display = 'none';
+  }
+  var activeView = document.getElementById('view-' + viewName);
+  if(activeView) activeView.style.display = 'block';
+
+  var navItems = document.querySelectorAll('.nav-item');
+  for(var j=0; j<navItems.length; j++){
+    navItems[j].classList.toggle('active', navItems[j].getAttribute('data-view') === viewName);
+  }
+
+  var titles = {
+    overview: "Clinic & OPD Dashboard",
+    queue: "Live OPD Token & Waiting Queue",
+    patients: "Patient Master Directory",
+    doctors: "Doctors & OPD Specialization Roster",
+    appointments: "Appointments Schedule & Booking",
+    consultations: "Clinical Consultations & Digital Prescriptions",
+    billing: "OPD Billing Ledger & Receipts",
+    followups: "7-Day Follow-Up Review Radar",
+    settings: "Clinic & System Settings"
+  };
+  document.getElementById('page-title').textContent = titles[viewName] || "Clinic Manager";
+
+  if(viewName === 'overview') loadDashboard();
+  if(viewName === 'queue') renderQueue();
+  if(viewName === 'patients') loadPatients();
+  if(viewName === 'doctors') loadDoctors();
+  if(viewName === 'appointments') loadAppointments();
+  if(viewName === 'consultations') loadConsultations();
+  if(viewName === 'billing') loadBilling();
+  if(viewName === 'followups') loadFollowUps();
+}
+
+/* Modals */
+function closeModals(){
+  var overlays = document.querySelectorAll('.modal-overlay');
+  for(var i=0; i<overlays.length; i++){
+    overlays[i].classList.remove('open');
+  }
+}
+
+function openBookModal(patientId, doctorId){
+  populatePatientSelect('book-patient-id');
+  populateDoctorSelect('book-doctor-id');
+  if(patientId) document.getElementById('book-patient-id').value = patientId;
+  if(doctorId) document.getElementById('book-doctor-id').value = doctorId;
+  document.getElementById('book-apt-date').value = localDate();
+  document.getElementById('modal-book').classList.add('open');
+}
+
+function openPatientModal(patient){
+  document.getElementById('patient-modal-title').textContent = patient ? "Edit Patient Record" : "Register New Patient";
+  document.getElementById('patient-edit-id').value = patient ? patient.id : "";
+  document.getElementById('patient-name').value = patient ? patient.name : "";
+  document.getElementById('patient-phone').value = patient ? patient.phone : "";
+  document.getElementById('patient-age').value = patient ? (patient.age || "") : "";
+  document.getElementById('patient-gender').value = patient ? (patient.gender || "Male") : "Male";
+  document.getElementById('patient-blood-group').value = patient ? (patient.bloodGroup || "Unknown") : "Unknown";
+  document.getElementById('patient-emergency').value = patient ? (patient.emergencyContact || "") : "";
+  document.getElementById('patient-allergies').value = patient ? (patient.allergies || "") : "";
+  document.getElementById('patient-chronic').value = patient ? (patient.chronicConditions || "") : "";
+  document.getElementById('modal-patient').classList.add('open');
+}
+
+function openDoctorModal(doc){
+  document.getElementById('doc-edit-id').value = doc ? doc.id : "";
+  document.getElementById('doc-name').value = doc ? doc.name : "";
+  document.getElementById('doc-spec').value = doc ? doc.specialization : "General Physician";
+  document.getElementById('doc-room').value = doc ? doc.roomNumber : "Room 101";
+  document.getElementById('doc-fee').value = doc ? (doc.consultationFee || 500) : 500;
+  document.getElementById('doc-phone').value = doc ? (doc.phone || "") : "";
+  document.getElementById('doc-schedule').value = doc ? (doc.schedule || "") : "Mon-Sat (10:00 AM - 02:00 PM)";
+  document.getElementById('modal-doctor').classList.add('open');
+}
+
+function openConsultModal(aptId){
+  populateConsultAptSelect('consult-apt-id');
+  if(aptId) {
+    document.getElementById('consult-apt-id').value = aptId;
+    onConsultAptSelect();
+  }
+  document.getElementById('vital-bp').value = "120/80";
+  document.getElementById('vital-pulse').value = "72";
+  document.getElementById('vital-temp').value = "98.6";
+  document.getElementById('vital-spo2').value = "98";
+  document.getElementById('vital-weight').value = "68";
+  document.getElementById('consult-diagnosis').value = "";
+  document.getElementById('consult-medicines').value = "";
+  document.getElementById('consult-labs').value = "";
+  document.getElementById('consult-followup-date').value = localDate(new Date(Date.now() + 86400000 * 7));
+  document.getElementById('modal-consult').classList.add('open');
+}
+
+function openBillingModal(aptId, patientId){
+  populatePatientSelect('bill-patient-id');
+  if(patientId) document.getElementById('bill-patient-id').value = patientId;
+  document.getElementById('bill-consult-fee').value = 500;
+  document.getElementById('bill-proc-fee').value = 0;
+  document.getElementById('bill-pharm-fee').value = 0;
+  document.getElementById('bill-discount').value = 0;
+  calcBillTotal();
+  document.getElementById('modal-billing').classList.add('open');
+}
+
+function calcBillTotal(){
+  var c = Number(document.getElementById('bill-consult-fee').value) || 0;
+  var p = Number(document.getElementById('bill-proc-fee').value) || 0;
+  var m = Number(document.getElementById('bill-pharm-fee').value) || 0;
+  var d = Number(document.getElementById('bill-discount').value) || 0;
+  var tot = Math.max(0, c + p + m - d);
+  document.getElementById('bill-net-total').value = '₹' + tot;
+}
+
+/* Select Populators */
+function populatePatientSelect(elemId){
+  var sel = document.getElementById(elemId);
+  if(!sel) return;
+  sel.innerHTML = '<option value="">-- Choose Patient --</option>';
+  for(var i=0; i<appState.patients.length; i++){
+    var p = appState.patients[i];
+    var opt = document.createElement('option');
+    opt.value = p.id;
+    var pName = p.fullName || p.name || 'Patient';
+    opt.textContent = (p.patientCode ? p.patientCode + ' - ' : '') + pName + (p.phone ? ' (' + p.phone + ')' : '');
+    sel.appendChild(opt);
+  }
+}
+
+function populateDoctorSelect(elemId){
+  var sel = document.getElementById(elemId);
+  if(!sel) return;
+  sel.innerHTML = '<option value="">-- Choose Doctor --</option>';
+  for(var i=0; i<appState.doctors.length; i++){
+    var d = appState.doctors[i];
+    var opt = document.createElement('option');
+    opt.value = d.id;
+    var dName = d.fullName || d.name || 'Doctor';
+    opt.textContent = dName + ' (' + (d.specialization || '') + (d.roomNumber ? ' - ' + d.roomNumber : '') + ')';
+    sel.appendChild(opt);
+  }
+}
+
+function populateConsultAptSelect(elemId){
+  var sel = document.getElementById(elemId);
+  if(!sel) return;
+  sel.innerHTML = '<option value="">-- Choose Appointment --</option>';
+  for(var i=0; i<appState.appointments.length; i++){
+    var a = appState.appointments[i];
+    var opt = document.createElement('option');
+    opt.value = a.id;
+    var slotTime = a.slotTime || a.appointmentTime || '';
+    opt.textContent = (a.tokenNumber ? a.tokenNumber + ' | ' : '') + (a.patientName || 'Patient') + ' (' + slotTime + ') - ' + (a.doctorName || 'Doctor');
+    sel.appendChild(opt);
+  }
+}
+
+function onDoctorSelectForBooking(){
+  var docId = document.getElementById('book-doctor-id').value;
+  var fee = 500;
+  for(var i=0; i<appState.doctors.length; i++){
+    if(appState.doctors[i].id === docId){
+      fee = appState.doctors[i].consultationFee || 500;
+      break;
+    }
+  }
+  document.getElementById('book-apt-fee').value = '₹' + fee;
+}
+
+function onConsultAptSelect(){
+  var aptId = document.getElementById('consult-apt-id').value;
+  for(var i=0; i<appState.appointments.length; i++){
+    if(appState.appointments[i].id === aptId){
+      document.getElementById('consult-doc-name').value = appState.appointments[i].doctorName;
+      break;
+    }
+  }
+}
+
+/* Loaders & Renderers */
+function loadDashboard(){
+  apiCall('clinic.dashboard').then(function(res){
+    if(!res || !res.ok) return;
+    var d = res.data;
+    appState.dashboard = d;
+    document.getElementById('kpi-today-apts').textContent = d.todayAppointmentsCount || 0;
+    document.getElementById('kpi-waiting').textContent = d.waitingQueueCount || 0;
+    document.getElementById('kpi-in-consult').textContent = d.inConsultationCount || 0;
+    document.getElementById('kpi-completed').textContent = d.completedTodayCount || 0;
+    document.getElementById('kpi-collections').textContent = '₹' + (d.todayCollections || 0).toLocaleString();
+    document.getElementById('kpi-followups').textContent = d.followUpsDueNext7DaysCount || 0;
+
+    renderOverviewQueue(d.todayQueue || []);
+    renderOverviewFollowups(d.upcomingFollowUps || []);
+    loadQueueBoard();
+  }).catch(console.error);
+}
+
+function renderOverviewQueue(queue){
+  var tbody = document.getElementById('overview-queue-table');
+  if(!queue || !queue.length){
+    tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center">No appointments scheduled for today yet.</td></tr>';
+    return;
+  }
+  var html = '';
+  for(var i=0; i<queue.length; i++){
+    var item = queue[i];
+    var statusCls = (item.status || '').toLowerCase().replace(/\s+/g, '-');
+    var slotTime = item.slotTime || item.appointmentTime || '';
+    html += '<tr>' +
+      '<td><span class="token-badge">' + (escHtml_(item.tokenNumber || 'Token #' + (i+1))) + '</span></td>' +
+      '<td><strong>' + escapeHtml(item.patientName) + '</strong><br><span class="small muted">' + escapeHtml(item.patientPhone) + '</span></td>' +
+      '<td><strong>' + escapeHtml(item.doctorName) + '</strong><br><span class="small muted">' + escapeHtml(item.doctorRoom) + '</span></td>' +
+      '<td>' + escapeHtml(slotTime) + '</td>' +
+      '<td><span class="status-pill ' + escHtml_(statusCls) + '">' + escapeHtml(item.status) + '</span></td>' +
+      '<td><button class="btn small" onclick="advanceAptStatus(' + jsArg_(item.id) + ')">Update Status</button> ' +
+      '<button class="btn small" onclick="draftWaAppointment(' + jsArg_(item.id) + ')">WhatsApp</button></td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function renderOverviewFollowups(followups){
+  var tbody = document.getElementById('overview-followups-table');
+  if(!followups || !followups.length){
+    tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center">No patients due for follow-up review in next 7 days.</td></tr>';
+    return;
+  }
+  var html = '';
+  for(var i=0; i<followups.length; i++){
+    var f = followups[i];
+    html += '<tr>' +
+      '<td><strong>' + escapeHtml(f.patientName) + '</strong></td>' +
+      '<td>' + escapeHtml(f.doctorName) + '</td>' +
+      '<td><span class="badge" style="background:#e0f2fe;color:#0369a1">' + escapeHtml(f.followUpDate) + '</span></td>' +
+      '<td>' + escapeHtml(f.diagnosisSummary || 'Review visit') + '</td>' +
+      '<td><button class="btn small" onclick="draftWaFollowUp(' + jsArg_(f.patientName) + ', ' + jsArg_(f.doctorName) + ', ' + jsArg_(f.followUpDate) + ')">Send WhatsApp Reminder</button></td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function renderQueue(){
+  var queue = (appState.dashboard && appState.dashboard.todayQueue) || appState.appointments;
+  var docFilter = document.getElementById('queue-filter-doctor').value;
+  var statFilter = document.getElementById('queue-filter-status').value;
+  var grid = document.getElementById('queue-cards-grid');
+
+  var filtered = queue.filter(function(item){
+    if(docFilter && item.doctorName !== docFilter) return false;
+    if(statFilter && item.status !== statFilter) return false;
+    return true;
+  });
+
+  if(!filtered.length){
+    grid.innerHTML = '<div class="muted">No queue entries matching filter.</div>';
+    return;
+  }
+
+  var html = '';
+  for(var i=0; i<filtered.length; i++){
+    var item = filtered[i];
+    var statusCls = (item.status || '').toLowerCase().replace(/\s+/g, '-');
+    var slotTime = item.slotTime || item.appointmentTime || '';
+    var comp = item.symptomsReason || item.chiefComplaint || '';
+    html += '<div class="queue-item ' + escHtml_(statusCls) + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center">' +
+      '<span class="token-badge">' + (escHtml_(item.tokenNumber || 'Token #' + (i+1))) + '</span>' +
+      '<span class="status-pill ' + escHtml_(statusCls) + '">' + escapeHtml(item.status) + '</span>' +
+      '</div>' +
+      '<div>' +
+      '<div style="font-size:16px;font-weight:750">' + escapeHtml(item.patientName) + '</div>' +
+      '<div class="small muted">' + escapeHtml(item.patientPhone || '') + '</div>' +
+      '</div>' +
+      '<div class="small">' +
+      '<div><strong>Doctor:</strong> ' + escapeHtml(item.doctorName) + ' (' + escapeHtml(item.doctorRoom || '') + ')</div>' +
+      '<div><strong>Time:</strong> ' + escapeHtml(slotTime) + '</div>' +
+      (comp ? '<div><strong>Complaint:</strong> ' + escapeHtml(comp) + '</div>' : '') +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">' +
+      '<button class="btn small primary" onclick="advanceAptStatus(' + jsArg_(item.id) + ')">Advance Status</button>' +
+      '<button class="btn small" onclick="openConsultModal(' + jsArg_(item.id) + ')">Consult &amp; Rx</button>' +
+      '<button class="btn small" onclick="draftWaAppointment(' + jsArg_(item.id) + ')">WhatsApp</button>' +
+      '</div>' +
+      '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+/* ---- OPD queue: "Call next" per doctor, and the waiting-room screen (token numbers only, no names) ---- */
+var opd = { board: null, timer: null, clock: null, shown: {} };
+
+function canRunQueue(){
+  var r = (appState.user && appState.user.role) || '';
+  return r === 'editor' || r === 'admin';
+}
+
+function loadQueueBoard(){
+  return apiCall('clinic.queue.board', {}).then(function(res){
+    if(!res || !res.ok) return;
+    opd.board = res.data;
+    renderOpdStrip();
+    if(document.getElementById('wr-screen').classList.contains('open')) renderWaitingScreen();
+  }).catch(console.error);
+}
+
+function renderOpdStrip(){
+  var el = document.getElementById('opd-strip');
+  if(!el) return;
+  var docs = (opd.board && opd.board.doctors) || [];
+  if(!docs.length){
+    el.innerHTML = '<div class="muted">No appointments today yet.</div>';
+    return;
+  }
+  var editor = canRunQueue();
+  el.innerHTML = docs.map(function(d){
+    var label = d.waiting.length ? 'Call next (' + d.waiting[0].token + ')' : (d.nowServing ? 'Finish ' + d.nowServing.token : 'Call next');
+    return '<div class="opd-doc">' +
+      '<div class="room">' + escapeHtml(d.room || 'OPD') + '</div>' +
+      '<div class="who">' + escapeHtml(d.doctorName) + '</div>' +
+      '<div class="opd-now"><span class="lbl">With the doctor</span><span class="tok">' + escapeHtml(d.nowServing ? d.nowServing.token : '–') + '</span></div>' +
+      '<div class="opd-next"><span class="small muted">Waiting:</span> ' + (d.waiting.length ? d.waiting.map(function(w){ return '<span class="t">' + escapeHtml(w.token) + '</span>'; }).join('') : '<span class="small muted">nobody</span>') + '</div>' +
+      '<div class="small muted">' + escapeHtml(d.notArrived + ' not arrived yet · ' + d.done + ' seen · about ' + d.avgMinutes + ' min each') + '</div>' +
+      (editor ? '<button type="button" class="btn small primary" data-callnext="' + escapeHtml(d.doctorId) + '"' + (d.waiting.length || d.nowServing ? '' : ' disabled') + '>' + escapeHtml(label) + '</button>' : '') +
+      '</div>';
+  }).join('');
+}
+
+function callNextPatient(doctorId, btn){
+  if(btn) btn.disabled = true;
+  apiCall('clinic.queue.callNext', { doctorId: doctorId }).then(function(res){
+    if(res && res.ok === false){ alert((res.error && res.error.message) || 'Could not call the next patient.'); return; }
+    var status = document.getElementById('opd-status');
+    if(status && res && res.data) status.textContent = res.data.message;
+    loadDashboard();
+    loadAppointments();
+  }).catch(function(err){
+    alert('Call next failed: ' + err.message);
+  }).then(function(){ if(btn) btn.disabled = false; });
+}
+
+function renderWaitingScreen(){
+  var b = opd.board || { doctors: [] };
+  document.getElementById('wr-title').textContent = b.clinicName || 'OPD';
+  var grid = document.getElementById('wr-grid');
+  if(!b.doctors.length){
+    grid.innerHTML = '<div class="wr-doc"><div class="who">No appointments today yet.</div></div>';
+    return;
+  }
+  grid.innerHTML = b.doctors.map(function(d){
+    var now = d.nowServing ? String(d.nowServing.token) : '–';
+    var changed = opd.shown[d.doctorId] !== undefined && opd.shown[d.doctorId] !== now;
+    opd.shown[d.doctorId] = now;
+    var next = d.waiting.slice(0, 6);
+    return '<div class="wr-doc" data-doctor="' + escapeHtml(d.doctorId) + '">' +
+      '<div class="room">' + escapeHtml(d.room || 'OPD') + '</div>' +
+      '<div class="who">' + escapeHtml(d.doctorName) + '</div>' +
+      '<div class="now-lbl">Now serving</div>' +
+      '<div class="now' + (changed ? ' flash' : '') + '">' + escapeHtml(now) + '</div>' +
+      '<div class="next"><span>Next:</span> ' + (next.length ? next.map(function(w){ return '<b>' + escapeHtml(w.token) + '</b>'; }).join('') : '<span>none waiting</span>') + '</div>' +
+      (next.length ? '<div class="wait">' + escapeHtml('About ' + d.avgMinutes + ' minutes per patient') + '</div>' : '') +
+      '</div>';
+  }).join('');
+}
+
+function tickWaitingClock(){
+  var el = document.getElementById('wr-clock');
+  if(el) el.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function openWaitingScreen(){
+  var s = document.getElementById('wr-screen');
+  s.classList.add('open');
+  opd.shown = {};
+  if(opd.board) renderWaitingScreen();
+  loadQueueBoard();
+  tickWaitingClock();
+  clearInterval(opd.timer);
+  clearInterval(opd.clock);
+  opd.timer = setInterval(loadQueueBoard, 20000);
+  opd.clock = setInterval(tickWaitingClock, 15000);
+  try { if(s.requestFullscreen) { var r = s.requestFullscreen(); if(r && r.catch) r.catch(function(){}); } } catch(e) { /* the dialog or an old browser: stays a full-window overlay */ }
+}
+
+function closeWaitingScreen(){
+  document.getElementById('wr-screen').classList.remove('open');
+  clearInterval(opd.timer);
+  clearInterval(opd.clock);
+  try { if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch(e) { /* nothing to undo */ }
+}
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-callnext]');
+  if(b) callNextPatient(b.getAttribute('data-callnext'), b);
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && document.getElementById('wr-screen').classList.contains('open')) closeWaitingScreen();
+});
+
+function loadPatients(){
+  apiCall('clinic.patients.list').then(function(res){
+    if(!res || !res.ok) return;
+    appState.patients = (res.data && res.data.rows) ? res.data.rows : (Array.isArray(res.data) ? res.data : []);
+    renderPatientsTable(appState.patients);
+    populatePatientSelect('book-patient-id');
+    populatePatientSelect('bill-patient-id');
+  }).catch(console.error);
+}
+
+function filterPatients(){
+  var q = (document.getElementById('patient-search-input').value || '').toLowerCase();
+  var bg = document.getElementById('patient-blood-filter').value;
+  var filtered = appState.patients.filter(function(p){
+    var pName = p.fullName || p.name || '';
+    var matchQ = !q || (pName && pName.toLowerCase().indexOf(q) !== -1) ||
+                 (p.phone && p.phone.indexOf(q) !== -1) ||
+                 (p.patientCode && p.patientCode.toLowerCase().indexOf(q) !== -1);
+    var matchBg = !bg || p.bloodGroup === bg;
+    return matchQ && matchBg;
+  });
+  renderPatientsTable(filtered);
+}
+
+function renderPatientsTable(list){
+  var tbody = document.getElementById('patients-table-body');
+  if(!list || !list.length){
+    tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center">No patient records found.</td></tr>';
+    return;
+  }
+  var html = '';
+  for(var i=0; i<list.length; i++){
+    var p = list[i];
+    var pName = p.fullName || p.name || 'Patient';
+    html += '<tr>' +
+      '<td><strong>' + escapeHtml(p.patientCode || p.id) + '</strong></td>' +
+      '<td>' +
+      '<div class="cell-patient">' +
+      '<div class="patient-avatar">' + (pName ? escHtml_(pName.charAt(0).toUpperCase()) : 'P') + '</div>' +
+      '<div><strong>' + escapeHtml(pName) + '</strong></div>' +
+      '</div>' +
+      '</td>' +
+      '<td>' + (p.age ? escHtml_(p.age + ' yrs') : '-') + ' / ' + escapeHtml(p.gender || '-') + '</td>' +
+      '<td>' + escapeHtml(p.phone || '-') + '</td>' +
+      '<td><span class="badge badge-blood">' + escapeHtml(p.bloodGroup || 'Unknown') + '</span></td>' +
+      '<td>' +
+      (p.allergies && p.allergies !== 'None' ? '<span class="badge badge-allergy">Allergy: ' + escapeHtml(p.allergies) + '</span> ' : '') +
+      (p.chronicConditions && p.chronicConditions !== 'None' ? '<span class="badge" style="background:#ede9fe;color:#6d28d9">' + escapeHtml(p.chronicConditions) + '</span>' : '') +
+      '</td>' +
+      '<td>' +
+      '<button class="btn small" onclick="openBookModal(' + jsArg_(p.id) + ')">Book</button> ' +
+      '<button class="btn small" onclick="openPatientModal(' + jsArg_(escapeJsObj(p)) + ')">Edit</button>' +
+      '</td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function loadDoctors(){
+  apiCall('clinic.doctors.list').then(function(res){
+    if(!res || !res.ok) return;
+    appState.doctors = (res.data && res.data.rows) ? res.data.rows : (Array.isArray(res.data) ? res.data : []);
+    renderDoctorsGrid(appState.doctors);
+    populateDoctorSelect('book-doctor-id');
+    populateDoctorSelect('queue-filter-doctor');
+  }).catch(console.error);
+}
+
+function renderDoctorsGrid(list){
+  var grid = document.getElementById('doctors-grid');
+  if(!list || !list.length){
+    grid.innerHTML = '<div class="muted">No doctors found.</div>';
+    return;
+  }
+  var html = '';
+  for(var i=0; i<list.length; i++){
+    var d = list[i];
+    var dName = d.fullName || d.name || 'Doctor';
+    html += '<div class="doc-card">' +
+      '<div class="doc-header">' +
+      '<div class="doc-avatar">' + (dName ? escHtml_(dName.charAt(3) || 'D') : 'D') + '</div>' +
+      '<div>' +
+      '<div style="font-size:16px;font-weight:750">' + escapeHtml(dName) + '</div>' +
+      '<span class="doc-spec">' + escapeHtml(d.specialization) + '</span>' +
+      '</div>' +
+      '</div>' +
+      '<div class="small">' +
+      '<div><strong>OPD Room:</strong> ' + escapeHtml(d.roomNumber) + '</div>' +
+      '<div><strong>Consultation Fee:</strong> ₹' + (escHtml_(d.consultationFee || 500)) + '</div>' +
+      '<div><strong>Schedule:</strong> ' + escapeHtml(d.availableDays || d.schedule || 'Regular') + '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:auto">' +
+      '<button class="btn small primary" onclick="openBookModal(null, ' + jsArg_(d.id) + ')">Book Appointment</button>' +
+      '<button class="btn small" onclick="openDoctorModal(' + jsArg_(escapeJsObj(d)) + ')">Edit</button>' +
+      '</div>' +
+      '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function loadAppointments(){
+  var dateVal = document.getElementById('apt-filter-date').value || localDate();
+  document.getElementById('apt-filter-date').value = dateVal;
+  var docId = document.getElementById('apt-filter-doc').value;
+  var stat = document.getElementById('apt-filter-status').value;
+
+  apiCall('clinic.appointments.list', { date: dateVal, doctorId: docId, status: stat }).then(function(res){
+    if(!res || !res.ok) return;
+    appState.appointments = (res.data && res.data.rows) ? res.data.rows : (Array.isArray(res.data) ? res.data : []);
+    renderAppointmentsTable(appState.appointments);
+  }).catch(console.error);
+}
+
+function renderAppointmentsTable(list){
+  var tbody = document.getElementById('apts-table-body');
+  if(!list || !list.length){
+    tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center">No appointments found for selected filter.</td></tr>';
+    return;
+  }
+  var html = '';
+  for(var i=0; i<list.length; i++){
+    var a = list[i];
+    var statusCls = (a.status || '').toLowerCase().replace(/\s+/g, '-');
+    var slotTime = a.slotTime || a.appointmentTime || '';
+    var comp = a.symptomsReason || a.chiefComplaint || 'Consultation';
+    html += '<tr>' +
+      '<td><span class="token-badge">' + (escHtml_(a.tokenNumber || 'Token #' + (i+1))) + '</span></td>' +
+      '<td>' + escapeHtml(a.appointmentDate) + '<br><span class="small muted">' + escapeHtml(slotTime) + '</span></td>' +
+      '<td><strong>' + escapeHtml(a.patientName) + '</strong><br><span class="small muted">' + escapeHtml(a.patientPhone) + '</span></td>' +
+      '<td><strong>' + escapeHtml(a.doctorName) + '</strong><br><span class="small muted">' + escapeHtml(a.doctorRoom || '') + '</span></td>' +
+      '<td>' + escapeHtml(comp) + '</td>' +
+      '<td><span class="status-pill ' + escHtml_(statusCls) + '">' + escapeHtml(a.status) + '</span></td>' +
+      '<td>' +
+      '<button class="btn small primary" onclick="advanceAptStatus(' + jsArg_(a.id) + ')">Advance</button> ' +
+      '<button class="btn small" onclick="openConsultModal(' + jsArg_(a.id) + ')">Consult</button> ' +
+      '<button class="btn small" onclick="draftWaAppointment(' + jsArg_(a.id) + ')">WhatsApp</button>' +
+      '</td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function loadConsultations(){
+  apiCall('clinic.consultations.list').then(function(res){
+    if(!res || !res.ok) return;
+    appState.consultations = (res.data && res.data.rows) ? res.data.rows : (Array.isArray(res.data) ? res.data : []);
+    renderConsultationsTable(appState.consultations);
+  }).catch(console.error);
+}
+
+function renderConsultationsTable(list){
+  var tbody = document.getElementById('consultations-table-body');
+  if(!list || !list.length){
+    tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center">No consultation records recorded yet.</td></tr>';
+    return;
+  }
+  var html = '';
+  for(var i=0; i<list.length; i++){
+    var c = list[i];
+    var vitalsStr = c.vitals || '';
+    var diag = c.diagnosisClinicalSummary || c.diagnosis || 'Clinical evaluation';
+    var meds = c.prescribedMedicines || c.medicines || '';
+    var dateStr = c.visitDate || c.date || localDate();
+    html += '<tr>' +
+      '<td>' + escapeHtml(dateStr) + '</td>' +
+      '<td><strong>' + escapeHtml(c.patientName || '') + '</strong></td>' +
+      '<td>' + escapeHtml(c.doctorName || '') + '</td>' +
+      '<td><span class="small">' + escapeHtml(vitalsStr) + '</span></td>' +
+      '<td><strong>' + escapeHtml(diag) + '</strong><br><span class="small muted">' + escapeHtml(meds) + '</span></td>' +
+      '<td><span class="badge" style="background:#e0f2fe;color:#0369a1">' + escapeHtml(c.followUpDate || '-') + '</span></td>' +
+      '<td>' +
+      '<button class="btn small" onclick="draftWaPrescription(' + jsArg_(c.id) + ')">WhatsApp Rx</button> ' +
+      '<button class="btn small" onclick="openBillingModal(null, ' + jsArg_(c.patientId) + ')">Bill</button>' +
+      '</td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function loadBilling(){
+  apiCall('clinic.billing.list').then(function(res){
+    if(!res || !res.ok) return;
+    appState.billings = (res.data && res.data.rows) ? res.data.rows : (Array.isArray(res.data) ? res.data : []);
+    renderBillingTable(appState.billings);
+  }).catch(console.error);
+}
+
+function renderBillingTable(list){
+  var tbody = document.getElementById('billing-table-body');
+  if(!list || !list.length){
+    tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center">No billing receipts recorded yet.</td></tr>';
+    return;
+  }
+  var html = '';
+  for(var i=0; i<list.length; i++){
+    var b = list[i];
+    var billNum = b.billNumber || b.billCode || b.id;
+    var netPay = b.netPayable !== undefined ? b.netPayable : (b.totalAmount || 0);
+    html += '<tr>' +
+      '<td><strong>' + escapeHtml(billNum) + '</strong></td>' +
+      '<td>' + escapeHtml(b.billDate || localDate()) + '</td>' +
+      '<td><strong>' + escapeHtml(b.patientName) + '</strong></td>' +
+      '<td><strong style="color:var(--good)">₹' + escHtml_(netPay) + '</strong></td>' +
+      '<td><span class="badge" style="background:#f1f5f9">' + escapeHtml(b.paymentMode || b.paymentMethod || 'Cash') + '</span></td>' +
+      '<td><span class="status-pill completed">' + escapeHtml(b.paymentStatus || 'Paid') + '</span></td>' +
+      '<td><button class="btn small" onclick="draftWaBill(' + jsArg_(b.id) + ')">WhatsApp Receipt</button></td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function loadFollowUps(){
+  apiCall('clinic.followups.list').then(function(res){
+    if(!res || !res.ok) return;
+    appState.followups = (res.data && res.data.rows) ? res.data.rows : (Array.isArray(res.data) ? res.data : []);
+    var tbody = document.getElementById('followups-table-body');
+    if(!appState.followups.length){
+      tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center">No follow-ups due in the next 7 days.</td></tr>';
+      return;
+    }
+    var html = '';
+    for(var i=0; i<appState.followups.length; i++){
+      var f = appState.followups[i];
+      html += '<tr>' +
+        '<td><strong>' + escapeHtml(f.patientName) + '</strong></td>' +
+        '<td>' + escapeHtml(f.patientPhone || '-') + '</td>' +
+        '<td>' + escapeHtml(f.doctorName) + '</td>' +
+        '<td><span class="badge" style="background:#e0f2fe;color:#0369a1">' + escapeHtml(f.followUpDate) + '</span></td>' +
+        '<td>' + escapeHtml(f.diagnosisSummary || f.diagnosis || 'Medical review') + '</td>' +
+        '<td><button class="btn small primary" onclick="draftWaFollowUp(' + jsArg_(f.patientName) + ', ' + jsArg_(f.doctorName) + ', ' + jsArg_(f.followUpDate) + ', ' + jsArg_(f.patientPhone) + ')">Send WhatsApp Reminder</button></td>' +
+        '</tr>';
+    }
+    tbody.innerHTML = html;
+  }).catch(console.error);
+}
+
+/* Actions & Submissions */
+function submitBooking(){
+  var patientId = document.getElementById('book-patient-id').value;
+  var doctorId = document.getElementById('book-doctor-id').value;
+  var aptDate = document.getElementById('book-apt-date').value || localDate();
+  var aptTime = document.getElementById('book-apt-time').value;
+  var complaint = document.getElementById('book-apt-complaint').value;
+
+  if(!patientId || !doctorId){
+    alert("Please select both a patient and a doctor.");
+    return;
+  }
+
+  apiCall('clinic.appointments.book', {
+    patientId: patientId,
+    doctorId: doctorId,
+    appointmentDate: aptDate,
+    appointmentTime: aptTime,
+    chiefComplaint: complaint
+  }).then(function(res){
+    if(res && res.ok === false){ alert((res.error && res.error.message) || 'The booking was refused.'); return; }
+    closeModals();
+    var booked = (res && res.data) || {};
+    alert('Booked: ' + (booked.tokenNumber || 'token given') + (booked.doctorName ? ' with ' + booked.doctorName : '') + '.');
+    loadDashboard();
+    loadAppointments();
+  }).catch(function(err){
+    alert("Booking failed: " + err.message);
+  });
+}
+
+function submitPatient(){
+  var id = document.getElementById('patient-edit-id').value;
+  var name = document.getElementById('patient-name').value;
+  var phone = document.getElementById('patient-phone').value;
+  var age = document.getElementById('patient-age').value;
+  var gender = document.getElementById('patient-gender').value;
+  var blood = document.getElementById('patient-blood-group').value;
+  var emerg = document.getElementById('patient-emergency').value;
+  var allergies = document.getElementById('patient-allergies').value;
+  var chronic = document.getElementById('patient-chronic').value;
+
+  if(!name || !phone){
+    alert("Patient name and phone number are required.");
+    return;
+  }
+
+  var action = id ? 'clinic.patients.update' : 'clinic.patients.create';
+  apiCall(action, {
+    id: id,
+    name: name,
+    phone: phone,
+    age: Number(age) || null,
+    gender: gender,
+    bloodGroup: blood,
+    emergencyContact: emerg,
+    allergies: allergies,
+    chronicConditions: chronic
+  }).then(function(res){
+    closeModals();
+    loadPatients();
+  }).catch(function(err){
+    alert("Patient save failed: " + err.message);
+  });
+}
+
+function submitDoctor(){
+  var id = document.getElementById('doc-edit-id').value;
+  var name = document.getElementById('doc-name').value;
+  var spec = document.getElementById('doc-spec').value;
+  var room = document.getElementById('doc-room').value;
+  var fee = Number(document.getElementById('doc-fee').value) || 500;
+  var phone = document.getElementById('doc-phone').value;
+  var sched = document.getElementById('doc-schedule').value;
+
+  if(!name || !spec || !room){
+    alert("Doctor name, specialization, and room number are required.");
+    return;
+  }
+
+  var action = id ? 'clinic.doctors.update' : 'clinic.doctors.create';
+  apiCall(action, {
+    id: id,
+    name: name,
+    specialization: spec,
+    roomNumber: room,
+    consultationFee: fee,
+    phone: phone,
+    schedule: sched
+  }).then(function(res){
+    closeModals();
+    loadDoctors();
+  }).catch(function(err){
+    alert("Doctor save failed: " + err.message);
+  });
+}
+
+function submitConsultation(){
+  var aptId = document.getElementById('consult-apt-id').value;
+  var diagnosis = document.getElementById('consult-diagnosis').value;
+  var medicines = document.getElementById('consult-medicines').value;
+  var labs = document.getElementById('consult-labs').value;
+  var followup = document.getElementById('consult-followup-date').value;
+
+  var bp = document.getElementById('vital-bp').value;
+  var pulse = document.getElementById('vital-pulse').value;
+  var temp = document.getElementById('vital-temp').value;
+  var spo2 = document.getElementById('vital-spo2').value;
+  var weight = document.getElementById('vital-weight').value;
+
+  if(!aptId || !diagnosis){
+    alert("Appointment selection and Diagnosis summary are required.");
+    return;
+  }
+
+  apiCall('clinic.consultations.record', {
+    appointmentId: aptId,
+    diagnosis: diagnosis,
+    medicines: medicines,
+    labs: labs,
+    followUpDate: followup,
+    vitals: { bp: bp, pulse: pulse, temp: temp, spo2: spo2, weight: weight }
+  }).then(function(res){
+    closeModals();
+    alert("Consultation & Prescription recorded successfully!");
+    loadConsultations();
+    loadDashboard();
+  }).catch(function(err){
+    alert("Consultation recording failed: " + err.message);
+  });
+}
+
+function submitBilling(){
+  var patientId = document.getElementById('bill-patient-id').value;
+  var cFee = Number(document.getElementById('bill-consult-fee').value) || 0;
+  var pFee = Number(document.getElementById('bill-proc-fee').value) || 0;
+  var mFee = Number(document.getElementById('bill-pharm-fee').value) || 0;
+  var disc = Number(document.getElementById('bill-discount').value) || 0;
+  var method = document.getElementById('bill-pay-method').value;
+
+  if(!patientId){
+    alert("Please select a patient.");
+    return;
+  }
+
+  apiCall('clinic.billing.create', {
+    patientId: patientId,
+    consultationFee: cFee,
+    procedureFee: pFee,
+    pharmacyFee: mFee,
+    discount: disc,
+    paymentMethod: method
+  }).then(function(res){
+    closeModals();
+    alert("OPD Bill receipt generated!");
+    loadBilling();
+    loadDashboard();
+  }).catch(function(err){
+    alert("Billing failed: " + err.message);
+  });
+}
+
+function advanceAptStatus(aptId){
+  apiCall('clinic.appointments.advance', { appointmentId: aptId }).then(function(res){
+    if(res && res.ok === false){ alert((res.error && res.error.message) || 'That status change was refused.'); return; }
+    loadDashboard();
+    loadAppointments();
+    if(document.getElementById('view-queue').style.display !== 'none'){
+      renderQueue();
+    }
+  }).catch(function(err){
+    alert("Status update failed: " + err.message);
+  });
+}
+
+/* WhatsApp Automation Drafts */
+function showWaDraft(title, phone, text){
+  appState.currentWaDraft = {
+    phone: phone,
+    text: text,
+    url: 'https://wa.me/' + (phone ? phone.replace(/[^0-9]/g, '') : '') + '?text=' + encodeURIComponent(text)
+  };
+  document.getElementById('wa-modal-title').textContent = title;
+  document.getElementById('wa-recipient-phone').textContent = phone || 'Patient';
+  document.getElementById('wa-message-body').textContent = text;
+  document.getElementById('modal-wa').classList.add('open');
+}
+
+function copyWaText(){
+  // "Copied" only once something was copied: the browser's clipboard, else the older copy command on the selected
+  // message; if both are blocked, the message stays selected for Ctrl+C.
+  var blocked=function(){var r=document.createRange();r.selectNodeContents(document.getElementById('wa-message-body'));var s=window.getSelection();s.removeAllRanges();s.addRange(r);var ok=false;try{ok=document.execCommand('copy');}catch(x){}alert(ok?"WhatsApp message text copied to clipboard!":"Copy was blocked: the message is selected, press Ctrl+C.");};
+  try{navigator.clipboard.writeText(appState.currentWaDraft.text).then(function(){alert("WhatsApp message text copied to clipboard!");},blocked);}catch(e){blocked();}
+}
+
+function openWaLink(){
+  if(appState.currentWaDraft.url){
+    window.open(appState.currentWaDraft.url, '_blank');
+  }
+}
+
+function draftWaAppointment(aptId){
+  apiCall('clinic.whatsapp.appointmentDraft', { appointmentId: aptId }).then(function(res){
+    if(res && res.ok && res.data){
+      showWaDraft("Appointment Confirmation (WhatsApp)", res.data.phone, res.data.message);
+    }
+  }).catch(console.error);
+}
+
+function draftWaPrescription(consultId){
+  apiCall('clinic.whatsapp.prescriptionDraft', { consultationId: consultId }).then(function(res){
+    if(res && res.ok && res.data){
+      showWaDraft("Digital Prescription Summary (WhatsApp)", res.data.phone, res.data.message);
+    }
+  }).catch(console.error);
+}
+
+function draftWaBill(billId){
+  apiCall('clinic.whatsapp.billDraft', { billId: billId }).then(function(res){
+    if(res && res.ok && res.data){
+      showWaDraft("OPD Payment Receipt (WhatsApp)", res.data.phone, res.data.message);
+    }
+  }).catch(console.error);
+}
+
+function draftWaFollowUp(patientName, doctorName, followUpDate, phone){
+  var msg = "Dear " + patientName + ",\n\nThis is a gentle reminder from AKcelerateHQ Clinic for your upcoming clinical review visit with " + doctorName + " on " + followUpDate + ".\n\nPlease bring any recent lab reports. Helpline: +91 98765 00000";
+  showWaDraft("Follow-Up Review Reminder (WhatsApp)", phone || '+91 98765 00000', msg);
+}
+
+function reseedData(){
+  if(confirm("Are you sure you want to re-seed sample data? This will refresh demo patients, doctors, appointments and receipts.")){
+    apiCall('clinic.seed').then(function(){
+      alert("Sample data successfully reset and re-seeded!");
+      loadDashboard();
+      loadPatients();
+      loadDoctors();
+    }).catch(function(err){
+      alert("Reset failed: " + err.message);
+    });
+  }
+}
+
+/* Utilities */
+function escapeHtml(str){
+  if(!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeJsObj(obj){
+  return escapeHtml(JSON.stringify(obj || {})).replace(/"/g, '&quot;');
+}
+
+/* Theme Toggle */
+document.getElementById('theme-toggle').addEventListener('click', function(){
+  var root = document.documentElement;
+  var cur = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+});
+
+/* Nav Click Delegation */
+var navButtons = document.querySelectorAll('.nav-item');
+for(var n=0; n<navButtons.length; n++){
+  navButtons[n].addEventListener('click', function(){
+    var v = this.getAttribute('data-view');
+    navTo(v);
+  });
+}
+
+/* Init */
+window.addEventListener('load', function(){
+  if(!window.__gasCall && (!window.google || !window.google.script)){
+    var banner = document.createElement('div');
+    banner.id = 'gas-not-connected';
+    banner.className = 'notice warn';
+    banner.setAttribute('role', 'alert');
+    banner.style.margin = '12px 16px 0';
+    banner.textContent = 'Not connected to Google Apps Script. Open localindex.html in this app folder for the local preview, or copy the published template.';
+    document.body.prepend(banner);
+  }
+
+  apiCall('clinic.context').then(function(res){
+    if(res && res.ok && res.data && res.data.user){
+      appState.user = res.data.user;
+      document.getElementById('user-display').textContent = appState.user.email + ' (' + (appState.user.role || 'Admin') + ')';
+    }
+  }).catch(function(){
+    document.getElementById('user-display').textContent = appState.user.email;
+  });
+
+  loadDashboard();
+  loadPatients();
+  loadDoctors();
+});
+</script>
+<!-- SHARED: ui/inbox.js (edit shared/ui/inbox.js, then run: npm run shared:sync) -->
+<script id="akc-inbox">
+/* AKcelerateHQ in-app inbox: a bell in the page header with the signed-in person's notifications.
+   Shared by every kit app. Edit it only here (shared/ui/inbox.js), then run: npm run shared:sync.
+
+   Server side: the shared Notifications module. Routes notifications.list and notifications.markRead (role
+   "customer" and up; everyone only ever sees their own rows). Daily digests, follow-up reminders and every
+   NotificationsModule.notify() call land here, as well as in e-mail.
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in with textContent only, never as markup.
+   - It mounts itself (a page needs no markup for it) and stays hidden for a visitor without a role. */
+(function () {
+  'use strict';
+  if (window.AKC_INBOX) return; // one inbox per page
+
+  var POLL_MS = 5 * 60 * 1000;
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var state = { show: 'unread', items: [], unread: 0, open: false, mounted: false, loading: false, view: 'list', prefs: null };
+  var el = {};
+  /** The events a person can choose channels for (NotificationsModule.EVENTS on the server). WhatsApp is not offered:
+      the server stores that preference but does not send by WhatsApp. */
+  var EVENT_LABELS = {
+    followup: 'Follow-ups and daily digests', approval: 'Approvals needed', booking: 'New bookings',
+    payment: 'Payments received', lowStock: 'Low stock', jobFailed: 'Background job failures'
+  };
+  var CHANNELS = [['inapp', 'In app'], ['email', 'E-mail']];
+
+  var CSS = [
+    '.akc-inbox{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-inbox.akc-floating{position:fixed;top:12px;right:16px;z-index:1000;margin:0}',
+    '.akc-inbox-btn{position:relative;width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);' +
+      'background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;' +
+      'display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-inbox-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-inbox-btn:focus-visible,.akc-inbox-panel button:focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-inbox-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;' +
+      'background:#e11d48;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}',
+    '.akc-inbox-badge[hidden]{display:none}',
+    // Fixed and attached to the body (not the header): a header's stacking context would let later page content
+    // (KPI tiles with their own stacking) paint over the panel. open() places it under the bell.
+    '.akc-inbox-panel{position:fixed;top:64px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);' +
+      'display:flex;flex-direction:column;background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);' +
+      'border:1px solid var(--ak-line,#e3e8f2);border-radius:var(--ak-radius,16px);overflow:hidden;z-index:10000;text-align:left;' +
+      'box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));font-size:14px}',
+    '.akc-inbox-panel[hidden]{display:none}',
+    '.akc-inbox-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-inbox-head strong{flex:1;font-size:15px}',
+    '.akc-inbox-seg{display:inline-flex;border:1px solid var(--ak-line,#e3e8f2);border-radius:999px;overflow:hidden}',
+    '.akc-inbox-seg button{border:0;background:transparent;color:inherit;padding:4px 10px;font-size:12px;cursor:pointer}',
+    '.akc-inbox-seg button[aria-pressed="true"]{background:var(--ak-brand-soft,#eef2ff);color:var(--ak-brand-strong,#4338ca);font-weight:600}',
+    '.akc-inbox-all{border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);font-size:12px;cursor:pointer;padding:4px 2px}',
+    '.akc-inbox-all[disabled]{opacity:.45;cursor:default}',
+    '.akc-inbox-list{overflow:auto;flex:1}',
+    '.akc-inbox-item{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;width:100%;padding:12px 14px;border:0;' +
+      'border-bottom:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}',
+    '.akc-inbox-item:hover{background:var(--ak-surface-2,#f7f8fc)}',
+    '.akc-inbox-item.akc-unread{background:var(--ak-brand-soft,#eef2ff)}',
+    '.akc-inbox-dot{width:8px;height:8px;margin-top:6px;border-radius:999px;background:var(--ak-brand,#4f46e5)}',
+    '.akc-inbox-item:not(.akc-unread) .akc-inbox-dot{visibility:hidden}',
+    '.akc-inbox-title{font-weight:600}',
+    '.akc-inbox-body{margin-top:2px;color:var(--ak-ink-2,#334155);white-space:pre-line;max-height:12em;overflow:auto;font-size:13px}',
+    '.akc-inbox-time{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-note{padding:22px 16px;text-align:center;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-note button{margin-left:6px;border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);cursor:pointer;font:inherit;text-decoration:underline}',
+    '.akc-inbox-gear{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:16px;cursor:pointer;padding:2px 4px;line-height:1}',
+    '.akc-inbox-gear[aria-pressed="true"]{color:var(--ak-brand-strong,#4338ca)}',
+    '.akc-inbox-prefs{padding:10px 14px 14px}',
+    '.akc-inbox-prefs table{width:100%;border-collapse:collapse;font-size:13px}',
+    '.akc-inbox-prefs th,.akc-inbox-prefs td{padding:7px 4px;border-bottom:1px solid var(--ak-line,#e3e8f2);text-align:left}',
+    '.akc-inbox-prefs th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-prefs .akc-c{text-align:center;width:64px}',
+    '.akc-inbox-prefs input{width:16px;height:16px;accent-color:var(--ak-brand,#4f46e5);cursor:pointer}',
+    '.akc-inbox-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:12px}',
+    '.akc-inbox-actions span{flex:1;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-back{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-inbox-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}',
+    '.akc-inbox-save[disabled]{opacity:.6;cursor:default}',
+    '@media (prefers-reduced-motion:no-preference){.akc-inbox-panel{animation:akcInboxIn .14s ease-out}}',
+    '@keyframes akcInboxIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) resolve(res.data);
+        else reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  /** The page's boot data (body data-boot), or null when the page has none. */
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function ago(at) {
+    var t = new Date(at).getTime();
+    if (!isFinite(t)) return '';
+    var s = Math.round((Date.now() - t) / 1000);
+    if (60 > s) return 'just now';
+    var m = Math.round(s / 60);
+    if (60 > m) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (24 > h) return h + ' h ago';
+    var d = Math.round(h / 24);
+    if (2 > d) return 'yesterday';
+    if (7 > d) return d + ' days ago';
+    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function setUnread(n) {
+    state.unread = Math.max(0, n || 0);
+    if (!el.badge) return;
+    el.badge.textContent = state.unread > 99 ? '99+' : String(state.unread);
+    el.badge.hidden = state.unread === 0;
+    el.btn.setAttribute('aria-label', state.unread ? 'Notifications, ' + state.unread + ' unread' : 'Notifications');
+    if (el.all) el.all.disabled = state.unread === 0;
+  }
+
+  /** Follows a stored link: '#view' opens that view through the page's own navigation, https:// a new tab. */
+  function follow(link) {
+    var s = String(link || '');
+    if (!s) return;
+    if (s.charAt(0) === '#') {
+      var name = s.slice(1);
+      var safe = window.CSS && window.CSS.escape ? window.CSS.escape(name) : name.replace(/[^A-Za-z0-9_-]/g, '');
+      var nav = safe && document.querySelector('[data-view="' + safe + '"], [data-page="' + safe + '"], [data-tab="' + safe + '"]');
+      if (nav && typeof nav.click === 'function') nav.click();
+      else window.location.hash = s;
+      return;
+    }
+    if (/^https:\/\//i.test(s)) { window.open(s, '_blank', 'noopener'); return; }
+    var b = boot();
+    if (s.charAt(0) === '?' && b && b.baseUrl) window.open(b.baseUrl + s, '_top');
+  }
+
+  function note(text, retry) {
+    var n = node('div', 'akc-inbox-note', text);
+    if (retry) {
+      var again = node('button', '', 'Try again');
+      again.type = 'button';
+      again.addEventListener('click', retry);
+      n.appendChild(again);
+    }
+    el.list.replaceChildren(n);
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setView(view) {
+    state.view = view;
+    if (el.gear) el.gear.setAttribute('aria-pressed', String(view === 'prefs'));
+  }
+
+  /** Delivery preferences: which events reach this person in the app and by e-mail. */
+  function showPrefs() {
+    setView('prefs');
+    note('Loading…');
+    run('notifications.prefs.get').then(function (prefs) {
+      if (state.view !== 'prefs') return;
+      state.prefs = prefs || {};
+      renderPrefs('');
+    }, function (err) {
+      if (state.view === 'prefs') note('Could not load your preferences. ' + message(err), showPrefs);
+    });
+  }
+
+  function renderPrefs(status) {
+    var box = node('div', 'akc-inbox-prefs');
+    var table = node('table');
+    var head = node('tr');
+    head.appendChild(node('th', '', 'Notify me about'));
+    CHANNELS.forEach(function (c) { head.appendChild(node('th', 'akc-c', c[1])); });
+    var thead = node('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var body = node('tbody');
+    Object.keys(state.prefs).forEach(function (ev) {
+      var label = EVENT_LABELS[ev] || ev;
+      var tr = node('tr');
+      tr.appendChild(node('td', '', label));
+      CHANNELS.forEach(function (c) {
+        var td = node('td', 'akc-c');
+        var cb = node('input');
+        cb.type = 'checkbox';
+        cb.checked = !!(state.prefs[ev] && state.prefs[ev][c[0]]);
+        cb.setAttribute('data-ev', ev);
+        cb.setAttribute('data-ch', c[0]);
+        cb.setAttribute('aria-label', label + ': ' + c[1]);
+        td.appendChild(cb);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+    var actions = node('div', 'akc-inbox-actions');
+    actions.appendChild(node('span', '', status || 'E-mails go to the address you sign in with.'));
+    var back = node('button', 'akc-inbox-back', 'Back');
+    back.type = 'button';
+    back.addEventListener('click', load);
+    var save = node('button', 'akc-inbox-save', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function () { savePrefs(save); });
+    actions.appendChild(back);
+    actions.appendChild(save);
+    box.appendChild(actions);
+    el.list.replaceChildren(box);
+  }
+
+  function savePrefs(button) {
+    // The server stores every event and channel from what it is sent (a missing one means "off"), so send the whole
+    // set as loaded, with only the ticked boxes changed: the WhatsApp choice is kept as it was.
+    var next = JSON.parse(JSON.stringify(state.prefs || {}));
+    el.list.querySelectorAll('input[data-ev]').forEach(function (cb) {
+      var ev = cb.getAttribute('data-ev');
+      next[ev] = next[ev] || {};
+      next[ev][cb.getAttribute('data-ch')] = cb.checked;
+    });
+    button.disabled = true;
+    run('notifications.prefs.save', { prefs: next }).then(function (saved) {
+      state.prefs = saved || next;
+      if (state.view === 'prefs') renderPrefs('Saved.');
+    }, function (err) {
+      button.disabled = false;
+      if (state.view === 'prefs') renderPrefs('Not saved: ' + message(err));
+    });
+  }
+
+  function render() {
+    var shown = state.show === 'unread' ? state.items.filter(function (n) { return !n.readAt; }) : state.items;
+    if (!shown.length) {
+      note(state.show === 'unread' ? 'You are all caught up.' : 'No notifications yet.');
+      return;
+    }
+    el.list.replaceChildren.apply(el.list, shown.map(function (n) {
+      var item = node('button', 'akc-inbox-item' + (n.readAt ? '' : ' akc-unread'));
+      item.type = 'button';
+      var text = node('div');
+      text.appendChild(node('div', 'akc-inbox-title', n.title || 'Notification'));
+      if (n.body) text.appendChild(node('div', 'akc-inbox-body', n.body));
+      text.appendChild(node('div', 'akc-inbox-time', ago(n.at)));
+      item.appendChild(node('span', 'akc-inbox-dot'));
+      item.appendChild(text);
+      item.addEventListener('click', function () { openItem(n); });
+      return item;
+    }));
+  }
+
+  function load() {
+    setView('list');
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length) note('Loading…');
+    run('notifications.list', { show: state.show }).then(function (list) {
+      state.loading = false;
+      state.items = list || [];
+      if (state.show === 'unread') setUnread(state.items.length);
+      if (state.view === 'list') render();
+    }, function (err) {
+      state.loading = false;
+      if (state.view === 'list') note('Could not load notifications. ' + message(err), load);
+    });
+  }
+
+  function openItem(n) {
+    var unread = !n.readAt;
+    if (unread) {
+      n.readAt = new Date().toISOString();
+      setUnread(state.unread - 1);
+      render();
+      run('notifications.markRead', { ids: [n.id] }).then(function (res) {
+        if (res && typeof res.unread === 'number') setUnread(res.unread);
+      }, function () { refreshCount(); });
+    }
+    if (n.link) { close(); follow(n.link); }
+  }
+
+  function markAll() {
+    el.all.disabled = true;
+    run('notifications.markRead', { all: true }).then(function () {
+      state.items.forEach(function (n) { if (!n.readAt) n.readAt = new Date().toISOString(); });
+      setUnread(0);
+      if (state.view === 'list') render();
+    }, function (err) {
+      el.all.disabled = false;
+      setView('list');
+      note('Could not mark them as read. ' + message(err), markAll);
+    });
+  }
+
+  /** Puts the panel just under the bell, its right edge in line with the bell's, inside the window. */
+  function place() {
+    var r = el.btn.getBoundingClientRect();
+    el.panel.style.top = Math.round(r.bottom + 8) + 'px';
+    el.panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    place();
+    el.panel.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+    el.panel.focus();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.panel.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function setShow(show) {
+    state.show = show;
+    el.seg.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-show') === show)); });
+    state.items = [];
+    load();
+  }
+
+  function refreshCount() {
+    if (!state.mounted || state.open || document.visibilityState === 'hidden') return;
+    run('notifications.list', { show: 'unread' }).then(function (list) { setUnread((list || []).length); }, function () {});
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-inbox-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-inbox-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-inbox' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-inbox-ui'; // not 'akc-inbox': that is the id of this script's own block in the page
+
+    el.btn = node('button', 'akc-inbox-btn', '🔔');
+    el.btn.type = 'button';
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.setAttribute('aria-controls', 'akc-inbox-panel');
+    el.badge = node('span', 'akc-inbox-badge');
+    el.badge.setAttribute('aria-hidden', 'true');
+    el.btn.appendChild(el.badge);
+
+    el.panel = node('div', 'akc-inbox-panel');
+    el.panel.id = 'akc-inbox-panel';
+    el.panel.hidden = true;
+    el.panel.tabIndex = -1;
+    el.panel.setAttribute('role', 'dialog');
+    el.panel.setAttribute('aria-label', 'Notifications');
+    var head = node('div', 'akc-inbox-head');
+    head.appendChild(node('strong', '', 'Notifications'));
+    var seg = node('div', 'akc-inbox-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Show');
+    el.seg = [['unread', 'Unread'], ['all', 'All']].map(function (pair) {
+      var b = node('button', '', pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-show', pair[0]);
+      b.setAttribute('aria-pressed', String(pair[0] === state.show));
+      b.addEventListener('click', function () { setShow(pair[0]); });
+      seg.appendChild(b);
+      return b;
+    });
+    head.appendChild(seg);
+    el.all = node('button', 'akc-inbox-all', 'Mark all read');
+    el.all.type = 'button';
+    el.all.addEventListener('click', markAll);
+    head.appendChild(el.all);
+    el.gear = node('button', 'akc-inbox-gear', '⚙');
+    el.gear.type = 'button';
+    el.gear.setAttribute('aria-label', 'Notification preferences');
+    el.gear.setAttribute('aria-pressed', 'false');
+    el.gear.addEventListener('click', function () { if (state.view === 'prefs') load(); else showPrefs(); });
+    head.appendChild(el.gear);
+    el.list = node('div', 'akc-inbox-list');
+    el.list.setAttribute('aria-live', 'polite');
+    el.panel.appendChild(head);
+    el.panel.appendChild(el.list);
+
+    wrap.appendChild(el.btn);
+    (host ? (host.querySelector(ACTIONS) || host) : document.body).appendChild(wrap);
+    document.body.appendChild(el.panel);
+
+    el.btn.addEventListener('click', function () { if (state.open) close(); else open(); });
+    document.addEventListener('mousedown', function (e) {
+      if (state.open && !wrap.contains(e.target) && !el.panel.contains(e.target)) close();
+    });
+    window.addEventListener('resize', function () { if (state.open) place(); });
+    window.addEventListener('scroll', function () { if (state.open) place(); }, true);
+    document.addEventListener('keydown', function (e) {
+      if (state.open && e.key === 'Escape') { close(); el.btn.focus(); }
+    });
+    document.addEventListener('visibilitychange', refreshCount);
+    setInterval(refreshCount, POLL_MS);
+    state.mounted = true;
+  }
+
+  function start() {
+    var b = boot();
+    // Who is signed in: the boot data, or session.get on a page without it (that route never fails, so a visitor
+    // without a role costs one quiet call instead of a refused one).
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) {
+      if (!user || !user.role || user.role === 'none') return; // not signed in with a role
+      run('notifications.list', { show: 'unread' }).then(function (list) {
+        mount();
+        state.items = list || [];
+        setUnread(state.items.length);
+      }, function () { /* no inbox for this visitor: the app has no Notifications module */ });
+    });
+  }
+
+  window.AKC_INBOX = {
+    open: open,
+    close: close,
+    refresh: refreshCount,
+    status: function () { return { mounted: state.mounted, open: state.open, unread: state.unread }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/inbox.js -->
+<!-- SHARED: ui/settings.js (edit shared/ui/settings.js, then run: npm run shared:sync) -->
+<script id="akc-settings">
+/* AKcelerateHQ business settings: a header button, for admins only, that opens the business's own details: the name
+   its customers see, address, tax ID, e-mail sender and brand colour. Shared by every kit app. Edit it only here
+   (shared/ui/settings.js), then run: npm run shared:sync.
+
+   Server side: the shared Settings module (routes settings.get and settings.save, admin only). It validates every
+   value and keeps it in Script Properties; Branding, Messaging and businessName_() read them, so messages, e-mails
+   and documents use the new details at once. A page with its own screen for these settings turns the button off
+   with the body attribute data-akc-settings="off".
+   Other shared panels may add a button to the dialog's header: window.AKC_SETTINGS_LINKS.push({ label, title,
+   onClick }) (automations.js does, for phones, where the page header has no room for another button).
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text or as an input's value, never as markup.
+   - Only the fields the admin changed are sent: an untouched default (the app's name from its code, the brand
+     colour) is never frozen into a Script Property. */
+(function () {
+  'use strict';
+  if (window.AKC_SETTINGS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var FIELDS = [
+    { key: 'businessName', label: 'Business name', hint: 'What your customers see in messages, e-mails and documents.', type: 'text', max: 120, required: true },
+    { key: 'appName', label: 'App name', hint: 'The title of these pages and of the spreadsheet menu.', type: 'text', max: 60 },
+    { key: 'companyAddress', label: 'Address', type: 'textarea', max: 300 },
+    { key: 'taxId', label: 'GSTIN / tax ID', type: 'text', max: 40 },
+    { key: 'supportEmail', label: 'Support e-mail', hint: 'Where customers can write to you.', type: 'email' },
+    { key: 'senderName', label: 'E-mail sender name', hint: 'The name your e-mails come from.', type: 'text', max: 80 },
+    { key: 'replyTo', label: 'Reply-to e-mail', hint: 'Where replies to your e-mails go.', type: 'email' },
+    { key: 'brandColor', label: 'Brand colour', hint: 'Reload the page after saving to see it.', type: 'color' }
+  ];
+  var state = { mounted: false, open: false, loaded: {}, appName: '' };
+  var el = {};
+
+  var CSS = [
+    '.akc-settings{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-settings.akc-floating{position:fixed;top:12px;right:64px;z-index:1000;margin:0}',
+    '.akc-settings-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-settings-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-settings-btn:focus-visible,.akc-settings-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-settings-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-settings-backdrop[hidden]{display:none}',
+    '.akc-settings-dialog{width:min(560px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-settings-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-settings-links{display:flex;gap:6px;flex-wrap:wrap}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-settings-backdrop{justify-content:flex-start}}',
+    '.akc-settings-link{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-settings-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-settings-body{padding:14px 20px 4px}',
+    '.akc-settings-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-settings-field{margin-bottom:12px}',
+    '.akc-settings-field label{display:block;font-weight:600;margin-bottom:4px}',
+    '.akc-settings-field label b{color:#e11d48;font-weight:700}',
+    '.akc-settings-field input,.akc-settings-field textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--ak-line-strong,#cbd3e3);' +
+      'border-radius:10px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-settings-field textarea{min-height:64px;resize:vertical}',
+    '.akc-settings-field input[type="color"]{width:72px;height:38px;padding:3px;cursor:pointer}',
+    '.akc-settings-field .akc-hint{margin-top:3px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-settings-field .akc-error{margin-top:3px;color:#e11d48;font-size:12px}',
+    '.akc-settings-field .akc-error:empty{display:none}',
+    '.akc-settings-field.akc-invalid input,.akc-settings-field.akc-invalid textarea{border-color:#e11d48}',
+    '.akc-settings-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}',
+    '.akc-settings-cancel{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}',
+    '.akc-settings-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit;font-weight:600}',
+    '.akc-settings-save[disabled]{opacity:.6;cursor:default}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data (errors keep their details). */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        var e = new Error((res && res.error && res.error.message) || 'Something went wrong.');
+        e.details = res && res.error && res.error.details;
+        reject(e);
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setStatus(text) {
+    el.status.textContent = text || '';
+  }
+
+  function setBusy(busy) {
+    el.save.disabled = !!busy;
+  }
+
+  function clearErrors() {
+    FIELDS.forEach(function (f) {
+      f.error.textContent = '';
+      f.box.classList.remove('akc-invalid');
+    });
+  }
+
+  function showError(key, text) {
+    var f = FIELDS.filter(function (x) { return x.key === key; })[0];
+    if (!f) return;
+    f.error.textContent = String(text || 'Check this value.');
+    f.box.classList.add('akc-invalid');
+  }
+
+  /** The values as the form shows them. Until a business name is saved the server answers with the app's own name:
+      that is never offered as the business's name. */
+  function fill(values, appName) {
+    state.loaded = {};
+    FIELDS.forEach(function (f) {
+      var v = values && values[f.key];
+      v = v === null || v === undefined ? '' : String(v);
+      if (f.key === 'businessName' && v === appName) v = '';
+      if (f.type === 'color') v = /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '#4f46e5';
+      f.input.value = v;
+      state.loaded[f.key] = v;
+    });
+  }
+
+  /** The buttons other shared panels registered (window.AKC_SETTINGS_LINKS), read at each open. */
+  function renderLinks() {
+    el.links.replaceChildren();
+    (window.AKC_SETTINGS_LINKS || []).forEach(function (l) {
+      if (!l || typeof l.onClick !== 'function') return;
+      var b = node('button', 'akc-settings-link', l.label);
+      b.type = 'button';
+      if (l.title) b.title = l.title;
+      b.addEventListener('click', function () { close(); l.onClick(); });
+      el.links.appendChild(b);
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    renderLinks();
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    clearErrors();
+    setBusy(true);
+    setStatus('Loading…');
+    run('settings.get').then(function (res) {
+      if (!state.open) return;
+      state.appName = (res && res.brand && res.brand.appName) || '';
+      fill(res && res.values, state.appName);
+      setBusy(false);
+      setStatus('');
+      FIELDS[0].input.focus();
+    }, function (err) {
+      setStatus('Could not load the settings. ' + message(err));
+    });
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function save() {
+    clearErrors();
+    var values = {};
+    FIELDS.forEach(function (f) {
+      var v = f.type === 'color' ? f.input.value.toLowerCase() : f.input.value.trim();
+      if (v !== state.loaded[f.key]) values[f.key] = v;
+    });
+    var changed = Object.keys(values);
+    if (!changed.length) { setStatus('Nothing changed.'); return; }
+    if (Object.prototype.hasOwnProperty.call(values, 'businessName') && !values.businessName) {
+      showError('businessName', 'Required.');
+      setStatus('Please fix the highlighted field.');
+      return;
+    }
+    setBusy(true);
+    setStatus('Saving…');
+    run('settings.save', { values: values }).then(function (saved) {
+      if (values.appName) state.appName = values.appName;
+      fill(saved, state.appName || '');
+      // The server's answer gives back defaults for empty fields; what the admin typed is what the form keeps.
+      changed.forEach(function (k) {
+        var f = FIELDS.filter(function (x) { return x.key === k; })[0];
+        if (f && f.type !== 'color') { f.input.value = values[k]; state.loaded[k] = values[k]; }
+      });
+      setBusy(false);
+      setStatus(values.brandColor ? 'Saved. Reload the page to see the new colour.' : 'Saved. Messages, e-mails and documents use these details now.');
+    }, function (err) {
+      setBusy(false);
+      if (err && err.details && typeof err.details === 'object') Object.keys(err.details).forEach(function (k) { showError(k, err.details[k]); });
+      setStatus(message(err) || 'Not saved.');
+    });
+  }
+
+  function field(f) {
+    var box = node('div', 'akc-settings-field');
+    var id = 'akc-settings-' + f.key;
+    var label = node('label', '', f.label);
+    label.setAttribute('for', id);
+    if (f.required) { label.appendChild(document.createTextNode(' ')); label.appendChild(node('b', '', '*')); }
+    var input = node(f.type === 'textarea' ? 'textarea' : 'input');
+    input.id = id;
+    input.name = f.key;
+    if (f.type !== 'textarea') input.type = f.type === 'color' ? 'color' : f.type === 'email' ? 'email' : 'text';
+    if (f.max) input.maxLength = f.max;
+    if (f.required) input.setAttribute('aria-required', 'true');
+    if (f.key === 'businessName') input.placeholder = 'Your business name';
+    var error = node('div', 'akc-error');
+    error.id = id + '-error';
+    error.setAttribute('aria-live', 'polite');
+    var described = [error.id];
+    box.appendChild(label);
+    box.appendChild(input);
+    if (f.hint) {
+      var hint = node('div', 'akc-hint', f.hint);
+      hint.id = id + '-hint';
+      described.unshift(hint.id);
+      box.appendChild(hint);
+    }
+    box.appendChild(error);
+    input.setAttribute('aria-describedby', described.join(' '));
+    f.box = box;
+    f.input = input;
+    f.error = error;
+    return box;
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-settings-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-settings-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-settings' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-settings-ui'; // not 'akc-settings': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-settings-btn', '⚙');
+    el.btn.type = 'button';
+    el.btn.title = 'Business settings';
+    el.btn.setAttribute('aria-label', 'Business settings');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var bell = document.getElementById('akc-inbox-ui');
+    if (bell && bell.parentNode === parent) parent.insertBefore(wrap, bell);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-settings-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('form', 'akc-settings-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-settings-title');
+    dialog.noValidate = true;
+    var head = node('div', 'akc-settings-head');
+    var title = node('h2', '', 'Business settings');
+    title.id = 'akc-settings-title';
+    var x = node('button', 'akc-settings-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    el.links = node('div', 'akc-settings-links');
+    head.appendChild(title);
+    head.appendChild(el.links);
+    head.appendChild(x);
+    var body = node('div', 'akc-settings-body');
+    body.appendChild(node('p', 'akc-settings-intro', 'Your own details: your customers see these in messages, e-mails and documents.'));
+    FIELDS.forEach(function (f) { body.appendChild(field(f)); });
+    var foot = node('div', 'akc-settings-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var cancel = node('button', 'akc-settings-cancel', 'Close');
+    cancel.type = 'button';
+    cancel.addEventListener('click', close);
+    el.save = node('button', 'akc-settings-save', 'Save');
+    el.save.type = 'submit';
+    foot.appendChild(el.status);
+    foot.appendChild(cancel);
+    foot.appendChild(el.save);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    dialog.addEventListener('submit', function (e) { e.preventDefault(); save(); });
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-settings') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_SETTINGS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/settings.js -->
+<!-- SHARED: ui/automations.js (edit shared/ui/automations.js, then run: npm run shared:sync) -->
+<script id="akc-automations">
+/* AKcelerateHQ automations: a header button (⚡), for admins only, that shows the jobs the app does by itself
+   (briefings, reminders, monthly routines) and lets the admin turn each one on or off, choose its time, run it now
+   and see what happened last time; with Google's limits for the account and how the app stays within them.
+   Shared by every kit app. Edit it only here (shared/ui/automations.js), then run: npm run shared:sync.
+
+   Server side: Automations in shared/kit/core/Triggers.gs (routes automations.list, .save, .run, .scheduler; admin
+   only). Every automation runs inside one hourly trigger (runAutomations), so turning more on never uses more of
+   Google's 20 triggers per person per app. A page with its own automations screen turns the button off with the
+   body attribute data-akc-automations="off".
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text, never as markup.
+   - Nothing is asked of the server until the admin opens the panel. */
+(function () {
+  'use strict';
+  if (window.AKC_AUTOMATIONS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var AUDIENCE = { team: 'For your team', customers: 'Reaches your customers', data: 'Updates your records' };
+  var state = { mounted: false, open: false, data: null, busy: false };
+  var el = {};
+
+  var CSS = [
+    '.akc-auto{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-auto.akc-floating{position:fixed;top:12px;right:116px;z-index:1000;margin:0}',
+    '@media (max-width:640px){.akc-auto.akc-auto-compact{display:none}}', // on a phone: ⚡ Automations in the settings dialog
+    '.akc-auto-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-auto-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-auto-btn:focus-visible,.akc-auto-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-auto-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-auto-backdrop[hidden]{display:none}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-auto-backdrop{justify-content:flex-start}}',
+    '.akc-auto-dialog{width:min(720px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-auto-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-auto-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-auto-body{padding:14px 20px 6px}',
+    '.akc-auto-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-sched{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:12px;' +
+      'background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-sched.akc-on{border-color:#86efac;background:#f0fdf4;color:#14532d}',
+    '.akc-auto-sched span{flex:1;min-width:220px}',
+    '.akc-auto-item{border:1px solid var(--ak-line,#e3e8f2);border-radius:12px;padding:10px 12px;margin-bottom:10px}',
+    '.akc-auto-item.akc-off{opacity:.72}',
+    '.akc-auto-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.akc-auto-top label{font-weight:650;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:200px}',
+    '.akc-auto-top input[type="checkbox"]{width:18px;height:18px;cursor:pointer}',
+    '.akc-auto-chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--ak-surface-2,#eef2ff);color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-chip.akc-customers{background:#fff1f2;color:#be123c}',
+    '.akc-auto-desc{margin:6px 0;color:var(--ak-ink-2,#334155);font-size:13px}',
+    '.akc-auto-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}',
+    '.akc-auto-ctl select{padding:5px 8px;border:1px solid var(--ak-line-strong,#cbd3e3);border-radius:8px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-auto-last{flex:1;min-width:180px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-last.akc-failed{color:#be123c}',
+    '.akc-auto-next{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-run,.akc-auto-sched button,.akc-auto-close{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-auto-sched button.akc-primary{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;font-weight:600}',
+    '.akc-auto-run[disabled],.akc-auto-sched button[disabled]{opacity:.6;cursor:default}',
+    '.akc-auto-limits{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-limits h3{margin:0 0 8px;font-size:14px}',
+    '.akc-auto-limits ul{margin:0;padding-left:18px}',
+    '.akc-auto-limits li{margin-bottom:7px;font-size:13px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-meter{height:6px;border-radius:999px;background:var(--ak-line,#e3e8f2);overflow:hidden;margin-top:4px;max-width:320px}',
+    '.akc-auto-meter i{display:block;height:100%;background:var(--ak-brand,#4f46e5)}',
+    '.akc-auto-meter.akc-high i{background:#e11d48}',
+    '.akc-auto-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function two(n) { return (n > 9 ? '' : '0') + n; }
+
+  function setStatus(text) { el.status.textContent = text || ''; }
+
+  function minutes(ms) { return Math.round((Number(ms) || 0) / 60000); }
+
+  /** "19 Nov, 08:03" from an ISO time, on the viewer's clock (the server records instants). */
+  function when(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  function lastLine(a) {
+    var l = a.last;
+    var m = a.lastManual;
+    var newest = l && m ? (m.at > l.at ? m : l) : (l || m);
+    if (!newest) return { text: 'Not run yet.', failed: false };
+    return { text: 'Last run ' + when(newest.at) + (newest.by === 'manual' ? ' (by hand)' : '') + ': ' + (newest.summary || 'Done'), failed: newest.ok === false };
+  }
+
+  function select(options, value, label) {
+    var s = node('select');
+    s.setAttribute('aria-label', label);
+    options.forEach(function (o) {
+      var opt = node('option', '', o[1]);
+      opt.value = String(o[0]);
+      if (String(o[0]) === String(value)) opt.selected = true;
+      s.appendChild(opt);
+    });
+    return s;
+  }
+
+  function save(id, change) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus('Saving…');
+    var payload = { id: id };
+    Object.keys(change).forEach(function (k) { payload[k] = change[k]; });
+    run('automations.save', payload).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(data && data.scheduler && data.scheduler.on ? 'Saved.' : 'Saved. Automations are off: turn them on above to let them run by themselves.');
+    }, function (err) {
+      state.busy = false;
+      setStatus('Not saved. ' + (err && err.message || ''));
+      load();
+    });
+  }
+
+  function runNow(a, button) {
+    if (state.busy) return;
+    if (a.audience === 'customers' && !window.confirm('Run "' + a.title + '" now? It sends messages to your customers.')) return;
+    state.busy = true;
+    button.disabled = true;
+    setStatus('Running "' + a.title + '"…');
+    run('automations.run', { id: a.id }).then(function (res) {
+      state.busy = false;
+      render(res.list);
+      setStatus(a.title + ': ' + ((res.result && res.result.summary) || 'Done'));
+    }, function (err) {
+      state.busy = false;
+      button.disabled = false;
+      setStatus('Did not run. ' + (err && err.message || ''));
+    });
+  }
+
+  function setScheduler(on) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus(on ? 'Turning automations on…' : 'Pausing automations…');
+    run('automations.scheduler', { on: on }).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(on ? 'Automations are on: the app checks every hour for what is due.' : 'Automations are paused.');
+    }, function (err) {
+      state.busy = false;
+      setStatus((err && err.message) || 'That did not work.');
+    });
+  }
+
+  function timeControls(a, ctl) {
+    if (a.schedule === 'weekly') {
+      ctl.appendChild(node('span', '', 'Every'));
+      var wd = select([1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, WEEKDAYS[d]]; }), a.day, 'Day of the week');
+      wd.addEventListener('change', function () { save(a.id, { day: Number(wd.value) }); });
+      ctl.appendChild(wd);
+    } else if (a.schedule === 'monthly') {
+      ctl.appendChild(node('span', '', 'On day'));
+      var days = [];
+      for (var d = 1; 28 >= d; d++) days.push([d, String(d)]);
+      var md = select(days, a.day, 'Day of the month');
+      md.addEventListener('change', function () { save(a.id, { day: Number(md.value) }); });
+      ctl.appendChild(md);
+    } else {
+      ctl.appendChild(node('span', '', 'Every day'));
+    }
+    ctl.appendChild(node('span', '', 'at'));
+    var hours = [];
+    for (var h = 0; 23 >= h; h++) hours.push([h, two(h) + ':00']);
+    var hs = select(hours, a.hour, 'Hour');
+    hs.addEventListener('change', function () { save(a.id, { hour: Number(hs.value) }); });
+    ctl.appendChild(hs);
+  }
+
+  function item(a) {
+    var box = node('div', 'akc-auto-item' + (a.on ? '' : ' akc-off'));
+    box.setAttribute('data-automation', a.id);
+    var top = node('div', 'akc-auto-top');
+    var label = node('label');
+    var check = node('input');
+    check.type = 'checkbox';
+    check.checked = !!a.on;
+    check.disabled = !!a.system;
+    check.setAttribute('aria-label', 'Run "' + a.title + '" by itself');
+    check.addEventListener('change', function () { save(a.id, { on: check.checked }); });
+    label.appendChild(check);
+    label.appendChild(document.createTextNode(a.title));
+    top.appendChild(label);
+    top.appendChild(node('span', 'akc-auto-chip' + (a.audience === 'customers' ? ' akc-customers' : ''), AUDIENCE[a.audience] || AUDIENCE.team));
+    box.appendChild(top);
+    if (a.description) box.appendChild(node('p', 'akc-auto-desc', a.description));
+
+    var ctl = node('div', 'akc-auto-ctl');
+    if (a.system || a.schedule === 'hourly') ctl.appendChild(node('span', '', a.when));
+    else timeControls(a, ctl);
+    var last = lastLine(a);
+    ctl.appendChild(node('span', 'akc-auto-last' + (last.failed ? ' akc-failed' : ''), last.text));
+    var go = node('button', 'akc-auto-run', 'Run now');
+    go.type = 'button';
+    go.addEventListener('click', function () { runNow(a, go); });
+    ctl.appendChild(go);
+    box.appendChild(ctl);
+    if (a.next) box.appendChild(node('div', 'akc-auto-next', a.next));
+    return box;
+  }
+
+  function meter(used, max) {
+    var m = node('div', 'akc-auto-meter' + (max && used / max * 100 >= 80 ? ' akc-high' : ''));
+    var fill = node('i');
+    fill.style.width = Math.min(100, max ? Math.round(used / max * 100) : 0) + '%';
+    m.appendChild(fill);
+    return m;
+  }
+
+  function limits(l) {
+    var box = node('div', 'akc-auto-limits');
+    box.appendChild(node('h3', '', 'Google\'s limits, and how this app stays within them'));
+    var ul = node('ul');
+    function li(text, used, max) {
+      var x = node('li', '', text);
+      if (max) x.appendChild(meter(used, max));
+      ul.appendChild(x);
+    }
+    li('Triggers: ' + l.triggersUsed + ' of ' + l.triggersMax + ' used by this app on your account. Every automation above runs inside one hourly check, so turning more of them on uses no more triggers.', l.triggersUsed, l.triggersMax);
+    li('Run time today: this app\'s automations ran ' + minutes(l.runtimeUsedMs) + ' minutes. Google allows ' + (l.gmail ? 'your Gmail account' : 'a free Google account') + ' 90 minutes a day' +
+      (l.gmail ? '' : ' (6 hours on Google Workspace)') + ' for all its apps and scripts together. If this app nears 90, automations wait until tomorrow; housekeeping still runs.', minutes(l.runtimeUsedMs), minutes(l.runtimeLimitMs));
+    if (l.emailsLeft !== null && l.emailsLeft !== undefined) {
+      li('E-mails left today: ' + l.emailsLeft + ' (Google allows about 100 a day on a free account, 1,500 on Google Workspace, for all your apps together). Briefings and reminders sent by e-mail count; notifications inside the app do not. Each person can keep these in the app only: bell, then preferences, "Follow-ups and daily digests".');
+    }
+    li('One run stops after ' + l.runMaxMinutes + ' minutes. Automations that do not fit run at the next hourly check.');
+    li('Times are a window, not a minute: Google runs the hourly check at a minute of its choosing, so an automation set for 08:00 runs between 08:00 and 09:00.');
+    li('Good habits: turn on what your team reads; keep monthly jobs at a quiet hour; several AKcelerateHQ apps on one Gmail account share these limits (a Google Workspace account has larger ones).');
+    box.appendChild(ul);
+    return box;
+  }
+
+  function schedulerBanner(data) {
+    var s = data.scheduler || {};
+    var box = node('div', 'akc-auto-sched' + (s.on ? ' akc-on' : ''));
+    var text;
+    if (s.on) {
+      text = 'Automations are on. The app checks every hour (' + (data.timeZone || 'your time zone') + ' time) for what is due.' +
+        (s.lastCheck ? ' Last check: ' + when(s.lastCheck) + '.' : ' The first check runs within the hour.');
+    } else if (s.installed) {
+      text = 'Automations are paused: nothing below runs by itself (housekeeping still does).';
+    } else {
+      text = 'Automations are not running yet: the hourly check is not set up for this app. Turning them on sets it up (it uses 1 of Google\'s 20 triggers).';
+    }
+    box.appendChild(node('span', '', text));
+    var toggle = node('button', s.on ? '' : 'akc-primary', s.on ? 'Pause all' : 'Turn on');
+    toggle.type = 'button';
+    toggle.addEventListener('click', function () { setScheduler(!s.on); });
+    box.appendChild(toggle);
+    return box;
+  }
+
+  function render(data) {
+    if (!data) return;
+    state.data = data;
+    el.list.replaceChildren();
+    el.list.appendChild(schedulerBanner(data));
+    (data.automations || []).forEach(function (a) { el.list.appendChild(item(a)); });
+    if (data.limits) el.list.appendChild(limits(data.limits));
+  }
+
+  function load() {
+    setStatus('Loading…');
+    return run('automations.list').then(function (data) {
+      if (!state.open) return;
+      render(data);
+      setStatus('');
+    }, function (err) {
+      setStatus('Could not load the automations. ' + (err && err.message || ''));
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-automations-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-automations-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    // On a phone the header has no room for another button: with the shared settings on this page, ⚡ moves into
+    // the settings dialog (shared/ui/settings.js reads window.AKC_SETTINGS_LINKS when it opens).
+    var viaSettings = document.body.getAttribute('data-akc-settings') !== 'off';
+    if (viaSettings) {
+      window.AKC_SETTINGS_LINKS = window.AKC_SETTINGS_LINKS || [];
+      window.AKC_SETTINGS_LINKS.push({ label: '⚡ Automations', title: 'What the app does by itself', onClick: open });
+    }
+    var wrap = node('div', 'akc-auto' + (host ? '' : ' akc-floating') + (viaSettings ? ' akc-auto-compact' : ''));
+    wrap.id = 'akc-automations-ui'; // not 'akc-automations': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-auto-btn', '⚡');
+    el.btn.type = 'button';
+    el.btn.title = 'Automations';
+    el.btn.setAttribute('aria-label', 'Automations');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var before = document.getElementById('akc-settings-ui') || document.getElementById('akc-inbox-ui');
+    if (before && before.parentNode === parent) parent.insertBefore(wrap, before);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-auto-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('div', 'akc-auto-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-automations-title');
+    var head = node('div', 'akc-auto-head');
+    var title = node('h2', '', 'Automations');
+    title.id = 'akc-automations-title';
+    var x = node('button', 'akc-auto-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    head.appendChild(title);
+    head.appendChild(x);
+    var body = node('div', 'akc-auto-body');
+    body.appendChild(node('p', 'akc-auto-intro', 'What this app does by itself: briefings for your team, reminders, monthly routines. Choose which ones run, and when. Ones that reach your customers stay off until you turn them on.'));
+    el.list = node('div');
+    body.appendChild(el.list);
+    var foot = node('div', 'akc-auto-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var done = node('button', 'akc-auto-close', 'Close');
+    done.type = 'button';
+    done.addEventListener('click', close);
+    foot.appendChild(el.status);
+    foot.appendChild(done);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-automations') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_AUTOMATIONS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open, loaded: !!state.data }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/automations.js -->
+</body>
+</html>

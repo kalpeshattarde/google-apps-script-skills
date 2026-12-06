@@ -1,0 +1,17 @@
+{
+  "$comment": "Settings for every environment. This app keeps its business settings in its own Settings sheet (the Settings page), so nothing here overrides them. scriptProperties lists Script Property NAMES only, never values: provider keys are entered by the client in Project Settings > Script properties.",
+  "app": "password-locker",
+  "settings": {},
+  "scriptProperties": {
+    "setByTheApp": [
+      "PASSLOCKER_MASTER_ENCRYPTION_KEY_V1",
+      "PASSLOCKER_AUTH_PEPPER_V1",
+      "PASSLOCKER_WEB_APP_URL",
+      "PASSLOCKER_SETUP_AT",
+      "PASSLOCKER_DATABASE_SPREADSHEET_ID",
+      "PASSLOCKER_BACKUP_FOLDER_ID",
+      "PASSLOCKER_BACKUP_LAST_RESULT",
+      "PASSLOCKER_BACKUP_LAST_SCHEDULED_AT"
+    ]
+  }
+}

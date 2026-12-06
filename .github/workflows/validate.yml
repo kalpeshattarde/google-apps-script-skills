@@ -1,0 +1,61 @@
+# Validate: repository checks and app tests on every push and pull request to develop and main.
+#
+# Read-only: no secrets, no Google account, no clasp, no deployment. It runs the same commands as a local
+# `npm run validate && npm run test:tools && npm run test:apps` (Node built-ins only, so no npm install).
+# On pull requests only the apps the change affects are tested (tools/validate/changed-apps.mjs: the app's
+# folder, its sharedPaths and dependencies; a change to shared infrastructure tests every app).
+# The per-app check that every deploy and release runs first is validate-app.yml; the deploy and release workflows
+# are deploy-dev.yml and release-app.yml (client production deploys run from each client repository).
+name: Validate
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the base branch is needed to work out which apps a pull request affects
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Kit build freshness checks (catalog, standalone bundles, mockups)
+        run: npm run build:check
+
+      - name: Kit test suite
+        run: npm run test:kit
+
+      - name: Repository checks (manifest, registry, structure, environments, secrets, templates, dependencies)
+        run: npm run validate
+
+      - name: Validator and migration tool tests
+        run: npm run test:tools
+
+      - name: App tests (pull request = affected apps only)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            npm run test:apps -- --changed-since "origin/$BASE_REF"
+          else
+            npm run test:apps
+          fi
+
+      - name: Secret scan of the whole history (gitleaks, pinned and checksum-verified)
+        run: bash deployment/tooling/gitleaks.sh git .

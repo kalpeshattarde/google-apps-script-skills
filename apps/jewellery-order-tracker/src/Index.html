@@ -1,0 +1,3715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AKcelerateHQ Custom Jewellery &amp; Made-to-Order Studio Manager</title>
+<style>
+/* Reset & Base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --primary: #b45309;
+  --primary-hover: #92400e;
+  --accent: #047857;
+  --accent-hover: #065f46;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+[data-theme="dark"] {
+  --bg: #090d16;
+  --surface: #111827;
+  --border: #1f2937;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+}
+body {
+  font-family: var(--font-family);
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  display: flex;
+  min-height: 100vh;
+}
+/* Layout */
+.app-sidebar {
+  width: 250px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.sidebar-brand {
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sidebar-logo {
+  font-size: 26px;
+  line-height: 1;
+}
+.brand-text h1 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.brand-text p {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.sidebar-nav {
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.nav-item:hover {
+  background: rgba(180, 83, 9, 0.08);
+  color: var(--primary);
+}
+.nav-item.active {
+  background: var(--primary);
+  color: #fff;
+}
+.sidebar-footer {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.theme-toggle-btn {
+  background: rgba(180, 83, 9, 0.1);
+  border: none;
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+}
+.top-header {
+  padding: 16px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header-title h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.content-wrap {
+  padding: 24px;
+  flex: 1;
+}
+.view-section {
+  display: none;
+}
+.view-section.active {
+  display: block;
+}
+/* Components */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+.btn-secondary {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn-secondary:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.btn-sm {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.btn-success {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-success:hover {
+  background: var(--accent-hover);
+}
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 16px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.kpi-card.accent-gold::before { background: #b45309; }
+.kpi-card.accent-amber::before { background: #d97706; }
+.kpi-card.accent-blue::before { background: #2563eb; }
+.kpi-card.accent-emerald::before { background: #059669; }
+.kpi-card.accent-violet::before { background: #7c3aed; }
+.kpi-card.accent-rose::before { background: #e11d48; }
+
+.kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.kpi-value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.kpi-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+/* Tables & Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+th {
+  background: rgba(0, 0, 0, 0.02);
+  padding: 10px 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tr:hover td {
+  background: rgba(180, 83, 9, 0.02);
+}
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+.badge-gold { background: #fef3c7; color: #92400e; }
+.badge-blue { background: #dbeafe; color: #1e40af; }
+.badge-green { background: #d1fae5; color: #065f46; }
+.badge-amber { background: #ffedd5; color: #9a3412; }
+.badge-rose { background: #ffe4e6; color: #9f1239; }
+
+/* Modals */
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 999;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop.active {
+  display: flex;
+}
+.modal-card {
+  background: var(--surface);
+  border-radius: 10px;
+  width: 100%;
+  max-width: 580px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+}
+.modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.form-group {
+  margin-bottom: 14px;
+}
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+}
+.form-control {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+}
+.form-control:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+.form-row > div {
+  flex: 1;
+}
+.kg-intro{margin:0 0 12px;font-size:13px;color:var(--text-muted,#6b7280);line-height:1.5}
+.kg-summary{font-size:14px;font-weight:700;margin:0 0 14px;color:var(--ak-ink,#1f2937)}
+.kg-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px}
+.kg-card{background:var(--ak-surface,#fff);border:1px solid var(--ak-line,#e5e7eb);border-left:5px solid #059669;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.kg-card.attention{border-left-color:#d97706}
+.kg-card.risk{border-left-color:#e11d48}
+.kg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.kg-name{font-weight:800;color:var(--ak-ink,#1f2937)}
+.kg-sub,.kg-line{font-size:12.5px;color:var(--text-muted,#6b7280)}
+.kg-held{font-size:15px;font-weight:800;color:var(--ak-gold,#a16207)}
+.kg-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;background:#d1fae5;color:#065f46}
+.kg-chip.attention{background:#fef3c7;color:#92400e}
+.kg-chip.risk{background:#ffe4e6;color:#9f1239}
+.kg-job{border:1px dashed var(--ak-line,#e5e7eb);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.kg-job-head{font-size:13px;color:var(--ak-ink,#1f2937)}
+.kg-check{font-size:12.5px;color:var(--ak-ink,#1f2937)}
+.kg-check.block{color:#be123c;font-weight:650}
+.kg-recover{font-size:12.5px;color:#9a3412;background:#fff7ed;border-radius:8px;padding:8px 10px}
+.kg-recover ul{margin:4px 0 0;padding-left:18px}
+.kg-empty{padding:24px;text-align:center;color:var(--text-muted,#6b7280)}
+.kg-check-row{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:6px}
+[data-theme="dark"] .kg-chip{background:rgba(16,185,129,.18);color:#6ee7b7}
+[data-theme="dark"] .kg-chip.attention{background:rgba(245,158,11,.18);color:#fcd34d}
+[data-theme="dark"] .kg-chip.risk{background:rgba(244,63,94,.18);color:#fda4af}
+[data-theme="dark"] .kg-check.block{color:#fda4af}
+[data-theme="dark"] .kg-recover{background:rgba(234,88,12,.14);color:#fdba74}
+/* Phones: the menu goes across the top (it used to keep 250px and squeeze every page into a narrow column) */
+@media (max-width: 760px) {
+  body{flex-direction:column}
+  body .app-sidebar{width:100%;border-right:0}
+  body .sidebar-brand{padding:10px 14px}
+  body .sidebar-nav{flex-direction:row;overflow-x:auto;padding:6px 8px 10px;gap:6px}
+  body .sidebar-nav .nav-item{flex:0 0 auto;white-space:nowrap}
+  body .sidebar-footer{display:none}
+  body .top-header{flex-wrap:wrap;gap:8px;padding:12px 16px}
+}
+</style>
+<!-- SHARED: ui/theme.css (edit shared/ui/theme.css, then run: npm run shared:sync) -->
+<style id="akc-theme">
+/* ==========================================================================
+   AKcelerateHQ shared visual theme ("Aurora")
+
+   One look for every kit app: a deep brand-tinted sidebar, gradient KPI tiles,
+   layered cards, gradient buttons, a soft aurora page background.
+
+   EDIT ONLY HERE (shared/ui/theme.css), then run `npm run shared:sync`: it
+   writes this block into every kit app's src/Index.html and rebuilds the
+   previews. `npm run validate` fails on a copy edited inside an app.
+
+   How it works
+   - It comes after the app's own style element, so at equal specificity it wins.
+   - Never write an angle bracket in this file, not even in a comment: the preview
+     builder and the browser both look for tags in the page (a test enforces it).
+   - Every colour derives from the app's brand colour, --primary, which admins
+     change in Settings -> Branding. Never hard-code a brand colour here.
+   - It restyles the class names the two page families already use
+     (app-layout/app-sidebar/top-header/content-wrap and layout/sidebar/top/content).
+     An app needs no markup change to get the look.
+   - White text only ever sits on colours clamped dark enough to read
+     (--ak-brand-strong and darker: at least 4.5:1 against white).
+   - An identity (shared/ui/skins/NAME.css, one per kind of business) comes after
+     this block and gives an app its own shapes, tiles, type and sidebar. The
+     tokens marked "identity" below are the ones identities change most.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --ak-brand: var(--primary, #4f46e5);
+
+  /* Fallbacks (color-mix). The @supports block below refines them where the browser can shift hue. */
+  --ak-brand-strong: color-mix(in oklab, var(--ak-brand) 84%, #000);
+  --ak-brand-2: color-mix(in oklab, var(--ak-brand) 72%, #4f46e5);
+  --ak-brand-deep: color-mix(in oklab, var(--ak-brand) 56%, #05060f);
+  --ak-brand-ink: color-mix(in oklab, var(--ak-brand) 26%, #0b1020);
+  --ak-brand-ink-2: color-mix(in oklab, var(--ak-brand) 10%, #070a14);
+
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 8%, #fff);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 16%, #fff);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 28%, #fff);
+  --ak-brand-glow: color-mix(in oklab, var(--ak-brand) 55%, transparent);
+
+  --ak-ink: #0b1220;
+  --ak-ink-2: #334155;
+  --ak-muted: #64748b;
+  --ak-bg: #f2f4fa;
+  --ak-surface: #ffffff;
+  --ak-surface-2: #f7f8fc;
+  --ak-surface-3: #eef1f8;
+  --ak-line: #e3e8f2;
+  --ak-line-strong: #cbd3e3;
+
+  --ak-radius: 16px;
+  --ak-radius-sm: 10px;
+  --ak-shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --ak-shadow-2: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -14px rgba(16, 24, 40, .22);
+  --ak-shadow-3: 0 28px 70px -18px rgba(8, 12, 28, .45), 0 8px 20px -12px rgba(8, 12, 28, .3);
+  --ak-shadow-brand: 0 12px 24px -12px var(--ak-brand-glow);
+
+  --ak-grad-brand: linear-gradient(135deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 50%, var(--ak-brand-deep) 100%);
+  --ak-grad-sidebar:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in oklab, var(--ak-brand) 50%, transparent) 0%, transparent 64%),
+    radial-gradient(100% 45% at 100% 100%, color-mix(in oklab, var(--ak-brand-2) 34%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ak-brand-ink) 0%, var(--ak-brand-ink-2) 100%);
+
+  --ak-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --ak-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* identity: what a skin usually changes */
+  --ak-font-display: var(--ak-font);        /* page title, card titles, tile numbers */
+  --ak-side-fg: #fff;                       /* text and icons on the sidebar */
+  --ak-tile-ink: #fff;                      /* the number on a KPI tile */
+  --ak-tile-label: rgba(255, 255, 255, .9); /* its label */
+  --ak-tile-foot: rgba(255, 255, 255, .84); /* its small print */
+  --ak-tile-radius: 18px;
+}
+
+/* Hue-shifted, lightness-clamped brand ramp (relative colours: Chrome 119+, Safari 16.4+, Firefox 128+).
+   The gradient partner sits 30 degrees *before* the brand hue: orange gains red, blue gains cyan, teal gains
+   green. Going the other way pushes warm brands into a muddy olive. Lightness .56 keeps white text at 4.5:1. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --ak-brand-strong: oklch(from var(--ak-brand) min(l, .56) c h);
+    --ak-brand-2: oklch(from var(--ak-brand) min(l, .56) c calc(h - 30));
+    --ak-brand-deep: oklch(from var(--ak-brand) min(calc(l - .15), .38) calc(c * .9) calc(h + 10));
+    --ak-brand-ink: oklch(from var(--ak-brand) .25 min(c, .08) h);
+    --ak-brand-ink-2: oklch(from var(--ak-brand) .15 min(c, .05) calc(h + 18));
+  }
+}
+
+/* Dark surfaces (apps that have a theme switch set data-theme on the html or the body element). */
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-ink: #eef2ff;
+  --ak-ink-2: #c7d0e4;
+  --ak-muted: #97a3ba;
+  --ak-bg: #090d18;
+  --ak-surface: #121a2c;
+  --ak-surface-2: #0e1525;
+  --ak-surface-3: #1a2439;
+  --ak-line: #24304a;
+  --ak-line-strong: #344363;
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 16%, #121a2c);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 26%, #121a2c);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 44%, #121a2c);
+  --ak-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --ak-shadow-2: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -14px rgba(0, 0, 0, .7);
+}
+
+/* The apps' own variable names, pointed at the tokens above, so their existing rules follow the theme.
+   Both selectors on purpose: the second outranks an app's own :root[data-theme=dark] block. */
+:root, :root[data-theme] {
+  /* family A (app-layout) */
+  --primary-hover: var(--ak-brand-deep);
+  --primary-soft: var(--ak-brand-soft);
+  --surface: var(--ak-surface);
+  --surface-2: var(--ak-surface-2);
+  --surface-3: var(--ak-surface-3);
+  --border: var(--ak-line);
+  --border-strong: var(--ak-line-strong);
+  --text: var(--ak-ink);
+  --text-muted: var(--ak-muted);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: var(--ak-shadow-1);
+  --shadow: var(--ak-shadow-2);
+  --shadow-lg: var(--ak-shadow-3);
+  --font: var(--ak-font);
+  /* family B (layout) */
+  --primary-light: var(--ak-brand-2);
+  --primary-dark: var(--ak-brand-deep);
+  --primary-grad: var(--ak-grad-brand);
+  --primary-glow: var(--ak-shadow-brand);
+  --card-grad: linear-gradient(160deg, var(--ak-surface) 0%, var(--ak-surface-2) 100%);
+  --ink: var(--ak-ink);
+  --muted: var(--ak-muted);
+  --bg: var(--ak-bg);
+  --panel: var(--ak-surface);
+  --soft: var(--ak-brand-soft);
+  --line: var(--ak-line);
+  --line-subtle: color-mix(in oklab, var(--ak-line) 55%, var(--ak-surface));
+  /* pages that name their colours --color-* (the construction app): without these, their dark switch
+     leaves dark text on a dark card */
+  --color-bg: var(--ak-bg);
+  --color-surface: var(--ak-surface);
+  --color-text: var(--ak-ink);
+  --color-text-muted: var(--ak-muted);
+  --color-border: var(--ak-line);
+}
+
+/* -------------------------------------------------------------------- base */
+body {
+  font-family: var(--ak-font);
+  color: var(--ak-ink);
+  background-color: var(--ak-bg);
+  background-image:
+    radial-gradient(1100px 520px at 104% -8%, color-mix(in oklab, var(--ak-brand) 15%, transparent) 0%, transparent 62%),
+    radial-gradient(900px 480px at -6% 108%, color-mix(in oklab, var(--ak-brand-2) 12%, transparent) 0%, transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--ak-brand) 26%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ak-muted) 45%, transparent) transparent; }
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--ak-brand-strong); }
+a { color: var(--ak-brand-strong); }
+
+/* ----------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-brand-ink);
+  background-image: var(--ak-grad-sidebar);
+  border-right: 0;
+  border-bottom: 0;
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ak-side-fg) 5%, transparent), 10px 0 40px -24px rgba(8, 12, 28, .55);
+  position: relative;
+  z-index: 3;
+}
+.app-sidebar .app-brand, .layout > .sidebar .brand { border-bottom: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent); }
+.layout > .sidebar .brand { padding-bottom: 18px; }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { color: var(--ak-side-fg); letter-spacing: -.01em; }
+.app-sidebar .brand-sub,
+.layout > .sidebar .brand .muted,
+.layout > .sidebar .brand .small,
+.layout > .sidebar .brand .eyebrow,
+.layout > .sidebar .brand span { color: color-mix(in srgb, var(--ak-side-fg) 58%, transparent); }
+.app-sidebar .brand-badge, .layout > .sidebar .mark {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 60%), var(--ak-grad-brand);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 20px -10px var(--ak-brand-glow);
+}
+.app-sidebar .nav-section-title { color: color-mix(in srgb, var(--ak-side-fg) 46%, transparent); letter-spacing: .09em; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item {
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  border-left: 0;
+  border-radius: 11px;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s var(--ak-ease);
+}
+.app-sidebar .nav-item:hover, .layout > .sidebar .nav-item:hover {
+  background: color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+  color: var(--ak-side-fg);
+}
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--ak-brand-2), var(--ak-brand-strong));
+  color: #fff;
+  font-weight: 650;
+  border-left: 0;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 22px -12px var(--ak-brand-glow);
+}
+.app-sidebar .nav-item:focus-visible, .layout > .sidebar .nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ak-side-fg) 70%, transparent);
+  outline-offset: 2px;
+}
+/* The small icon in front of a nav label sits in a soft glass tile. */
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) {
+  width: 28px; height: 28px; flex: 0 0 28px;
+  display: inline-grid; place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ak-side-fg) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ak-side-fg) 12%, transparent);
+  font-size: 14px; line-height: 1;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: rgba(255, 255, 255, .24); }
+.nav-count { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ak-side-fg) 16%, transparent); }
+.layout > .sidebar .sidebar-foot {
+  color: color-mix(in srgb, var(--ak-side-fg) 54%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+}
+.layout > .sidebar .sidebar-foot .btn {
+  background: color-mix(in srgb, var(--ak-side-fg) 8%, transparent);
+  border-color: color-mix(in srgb, var(--ak-side-fg) 16%, transparent);
+  color: var(--ak-side-fg);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- top header */
+.top-header, .main > .top {
+  background: color-mix(in oklab, var(--ak-surface) 80%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(14px);
+  backdrop-filter: saturate(170%) blur(14px);
+  border-bottom: 1px solid var(--ak-line);
+  box-shadow: 0 10px 24px -22px rgba(16, 24, 40, .5);
+}
+/* A brand hairline under the header: fades out to the right. */
+.top-header, .main > .top {
+  border-image: linear-gradient(90deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 22%, var(--ak-line) 60%) 1;
+  border-bottom-width: 2px;
+}
+.page-title, .main > .top h1 {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ak-ink);
+}
+.user-pill, .main > .top .user {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+
+/* ------------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 97%, var(--ak-brand-soft-2)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px color-mix(in oklab, var(--ak-brand) 8%, rgba(16, 24, 40, .14));
+  position: relative;
+  transition: transform .2s var(--ak-ease), box-shadow .2s ease, border-color .2s ease;
+}
+/* Not the KPI tiles that are also cards (class="card kpi"): they keep the tile background. */
+:root[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card),
+body[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card) {
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 96%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) {
+  background: var(--ak-surface);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px rgba(16, 24, 40, .12);
+  overflow-x: auto;
+}
+:root[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)),
+body[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)) {
+  background: var(--ak-surface);
+  border-color: color-mix(in oklab, var(--ak-brand) 20%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.card-header, .card-head {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 12%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-brand-2) 6%, var(--ak-surface)) 55%, var(--ak-surface) 100%);
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius) var(--ak-radius) 0 0;
+  padding: 16px 22px;
+}
+:root[data-theme="dark"] :is(.card-header, .card-head),
+body[data-theme="dark"] :is(.card-header, .card-head) {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface)) 0%, var(--ak-surface) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+.card-title {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.015em;
+  color: var(--ak-ink);
+}
+.card-subtitle {
+  color: var(--ak-muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+/* Item cards inside boards or grids */
+.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 98%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius-sm);
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 8px rgba(16, 24, 40, .04);
+  transition: transform .18s var(--ak-ease), box-shadow .18s ease, border-color .18s ease;
+}
+.work-card:hover, .bay-jobcard:hover, .fleet-card:hover, .doc-card:hover, .checkin-card:hover, .plan-card:hover, .item-card:hover, .lead-card:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 12px 28px -8px color-mix(in oklab, var(--ak-brand) 16%, rgba(16, 24, 40, .16));
+  border-color: var(--ak-brand-line);
+}
+:root[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card),
+body[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card) {
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px -4px rgba(0, 0, 0, .5);
+}
+
+/* -------------------------------------------------------- kanban and columns */
+.board, .kanban-board {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.column, .kanban-col {
+  background: color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2));
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  padding: 16px;
+  min-height: 220px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 16px -8px rgba(16, 24, 40, .06);
+}
+:root[data-theme="dark"] :is(.column, .kanban-col),
+body[data-theme="dark"] :is(.column, .kanban-col) {
+  background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface-2));
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.column-head, .kanban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  padding: 4px 4px 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+}
+.column-head span:last-child, .kanban-head span:last-child {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--ak-muted);
+}
+
+/* --------------------------------------------------------------- KPI tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-k1: var(--ak-brand-2);
+  --ak-k2: var(--ak-brand-strong);
+  --ak-k3: var(--ak-brand-deep);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--ak-k2);
+  background-image: linear-gradient(135deg, var(--ak-k1) 0%, var(--ak-k2) 52%, var(--ak-k3) 100%);
+  color: var(--ak-tile-ink);
+  border: 0;
+  border-radius: var(--ak-tile-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 16px 28px -16px color-mix(in oklab, var(--ak-k2) 80%, transparent);
+  transition: transform .22s var(--ak-ease), box-shadow .22s ease, filter .22s ease;
+}
+/* Tile 1 carries the brand. Tiles 2-6 are fixed hues; every first stop reads with white text at 4.5:1.
+   Order: fuchsia, emerald, blue, burnt orange, cyan. Fuchsia is second because no app's brand colour is
+   near it, so the tile beside the brand tile never looks like a repeat of it. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-k1: #c026d3; --ak-k2: #a21caf; --ak-k3: #701a75; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-k1: #088457; --ak-k2: #047857; --ak-k3: #064e3b; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-k1: #3567ea; --ak-k2: #1d4ed8; --ak-k3: #1e3a8a; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-k1: #c94d0c; --ak-k2: #b4400c; --ak-k3: #7c2d12; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-k1: #0d7d99; --ak-k2: #0e7490; --ak-k3: #164e63; }
+/* A tile that reports a problem turns rose, wherever it sits. The first selector matches the position rules
+   above in specificity and comes after them, so it wins over a tile's position colour. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-k1: #e02348; --ak-k2: #be123c; --ak-k3: #881337; }
+/* One row on a wide screen: a grid that auto-fits leaves the last tile alone on a second row. */
+@media (min-width: 1280px) {
+  :is(.kpis, .kpi-grid):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(7):last-child),
+  :is(.kpis, .kpi-grid):has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Soft light and rings in the top-right corner, away from the label. */
+.kpi::after, .kpi-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -38px; top: -50px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 62%);
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, .06), 0 0 0 54px rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+.kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08) brightness(1.05);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 22px 34px -16px color-mix(in oklab, var(--ak-k2) 85%, transparent);
+}
+.kpi-card.is-active, .kpi.is-active, .kpi.active {
+  background-color: var(--ak-k2);
+  outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff);
+  outline-offset: 2px;
+}
+/* Text on a tile follows the tile tokens (white by default): !important because apps colour these with inline
+   styles and state classes (.value.warn, style="color:…") that were written for a white card. */
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  color: var(--ak-tile-label) !important;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-tile-ink) !important;
+  font-family: var(--ak-font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+}
+:is(.kpi, .kpi-card) :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .muted) { color: var(--ak-tile-foot) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: rgba(255, 255, 255, .18);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+}
+.kpi:focus-visible, .kpi-card:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff); outline-offset: 2px; }
+
+/* ----------------------------------------------------------------- buttons */
+.btn {
+  border-radius: var(--ak-radius-sm);
+  font-weight: 600;
+  border: 1px solid var(--ak-line-strong);
+  background: var(--ak-surface);
+  color: var(--ak-ink);
+  box-shadow: 0 1px 1px rgba(16, 24, 40, .04);
+  transition: transform .16s var(--ak-ease), box-shadow .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease, filter .16s ease;
+}
+.btn:hover {
+  background: var(--ak-brand-soft);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -10px rgba(16, 24, 40, .35);
+}
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-brand) 36%, transparent); outline-offset: 2px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 22px -12px var(--ak-brand-glow), 0 2px 4px -2px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08) saturate(1.06);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 16px 26px -12px var(--ak-brand-glow);
+}
+.btn-wa, .btn-success {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 12px 22px -12px rgba(21, 128, 61, .7);
+}
+.btn-wa:hover, .btn-success:hover {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08);
+}
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--ak-brand-soft); border-color: transparent; box-shadow: none; }
+.btn-danger:hover, .btn.danger:hover { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.btn-sm, .btn.small { border-radius: 8px; }
+.btn[disabled], .btn:disabled { transform: none; filter: none; box-shadow: none; }
+
+/* --------------------------------------------------------- badges and chips */
+.badge, .chip, .pill, .status-pill, [class*="role-badge"] {
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 11px;
+  padding: 3px 9px;
+  line-height: 1.35;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
+}
+.chip {
+  background: linear-gradient(135deg, var(--ak-brand-soft) 0%, var(--ak-brand-soft-2) 100%);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+}
+/* Vibrant status gradients for chips and badges */
+:is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #b45309;
+  border: 1px solid #fde68a;
+  box-shadow: 0 1px 2px rgba(245, 158, 11, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  box-shadow: 0 1px 2px rgba(239, 68, 68, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 1px 2px rgba(59, 130, 246, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, rgba(5, 150, 105, .28) 0%, rgba(5, 150, 105, .14) 100%);
+  color: #6ee7b7;
+  border-color: rgba(5, 150, 105, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, rgba(217, 119, 6, .28) 0%, rgba(217, 119, 6, .14) 100%);
+  color: #fde68a;
+  border-color: rgba(217, 119, 6, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, rgba(220, 38, 38, .28) 0%, rgba(220, 38, 38, .14) 100%);
+  color: #fca5a5;
+  border-color: rgba(220, 38, 38, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, rgba(37, 99, 235, .28) 0%, rgba(37, 99, 235, .14) 100%);
+  color: #93c5fd;
+  border-color: rgba(37, 99, 235, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, rgba(148, 163, 184, .2) 0%, rgba(148, 163, 184, .08) 100%);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, .3);
+}
+
+/* -------------------------------------------------------------------- tabs */
+.tab-btn { border-radius: 10px 10px 0 0; font-weight: 600; transition: color .15s ease, background-color .15s ease; }
+.tab-btn:hover { background: var(--ak-surface-2); }
+.tab-btn.active {
+  color: var(--ak-brand-strong);
+  background: linear-gradient(180deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 100%);
+  border-bottom-color: var(--ak-brand-strong);
+}
+.tabs .tab {
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  padding: 6px 14px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tabs .tab:hover { border-color: var(--ak-brand-line); background: var(--ak-brand-soft); }
+.tabs .tab.active {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+
+/* ------------------------------------------------------------------ tables */
+table, .data-table { font-variant-numeric: tabular-nums; }
+th, .table th, .data-table th {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface-2)) 0%, color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2)) 100%);
+  color: var(--ak-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  padding: 13px 18px;
+}
+:root[data-theme="dark"] :is(th, .table th, .data-table th),
+body[data-theme="dark"] :is(th, .table th, .data-table th) {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface-2)) 0%, var(--ak-surface-2) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+td, .table td, .data-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-line) 75%, transparent);
+}
+tbody tr { transition: background-color .14s ease; }
+tbody tr:hover > td, .table tr:hover td, .data-table tr:hover td, tr.clickable:hover td {
+  background: color-mix(in oklab, var(--ak-brand) 6%, var(--ak-surface));
+}
+
+/* ------------------------------------------------------------------- forms */
+.input, .select, .textarea, .search, .form-control,
+.field input, .field select, .field textarea,
+.toolbar input, .toolbar select, .item-row input, .item-row select {
+  border: 1px solid var(--ak-line-strong);
+  border-radius: var(--ak-radius-sm);
+  background-color: var(--ak-surface);
+  color: var(--ak-ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:hover, .select:hover, .textarea:hover, .search:hover, .form-control:hover,
+.field input:hover, .field select:hover, .field textarea:hover,
+.toolbar input:hover, .toolbar select:hover {
+  border-color: color-mix(in oklab, var(--ak-brand) 42%, var(--ak-line-strong));
+}
+.input:focus, .select:focus, .textarea:focus, .search:focus, .form-control:focus,
+.field input:focus, .field select:focus, .field textarea:focus,
+.toolbar input:focus, .toolbar select:focus, .item-row input:focus, .item-row select:focus {
+  outline: none;
+  border-color: var(--ak-brand-strong);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ak-brand) 18%, transparent);
+}
+.field input[type="checkbox"], .field input[type="radio"] { box-shadow: none; }
+
+/* ------------------------------------------------------- modals and drawers */
+.modal-overlay, .modal-backdrop, .modal-shade, .drawer-overlay {
+  background: rgba(9, 13, 26, .58);
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+  backdrop-filter: blur(7px) saturate(120%);
+}
+.modal, .modal-box, .modal-card {
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  box-shadow: var(--ak-shadow-3);
+}
+.drawer-panel { box-shadow: var(--ak-shadow-3); border-left: 1px solid var(--ak-line); }
+.modal-head, .modal-header, .modal-box-header, .drawer-header {
+  background: linear-gradient(135deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  border-bottom: 1px solid var(--ak-line);
+}
+.modal-head, .modal-header, .modal-box-header { border-radius: 20px 20px 0 0; }
+.modal-title, .modal-head h2, .modal-header h2 { font-weight: 750; letter-spacing: -.01em; }
+.modal-foot, .modal-footer, .modal-box-footer, .drawer-footer { background: var(--ak-surface-2); border-top: 1px solid var(--ak-line); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 20px 20px; }
+
+/* ------------------------------------------------------------- hero banner */
+.hero-banner {
+  background-color: var(--ak-brand-strong);
+  background-image:
+    radial-gradient(60% 130% at 100% 0%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(55% 100% at 0% 100%, rgba(0, 0, 0, .26) 0%, rgba(0, 0, 0, 0) 60%),
+    var(--ak-grad-brand);
+  color: #fff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 26px 48px -26px var(--ak-brand-glow);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+}
+.hero-banner h1, .hero-banner h2, .hero-banner h3, .hero-banner p { color: #fff; }
+/* On the banner: the first (or primary) button is solid white, the others are glass. */
+.hero-banner .btn {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .4);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hero-banner .btn:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .6); color: #fff; filter: none; }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: #fff;
+  border-color: transparent;
+  color: var(--ak-brand-deep);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .45);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: #fff;
+  color: var(--ak-brand-strong);
+}
+
+/* ----------------------------------------------- notices, toasts and empties */
+.notice {
+  border-radius: 14px;
+  border: 1px solid var(--ak-brand-line);
+  border-left: 4px solid var(--ak-brand-strong);
+  background: linear-gradient(90deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 45%, var(--ak-surface) 100%);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+.notice-info { border-color: #bfdbfe; border-left-color: #2563eb; background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 45%, var(--ak-surface) 100%); color: #1e3a8a; }
+.notice-warn { border-color: #fde68a; border-left-color: #d97706; background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 45%, var(--ak-surface) 100%); color: #78350f; }
+.notice.danger, .notice-danger { border-color: #fecaca; border-left-color: #dc2626; background: linear-gradient(90deg, #fee2e2 0%, #fef2f2 45%, var(--ak-surface) 100%); color: #7f1d1d; }
+:root[data-theme="dark"] .notice { color: var(--ak-ink-2); }
+:root[data-theme="dark"] .notice-info { border-color: rgba(59, 130, 246, .38); border-left-color: #3b82f6; background: linear-gradient(90deg, rgba(37, 99, 235, .24) 0%, rgba(37, 99, 235, .08) 55%, transparent 100%); color: #bfdbfe; }
+:root[data-theme="dark"] .notice-warn { border-color: rgba(217, 119, 6, .42); border-left-color: #f59e0b; background: linear-gradient(90deg, rgba(217, 119, 6, .24) 0%, rgba(217, 119, 6, .08) 55%, transparent 100%); color: #fde68a; }
+:root[data-theme="dark"] :is(.notice.danger, .notice-danger) { border-color: rgba(244, 63, 94, .42); border-left-color: #f43f5e; background: linear-gradient(90deg, rgba(225, 29, 72, .24) 0%, rgba(225, 29, 72, .08) 55%, transparent 100%); color: #fecdd3; }
+:root[data-theme="dark"] .notice a { color: inherit; text-decoration: underline; }
+.toast, .toast-msg { border-radius: 12px; box-shadow: var(--ak-shadow-3); }
+.empty { color: var(--ak-muted); }
+
+/* ------------------------------------------------------------------ motion */
+@keyframes ak-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop.open > .modal, .modal-shade.open > .modal, .modal-overlay > .modal-box, .modal-overlay > .modal-card { animation: ak-pop .2s var(--ak-ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .kpi-card, .btn, .nav-item { transition: none; }
+  .kpi:hover, .kpi-card:hover, .btn:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------------- print */
+@media print {
+  body { background: #fff; }
+  .app-sidebar, .layout > .sidebar { background: #fff; color: #000; box-shadow: none; }
+}
+</style>
+<!-- /SHARED: ui/theme.css -->
+<!-- SHARED: ui/skins/atelier.css (edit shared/ui/skins/atelier.css, then run: npm run shared:sync) -->
+<style id="akc-atelier">
+/* ==========================================================================
+   Identity: ATELIER (jewellers, goldsmiths, made-to-order luxury)
+
+   A jeweller's counter: ivory paper, a velvet sidebar with a gold hairline,
+   KPI tiles like velvet trays in a double gold frame with engraved serif
+   figures, gold buttons, wide-spaced small capitals. Quiet and expensive.
+
+   Comes after shared/ui/theme.css. The velvet takes its tint from the app's
+   --primary; the metal is always gold.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Didot", "Bodoni MT", "Playfair Display", "Cormorant Garamond", "Palatino Linotype", Georgia, serif;
+  --ak-gold: #c9a227;
+  --ak-gold-2: #f1d98a;
+  --ak-gold-ink: #7a5f0e;
+  --ak-velvet: color-mix(in oklab, var(--ak-brand) 16%, #130c09);
+  --ak-radius: 2px;
+  --ak-radius-sm: 2px;
+  --ak-tile-radius: 2px;
+  --ak-bg: #f9f4e8;
+  --ak-surface: #fffdf7;
+  --ak-surface-2: #fbf6ea;
+  --ak-surface-3: #f3ead6;
+  --ak-line: #eadfc4;
+  --ak-line-strong: #d6c79e;
+  --ak-grad-sidebar: radial-gradient(120% 50% at 0% 0%, rgba(255, 255, 255, .07) 0%, transparent 60%), linear-gradient(180deg, var(--ak-velvet) 0%, #0b0705 100%);
+  --ak-tile-ink: var(--ak-gold-2);
+  --ak-tile-label: #f5ecd6;
+  --ak-tile-foot: rgba(245, 236, 214, .74);
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #0c0907;
+  --ak-surface: #171210;
+  --ak-surface-2: #120e0c;
+  --ak-surface-3: #211a16;
+  --ak-line: #33291f;
+  --ak-line-strong: #4a3b2a;
+  --ak-gold-ink: var(--ak-gold-2);
+}
+body { background-image: none; }
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar { background-color: var(--ak-velvet); box-shadow: inset -1px 0 0 var(--ak-gold), 10px 0 30px -22px rgba(40, 20, 0, .6); }
+.app-sidebar :is(.brand-title, .brand-text, .sidebar-brand), .layout > .sidebar .brand b { font-family: var(--ak-font-display); letter-spacing: .03em; }
+.app-sidebar :is(.brand-badge, .sidebar-logo), .layout > .sidebar .mark { background: transparent; background-image: none; border-radius: 0; box-shadow: inset 0 0 0 1px var(--ak-gold); color: var(--ak-gold-2); }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 0; letter-spacing: .04em; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: rgba(201, 162, 39, .1);
+  color: var(--ak-gold-2);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px var(--ak-gold);
+}
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { background: var(--ak-surface); border-image: none; border-bottom: 1px solid var(--ak-gold); box-shadow: 0 3px 0 -2px var(--ak-line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.page-title, .main > .top h1, .top-header .header-title, .top-header :is(h1, h2) { font-family: var(--ak-font-display); font-weight: 600; letter-spacing: .03em; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-image: none;
+  border: 1px solid var(--ak-line-strong);
+  box-shadow: 0 0 0 4px var(--ak-surface), 0 0 0 5px var(--ak-line), 0 20px 28px -22px rgba(60, 40, 0, .55);
+}
+.card-header, .card-head { background: transparent; border-bottom: 1px solid color-mix(in srgb, var(--ak-gold) 60%, transparent); border-radius: 0; }
+.card-title { font-size: 19px; font-weight: 600; letter-spacing: .03em; }
+
+/* ----------------------------------------------------------- velvet trays */
+.kpi, .kpi-card, .card.kpi-card {
+  background-color: var(--ak-velvet);
+  background-image: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .09) 0%, transparent 62%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--ak-gold), inset 0 0 0 5px var(--ak-velvet), inset 0 0 0 6px color-mix(in srgb, var(--ak-gold) 55%, transparent), 0 18px 26px -18px rgba(40, 20, 0, .75);
+  padding: 20px 20px 18px;
+}
+.kpi[class]::after, .kpi-card[class]::after, .kpi[class]::before, .kpi-card[class]::before { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: inset 0 0 0 1px var(--ak-gold-2), inset 0 0 0 5px var(--ak-velvet), inset 0 0 0 6px var(--ak-gold), 0 24px 30px -18px rgba(40, 20, 0, .8); }
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) { font-size: 10.5px; letter-spacing: .16em; }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 31px; font-weight: 600; letter-spacing: .01em; text-shadow: none; }
+:is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #fda4af !important; }
+
+/* ------------------------------------------------ tables, buttons, labels */
+th, .table th { background: transparent; color: var(--ak-gold-ink); font-size: 10.5px; letter-spacing: .14em; border-bottom: 1px solid var(--ak-gold); }
+.btn, .btn-sm, .btn.small { border-radius: 1px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-gold);
+  background-image: linear-gradient(135deg, #e9cc68 0%, #c9a227 52%, #a8841a 100%);
+  color: #231a05;
+  text-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-size: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45), 0 12px 18px -12px rgba(138, 109, 18, .95);
+}
+.btn-primary:hover, .btn.primary:hover { background-color: var(--ak-gold); background-image: linear-gradient(135deg, #f3dc8a 0%, #d4af37 52%, #b8901c 100%); color: #231a05; filter: none; }
+.badge, .chip, .pill, .status-pill { border-radius: 0; text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
+.tabs .tab { border-radius: 0; }
+.tabs .tab.active { background-image: none; background-color: var(--ak-velvet); color: var(--ak-gold-2); box-shadow: inset 0 0 0 1px var(--ak-gold); }
+.modal, .modal-box, .modal-card { border-radius: 2px; box-shadow: 0 0 0 1px var(--ak-gold), var(--ak-shadow-3); }
+.modal-head, .modal-header, .modal-box-header { border-radius: 0; background: var(--ak-surface-2); border-bottom: 1px solid var(--ak-gold); }
+.modal-title, .modal-head h2, .modal-header h2, .modal-header h3 { font-family: var(--ak-font-display); letter-spacing: .03em; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0; }
+.hero-banner {
+  background-color: var(--ak-velvet);
+  background-image: radial-gradient(90% 140% at 100% 0%, rgba(241, 217, 138, .16) 0%, transparent 60%);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--ak-gold), inset 0 0 0 6px var(--ak-velvet), inset 0 0 0 7px color-mix(in srgb, var(--ak-gold) 55%, transparent);
+}
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-display); color: var(--ak-gold-2); letter-spacing: .03em; }
+</style>
+<!-- /SHARED: ui/skins/atelier.css -->
+</head>
+<body data-boot="<?= bootJson ?>">
+
+<div class="app-sidebar">
+  <div class="sidebar-brand">
+    <div class="sidebar-logo">💍</div>
+    <div class="brand-text">
+      <h1>AKcelerateHQ</h1>
+      <p>Jewellery Atelier OS</p>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-item active" data-view="dashboard">
+      <span>📊</span> Executive Atelier Radar
+    </div>
+    <div class="nav-item" data-view="orders">
+      <span>✨</span> Bespoke Orders
+    </div>
+    <div class="nav-item" data-view="cad">
+      <span>💎</span> CAD 3D Approvals
+    </div>
+    <div class="nav-item" data-view="gemstones">
+      <span>🔍</span> Gemstones &amp; Diamonds
+    </div>
+    <div class="nav-item" data-view="metal">
+      <span>⚖️</span> Karigar Metal Ledger
+    </div>
+    <div class="nav-item" data-view="karigars">
+      <span>🪙</span> Gold with Karigars
+    </div>
+    <div class="nav-item" data-view="payments">
+      <span>💳</span> Milestone Payments
+    </div>
+    <div class="nav-item" data-view="settings">
+      <span>⚙️</span> Atelier Admin
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="theme-toggle-btn" id="theme-toggle">🌓 Theme</button>
+    <button class="btn btn-primary" id="btn-quick-new-order" style="padding: 4px 10px; font-size: 11.5px;">+ Order</button>
+  </div>
+</div>
+
+<main class="app-main">
+  <header class="top-header">
+    <div class="header-title">
+      <h2 id="page-title">Executive Atelier Radar</h2>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" id="btn-seed-data">🌱 Seed Demo Data</button>
+      <button class="btn btn-primary" id="btn-create-order-top">+ Book Bespoke Order</button>
+    </div>
+  </header>
+
+  <div class="content-wrap">
+    <!-- VIEW: Dashboard -->
+    <section class="view-section active" id="view-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card accent-gold">
+          <div class="kpi-label">Active Orders</div>
+          <div class="kpi-value" id="kpi-active-orders">0</div>
+          <div class="kpi-sub">Bespoke jewelry in atelier</div>
+        </div>
+        <div class="kpi-card accent-amber">
+          <div class="kpi-label">Karigar Production</div>
+          <div class="kpi-value" id="kpi-production-count">0</div>
+          <div class="kpi-sub">Casting &amp; Setting floor</div>
+        </div>
+        <div class="kpi-card accent-blue">
+          <div class="kpi-label">CAD Reviews Pending</div>
+          <div class="kpi-value" id="kpi-cad-count">0</div>
+          <div class="kpi-sub">3D renders awaiting sign-off</div>
+        </div>
+        <div class="kpi-card accent-emerald">
+          <div class="kpi-label">Ready in Vault</div>
+          <div class="kpi-value" id="kpi-ready-count">0</div>
+          <div class="kpi-sub">Hallmarked for handover</div>
+        </div>
+        <div class="kpi-card accent-violet">
+          <div class="kpi-label">Net Gold in Crafting</div>
+          <div class="kpi-value" id="kpi-gold-grams">0g</div>
+          <div class="kpi-sub">Total fine gold allocated</div>
+        </div>
+        <div class="kpi-card accent-rose">
+          <div class="kpi-label">Outstanding Balance</div>
+          <div class="kpi-value" id="kpi-balance-due">₹0</div>
+          <div class="kpi-sub">Pending client collection</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📅 Upcoming Delivery Commitments</div>
+          <button class="btn btn-secondary btn-sm" onclick="switchView('orders')">View All Orders</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order Code</th>
+                <th>Client Details</th>
+                <th>Ornament Type</th>
+                <th>Karat &amp; Gold Rate</th>
+                <th>Est. Net Wt</th>
+                <th>Promised Delivery</th>
+                <th>Stage</th>
+                <th>Balance Due</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-dashboard-orders">
+              <tr><td colspan="8" style="text-align:center;">Loading upcoming orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: Bespoke Orders -->
+    <section class="view-section" id="view-orders">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">✨ All Bespoke Jewellery Orders</div>
+          <button class="btn btn-primary" onclick="openCreateOrderModal()">+ New Bespoke Order</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Patron Name</th>
+                <th>Ornament</th>
+                <th>Karat &amp; Rate</th>
+                <th>Est / Act Net Wt</th>
+                <th>Financials</th>
+                <th>HUID</th>
+                <th>Stage</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-all-orders">
+              <tr><td colspan="9" style="text-align:center;">Loading bespoke orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: CAD 3D Approvals -->
+    <section class="view-section" id="view-cad">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💎 3D CAD Design Approvals &amp; Client Sign-off</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>CAD ID</th>
+                <th>Order ID</th>
+                <th>Version</th>
+                <th>Render Preview</th>
+                <th>Designer Notes</th>
+                <th>Approval Status</th>
+                <th>Client Feedback</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-cad-approvals">
+              <tr><td colspan="8" style="text-align:center;">Loading CAD records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: Gemstones & Diamonds -->
+    <section class="view-section" id="view-gemstones">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔍 Certified Gemstones &amp; Diamond Lots</div>
+          <button class="btn btn-primary" onclick="openAddGemstoneModal()">+ Add Gemstone Lot</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lot ID</th>
+                <th>Order ID</th>
+                <th>Stone Type</th>
+                <th>Cut / Shape</th>
+                <th>Carats</th>
+                <th>Pcs</th>
+                <th>Lab Cert #</th>
+                <th>Valuation (₹)</th>
+                <th>Mount Status</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-gemstones">
+              <tr><td colspan="9" style="text-align:center;">Loading gemstones...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: Gold with Karigars -->
+    <section class="view-section" id="view-karigars">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🪙 Gold with karigars</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadKarigars()">Refresh</button>
+        </div>
+        <p class="kg-intro">Metal stays with a karigar until it comes back. When a job is complete, the loss is compared with the wastage allowed, and anything beyond it is listed to recover. Fine gold is the pure gold in the karat: 22K holds 91.6%.</p>
+        <div class="kg-summary" id="karigar-summary"></div>
+        <div class="kg-list" id="karigar-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: Karigar Metal Ledger -->
+    <section class="view-section" id="view-metal">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚖️ Karigar (Artisan) Metal &amp; Dust Loss Ledger</div>
+          <button class="btn btn-primary" onclick="openRecordMetalModal()">+ Issue / Return Metal</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tx ID</th>
+                <th>Order ID</th>
+                <th>Transaction</th>
+                <th>Karat</th>
+                <th>Weight Issued</th>
+                <th>Weight Returned</th>
+                <th>Actual Wastage</th>
+                <th>Karigar Name</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-metal-tx">
+              <tr><td colspan="9" style="text-align:center;">Loading metal ledger...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: Milestone Payments -->
+    <section class="view-section" id="view-payments">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💳 Milestone Payments &amp; Old Gold Scrap Exchange</div>
+          <button class="btn btn-primary" onclick="openRecordPaymentModal()">+ Record Payment / Gold</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Payment ID</th>
+                <th>Order ID</th>
+                <th>Type</th>
+                <th>Amount Paid (₹)</th>
+                <th>Mode</th>
+                <th>Old Gold (g)</th>
+                <th>Receipt #</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-payments">
+              <tr><td colspan="8" style="text-align:center;">Loading payments...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: Settings & Admin -->
+    <section class="view-section" id="view-settings">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;">⚙️ Atelier Management &amp; System Administration</div>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:20px;">
+          Configure atelier database tables, gold rate locks, automated 8 AM briefings, and trigger services.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:12px;">
+          <button class="btn btn-primary" onclick="runSetupDatabase()">Initialize Database Sheets</button>
+          <button class="btn btn-secondary" onclick="runInstallTriggers()">Turn on automations</button>
+          <button class="btn btn-secondary" onclick="seedSampleData()">Reload Atelier Sample Data</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- MODAL: Create Bespoke Order -->
+<div class="modal-backdrop" id="modal-create-order">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Book New Bespoke Jewellery Order</div>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-create-order')">✕</button>
+    </div>
+    <form id="form-create-order">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Patron Full Name *</label>
+            <input type="text" class="form-control" id="inp-order-name" required placeholder="e.g. Maharani Gayatri Devi">
+          </div>
+          <div class="form-group">
+            <label class="form-label">WhatsApp Contact *</label>
+            <input type="text" class="form-control" id="inp-order-phone" required placeholder="+919876543210">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Ornament Type *</label>
+            <select class="form-control" id="inp-order-ornament" required>
+              <option value="Bridal Polki Choker">Bridal Polki Choker</option>
+              <option value="Solitaire Engagement Ring">Solitaire Engagement Ring</option>
+              <option value="22K Gold Temple Kada Pair">22K Gold Temple Kada Pair</option>
+              <option value="Diamond Tennis Bracelet">Diamond Tennis Bracelet</option>
+              <option value="Bespoke Mangalsutra">Bespoke Mangalsutra</option>
+              <option value="Jhumka &amp; Earring Set">Jhumka &amp; Earring Set</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Precious Metal Karat *</label>
+            <select class="form-control" id="inp-order-karat" required>
+              <option value="22K Yellow Gold">22K Yellow Gold</option>
+              <option value="18K White Gold">18K White Gold</option>
+              <option value="18K Rose Gold">18K Rose Gold</option>
+              <option value="24K Fine Gold">24K Fine Gold</option>
+              <option value="Platinum 950">Platinum 950</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Locked Gold Rate (₹/g) *</label>
+            <input type="number" class="form-control" id="inp-order-rate" required value="7250">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Est. Net Gold Weight (g) *</label>
+            <input type="number" step="0.01" class="form-control" id="inp-order-gold-wt" required value="35.5">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Gemstones / Diamonds Valuation (₹)</label>
+            <input type="number" class="form-control" id="inp-order-gem-val" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Making Charge Rate *</label>
+            <input type="number" class="form-control" id="inp-order-making" required value="750">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="inp-order-making-type">Making charged</label>
+            <select class="form-control" id="inp-order-making-type">
+              <option value="PerGram">₹ per gram of gold</option>
+              <option value="Flat">a flat ₹ amount</option>
+              <option value="Percent">% of the gold value</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="inp-order-gst">GST</label>
+            <select class="form-control" id="inp-order-gst">
+              <option value="3">3% on gold, making and stones</option>
+              <option value="0">No GST (shop not registered)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Advance Booking Deposit (₹)</label>
+            <input type="number" class="form-control" id="inp-order-advance" value="100000">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Promised Delivery Date *</label>
+            <input type="date" class="form-control" id="inp-order-delivery" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-create-order')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Book Order &amp; Lock Rate</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Reconcile Finished Weights -->
+<div class="modal-backdrop" id="modal-issue-metal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Issue metal to a karigar</div>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-issue-metal')">✕</button>
+    </div>
+    <form id="form-issue-metal">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="mtl-order">Order *</label>
+          <select class="form-control" id="mtl-order" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="mtl-karat">Metal *</label>
+            <input type="text" class="form-control" id="mtl-karat" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mtl-weight">Weight issued (g) *</label>
+            <input type="number" step="0.001" min="0.001" class="form-control" id="mtl-weight" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="mtl-karigar">Karigar *</label>
+            <input type="text" class="form-control" id="mtl-karigar" list="mtl-karigars" required>
+            <datalist id="mtl-karigars"></datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mtl-allowed">Wastage allowed (g)</label>
+            <input type="number" step="0.001" min="0" class="form-control" id="mtl-allowed" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="mtl-notes">Work to do</label>
+          <input type="text" class="form-control" id="mtl-notes" placeholder="e.g. casting and filing the shank">
+        </div>
+        <p class="kg-intro">The metal stays with the karigar until you record its return on Gold with Karigars.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-issue-metal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Issue metal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-metal-return">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Metal back from the karigar</div>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-metal-return')">✕</button>
+    </div>
+    <form id="form-metal-return">
+      <div class="modal-body">
+        <p class="kg-intro" id="kg-return-intro"></p>
+        <div class="form-group">
+          <label class="form-label" for="kg-return-weight">Weight back now (g), the piece and the scrap *</label>
+          <input type="number" step="0.001" min="0" class="form-control" id="kg-return-weight" required>
+        </div>
+        <label class="kg-check-row"><input type="checkbox" id="kg-return-complete"> The job is complete: count the loss now</label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-metal-return')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="kg-return-save">Save return</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-record-payment">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Record a payment</div>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-record-payment')">✕</button>
+    </div>
+    <form id="form-record-payment">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="pay-order">Order *</label>
+          <select class="form-control" id="pay-order" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="pay-amount">Amount (₹) *</label>
+            <input type="number" min="1" step="1" class="form-control" id="pay-amount" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pay-mode">Paid by</label>
+            <select class="form-control" id="pay-mode">
+              <option>UPI</option><option>Cash</option><option>Card</option><option>Bank Transfer</option><option>Old Gold Exchange</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="pay-old-wt">Old gold weight (g), if exchanged</label>
+            <input type="number" step="0.001" min="0" class="form-control" id="pay-old-wt" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pay-old-val">Old gold value (₹)</label>
+            <input type="number" min="0" step="1" class="form-control" id="pay-old-val" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pay-notes">Notes</label>
+          <input type="text" class="form-control" id="pay-notes">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-record-payment')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Record payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-add-gem">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Add a gemstone lot</div>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-add-gem')">✕</button>
+    </div>
+    <form id="form-add-gem">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="gem-order">Order *</label>
+          <select class="form-control" id="gem-order" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="gem-type">Stone *</label>
+            <input type="text" class="form-control" id="gem-type" required placeholder="e.g. Natural Diamond">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="gem-shape">Shape / cut</label>
+            <input type="text" class="form-control" id="gem-shape" value="Round Brilliant">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="gem-carats">Carats *</label>
+            <input type="number" step="0.01" min="0.01" class="form-control" id="gem-carats" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="gem-pieces">Pieces</label>
+            <input type="number" min="1" step="1" class="form-control" id="gem-pieces" value="1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="gem-lab">Certificate lab</label>
+            <input type="text" class="form-control" id="gem-lab" placeholder="GIA, IGI…">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="gem-cert">Certificate number</label>
+            <input type="text" class="form-control" id="gem-cert">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="gem-value">Value on the bill (₹) *</label>
+          <input type="number" min="0" step="1" class="form-control" id="gem-value" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-add-gem')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add gemstone</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-reconcile-weights">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Reconcile Finished Weights &amp; BIS Hallmark</div>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-reconcile-weights')">✕</button>
+    </div>
+    <form id="form-reconcile-weights">
+      <input type="hidden" id="rec-order-id">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Actual Finished Gross Weight (g) *</label>
+          <input type="number" step="0.001" class="form-control" id="rec-gross-wt" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Actual Finished Net Gold Weight (g) *</label>
+          <input type="number" step="0.001" class="form-control" id="rec-net-wt" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">BIS Hallmark HUID Code *</label>
+          <input type="text" class="form-control" id="rec-huid" maxlength="6" placeholder="6 letters and digits, e.g. HM8821 (gold)">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-reconcile-weights')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Finalize &amp; Mark Ready in Vault</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+    /** Text for HTML: every value from the server goes through this before it is put into a page template. */
+    function escHtml_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    /** A value for an inline handler (onclick="f(…)"): a JS string literal, escaped for the attribute. */
+    function jsArg_(v) { return escHtml_(JSON.stringify(v == null ? '' : v)); }
+
+// Synchronous plain-file check
+if (!window.__localindex && (!window.google || !window.google.script)) {
+  const banner = document.createElement('div');
+  banner.id = 'gas-not-connected';
+  banner.className = 'notice warn';
+  banner.setAttribute('role', 'alert');
+  banner.style.margin = '12px 16px 0';
+  banner.textContent = 'Not connected to Google Apps Script. Open localindex.html in this app folder for the local preview, or copy the published template.';
+  document.body.prepend(banner);
+}
+
+// Global state
+let appOrders = [];
+let appCAD = [];
+let appGemstones = [];
+let appMetal = [];
+let appPayments = [];
+
+function localDate(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+
+function apiCall(action, payload) {
+  return new Promise((resolve, reject) => {
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.ok) {
+            resolve(res.data !== undefined ? res.data : res);
+          } else {
+            reject(new Error(res && res.error ? (res.error.message || String(res.error)) : 'API error'));
+          }
+        })
+        .withFailureHandler(err => reject(err))
+        .api(action, payload);
+    } else {
+      reject(new Error('Google Apps Script environment not available'));
+    }
+  });
+}
+
+function switchView(viewName) {
+  document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById('view-' + viewName);
+  if (target) target.classList.add('active');
+  const navItem = document.querySelector('.nav-item[data-view="' + viewName + '"]');
+  if (navItem) navItem.classList.add('active');
+
+  const titles = {
+    dashboard: 'Executive Atelier Radar',
+    orders: 'Bespoke Jewellery Orders & Pipeline',
+    cad: '3D CAD Design Approvals & Sign-off',
+    gemstones: 'Certified Gemstones & Diamond Vault',
+    metal: 'Karigar Metal & Wastage Ledger',
+    karigars: 'Gold with Karigars',
+    payments: 'Milestone Payments & Scrap Exchange',
+    settings: 'Atelier Settings & Administration'
+  };
+  const titleEl = document.getElementById('page-title');
+  if (titleEl && titles[viewName]) titleEl.textContent = titles[viewName];
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('active');
+}
+
+function openCreateOrderModal() {
+  document.getElementById('inp-order-delivery').value = localDate(new Date(Date.now() + 14 * 86400000));
+  openModal('modal-create-order');
+}
+
+function openReconcileModal(orderId, estNet) {
+  document.getElementById('rec-order-id').value = orderId;
+  document.getElementById('rec-gross-wt').value = estNet;
+  document.getElementById('rec-net-wt').value = estNet;
+  openModal('modal-reconcile-weights');
+}
+
+async function loadDashboard() {
+  try {
+    const data = await apiCall('dashboard.get');
+    if (!data) return;
+    const k = data.kpis || {};
+    document.getElementById('kpi-active-orders').textContent = k.activeOrdersCount || 0;
+    document.getElementById('kpi-production-count').textContent = k.inProductionCount || 0;
+    document.getElementById('kpi-cad-count').textContent = k.cadPendingCount || 0;
+    document.getElementById('kpi-ready-count').textContent = k.readyForDeliveryCount || 0;
+    document.getElementById('kpi-gold-grams').textContent = (k.totalNetGoldWeightGrams || 0) + 'g';
+    document.getElementById('kpi-balance-due').textContent = '₹' + (k.totalOutstandingBalance || 0).toLocaleString();
+
+    renderDashboardOrders(data.upcomingOrders || []);
+  } catch (err) {
+    console.error('Error loading dashboard:', err);
+  }
+}
+
+function renderDashboardOrders(orders) {
+  const tbody = document.getElementById('tbl-dashboard-orders');
+  if (!tbody) return;
+  if (orders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px;">No pending delivery deadlines.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td><strong>${escHtml_(o.id)}</strong></td>
+      <td><strong>${escHtml_(o.customerName)}</strong><br><small style="color:var(--text-muted);">${escHtml_(o.customerPhone)}</small></td>
+      <td>${escHtml_(o.ornamentType)}</td>
+      <td>${escHtml_(o.metalKarat)}<br><small style="color:var(--text-muted);">₹${escHtml_((o.lockedGoldRate || 0).toLocaleString())}/g</small></td>
+      <td>${escHtml_(o.actualNetGoldWeight || o.estimatedNetGoldWeight)}g</td>
+      <td>${escHtml_(o.deliveryPromisedDate)}</td>
+      <td><span class="badge badge-gold">${escHtml_(o.stage)}</span></td>
+      <td>${(o.balanceDue || 0) < 0 ? `<strong style="color:#059669;">Refund ₹${escHtml_(Math.abs(o.balanceDue).toLocaleString())}</strong>` : `<strong style="color:var(--danger);">₹${escHtml_((o.balanceDue || 0).toLocaleString())}</strong>`}</td>
+    </tr>
+  `).join('');
+}
+
+async function loadOrders() {
+  try {
+    const list = await apiCall('orders.list');
+    appOrders = list || [];
+    renderAllOrders(appOrders);
+  } catch (err) {
+    console.error('Error loading orders:', err);
+  }
+}
+
+function renderAllOrders(orders) {
+  const tbody = document.getElementById('tbl-all-orders');
+  if (!tbody) return;
+  if (orders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px;">No orders found. Click + New Bespoke Order.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td><strong>${escHtml_(o.id)}</strong></td>
+      <td><strong>${escHtml_(o.customerName)}</strong><br><small style="color:var(--text-muted);">${escHtml_(o.customerPhone)}</small></td>
+      <td>${escHtml_(o.ornamentType)}</td>
+      <td>${escHtml_(o.metalKarat)}<br><small style="color:var(--text-muted);">₹${escHtml_((o.lockedGoldRate || 0).toLocaleString())}/g</small></td>
+      <td>Est: ${escHtml_(o.estimatedNetGoldWeight)}g<br>Act: ${escHtml_(o.actualNetGoldWeight ? o.actualNetGoldWeight + 'g' : '-')}</td>
+      <td>Total: ₹${escHtml_((o.finalTotal || o.estimatedTotal || 0).toLocaleString())}<br><small style="color:var(--danger);">Due: ₹${escHtml_((o.balanceDue || 0).toLocaleString())}</small></td>
+      <td>${o.hallmarkHuid ? '<strong>' + escHtml_(o.hallmarkHuid) + '</strong>' : '<span style="color:var(--text-muted);">-</span>'}</td>
+      <td>
+        <select class="form-control" style="padding:4px 6px; font-size:11.5px;" onchange="changeOrderStage(${jsArg_(o.id)}, this.value)">
+          <option value="Order Booked" ${escHtml_(o.stage === 'Order Booked' ? 'selected' : '')}>Order Booked</option>
+          <option value="CAD Design Pending" ${escHtml_(o.stage === 'CAD Design Pending' ? 'selected' : '')}>CAD Design Pending</option>
+          <option value="CAD Approved" ${escHtml_(o.stage === 'CAD Approved' ? 'selected' : '')}>CAD Approved</option>
+          <option value="Wax Casting" ${escHtml_(o.stage === 'Wax Casting' ? 'selected' : '')}>Wax Casting</option>
+          <option value="Stone Setting" ${escHtml_(o.stage === 'Stone Setting' ? 'selected' : '')}>Stone Setting</option>
+          <option value="Polishing & Hallmarking" ${escHtml_(o.stage === 'Polishing & Hallmarking' ? 'selected' : '')}>Polishing & Hallmarking</option>
+          <option value="Ready for Delivery" ${escHtml_(o.stage === 'Ready for Delivery' ? 'selected' : '')}>Ready for Delivery</option>
+          <option value="Delivered" ${escHtml_(o.stage === 'Delivered' ? 'selected' : '')}>Delivered</option>
+        </select>
+      </td>
+      <td>
+        <div style="display:flex; gap:6px;">
+          ${o.stage !== 'Delivered' ? `<button class="btn btn-secondary btn-sm" onclick="openReconcileModal(${jsArg_(o.id)}, ${jsArg_(o.estimatedNetGoldWeight)})" title="Reconcile finished weight & HUID">⚖️ Wt</button>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="openWhatsApp(${jsArg_(o.id)})" title="Send WhatsApp Update">💬</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function changeOrderStage(orderId, nextStage) {
+  try {
+    await apiCall('orders.updateStage', { orderId, nextStage });
+    loadOrders();
+    loadDashboard();
+  } catch (err) {
+    alert('Error updating order stage: ' + err.message);
+    loadOrders();
+  }
+}
+
+async function loadCAD() {
+  try {
+    const list = await apiCall('records.list', { table: 'CADApprovals' });
+    appCAD = (list && list.rows) ? list.rows : (list || []);
+    renderCAD(appCAD);
+  } catch (err) {
+    console.error('Error loading CAD:', err);
+  }
+}
+
+function renderCAD(list) {
+  const tbody = document.getElementById('tbl-cad-approvals');
+  if (!tbody) return;
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px;">No CAD records.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td><strong>${escHtml_(c.id)}</strong></td>
+      <td>${escHtml_(c.orderId)}</td>
+      <td>${escHtml_(c.version)}</td>
+      <td>${c.renderUrl ? `<a href="${escHtml_(c.renderUrl)}" target="_blank" rel="noopener" style="color:var(--primary); text-decoration:underline;">View 3D Render</a>` : '<span style="color:var(--text-muted);">No render yet</span>'}</td>
+      <td>${escHtml_(c.designerNotes || '-')}</td>
+      <td><span class="badge ${escHtml_(c.approvalStatus === 'Approved for Casting' ? 'badge-green' : 'badge-amber')}">${escHtml_(c.approvalStatus)}</span></td>
+      <td>${escHtml_(c.feedbackNotes || '-')}</td>
+      <td>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-success btn-sm" onclick="updateCADStatus(${jsArg_(c.id)}, 'Approved for Casting')">✓ Approve</button>
+          <button class="btn btn-secondary btn-sm" onclick="promptCADRevision(${jsArg_(c.id)})">Revision</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function updateCADStatus(cadId, approvalStatus, feedbackNotes = '') {
+  try {
+    await apiCall('cad.review', { cadId, approvalStatus, feedbackNotes });
+    loadCAD();
+    loadOrders();
+    loadDashboard();
+  } catch (err) {
+    alert('Error reviewing CAD: ' + err.message);
+  }
+}
+
+function promptCADRevision(cadId) {
+  const notes = prompt('Enter client modification requests (e.g. reduce prong height):');
+  if (notes) updateCADStatus(cadId, 'Revision Requested', notes);
+}
+
+async function loadGemstones() {
+  try {
+    const list = await apiCall('records.list', { table: 'Gemstones' });
+    appGemstones = (list && list.rows) ? list.rows : (list || []);
+    renderGemstones(appGemstones);
+  } catch (err) {
+    console.error('Error loading gemstones:', err);
+  }
+}
+
+function renderGemstones(list) {
+  const tbody = document.getElementById('tbl-gemstones');
+  if (!tbody) return;
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px;">No gemstone lots registered.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(g => `
+    <tr>
+      <td><strong>${escHtml_(g.id)}</strong></td>
+      <td>${escHtml_(g.orderId)}</td>
+      <td>${escHtml_(g.stoneType)}</td>
+      <td>${escHtml_(g.shapeCut)}</td>
+      <td>${escHtml_(g.carats)} Cts</td>
+      <td>${escHtml_(g.piecesCount)}</td>
+      <td>${escHtml_(g.certLab ? g.certLab + ' #' + g.certNumber : '-')}</td>
+      <td>₹${escHtml_((g.valuation || 0).toLocaleString())}</td>
+      <td><span class="badge badge-blue">${escHtml_(g.mountStatus)}</span></td>
+    </tr>
+  `).join('');
+}
+
+async function loadMetal() {
+  try {
+    const list = await apiCall('records.list', { table: 'MetalLedger' });
+    appMetal = (list && list.rows) ? list.rows : (list || []);
+    renderMetal(appMetal);
+  } catch (err) {
+    console.error('Error loading metal ledger:', err);
+  }
+}
+
+function renderMetal(list) {
+  const tbody = document.getElementById('tbl-metal-tx');
+  if (!tbody) return;
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px;">No metal transactions recorded.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(m => `
+    <tr>
+      <td><strong>${escHtml_(m.id)}</strong></td>
+      <td>${escHtml_(m.orderId)}</td>
+      <td><span class="badge badge-amber">${escHtml_(m.txType)}</span></td>
+      <td>${escHtml_(m.metalKarat)}</td>
+      <td>${escHtml_(m.weightIssued)}g</td>
+      <td>${escHtml_(m.weightReturned)}g</td>
+      <td>${escHtml_(m.actualWastage)}g (Allowed: ${escHtml_(m.wastageAllowed)}g)</td>
+      <td><strong>${escHtml_(m.karigarName)}</strong></td>
+      <td>${escHtml_(m.txDate)}</td>
+    </tr>
+  `).join('');
+}
+
+async function loadPayments() {
+  try {
+    const list = await apiCall('records.list', { table: 'Payments' });
+    appPayments = (list && list.rows) ? list.rows : (list || []);
+    renderPayments(appPayments);
+  } catch (err) {
+    console.error('Error loading payments:', err);
+  }
+}
+
+function renderPayments(list) {
+  const tbody = document.getElementById('tbl-payments');
+  if (!tbody) return;
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px;">No payments recorded.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(p => `
+    <tr>
+      <td><strong>${escHtml_(p.id)}</strong></td>
+      <td>${escHtml_(p.orderId)}</td>
+      <td>${escHtml_(p.paymentType)}</td>
+      <td><strong>₹${escHtml_((p.amount || 0).toLocaleString())}</strong></td>
+      <td>${escHtml_(p.paymentMode)}</td>
+      <td>${escHtml_(p.oldGoldWeight ? p.oldGoldWeight + 'g (₹' + (p.oldGoldValuation || 0).toLocaleString() + ')' : '-')}</td>
+      <td>${escHtml_(p.receiptNo)}</td>
+      <td>${escHtml_((p.paidAt || '').slice(0, 10))}</td>
+    </tr>
+  `).join('');
+}
+
+async function openWhatsApp(orderId) {
+  try {
+    const t = await apiCall('whatsapp.templates', { orderId });
+    if (t && t.delivery_ready) {
+      window.open(t.delivery_ready, '_blank');
+    } else if (t && t.booking) {
+      window.open(t.booking, '_blank');
+    }
+  } catch (err) {
+    alert('Failed to draft WhatsApp message: ' + err.message);
+  }
+}
+
+async function runSetupDatabase() {
+  try {
+    // setupDatabase is a server function of its own (admins only), not an api() action
+    await new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).setupDatabase());
+    alert('Database sheets initialized successfully.');
+  } catch (err) {
+    alert('Setup error: ' + err.message);
+  }
+}
+
+async function runInstallTriggers() {
+  try {
+    await apiCall('triggers.install');
+    alert('Automations are on: the atelier briefing every morning at 8, and more. Choose which run, and when, under ⚡ at the top of the app.');
+  } catch (err) {
+    alert('Could not turn on the automations: ' + err.message);
+  }
+}
+
+async function seedSampleData() {
+  try {
+    await apiCall('admin.seed');
+    alert('Sample jewellery orders loaded successfully.');
+    loadAllData();
+  } catch (err) {
+    alert('Seed error: ' + err.message);
+  }
+}
+
+// ---------- Gold with karigars, and the dialogs the ledger, payment and gemstone buttons open ----------
+let kgBoard = null;
+let kgReturnId = '';
+
+function kgG_(n) { return (Math.round((Number(n) || 0) * 1000) / 1000) + ' g'; }
+function kgInr_(n) { return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN'); }
+function jwOrderOptions_(filter) {
+  return appOrders.filter(o => o.stage !== 'Delivered' && o.stage !== 'Cancelled' && (!filter || filter(o)))
+    .map(o => `<option value="${escHtml_(o.id)}">${escHtml_(o.id)} · ${escHtml_(o.customerName)} · ${escHtml_(o.ornamentType)}</option>`).join('');
+}
+
+async function loadKarigars() {
+  const box = document.getElementById('karigar-list');
+  if (!box) return;
+  try {
+    const r = await apiCall('karigars.board', {});
+    kgBoard = r;
+    const t = r.totals;
+    document.getElementById('karigar-summary').textContent = r.karigars.length
+      ? 'With karigars now: ' + kgG_(t.heldFine) + ' of fine gold in ' + t.openJobs + (t.openJobs === 1 ? ' piece' : ' pieces')
+        + (t.excessFine > 0 ? ' · losses beyond the allowance: ' + kgG_(t.excessFine) + ' fine (' + kgInr_(t.excessValue) + ') to recover' : '')
+      : '';
+    box.innerHTML = r.karigars.length ? r.karigars.map(kgCard_).join('') : '<div class="kg-empty">No metal issued to karigars yet.</div>';
+  } catch (err) {
+    box.innerHTML = '<div class="kg-empty">' + escHtml_(err.message) + '</div>';
+  }
+}
+
+function kgCard_(k) {
+  const cls = k.status === 'At risk' ? 'risk' : k.status === 'Needs attention' ? 'attention' : 'ok';
+  const jobs = k.open.map(j => `<div class="kg-job" data-tx="${escHtml_(j.id)}">
+      <div class="kg-job-head"><b>${escHtml_(j.ornamentType || j.orderId)}</b> · ${escHtml_(j.customerName)} · ${escHtml_(j.orderId)}</div>
+      <div class="kg-line">${escHtml_(j.metalKarat)} · issued ${escHtml_(kgG_(j.issued))} on ${escHtml_(j.issuedLabel)}${j.returned ? ' · back so far ' + escHtml_(kgG_(j.returned)) : ''} · <b>held ${escHtml_(kgG_(j.held))}</b>${j.deliveryLabel ? ' · customer expects it ' + escHtml_(j.deliveryLabel) : ''}</div>
+      ${j.checks.map(c => `<div class="kg-check ${escHtml_(c.severity)}">${escHtml_(c.text)}</div>`).join('')}
+      <button class="btn btn-secondary btn-sm" id="kg-return-${escHtml_(j.id)}" onclick="openMetalReturn(${jsArg_(j.id)})">Record return</button>
+    </div>`).join('');
+  const recover = k.recover.map(x => `<li>${escHtml_(x.text)}</li>`).join('');
+  return `<div class="kg-card ${cls}" data-karigar="${escHtml_(k.karigarName)}">
+    <div class="kg-head"><div><div class="kg-name">${escHtml_(k.karigarName)}</div><div class="kg-sub">${escHtml_(k.open.length)} with them now · ${escHtml_(k.closedJobs)} returned</div></div><span class="kg-chip ${cls}">${escHtml_(k.status)}</span></div>
+    <div class="kg-held">Holding ${escHtml_(kgG_(k.heldFine))} of fine gold</div>
+    ${jobs || '<div class="kg-line">Nothing with this karigar now.</div>'}
+    ${recover ? `<div class="kg-recover"><b>To recover</b><ul>${recover}</ul></div>` : ''}
+  </div>`;
+}
+
+function openMetalReturn(id) {
+  const k = kgBoard && kgBoard.karigars.find(x => x.open.some(j => j.id === id));
+  if (!k) return;
+  const j = k.open.find(x => x.id === id);
+  kgReturnId = id;
+  document.getElementById('kg-return-intro').textContent = k.karigarName + ' · ' + (j.ornamentType || j.orderId) + ' for ' + j.customerName + ': issued ' + kgG_(j.issued)
+    + (j.returned ? ', back so far ' + kgG_(j.returned) : '') + ', held ' + kgG_(j.held) + '. Wastage allowed: ' + kgG_(j.allowed) + '.';
+  document.getElementById('kg-return-weight').value = '';
+  document.getElementById('kg-return-complete').checked = false;
+  openModal('modal-metal-return');
+}
+
+function openRecordMetalModal() {
+  document.getElementById('mtl-order').innerHTML = jwOrderOptions_();
+  const names = Array.from(new Set(appMetal.map(m => m.karigarName).filter(Boolean)));
+  document.getElementById('mtl-karigars').innerHTML = names.map(n => `<option value="${escHtml_(n)}"></option>`).join('');
+  const pick = () => { const o = appOrders.find(x => x.id === document.getElementById('mtl-order').value); document.getElementById('mtl-karat').value = o ? o.metalKarat : ''; };
+  document.getElementById('mtl-order').onchange = pick;
+  pick();
+  ['mtl-weight', 'mtl-karigar', 'mtl-notes'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('mtl-allowed').value = '0';
+  openModal('modal-issue-metal');
+}
+
+function openRecordPaymentModal() {
+  const select = document.getElementById('pay-order');
+  select.innerHTML = appOrders.filter(o => o.stage !== 'Cancelled' && (Number(o.balanceDue) || 0) > 0)
+    .map(o => `<option value="${escHtml_(o.id)}">${escHtml_(o.id)} · ${escHtml_(o.customerName)} · due ${escHtml_(kgInr_(o.balanceDue))}</option>`).join('');
+  const fill = () => { const o = appOrders.find(x => x.id === select.value); document.getElementById('pay-amount').value = o ? Math.round(Number(o.balanceDue) || 0) : ''; };
+  select.onchange = fill;
+  fill();
+  ['pay-notes'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('pay-old-wt').value = '0';
+  document.getElementById('pay-old-val').value = '0';
+  openModal('modal-record-payment');
+}
+
+function openAddGemstoneModal() {
+  document.getElementById('gem-order').innerHTML = jwOrderOptions_();
+  ['gem-type', 'gem-carats', 'gem-lab', 'gem-cert', 'gem-value'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('gem-pieces').value = '1';
+  openModal('modal-add-gem');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const submit = (formId, run) => document.getElementById(formId)?.addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await run(); } catch (err) { alert(err.message); }
+  });
+  submit('form-metal-return', async () => {
+    await apiCall('metal.return', { id: kgReturnId, weight: document.getElementById('kg-return-weight').value, complete: document.getElementById('kg-return-complete').checked });
+    closeModal('modal-metal-return');
+    loadKarigars();
+    loadMetal();
+  });
+  submit('form-issue-metal', async () => {
+    await apiCall('metal.record', {
+      orderId: document.getElementById('mtl-order').value, txType: 'Issue to Karigar', metalKarat: document.getElementById('mtl-karat').value,
+      weightIssued: document.getElementById('mtl-weight').value, wastageAllowed: document.getElementById('mtl-allowed').value,
+      karigarName: document.getElementById('mtl-karigar').value, notes: document.getElementById('mtl-notes').value
+    });
+    closeModal('modal-issue-metal');
+    loadMetal();
+    loadKarigars();
+  });
+  submit('form-record-payment', async () => {
+    const mode = document.getElementById('pay-mode').value;
+    await apiCall('payments.record', {
+      orderId: document.getElementById('pay-order').value, amount: document.getElementById('pay-amount').value, paymentMode: mode,
+      paymentType: mode === 'Old Gold Exchange' ? 'Old Gold Exchange' : 'Interim Progress Payment',
+      oldGoldWeight: document.getElementById('pay-old-wt').value, oldGoldValuation: document.getElementById('pay-old-val').value,
+      notes: document.getElementById('pay-notes').value
+    });
+    closeModal('modal-record-payment');
+    loadAllData();
+  });
+  submit('form-add-gem', async () => {
+    await apiCall('gemstones.add', {
+      orderId: document.getElementById('gem-order').value, stoneType: document.getElementById('gem-type').value, shapeCut: document.getElementById('gem-shape').value,
+      carats: document.getElementById('gem-carats').value, piecesCount: document.getElementById('gem-pieces').value, certLab: document.getElementById('gem-lab').value,
+      certNumber: document.getElementById('gem-cert').value, valuation: document.getElementById('gem-value').value
+    });
+    closeModal('modal-add-gem');
+    loadGemstones();
+  });
+});
+
+function loadAllData() {
+  loadDashboard();
+  loadOrders();
+  loadCAD();
+  loadGemstones();
+  loadMetal();
+  loadKarigars();
+  loadPayments();
+}
+
+// Event Listeners
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const view = item.getAttribute('data-view');
+      if (view) switchView(view);
+    });
+  });
+
+  document.getElementById('theme-toggle')?.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const next = isDark ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    document.body.setAttribute('data-theme', next);
+  });
+
+  document.getElementById('btn-quick-new-order')?.addEventListener('click', openCreateOrderModal);
+  document.getElementById('btn-create-order-top')?.addEventListener('click', openCreateOrderModal);
+  document.getElementById('btn-seed-data')?.addEventListener('click', seedSampleData);
+
+  document.getElementById('form-create-order')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const payload = {
+      customerName: document.getElementById('inp-order-name').value,
+      customerPhone: document.getElementById('inp-order-phone').value,
+      ornamentType: document.getElementById('inp-order-ornament').value,
+      metalKarat: document.getElementById('inp-order-karat').value,
+      lockedGoldRate: document.getElementById('inp-order-rate').value,
+      estimatedNetGoldWeight: document.getElementById('inp-order-gold-wt').value,
+      gemstoneValuation: document.getElementById('inp-order-gem-val').value,
+      makingChargesRate: document.getElementById('inp-order-making').value,
+      makingChargesType: document.getElementById('inp-order-making-type').value,
+      gstRate: document.getElementById('inp-order-gst').value,
+      advancePaid: document.getElementById('inp-order-advance').value,
+      deliveryPromisedDate: document.getElementById('inp-order-delivery').value
+    };
+    try {
+      await apiCall('orders.create', payload);
+      closeModal('modal-create-order');
+      loadAllData();
+    } catch (err) {
+      alert('Failed to book order: ' + err.message);
+    }
+  });
+
+  document.getElementById('form-reconcile-weights')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const payload = {
+      orderId: document.getElementById('rec-order-id').value,
+      actualGrossWeight: document.getElementById('rec-gross-wt').value,
+      actualNetGoldWeight: document.getElementById('rec-net-wt').value,
+      hallmarkHuid: document.getElementById('rec-huid').value
+    };
+    try {
+      await apiCall('orders.reconcileWeights', payload);
+      closeModal('modal-reconcile-weights');
+      loadAllData();
+    } catch (err) {
+      alert('Failed to reconcile weights: ' + err.message);
+    }
+  });
+
+  loadAllData();
+});
+</script>
+<!-- SHARED: ui/inbox.js (edit shared/ui/inbox.js, then run: npm run shared:sync) -->
+<script id="akc-inbox">
+/* AKcelerateHQ in-app inbox: a bell in the page header with the signed-in person's notifications.
+   Shared by every kit app. Edit it only here (shared/ui/inbox.js), then run: npm run shared:sync.
+
+   Server side: the shared Notifications module. Routes notifications.list and notifications.markRead (role
+   "customer" and up; everyone only ever sees their own rows). Daily digests, follow-up reminders and every
+   NotificationsModule.notify() call land here, as well as in e-mail.
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in with textContent only, never as markup.
+   - It mounts itself (a page needs no markup for it) and stays hidden for a visitor without a role. */
+(function () {
+  'use strict';
+  if (window.AKC_INBOX) return; // one inbox per page
+
+  var POLL_MS = 5 * 60 * 1000;
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var state = { show: 'unread', items: [], unread: 0, open: false, mounted: false, loading: false, view: 'list', prefs: null };
+  var el = {};
+  /** The events a person can choose channels for (NotificationsModule.EVENTS on the server). WhatsApp is not offered:
+      the server stores that preference but does not send by WhatsApp. */
+  var EVENT_LABELS = {
+    followup: 'Follow-ups and daily digests', approval: 'Approvals needed', booking: 'New bookings',
+    payment: 'Payments received', lowStock: 'Low stock', jobFailed: 'Background job failures'
+  };
+  var CHANNELS = [['inapp', 'In app'], ['email', 'E-mail']];
+
+  var CSS = [
+    '.akc-inbox{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-inbox.akc-floating{position:fixed;top:12px;right:16px;z-index:1000;margin:0}',
+    '.akc-inbox-btn{position:relative;width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);' +
+      'background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;' +
+      'display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-inbox-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-inbox-btn:focus-visible,.akc-inbox-panel button:focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-inbox-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;' +
+      'background:#e11d48;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}',
+    '.akc-inbox-badge[hidden]{display:none}',
+    // Fixed and attached to the body (not the header): a header's stacking context would let later page content
+    // (KPI tiles with their own stacking) paint over the panel. open() places it under the bell.
+    '.akc-inbox-panel{position:fixed;top:64px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);' +
+      'display:flex;flex-direction:column;background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);' +
+      'border:1px solid var(--ak-line,#e3e8f2);border-radius:var(--ak-radius,16px);overflow:hidden;z-index:10000;text-align:left;' +
+      'box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));font-size:14px}',
+    '.akc-inbox-panel[hidden]{display:none}',
+    '.akc-inbox-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-inbox-head strong{flex:1;font-size:15px}',
+    '.akc-inbox-seg{display:inline-flex;border:1px solid var(--ak-line,#e3e8f2);border-radius:999px;overflow:hidden}',
+    '.akc-inbox-seg button{border:0;background:transparent;color:inherit;padding:4px 10px;font-size:12px;cursor:pointer}',
+    '.akc-inbox-seg button[aria-pressed="true"]{background:var(--ak-brand-soft,#eef2ff);color:var(--ak-brand-strong,#4338ca);font-weight:600}',
+    '.akc-inbox-all{border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);font-size:12px;cursor:pointer;padding:4px 2px}',
+    '.akc-inbox-all[disabled]{opacity:.45;cursor:default}',
+    '.akc-inbox-list{overflow:auto;flex:1}',
+    '.akc-inbox-item{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;width:100%;padding:12px 14px;border:0;' +
+      'border-bottom:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}',
+    '.akc-inbox-item:hover{background:var(--ak-surface-2,#f7f8fc)}',
+    '.akc-inbox-item.akc-unread{background:var(--ak-brand-soft,#eef2ff)}',
+    '.akc-inbox-dot{width:8px;height:8px;margin-top:6px;border-radius:999px;background:var(--ak-brand,#4f46e5)}',
+    '.akc-inbox-item:not(.akc-unread) .akc-inbox-dot{visibility:hidden}',
+    '.akc-inbox-title{font-weight:600}',
+    '.akc-inbox-body{margin-top:2px;color:var(--ak-ink-2,#334155);white-space:pre-line;max-height:12em;overflow:auto;font-size:13px}',
+    '.akc-inbox-time{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-note{padding:22px 16px;text-align:center;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-note button{margin-left:6px;border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);cursor:pointer;font:inherit;text-decoration:underline}',
+    '.akc-inbox-gear{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:16px;cursor:pointer;padding:2px 4px;line-height:1}',
+    '.akc-inbox-gear[aria-pressed="true"]{color:var(--ak-brand-strong,#4338ca)}',
+    '.akc-inbox-prefs{padding:10px 14px 14px}',
+    '.akc-inbox-prefs table{width:100%;border-collapse:collapse;font-size:13px}',
+    '.akc-inbox-prefs th,.akc-inbox-prefs td{padding:7px 4px;border-bottom:1px solid var(--ak-line,#e3e8f2);text-align:left}',
+    '.akc-inbox-prefs th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-prefs .akc-c{text-align:center;width:64px}',
+    '.akc-inbox-prefs input{width:16px;height:16px;accent-color:var(--ak-brand,#4f46e5);cursor:pointer}',
+    '.akc-inbox-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:12px}',
+    '.akc-inbox-actions span{flex:1;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-back{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-inbox-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}',
+    '.akc-inbox-save[disabled]{opacity:.6;cursor:default}',
+    '@media (prefers-reduced-motion:no-preference){.akc-inbox-panel{animation:akcInboxIn .14s ease-out}}',
+    '@keyframes akcInboxIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) resolve(res.data);
+        else reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  /** The page's boot data (body data-boot), or null when the page has none. */
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function ago(at) {
+    var t = new Date(at).getTime();
+    if (!isFinite(t)) return '';
+    var s = Math.round((Date.now() - t) / 1000);
+    if (60 > s) return 'just now';
+    var m = Math.round(s / 60);
+    if (60 > m) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (24 > h) return h + ' h ago';
+    var d = Math.round(h / 24);
+    if (2 > d) return 'yesterday';
+    if (7 > d) return d + ' days ago';
+    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function setUnread(n) {
+    state.unread = Math.max(0, n || 0);
+    if (!el.badge) return;
+    el.badge.textContent = state.unread > 99 ? '99+' : String(state.unread);
+    el.badge.hidden = state.unread === 0;
+    el.btn.setAttribute('aria-label', state.unread ? 'Notifications, ' + state.unread + ' unread' : 'Notifications');
+    if (el.all) el.all.disabled = state.unread === 0;
+  }
+
+  /** Follows a stored link: '#view' opens that view through the page's own navigation, https:// a new tab. */
+  function follow(link) {
+    var s = String(link || '');
+    if (!s) return;
+    if (s.charAt(0) === '#') {
+      var name = s.slice(1);
+      var safe = window.CSS && window.CSS.escape ? window.CSS.escape(name) : name.replace(/[^A-Za-z0-9_-]/g, '');
+      var nav = safe && document.querySelector('[data-view="' + safe + '"], [data-page="' + safe + '"], [data-tab="' + safe + '"]');
+      if (nav && typeof nav.click === 'function') nav.click();
+      else window.location.hash = s;
+      return;
+    }
+    if (/^https:\/\//i.test(s)) { window.open(s, '_blank', 'noopener'); return; }
+    var b = boot();
+    if (s.charAt(0) === '?' && b && b.baseUrl) window.open(b.baseUrl + s, '_top');
+  }
+
+  function note(text, retry) {
+    var n = node('div', 'akc-inbox-note', text);
+    if (retry) {
+      var again = node('button', '', 'Try again');
+      again.type = 'button';
+      again.addEventListener('click', retry);
+      n.appendChild(again);
+    }
+    el.list.replaceChildren(n);
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setView(view) {
+    state.view = view;
+    if (el.gear) el.gear.setAttribute('aria-pressed', String(view === 'prefs'));
+  }
+
+  /** Delivery preferences: which events reach this person in the app and by e-mail. */
+  function showPrefs() {
+    setView('prefs');
+    note('Loading…');
+    run('notifications.prefs.get').then(function (prefs) {
+      if (state.view !== 'prefs') return;
+      state.prefs = prefs || {};
+      renderPrefs('');
+    }, function (err) {
+      if (state.view === 'prefs') note('Could not load your preferences. ' + message(err), showPrefs);
+    });
+  }
+
+  function renderPrefs(status) {
+    var box = node('div', 'akc-inbox-prefs');
+    var table = node('table');
+    var head = node('tr');
+    head.appendChild(node('th', '', 'Notify me about'));
+    CHANNELS.forEach(function (c) { head.appendChild(node('th', 'akc-c', c[1])); });
+    var thead = node('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var body = node('tbody');
+    Object.keys(state.prefs).forEach(function (ev) {
+      var label = EVENT_LABELS[ev] || ev;
+      var tr = node('tr');
+      tr.appendChild(node('td', '', label));
+      CHANNELS.forEach(function (c) {
+        var td = node('td', 'akc-c');
+        var cb = node('input');
+        cb.type = 'checkbox';
+        cb.checked = !!(state.prefs[ev] && state.prefs[ev][c[0]]);
+        cb.setAttribute('data-ev', ev);
+        cb.setAttribute('data-ch', c[0]);
+        cb.setAttribute('aria-label', label + ': ' + c[1]);
+        td.appendChild(cb);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+    var actions = node('div', 'akc-inbox-actions');
+    actions.appendChild(node('span', '', status || 'E-mails go to the address you sign in with.'));
+    var back = node('button', 'akc-inbox-back', 'Back');
+    back.type = 'button';
+    back.addEventListener('click', load);
+    var save = node('button', 'akc-inbox-save', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function () { savePrefs(save); });
+    actions.appendChild(back);
+    actions.appendChild(save);
+    box.appendChild(actions);
+    el.list.replaceChildren(box);
+  }
+
+  function savePrefs(button) {
+    // The server stores every event and channel from what it is sent (a missing one means "off"), so send the whole
+    // set as loaded, with only the ticked boxes changed: the WhatsApp choice is kept as it was.
+    var next = JSON.parse(JSON.stringify(state.prefs || {}));
+    el.list.querySelectorAll('input[data-ev]').forEach(function (cb) {
+      var ev = cb.getAttribute('data-ev');
+      next[ev] = next[ev] || {};
+      next[ev][cb.getAttribute('data-ch')] = cb.checked;
+    });
+    button.disabled = true;
+    run('notifications.prefs.save', { prefs: next }).then(function (saved) {
+      state.prefs = saved || next;
+      if (state.view === 'prefs') renderPrefs('Saved.');
+    }, function (err) {
+      button.disabled = false;
+      if (state.view === 'prefs') renderPrefs('Not saved: ' + message(err));
+    });
+  }
+
+  function render() {
+    var shown = state.show === 'unread' ? state.items.filter(function (n) { return !n.readAt; }) : state.items;
+    if (!shown.length) {
+      note(state.show === 'unread' ? 'You are all caught up.' : 'No notifications yet.');
+      return;
+    }
+    el.list.replaceChildren.apply(el.list, shown.map(function (n) {
+      var item = node('button', 'akc-inbox-item' + (n.readAt ? '' : ' akc-unread'));
+      item.type = 'button';
+      var text = node('div');
+      text.appendChild(node('div', 'akc-inbox-title', n.title || 'Notification'));
+      if (n.body) text.appendChild(node('div', 'akc-inbox-body', n.body));
+      text.appendChild(node('div', 'akc-inbox-time', ago(n.at)));
+      item.appendChild(node('span', 'akc-inbox-dot'));
+      item.appendChild(text);
+      item.addEventListener('click', function () { openItem(n); });
+      return item;
+    }));
+  }
+
+  function load() {
+    setView('list');
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length) note('Loading…');
+    run('notifications.list', { show: state.show }).then(function (list) {
+      state.loading = false;
+      state.items = list || [];
+      if (state.show === 'unread') setUnread(state.items.length);
+      if (state.view === 'list') render();
+    }, function (err) {
+      state.loading = false;
+      if (state.view === 'list') note('Could not load notifications. ' + message(err), load);
+    });
+  }
+
+  function openItem(n) {
+    var unread = !n.readAt;
+    if (unread) {
+      n.readAt = new Date().toISOString();
+      setUnread(state.unread - 1);
+      render();
+      run('notifications.markRead', { ids: [n.id] }).then(function (res) {
+        if (res && typeof res.unread === 'number') setUnread(res.unread);
+      }, function () { refreshCount(); });
+    }
+    if (n.link) { close(); follow(n.link); }
+  }
+
+  function markAll() {
+    el.all.disabled = true;
+    run('notifications.markRead', { all: true }).then(function () {
+      state.items.forEach(function (n) { if (!n.readAt) n.readAt = new Date().toISOString(); });
+      setUnread(0);
+      if (state.view === 'list') render();
+    }, function (err) {
+      el.all.disabled = false;
+      setView('list');
+      note('Could not mark them as read. ' + message(err), markAll);
+    });
+  }
+
+  /** Puts the panel just under the bell, its right edge in line with the bell's, inside the window. */
+  function place() {
+    var r = el.btn.getBoundingClientRect();
+    el.panel.style.top = Math.round(r.bottom + 8) + 'px';
+    el.panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    place();
+    el.panel.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+    el.panel.focus();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.panel.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function setShow(show) {
+    state.show = show;
+    el.seg.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-show') === show)); });
+    state.items = [];
+    load();
+  }
+
+  function refreshCount() {
+    if (!state.mounted || state.open || document.visibilityState === 'hidden') return;
+    run('notifications.list', { show: 'unread' }).then(function (list) { setUnread((list || []).length); }, function () {});
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-inbox-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-inbox-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-inbox' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-inbox-ui'; // not 'akc-inbox': that is the id of this script's own block in the page
+
+    el.btn = node('button', 'akc-inbox-btn', '🔔');
+    el.btn.type = 'button';
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.setAttribute('aria-controls', 'akc-inbox-panel');
+    el.badge = node('span', 'akc-inbox-badge');
+    el.badge.setAttribute('aria-hidden', 'true');
+    el.btn.appendChild(el.badge);
+
+    el.panel = node('div', 'akc-inbox-panel');
+    el.panel.id = 'akc-inbox-panel';
+    el.panel.hidden = true;
+    el.panel.tabIndex = -1;
+    el.panel.setAttribute('role', 'dialog');
+    el.panel.setAttribute('aria-label', 'Notifications');
+    var head = node('div', 'akc-inbox-head');
+    head.appendChild(node('strong', '', 'Notifications'));
+    var seg = node('div', 'akc-inbox-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Show');
+    el.seg = [['unread', 'Unread'], ['all', 'All']].map(function (pair) {
+      var b = node('button', '', pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-show', pair[0]);
+      b.setAttribute('aria-pressed', String(pair[0] === state.show));
+      b.addEventListener('click', function () { setShow(pair[0]); });
+      seg.appendChild(b);
+      return b;
+    });
+    head.appendChild(seg);
+    el.all = node('button', 'akc-inbox-all', 'Mark all read');
+    el.all.type = 'button';
+    el.all.addEventListener('click', markAll);
+    head.appendChild(el.all);
+    el.gear = node('button', 'akc-inbox-gear', '⚙');
+    el.gear.type = 'button';
+    el.gear.setAttribute('aria-label', 'Notification preferences');
+    el.gear.setAttribute('aria-pressed', 'false');
+    el.gear.addEventListener('click', function () { if (state.view === 'prefs') load(); else showPrefs(); });
+    head.appendChild(el.gear);
+    el.list = node('div', 'akc-inbox-list');
+    el.list.setAttribute('aria-live', 'polite');
+    el.panel.appendChild(head);
+    el.panel.appendChild(el.list);
+
+    wrap.appendChild(el.btn);
+    (host ? (host.querySelector(ACTIONS) || host) : document.body).appendChild(wrap);
+    document.body.appendChild(el.panel);
+
+    el.btn.addEventListener('click', function () { if (state.open) close(); else open(); });
+    document.addEventListener('mousedown', function (e) {
+      if (state.open && !wrap.contains(e.target) && !el.panel.contains(e.target)) close();
+    });
+    window.addEventListener('resize', function () { if (state.open) place(); });
+    window.addEventListener('scroll', function () { if (state.open) place(); }, true);
+    document.addEventListener('keydown', function (e) {
+      if (state.open && e.key === 'Escape') { close(); el.btn.focus(); }
+    });
+    document.addEventListener('visibilitychange', refreshCount);
+    setInterval(refreshCount, POLL_MS);
+    state.mounted = true;
+  }
+
+  function start() {
+    var b = boot();
+    // Who is signed in: the boot data, or session.get on a page without it (that route never fails, so a visitor
+    // without a role costs one quiet call instead of a refused one).
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) {
+      if (!user || !user.role || user.role === 'none') return; // not signed in with a role
+      run('notifications.list', { show: 'unread' }).then(function (list) {
+        mount();
+        state.items = list || [];
+        setUnread(state.items.length);
+      }, function () { /* no inbox for this visitor: the app has no Notifications module */ });
+    });
+  }
+
+  window.AKC_INBOX = {
+    open: open,
+    close: close,
+    refresh: refreshCount,
+    status: function () { return { mounted: state.mounted, open: state.open, unread: state.unread }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/inbox.js -->
+<!-- SHARED: ui/settings.js (edit shared/ui/settings.js, then run: npm run shared:sync) -->
+<script id="akc-settings">
+/* AKcelerateHQ business settings: a header button, for admins only, that opens the business's own details: the name
+   its customers see, address, tax ID, e-mail sender and brand colour. Shared by every kit app. Edit it only here
+   (shared/ui/settings.js), then run: npm run shared:sync.
+
+   Server side: the shared Settings module (routes settings.get and settings.save, admin only). It validates every
+   value and keeps it in Script Properties; Branding, Messaging and businessName_() read them, so messages, e-mails
+   and documents use the new details at once. A page with its own screen for these settings turns the button off
+   with the body attribute data-akc-settings="off".
+   Other shared panels may add a button to the dialog's header: window.AKC_SETTINGS_LINKS.push({ label, title,
+   onClick }) (automations.js does, for phones, where the page header has no room for another button).
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text or as an input's value, never as markup.
+   - Only the fields the admin changed are sent: an untouched default (the app's name from its code, the brand
+     colour) is never frozen into a Script Property. */
+(function () {
+  'use strict';
+  if (window.AKC_SETTINGS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var FIELDS = [
+    { key: 'businessName', label: 'Business name', hint: 'What your customers see in messages, e-mails and documents.', type: 'text', max: 120, required: true },
+    { key: 'appName', label: 'App name', hint: 'The title of these pages and of the spreadsheet menu.', type: 'text', max: 60 },
+    { key: 'companyAddress', label: 'Address', type: 'textarea', max: 300 },
+    { key: 'taxId', label: 'GSTIN / tax ID', type: 'text', max: 40 },
+    { key: 'supportEmail', label: 'Support e-mail', hint: 'Where customers can write to you.', type: 'email' },
+    { key: 'senderName', label: 'E-mail sender name', hint: 'The name your e-mails come from.', type: 'text', max: 80 },
+    { key: 'replyTo', label: 'Reply-to e-mail', hint: 'Where replies to your e-mails go.', type: 'email' },
+    { key: 'brandColor', label: 'Brand colour', hint: 'Reload the page after saving to see it.', type: 'color' }
+  ];
+  var state = { mounted: false, open: false, loaded: {}, appName: '' };
+  var el = {};
+
+  var CSS = [
+    '.akc-settings{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-settings.akc-floating{position:fixed;top:12px;right:64px;z-index:1000;margin:0}',
+    '.akc-settings-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-settings-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-settings-btn:focus-visible,.akc-settings-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-settings-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-settings-backdrop[hidden]{display:none}',
+    '.akc-settings-dialog{width:min(560px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-settings-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-settings-links{display:flex;gap:6px;flex-wrap:wrap}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-settings-backdrop{justify-content:flex-start}}',
+    '.akc-settings-link{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-settings-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-settings-body{padding:14px 20px 4px}',
+    '.akc-settings-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-settings-field{margin-bottom:12px}',
+    '.akc-settings-field label{display:block;font-weight:600;margin-bottom:4px}',
+    '.akc-settings-field label b{color:#e11d48;font-weight:700}',
+    '.akc-settings-field input,.akc-settings-field textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--ak-line-strong,#cbd3e3);' +
+      'border-radius:10px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-settings-field textarea{min-height:64px;resize:vertical}',
+    '.akc-settings-field input[type="color"]{width:72px;height:38px;padding:3px;cursor:pointer}',
+    '.akc-settings-field .akc-hint{margin-top:3px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-settings-field .akc-error{margin-top:3px;color:#e11d48;font-size:12px}',
+    '.akc-settings-field .akc-error:empty{display:none}',
+    '.akc-settings-field.akc-invalid input,.akc-settings-field.akc-invalid textarea{border-color:#e11d48}',
+    '.akc-settings-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}',
+    '.akc-settings-cancel{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}',
+    '.akc-settings-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit;font-weight:600}',
+    '.akc-settings-save[disabled]{opacity:.6;cursor:default}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data (errors keep their details). */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        var e = new Error((res && res.error && res.error.message) || 'Something went wrong.');
+        e.details = res && res.error && res.error.details;
+        reject(e);
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setStatus(text) {
+    el.status.textContent = text || '';
+  }
+
+  function setBusy(busy) {
+    el.save.disabled = !!busy;
+  }
+
+  function clearErrors() {
+    FIELDS.forEach(function (f) {
+      f.error.textContent = '';
+      f.box.classList.remove('akc-invalid');
+    });
+  }
+
+  function showError(key, text) {
+    var f = FIELDS.filter(function (x) { return x.key === key; })[0];
+    if (!f) return;
+    f.error.textContent = String(text || 'Check this value.');
+    f.box.classList.add('akc-invalid');
+  }
+
+  /** The values as the form shows them. Until a business name is saved the server answers with the app's own name:
+      that is never offered as the business's name. */
+  function fill(values, appName) {
+    state.loaded = {};
+    FIELDS.forEach(function (f) {
+      var v = values && values[f.key];
+      v = v === null || v === undefined ? '' : String(v);
+      if (f.key === 'businessName' && v === appName) v = '';
+      if (f.type === 'color') v = /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '#4f46e5';
+      f.input.value = v;
+      state.loaded[f.key] = v;
+    });
+  }
+
+  /** The buttons other shared panels registered (window.AKC_SETTINGS_LINKS), read at each open. */
+  function renderLinks() {
+    el.links.replaceChildren();
+    (window.AKC_SETTINGS_LINKS || []).forEach(function (l) {
+      if (!l || typeof l.onClick !== 'function') return;
+      var b = node('button', 'akc-settings-link', l.label);
+      b.type = 'button';
+      if (l.title) b.title = l.title;
+      b.addEventListener('click', function () { close(); l.onClick(); });
+      el.links.appendChild(b);
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    renderLinks();
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    clearErrors();
+    setBusy(true);
+    setStatus('Loading…');
+    run('settings.get').then(function (res) {
+      if (!state.open) return;
+      state.appName = (res && res.brand && res.brand.appName) || '';
+      fill(res && res.values, state.appName);
+      setBusy(false);
+      setStatus('');
+      FIELDS[0].input.focus();
+    }, function (err) {
+      setStatus('Could not load the settings. ' + message(err));
+    });
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function save() {
+    clearErrors();
+    var values = {};
+    FIELDS.forEach(function (f) {
+      var v = f.type === 'color' ? f.input.value.toLowerCase() : f.input.value.trim();
+      if (v !== state.loaded[f.key]) values[f.key] = v;
+    });
+    var changed = Object.keys(values);
+    if (!changed.length) { setStatus('Nothing changed.'); return; }
+    if (Object.prototype.hasOwnProperty.call(values, 'businessName') && !values.businessName) {
+      showError('businessName', 'Required.');
+      setStatus('Please fix the highlighted field.');
+      return;
+    }
+    setBusy(true);
+    setStatus('Saving…');
+    run('settings.save', { values: values }).then(function (saved) {
+      if (values.appName) state.appName = values.appName;
+      fill(saved, state.appName || '');
+      // The server's answer gives back defaults for empty fields; what the admin typed is what the form keeps.
+      changed.forEach(function (k) {
+        var f = FIELDS.filter(function (x) { return x.key === k; })[0];
+        if (f && f.type !== 'color') { f.input.value = values[k]; state.loaded[k] = values[k]; }
+      });
+      setBusy(false);
+      setStatus(values.brandColor ? 'Saved. Reload the page to see the new colour.' : 'Saved. Messages, e-mails and documents use these details now.');
+    }, function (err) {
+      setBusy(false);
+      if (err && err.details && typeof err.details === 'object') Object.keys(err.details).forEach(function (k) { showError(k, err.details[k]); });
+      setStatus(message(err) || 'Not saved.');
+    });
+  }
+
+  function field(f) {
+    var box = node('div', 'akc-settings-field');
+    var id = 'akc-settings-' + f.key;
+    var label = node('label', '', f.label);
+    label.setAttribute('for', id);
+    if (f.required) { label.appendChild(document.createTextNode(' ')); label.appendChild(node('b', '', '*')); }
+    var input = node(f.type === 'textarea' ? 'textarea' : 'input');
+    input.id = id;
+    input.name = f.key;
+    if (f.type !== 'textarea') input.type = f.type === 'color' ? 'color' : f.type === 'email' ? 'email' : 'text';
+    if (f.max) input.maxLength = f.max;
+    if (f.required) input.setAttribute('aria-required', 'true');
+    if (f.key === 'businessName') input.placeholder = 'Your business name';
+    var error = node('div', 'akc-error');
+    error.id = id + '-error';
+    error.setAttribute('aria-live', 'polite');
+    var described = [error.id];
+    box.appendChild(label);
+    box.appendChild(input);
+    if (f.hint) {
+      var hint = node('div', 'akc-hint', f.hint);
+      hint.id = id + '-hint';
+      described.unshift(hint.id);
+      box.appendChild(hint);
+    }
+    box.appendChild(error);
+    input.setAttribute('aria-describedby', described.join(' '));
+    f.box = box;
+    f.input = input;
+    f.error = error;
+    return box;
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-settings-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-settings-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-settings' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-settings-ui'; // not 'akc-settings': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-settings-btn', '⚙');
+    el.btn.type = 'button';
+    el.btn.title = 'Business settings';
+    el.btn.setAttribute('aria-label', 'Business settings');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var bell = document.getElementById('akc-inbox-ui');
+    if (bell && bell.parentNode === parent) parent.insertBefore(wrap, bell);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-settings-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('form', 'akc-settings-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-settings-title');
+    dialog.noValidate = true;
+    var head = node('div', 'akc-settings-head');
+    var title = node('h2', '', 'Business settings');
+    title.id = 'akc-settings-title';
+    var x = node('button', 'akc-settings-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    el.links = node('div', 'akc-settings-links');
+    head.appendChild(title);
+    head.appendChild(el.links);
+    head.appendChild(x);
+    var body = node('div', 'akc-settings-body');
+    body.appendChild(node('p', 'akc-settings-intro', 'Your own details: your customers see these in messages, e-mails and documents.'));
+    FIELDS.forEach(function (f) { body.appendChild(field(f)); });
+    var foot = node('div', 'akc-settings-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var cancel = node('button', 'akc-settings-cancel', 'Close');
+    cancel.type = 'button';
+    cancel.addEventListener('click', close);
+    el.save = node('button', 'akc-settings-save', 'Save');
+    el.save.type = 'submit';
+    foot.appendChild(el.status);
+    foot.appendChild(cancel);
+    foot.appendChild(el.save);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    dialog.addEventListener('submit', function (e) { e.preventDefault(); save(); });
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-settings') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_SETTINGS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/settings.js -->
+<!-- SHARED: ui/automations.js (edit shared/ui/automations.js, then run: npm run shared:sync) -->
+<script id="akc-automations">
+/* AKcelerateHQ automations: a header button (⚡), for admins only, that shows the jobs the app does by itself
+   (briefings, reminders, monthly routines) and lets the admin turn each one on or off, choose its time, run it now
+   and see what happened last time; with Google's limits for the account and how the app stays within them.
+   Shared by every kit app. Edit it only here (shared/ui/automations.js), then run: npm run shared:sync.
+
+   Server side: Automations in shared/kit/core/Triggers.gs (routes automations.list, .save, .run, .scheduler; admin
+   only). Every automation runs inside one hourly trigger (runAutomations), so turning more on never uses more of
+   Google's 20 triggers per person per app. A page with its own automations screen turns the button off with the
+   body attribute data-akc-automations="off".
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text, never as markup.
+   - Nothing is asked of the server until the admin opens the panel. */
+(function () {
+  'use strict';
+  if (window.AKC_AUTOMATIONS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var AUDIENCE = { team: 'For your team', customers: 'Reaches your customers', data: 'Updates your records' };
+  var state = { mounted: false, open: false, data: null, busy: false };
+  var el = {};
+
+  var CSS = [
+    '.akc-auto{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-auto.akc-floating{position:fixed;top:12px;right:116px;z-index:1000;margin:0}',
+    '@media (max-width:640px){.akc-auto.akc-auto-compact{display:none}}', // on a phone: ⚡ Automations in the settings dialog
+    '.akc-auto-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-auto-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-auto-btn:focus-visible,.akc-auto-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-auto-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-auto-backdrop[hidden]{display:none}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-auto-backdrop{justify-content:flex-start}}',
+    '.akc-auto-dialog{width:min(720px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-auto-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-auto-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-auto-body{padding:14px 20px 6px}',
+    '.akc-auto-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-sched{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:12px;' +
+      'background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-sched.akc-on{border-color:#86efac;background:#f0fdf4;color:#14532d}',
+    '.akc-auto-sched span{flex:1;min-width:220px}',
+    '.akc-auto-item{border:1px solid var(--ak-line,#e3e8f2);border-radius:12px;padding:10px 12px;margin-bottom:10px}',
+    '.akc-auto-item.akc-off{opacity:.72}',
+    '.akc-auto-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.akc-auto-top label{font-weight:650;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:200px}',
+    '.akc-auto-top input[type="checkbox"]{width:18px;height:18px;cursor:pointer}',
+    '.akc-auto-chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--ak-surface-2,#eef2ff);color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-chip.akc-customers{background:#fff1f2;color:#be123c}',
+    '.akc-auto-desc{margin:6px 0;color:var(--ak-ink-2,#334155);font-size:13px}',
+    '.akc-auto-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}',
+    '.akc-auto-ctl select{padding:5px 8px;border:1px solid var(--ak-line-strong,#cbd3e3);border-radius:8px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-auto-last{flex:1;min-width:180px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-last.akc-failed{color:#be123c}',
+    '.akc-auto-next{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-run,.akc-auto-sched button,.akc-auto-close{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-auto-sched button.akc-primary{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;font-weight:600}',
+    '.akc-auto-run[disabled],.akc-auto-sched button[disabled]{opacity:.6;cursor:default}',
+    '.akc-auto-limits{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-limits h3{margin:0 0 8px;font-size:14px}',
+    '.akc-auto-limits ul{margin:0;padding-left:18px}',
+    '.akc-auto-limits li{margin-bottom:7px;font-size:13px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-meter{height:6px;border-radius:999px;background:var(--ak-line,#e3e8f2);overflow:hidden;margin-top:4px;max-width:320px}',
+    '.akc-auto-meter i{display:block;height:100%;background:var(--ak-brand,#4f46e5)}',
+    '.akc-auto-meter.akc-high i{background:#e11d48}',
+    '.akc-auto-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function two(n) { return (n > 9 ? '' : '0') + n; }
+
+  function setStatus(text) { el.status.textContent = text || ''; }
+
+  function minutes(ms) { return Math.round((Number(ms) || 0) / 60000); }
+
+  /** "19 Nov, 08:03" from an ISO time, on the viewer's clock (the server records instants). */
+  function when(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  function lastLine(a) {
+    var l = a.last;
+    var m = a.lastManual;
+    var newest = l && m ? (m.at > l.at ? m : l) : (l || m);
+    if (!newest) return { text: 'Not run yet.', failed: false };
+    return { text: 'Last run ' + when(newest.at) + (newest.by === 'manual' ? ' (by hand)' : '') + ': ' + (newest.summary || 'Done'), failed: newest.ok === false };
+  }
+
+  function select(options, value, label) {
+    var s = node('select');
+    s.setAttribute('aria-label', label);
+    options.forEach(function (o) {
+      var opt = node('option', '', o[1]);
+      opt.value = String(o[0]);
+      if (String(o[0]) === String(value)) opt.selected = true;
+      s.appendChild(opt);
+    });
+    return s;
+  }
+
+  function save(id, change) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus('Saving…');
+    var payload = { id: id };
+    Object.keys(change).forEach(function (k) { payload[k] = change[k]; });
+    run('automations.save', payload).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(data && data.scheduler && data.scheduler.on ? 'Saved.' : 'Saved. Automations are off: turn them on above to let them run by themselves.');
+    }, function (err) {
+      state.busy = false;
+      setStatus('Not saved. ' + (err && err.message || ''));
+      load();
+    });
+  }
+
+  function runNow(a, button) {
+    if (state.busy) return;
+    if (a.audience === 'customers' && !window.confirm('Run "' + a.title + '" now? It sends messages to your customers.')) return;
+    state.busy = true;
+    button.disabled = true;
+    setStatus('Running "' + a.title + '"…');
+    run('automations.run', { id: a.id }).then(function (res) {
+      state.busy = false;
+      render(res.list);
+      setStatus(a.title + ': ' + ((res.result && res.result.summary) || 'Done'));
+    }, function (err) {
+      state.busy = false;
+      button.disabled = false;
+      setStatus('Did not run. ' + (err && err.message || ''));
+    });
+  }
+
+  function setScheduler(on) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus(on ? 'Turning automations on…' : 'Pausing automations…');
+    run('automations.scheduler', { on: on }).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(on ? 'Automations are on: the app checks every hour for what is due.' : 'Automations are paused.');
+    }, function (err) {
+      state.busy = false;
+      setStatus((err && err.message) || 'That did not work.');
+    });
+  }
+
+  function timeControls(a, ctl) {
+    if (a.schedule === 'weekly') {
+      ctl.appendChild(node('span', '', 'Every'));
+      var wd = select([1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, WEEKDAYS[d]]; }), a.day, 'Day of the week');
+      wd.addEventListener('change', function () { save(a.id, { day: Number(wd.value) }); });
+      ctl.appendChild(wd);
+    } else if (a.schedule === 'monthly') {
+      ctl.appendChild(node('span', '', 'On day'));
+      var days = [];
+      for (var d = 1; 28 >= d; d++) days.push([d, String(d)]);
+      var md = select(days, a.day, 'Day of the month');
+      md.addEventListener('change', function () { save(a.id, { day: Number(md.value) }); });
+      ctl.appendChild(md);
+    } else {
+      ctl.appendChild(node('span', '', 'Every day'));
+    }
+    ctl.appendChild(node('span', '', 'at'));
+    var hours = [];
+    for (var h = 0; 23 >= h; h++) hours.push([h, two(h) + ':00']);
+    var hs = select(hours, a.hour, 'Hour');
+    hs.addEventListener('change', function () { save(a.id, { hour: Number(hs.value) }); });
+    ctl.appendChild(hs);
+  }
+
+  function item(a) {
+    var box = node('div', 'akc-auto-item' + (a.on ? '' : ' akc-off'));
+    box.setAttribute('data-automation', a.id);
+    var top = node('div', 'akc-auto-top');
+    var label = node('label');
+    var check = node('input');
+    check.type = 'checkbox';
+    check.checked = !!a.on;
+    check.disabled = !!a.system;
+    check.setAttribute('aria-label', 'Run "' + a.title + '" by itself');
+    check.addEventListener('change', function () { save(a.id, { on: check.checked }); });
+    label.appendChild(check);
+    label.appendChild(document.createTextNode(a.title));
+    top.appendChild(label);
+    top.appendChild(node('span', 'akc-auto-chip' + (a.audience === 'customers' ? ' akc-customers' : ''), AUDIENCE[a.audience] || AUDIENCE.team));
+    box.appendChild(top);
+    if (a.description) box.appendChild(node('p', 'akc-auto-desc', a.description));
+
+    var ctl = node('div', 'akc-auto-ctl');
+    if (a.system || a.schedule === 'hourly') ctl.appendChild(node('span', '', a.when));
+    else timeControls(a, ctl);
+    var last = lastLine(a);
+    ctl.appendChild(node('span', 'akc-auto-last' + (last.failed ? ' akc-failed' : ''), last.text));
+    var go = node('button', 'akc-auto-run', 'Run now');
+    go.type = 'button';
+    go.addEventListener('click', function () { runNow(a, go); });
+    ctl.appendChild(go);
+    box.appendChild(ctl);
+    if (a.next) box.appendChild(node('div', 'akc-auto-next', a.next));
+    return box;
+  }
+
+  function meter(used, max) {
+    var m = node('div', 'akc-auto-meter' + (max && used / max * 100 >= 80 ? ' akc-high' : ''));
+    var fill = node('i');
+    fill.style.width = Math.min(100, max ? Math.round(used / max * 100) : 0) + '%';
+    m.appendChild(fill);
+    return m;
+  }
+
+  function limits(l) {
+    var box = node('div', 'akc-auto-limits');
+    box.appendChild(node('h3', '', 'Google\'s limits, and how this app stays within them'));
+    var ul = node('ul');
+    function li(text, used, max) {
+      var x = node('li', '', text);
+      if (max) x.appendChild(meter(used, max));
+      ul.appendChild(x);
+    }
+    li('Triggers: ' + l.triggersUsed + ' of ' + l.triggersMax + ' used by this app on your account. Every automation above runs inside one hourly check, so turning more of them on uses no more triggers.', l.triggersUsed, l.triggersMax);
+    li('Run time today: this app\'s automations ran ' + minutes(l.runtimeUsedMs) + ' minutes. Google allows ' + (l.gmail ? 'your Gmail account' : 'a free Google account') + ' 90 minutes a day' +
+      (l.gmail ? '' : ' (6 hours on Google Workspace)') + ' for all its apps and scripts together. If this app nears 90, automations wait until tomorrow; housekeeping still runs.', minutes(l.runtimeUsedMs), minutes(l.runtimeLimitMs));
+    if (l.emailsLeft !== null && l.emailsLeft !== undefined) {
+      li('E-mails left today: ' + l.emailsLeft + ' (Google allows about 100 a day on a free account, 1,500 on Google Workspace, for all your apps together). Briefings and reminders sent by e-mail count; notifications inside the app do not. Each person can keep these in the app only: bell, then preferences, "Follow-ups and daily digests".');
+    }
+    li('One run stops after ' + l.runMaxMinutes + ' minutes. Automations that do not fit run at the next hourly check.');
+    li('Times are a window, not a minute: Google runs the hourly check at a minute of its choosing, so an automation set for 08:00 runs between 08:00 and 09:00.');
+    li('Good habits: turn on what your team reads; keep monthly jobs at a quiet hour; several AKcelerateHQ apps on one Gmail account share these limits (a Google Workspace account has larger ones).');
+    box.appendChild(ul);
+    return box;
+  }
+
+  function schedulerBanner(data) {
+    var s = data.scheduler || {};
+    var box = node('div', 'akc-auto-sched' + (s.on ? ' akc-on' : ''));
+    var text;
+    if (s.on) {
+      text = 'Automations are on. The app checks every hour (' + (data.timeZone || 'your time zone') + ' time) for what is due.' +
+        (s.lastCheck ? ' Last check: ' + when(s.lastCheck) + '.' : ' The first check runs within the hour.');
+    } else if (s.installed) {
+      text = 'Automations are paused: nothing below runs by itself (housekeeping still does).';
+    } else {
+      text = 'Automations are not running yet: the hourly check is not set up for this app. Turning them on sets it up (it uses 1 of Google\'s 20 triggers).';
+    }
+    box.appendChild(node('span', '', text));
+    var toggle = node('button', s.on ? '' : 'akc-primary', s.on ? 'Pause all' : 'Turn on');
+    toggle.type = 'button';
+    toggle.addEventListener('click', function () { setScheduler(!s.on); });
+    box.appendChild(toggle);
+    return box;
+  }
+
+  function render(data) {
+    if (!data) return;
+    state.data = data;
+    el.list.replaceChildren();
+    el.list.appendChild(schedulerBanner(data));
+    (data.automations || []).forEach(function (a) { el.list.appendChild(item(a)); });
+    if (data.limits) el.list.appendChild(limits(data.limits));
+  }
+
+  function load() {
+    setStatus('Loading…');
+    return run('automations.list').then(function (data) {
+      if (!state.open) return;
+      render(data);
+      setStatus('');
+    }, function (err) {
+      setStatus('Could not load the automations. ' + (err && err.message || ''));
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-automations-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-automations-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    // On a phone the header has no room for another button: with the shared settings on this page, ⚡ moves into
+    // the settings dialog (shared/ui/settings.js reads window.AKC_SETTINGS_LINKS when it opens).
+    var viaSettings = document.body.getAttribute('data-akc-settings') !== 'off';
+    if (viaSettings) {
+      window.AKC_SETTINGS_LINKS = window.AKC_SETTINGS_LINKS || [];
+      window.AKC_SETTINGS_LINKS.push({ label: '⚡ Automations', title: 'What the app does by itself', onClick: open });
+    }
+    var wrap = node('div', 'akc-auto' + (host ? '' : ' akc-floating') + (viaSettings ? ' akc-auto-compact' : ''));
+    wrap.id = 'akc-automations-ui'; // not 'akc-automations': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-auto-btn', '⚡');
+    el.btn.type = 'button';
+    el.btn.title = 'Automations';
+    el.btn.setAttribute('aria-label', 'Automations');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var before = document.getElementById('akc-settings-ui') || document.getElementById('akc-inbox-ui');
+    if (before && before.parentNode === parent) parent.insertBefore(wrap, before);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-auto-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('div', 'akc-auto-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-automations-title');
+    var head = node('div', 'akc-auto-head');
+    var title = node('h2', '', 'Automations');
+    title.id = 'akc-automations-title';
+    var x = node('button', 'akc-auto-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    head.appendChild(title);
+    head.appendChild(x);
+    var body = node('div', 'akc-auto-body');
+    body.appendChild(node('p', 'akc-auto-intro', 'What this app does by itself: briefings for your team, reminders, monthly routines. Choose which ones run, and when. Ones that reach your customers stay off until you turn them on.'));
+    el.list = node('div');
+    body.appendChild(el.list);
+    var foot = node('div', 'akc-auto-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var done = node('button', 'akc-auto-close', 'Close');
+    done.type = 'button';
+    done.addEventListener('click', close);
+    foot.appendChild(el.status);
+    foot.appendChild(done);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-automations') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_AUTOMATIONS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open, loaded: !!state.data }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/automations.js -->
+</body>
+</html>

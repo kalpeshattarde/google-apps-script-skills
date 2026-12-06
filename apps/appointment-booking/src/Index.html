@@ -1,0 +1,3648 @@
+<!DOCTYPE html>
+<!--
+  AKcelerateHQ Appointment Booking — Standalone Single Page Application (SPA).
+  100% self-contained in a single file with zero template include dependencies.
+  Runs properly in Google Apps Script Web App (doGet) and in-Sheets Dialog (showDialog).
+-->
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKcelerateHQ Appointment Booking</title>
+<style>
+:root {
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --primary-soft: #e0f2fe;
+  --primary-ink: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --success: #16a34a;
+  --success-bg: #f0fdf4;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --info: #0284c7;
+  --info-bg: #f0f9ff;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--surface-2); color: var(--text); line-height: 1.5; font-size: 14px; -webkit-font-smoothing: antialiased; }
+
+/* Layout & Shell */
+.app-layout { display: flex; min-height: 100vh; }
+.app-sidebar { width: 250px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+.app-brand { padding: 18px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+.brand-badge { width: 34px; height: 34px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 16px; }
+.brand-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.brand-sub { font-size: 11px; color: var(--text-muted); }
+.nav-group { padding: 12px 8px; flex: 1; }
+.nav-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); padding: 8px 12px 4px; letter-spacing: 0.05em; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin: 2px 0; border-radius: var(--radius-sm); color: var(--text-muted); font-weight: 500; text-decoration: none; cursor: pointer; transition: all 0.15s ease; border: none; background: transparent; width: 100%; text-align: left; font-size: 13px; font-family: inherit; }
+.nav-item:hover { background: var(--surface-3); color: var(--text); }
+.nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.nav-icon { width: 18px; text-align: center; font-size: 15px; }
+
+.app-main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-y: auto; }
+.top-header { height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 10; }
+.page-title { font-size: 17px; font-weight: 600; }
+.top-right { display: flex; align-items: center; gap: 12px; }
+.user-pill { font-size: 12px; color: var(--text-muted); background: var(--surface-3); padding: 4px 10px; border-radius: 999px; }
+
+/* Page Content */
+.content-wrap { padding: 24px; max-width: 1280px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.view-panel { display: none; }
+.view-panel.active { display: flex; flex-direction: column; gap: 20px; }
+
+/* Cards & Grid */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-title { font-size: 15px; font-weight: 600; margin: 0; }
+.card-body { padding: 18px; }
+.stack-sm { display: flex; flex-direction: column; gap: 12px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .app-layout { flex-direction: column; } .app-sidebar { width: 100%; } .grid-4, .grid-3 { grid-template-columns: 1fr; } }
+/* Phones (v0.5.0): the header and the calendar's month controls wrap instead of running past the screen's edge
+   (on a 390 px phone the bell sat at 395 to 433 px and "Today" at 383 to 448 px, reachable only by scrolling sideways). */
+@media (max-width: 600px) {
+  .app-main > .top-header { height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 6px; padding: 8px 12px; }
+  .app-main > .top-header > div { flex-wrap: wrap; min-width: 0; }
+  .app-main > .top-header .top-right { gap: 6px; margin-left: auto; }
+  #user-display { display: none; }
+  .content-wrap { padding: 12px; }
+  .card-header, .card-header > .row { flex-wrap: wrap; }
+  #month-label { min-width: 0 !important; flex: 1 1 auto; }
+  /* The status tabs wrap: "No-show" and "Cancelled" were cut off by the card. The tables scroll sideways in .table-wrap. */
+  .tab-bar { flex-wrap: wrap; padding: 0 8px; }
+  .tab-btn { padding: 10px 10px; }
+}
+
+/* Calendar Layout */
+.cal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .cal-layout { grid-template-columns: minmax(0, 1fr); } }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+.dow { padding: 8px; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface-2); text-align: center; }
+.day { min-height: 100px; padding: 6px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface); text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; transition: background 0.1s; }
+.day:hover { background: var(--surface-2); }
+.day.other { color: var(--text-muted); background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
+.day.past .num-d { opacity: 0.55; }
+.day[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--primary); background: #f0f9ff; }
+.day .num-d { font-size: 12px; font-weight: 600; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
+.day.today .num-d { background: var(--primary); color: #fff; }
+.ev { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: var(--primary-soft); color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--primary); font-weight: 500; }
+.ev.busy { background: var(--surface-3); color: var(--text-muted); border-left-color: var(--text-muted); }
+.more { font-size: 11px; color: var(--text-muted); }
+
+/* Slots & Agenda */
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.slot { height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); font: 500 13px var(--font); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s ease; }
+.slot:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--surface-2); }
+.slot[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+.slot:disabled { text-decoration: line-through; color: var(--text-muted); background: var(--surface-2); cursor: not-allowed; opacity: 0.55; }
+
+.agenda { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+.agenda li { padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.agenda .time { font-weight: 600; font-size: 12px; color: var(--primary); width: 68px; flex: none; }
+
+/* Buttons & Inputs */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-family: inherit; transition: all 0.15s ease; text-decoration: none; }
+.btn:hover { background: var(--surface-3); border-color: var(--text-muted); }
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-ghost:hover { background: var(--surface-3); }
+.btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 4px; }
+.btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-icon { width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; font-size: 16px; border-radius: 6px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.input, .select, .textarea { width: 100%; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit; }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 12px; font-weight: 600; color: var(--text); }
+.row { display: flex; align-items: center; gap: 8px; }
+
+/* Table & Badges */
+.table-wrap { overflow-x: auto; width: 100%; }
+.table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.table th { background: var(--surface-2); padding: 10px 16px; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.table td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table tr:last-child td { border-bottom: none; }
+.table tr:hover td { background: var(--surface-2); }
+.badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.badge-success { background: var(--success-bg); color: var(--success); }
+.badge-warning { background: var(--warning-bg); color: var(--warning); }
+.badge-danger { background: var(--danger-bg); color: var(--danger); }
+.badge-info { background: var(--info-bg); color: var(--info); }
+.badge-neutral { background: var(--surface-3); color: var(--text-muted); }
+
+/* Tabs */
+.tab-bar { display: flex; border-bottom: 1px solid var(--border); gap: 4px; padding: 0 16px; background: var(--surface); }
+.tab-btn { padding: 12px 16px; font-weight: 500; font-size: 13px; color: var(--text-muted); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; }
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); display: none; place-items: center; z-index: 1000; padding: 20px; }
+.modal-overlay.open { display: grid; }
+.modal-card { background: var(--surface); border-radius: var(--radius); width: 100%; max-width: 520px; box-shadow: var(--shadow-lg); border: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+.modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-body { padding: 20px; max-height: calc(85vh - 120px); overflow-y: auto; }
+.modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Toast */
+.toast-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 2000; }
+.toast { background: var(--text); color: #fff; padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px; box-shadow: var(--shadow-lg); animation: slideUp 0.2s ease-out; }
+.toast.toast-success { background: var(--success); }
+.toast.toast-danger { background: var(--danger); }
+.toast.toast-warning { background: var(--warning); }
+@keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.muted { color: var(--text-muted); }
+.small { font-size: 12px; }
+</style>
+<!-- SHARED: ui/theme.css (edit shared/ui/theme.css, then run: npm run shared:sync) -->
+<style id="akc-theme">
+/* ==========================================================================
+   AKcelerateHQ shared visual theme ("Aurora")
+
+   One look for every kit app: a deep brand-tinted sidebar, gradient KPI tiles,
+   layered cards, gradient buttons, a soft aurora page background.
+
+   EDIT ONLY HERE (shared/ui/theme.css), then run `npm run shared:sync`: it
+   writes this block into every kit app's src/Index.html and rebuilds the
+   previews. `npm run validate` fails on a copy edited inside an app.
+
+   How it works
+   - It comes after the app's own style element, so at equal specificity it wins.
+   - Never write an angle bracket in this file, not even in a comment: the preview
+     builder and the browser both look for tags in the page (a test enforces it).
+   - Every colour derives from the app's brand colour, --primary, which admins
+     change in Settings -> Branding. Never hard-code a brand colour here.
+   - It restyles the class names the two page families already use
+     (app-layout/app-sidebar/top-header/content-wrap and layout/sidebar/top/content).
+     An app needs no markup change to get the look.
+   - White text only ever sits on colours clamped dark enough to read
+     (--ak-brand-strong and darker: at least 4.5:1 against white).
+   - An identity (shared/ui/skins/NAME.css, one per kind of business) comes after
+     this block and gives an app its own shapes, tiles, type and sidebar. The
+     tokens marked "identity" below are the ones identities change most.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --ak-brand: var(--primary, #4f46e5);
+
+  /* Fallbacks (color-mix). The @supports block below refines them where the browser can shift hue. */
+  --ak-brand-strong: color-mix(in oklab, var(--ak-brand) 84%, #000);
+  --ak-brand-2: color-mix(in oklab, var(--ak-brand) 72%, #4f46e5);
+  --ak-brand-deep: color-mix(in oklab, var(--ak-brand) 56%, #05060f);
+  --ak-brand-ink: color-mix(in oklab, var(--ak-brand) 26%, #0b1020);
+  --ak-brand-ink-2: color-mix(in oklab, var(--ak-brand) 10%, #070a14);
+
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 8%, #fff);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 16%, #fff);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 28%, #fff);
+  --ak-brand-glow: color-mix(in oklab, var(--ak-brand) 55%, transparent);
+
+  --ak-ink: #0b1220;
+  --ak-ink-2: #334155;
+  --ak-muted: #64748b;
+  --ak-bg: #f2f4fa;
+  --ak-surface: #ffffff;
+  --ak-surface-2: #f7f8fc;
+  --ak-surface-3: #eef1f8;
+  --ak-line: #e3e8f2;
+  --ak-line-strong: #cbd3e3;
+
+  --ak-radius: 16px;
+  --ak-radius-sm: 10px;
+  --ak-shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --ak-shadow-2: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -14px rgba(16, 24, 40, .22);
+  --ak-shadow-3: 0 28px 70px -18px rgba(8, 12, 28, .45), 0 8px 20px -12px rgba(8, 12, 28, .3);
+  --ak-shadow-brand: 0 12px 24px -12px var(--ak-brand-glow);
+
+  --ak-grad-brand: linear-gradient(135deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 50%, var(--ak-brand-deep) 100%);
+  --ak-grad-sidebar:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in oklab, var(--ak-brand) 50%, transparent) 0%, transparent 64%),
+    radial-gradient(100% 45% at 100% 100%, color-mix(in oklab, var(--ak-brand-2) 34%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ak-brand-ink) 0%, var(--ak-brand-ink-2) 100%);
+
+  --ak-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --ak-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* identity: what a skin usually changes */
+  --ak-font-display: var(--ak-font);        /* page title, card titles, tile numbers */
+  --ak-side-fg: #fff;                       /* text and icons on the sidebar */
+  --ak-tile-ink: #fff;                      /* the number on a KPI tile */
+  --ak-tile-label: rgba(255, 255, 255, .9); /* its label */
+  --ak-tile-foot: rgba(255, 255, 255, .84); /* its small print */
+  --ak-tile-radius: 18px;
+}
+
+/* Hue-shifted, lightness-clamped brand ramp (relative colours: Chrome 119+, Safari 16.4+, Firefox 128+).
+   The gradient partner sits 30 degrees *before* the brand hue: orange gains red, blue gains cyan, teal gains
+   green. Going the other way pushes warm brands into a muddy olive. Lightness .56 keeps white text at 4.5:1. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --ak-brand-strong: oklch(from var(--ak-brand) min(l, .56) c h);
+    --ak-brand-2: oklch(from var(--ak-brand) min(l, .56) c calc(h - 30));
+    --ak-brand-deep: oklch(from var(--ak-brand) min(calc(l - .15), .38) calc(c * .9) calc(h + 10));
+    --ak-brand-ink: oklch(from var(--ak-brand) .25 min(c, .08) h);
+    --ak-brand-ink-2: oklch(from var(--ak-brand) .15 min(c, .05) calc(h + 18));
+  }
+}
+
+/* Dark surfaces (apps that have a theme switch set data-theme on the html or the body element). */
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-ink: #eef2ff;
+  --ak-ink-2: #c7d0e4;
+  --ak-muted: #97a3ba;
+  --ak-bg: #090d18;
+  --ak-surface: #121a2c;
+  --ak-surface-2: #0e1525;
+  --ak-surface-3: #1a2439;
+  --ak-line: #24304a;
+  --ak-line-strong: #344363;
+  --ak-brand-soft: color-mix(in oklab, var(--ak-brand) 16%, #121a2c);
+  --ak-brand-soft-2: color-mix(in oklab, var(--ak-brand) 26%, #121a2c);
+  --ak-brand-line: color-mix(in oklab, var(--ak-brand) 44%, #121a2c);
+  --ak-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --ak-shadow-2: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -14px rgba(0, 0, 0, .7);
+}
+
+/* The apps' own variable names, pointed at the tokens above, so their existing rules follow the theme.
+   Both selectors on purpose: the second outranks an app's own :root[data-theme=dark] block. */
+:root, :root[data-theme] {
+  /* family A (app-layout) */
+  --primary-hover: var(--ak-brand-deep);
+  --primary-soft: var(--ak-brand-soft);
+  --surface: var(--ak-surface);
+  --surface-2: var(--ak-surface-2);
+  --surface-3: var(--ak-surface-3);
+  --border: var(--ak-line);
+  --border-strong: var(--ak-line-strong);
+  --text: var(--ak-ink);
+  --text-muted: var(--ak-muted);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: var(--ak-shadow-1);
+  --shadow: var(--ak-shadow-2);
+  --shadow-lg: var(--ak-shadow-3);
+  --font: var(--ak-font);
+  /* family B (layout) */
+  --primary-light: var(--ak-brand-2);
+  --primary-dark: var(--ak-brand-deep);
+  --primary-grad: var(--ak-grad-brand);
+  --primary-glow: var(--ak-shadow-brand);
+  --card-grad: linear-gradient(160deg, var(--ak-surface) 0%, var(--ak-surface-2) 100%);
+  --ink: var(--ak-ink);
+  --muted: var(--ak-muted);
+  --bg: var(--ak-bg);
+  --panel: var(--ak-surface);
+  --soft: var(--ak-brand-soft);
+  --line: var(--ak-line);
+  --line-subtle: color-mix(in oklab, var(--ak-line) 55%, var(--ak-surface));
+  /* pages that name their colours --color-* (the construction app): without these, their dark switch
+     leaves dark text on a dark card */
+  --color-bg: var(--ak-bg);
+  --color-surface: var(--ak-surface);
+  --color-text: var(--ak-ink);
+  --color-text-muted: var(--ak-muted);
+  --color-border: var(--ak-line);
+}
+
+/* -------------------------------------------------------------------- base */
+body {
+  font-family: var(--ak-font);
+  color: var(--ak-ink);
+  background-color: var(--ak-bg);
+  background-image:
+    radial-gradient(1100px 520px at 104% -8%, color-mix(in oklab, var(--ak-brand) 15%, transparent) 0%, transparent 62%),
+    radial-gradient(900px 480px at -6% 108%, color-mix(in oklab, var(--ak-brand-2) 12%, transparent) 0%, transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--ak-brand) 26%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ak-muted) 45%, transparent) transparent; }
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--ak-brand-strong); }
+a { color: var(--ak-brand-strong); }
+
+/* ----------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-brand-ink);
+  background-image: var(--ak-grad-sidebar);
+  border-right: 0;
+  border-bottom: 0;
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ak-side-fg) 5%, transparent), 10px 0 40px -24px rgba(8, 12, 28, .55);
+  position: relative;
+  z-index: 3;
+}
+.app-sidebar .app-brand, .layout > .sidebar .brand { border-bottom: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent); }
+.layout > .sidebar .brand { padding-bottom: 18px; }
+.app-sidebar .brand-title, .layout > .sidebar .brand b { color: var(--ak-side-fg); letter-spacing: -.01em; }
+.app-sidebar .brand-sub,
+.layout > .sidebar .brand .muted,
+.layout > .sidebar .brand .small,
+.layout > .sidebar .brand .eyebrow,
+.layout > .sidebar .brand span { color: color-mix(in srgb, var(--ak-side-fg) 58%, transparent); }
+.app-sidebar .brand-badge, .layout > .sidebar .mark {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 60%), var(--ak-grad-brand);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 20px -10px var(--ak-brand-glow);
+}
+.app-sidebar .nav-section-title { color: color-mix(in srgb, var(--ak-side-fg) 46%, transparent); letter-spacing: .09em; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item {
+  color: color-mix(in srgb, var(--ak-side-fg) 76%, transparent);
+  border-left: 0;
+  border-radius: 11px;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s var(--ak-ease);
+}
+.app-sidebar .nav-item:hover, .layout > .sidebar .nav-item:hover {
+  background: color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+  color: var(--ak-side-fg);
+}
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-color: var(--ak-brand-strong);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--ak-brand-2), var(--ak-brand-strong));
+  color: #fff;
+  font-weight: 650;
+  border-left: 0;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 22px -12px var(--ak-brand-glow);
+}
+.app-sidebar .nav-item:focus-visible, .layout > .sidebar .nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ak-side-fg) 70%, transparent);
+  outline-offset: 2px;
+}
+/* The small icon in front of a nav label sits in a soft glass tile. */
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) {
+  width: 28px; height: 28px; flex: 0 0 28px;
+  display: inline-grid; place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ak-side-fg) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ak-side-fg) 12%, transparent);
+  font-size: 14px; line-height: 1;
+}
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: rgba(255, 255, 255, .24); }
+.nav-count { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ak-side-fg) 16%, transparent); }
+.layout > .sidebar .sidebar-foot {
+  color: color-mix(in srgb, var(--ak-side-fg) 54%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ak-side-fg) 9%, transparent);
+}
+.layout > .sidebar .sidebar-foot .btn {
+  background: color-mix(in srgb, var(--ak-side-fg) 8%, transparent);
+  border-color: color-mix(in srgb, var(--ak-side-fg) 16%, transparent);
+  color: var(--ak-side-fg);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- top header */
+.top-header, .main > .top {
+  background: color-mix(in oklab, var(--ak-surface) 80%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(14px);
+  backdrop-filter: saturate(170%) blur(14px);
+  border-bottom: 1px solid var(--ak-line);
+  box-shadow: 0 10px 24px -22px rgba(16, 24, 40, .5);
+}
+/* A brand hairline under the header: fades out to the right. */
+.top-header, .main > .top {
+  border-image: linear-gradient(90deg, var(--ak-brand-2) 0%, var(--ak-brand-strong) 22%, var(--ak-line) 60%) 1;
+  border-bottom-width: 2px;
+}
+.page-title, .main > .top h1 {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--ak-ink);
+}
+.user-pill, .main > .top .user {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+
+/* ------------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 97%, var(--ak-brand-soft-2)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px color-mix(in oklab, var(--ak-brand) 8%, rgba(16, 24, 40, .14));
+  position: relative;
+  transition: transform .2s var(--ak-ease), box-shadow .2s ease, border-color .2s ease;
+}
+/* Not the KPI tiles that are also cards (class="card kpi"): they keep the tile background. */
+:root[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card),
+body[data-theme="dark"] :is(.card, .table-card, .data-card):not(.kpi, .kpi-card) {
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 96%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container) {
+  background: var(--ak-surface);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 12%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 3px rgba(16, 24, 40, .04), 0 16px 36px -16px rgba(16, 24, 40, .12);
+  overflow-x: auto;
+}
+:root[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)),
+body[data-theme="dark"] :is(.table-wrap:not(.card .table-wrap), .table-container:not(.card .table-container)) {
+  background: var(--ak-surface);
+  border-color: color-mix(in oklab, var(--ak-brand) 20%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 42px -18px rgba(0, 0, 0, .7);
+}
+
+.card-header, .card-head {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 12%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-brand-2) 6%, var(--ak-surface)) 55%, var(--ak-surface) 100%);
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius) var(--ak-radius) 0 0;
+  padding: 16px 22px;
+}
+:root[data-theme="dark"] :is(.card-header, .card-head),
+body[data-theme="dark"] :is(.card-header, .card-head) {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface)) 0%, var(--ak-surface) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+.card-title {
+  font-family: var(--ak-font-display);
+  font-weight: 750;
+  letter-spacing: -.015em;
+  color: var(--ak-ink);
+}
+.card-subtitle {
+  color: var(--ak-muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+/* Item cards inside boards or grids */
+.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--ak-surface) 98%, var(--ak-brand-soft)) 0%, var(--ak-surface) 100%);
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 14%, var(--ak-line));
+  border-radius: var(--ak-radius-sm);
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 8px rgba(16, 24, 40, .04);
+  transition: transform .18s var(--ak-ease), box-shadow .18s ease, border-color .18s ease;
+}
+.work-card:hover, .bay-jobcard:hover, .fleet-card:hover, .doc-card:hover, .checkin-card:hover, .plan-card:hover, .item-card:hover, .lead-card:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 12px 28px -8px color-mix(in oklab, var(--ak-brand) 16%, rgba(16, 24, 40, .16));
+  border-color: var(--ak-brand-line);
+}
+:root[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card),
+body[data-theme="dark"] :is(.work-card, .bay-jobcard, .fleet-card, .doc-card, .checkin-card, .plan-card, .item-card, .lead-card) {
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px -4px rgba(0, 0, 0, .5);
+}
+
+/* -------------------------------------------------------- kanban and columns */
+.board, .kanban-board {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.column, .kanban-col {
+  background: color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2));
+  border: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  border-radius: var(--ak-radius);
+  padding: 16px;
+  min-height: 220px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 16px -8px rgba(16, 24, 40, .06);
+}
+:root[data-theme="dark"] :is(.column, .kanban-col),
+body[data-theme="dark"] :is(.column, .kanban-col) {
+  background: color-mix(in oklab, var(--ak-brand) 8%, var(--ak-surface-2));
+  border-color: color-mix(in oklab, var(--ak-brand) 22%, var(--ak-line));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.column-head, .kanban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  padding: 4px 4px 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+}
+.column-head span:last-child, .kanban-head span:last-child {
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--ak-muted);
+}
+
+/* --------------------------------------------------------------- KPI tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-k1: var(--ak-brand-2);
+  --ak-k2: var(--ak-brand-strong);
+  --ak-k3: var(--ak-brand-deep);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--ak-k2);
+  background-image: linear-gradient(135deg, var(--ak-k1) 0%, var(--ak-k2) 52%, var(--ak-k3) 100%);
+  color: var(--ak-tile-ink);
+  border: 0;
+  border-radius: var(--ak-tile-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 16px 28px -16px color-mix(in oklab, var(--ak-k2) 80%, transparent);
+  transition: transform .22s var(--ak-ease), box-shadow .22s ease, filter .22s ease;
+}
+/* Tile 1 carries the brand. Tiles 2-6 are fixed hues; every first stop reads with white text at 4.5:1.
+   Order: fuchsia, emerald, blue, burnt orange, cyan. Fuchsia is second because no app's brand colour is
+   near it, so the tile beside the brand tile never looks like a repeat of it. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-k1: #c026d3; --ak-k2: #a21caf; --ak-k3: #701a75; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-k1: #088457; --ak-k2: #047857; --ak-k3: #064e3b; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-k1: #3567ea; --ak-k2: #1d4ed8; --ak-k3: #1e3a8a; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-k1: #c94d0c; --ak-k2: #b4400c; --ak-k3: #7c2d12; }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-k1: #0d7d99; --ak-k2: #0e7490; --ak-k3: #164e63; }
+/* A tile that reports a problem turns rose, wherever it sits. The first selector matches the position rules
+   above in specificity and comes after them, so it wins over a tile's position colour. */
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-k1: #e02348; --ak-k2: #be123c; --ak-k3: #881337; }
+/* One row on a wide screen: a grid that auto-fits leaves the last tile alone on a second row. */
+@media (min-width: 1280px) {
+  :is(.kpis, .kpi-grid):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.kpis, .kpi-grid):has(> :nth-child(7):last-child),
+  :is(.kpis, .kpi-grid):has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Soft light and rings in the top-right corner, away from the label. */
+.kpi::after, .kpi-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -38px; top: -50px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 62%);
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, .06), 0 0 0 54px rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+.kpi::before, .kpi-card::before { display: none; }
+.kpi:hover, .kpi-card:hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08) brightness(1.05);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 22px 34px -16px color-mix(in oklab, var(--ak-k2) 85%, transparent);
+}
+.kpi-card.is-active, .kpi.is-active, .kpi.active {
+  background-color: var(--ak-k2);
+  outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff);
+  outline-offset: 2px;
+}
+/* Text on a tile follows the tile tokens (white by default): !important because apps colour these with inline
+   styles and state classes (.value.warn, style="color:…") that were written for a white card. */
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .small, .eyebrow, .label) {
+  color: var(--ak-tile-label) !important;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: var(--ak-tile-ink) !important;
+  font-family: var(--ak-font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+}
+:is(.kpi, .kpi-card) :is(.kpi-foot, .kpi-sub, .kpi-subtitle, .kpi-subtext, .muted) { color: var(--ak-tile-foot) !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: rgba(255, 255, 255, .18);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+}
+.kpi:focus-visible, .kpi-card:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-k1) 50%, #fff); outline-offset: 2px; }
+
+/* ----------------------------------------------------------------- buttons */
+.btn {
+  border-radius: var(--ak-radius-sm);
+  font-weight: 600;
+  border: 1px solid var(--ak-line-strong);
+  background: var(--ak-surface);
+  color: var(--ak-ink);
+  box-shadow: 0 1px 1px rgba(16, 24, 40, .04);
+  transition: transform .16s var(--ak-ease), box-shadow .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease, filter .16s ease;
+}
+.btn:hover {
+  background: var(--ak-brand-soft);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -10px rgba(16, 24, 40, .35);
+}
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ak-brand) 36%, transparent); outline-offset: 2px; }
+.btn-primary, .btn.primary {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 22px -12px var(--ak-brand-glow), 0 2px 4px -2px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08) saturate(1.06);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 16px 26px -12px var(--ak-brand-glow);
+}
+.btn-wa, .btn-success {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 12px 22px -12px rgba(21, 128, 61, .7);
+}
+.btn-wa:hover, .btn-success:hover {
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #1a9d4b 0%, #15803d 55%, #166534 100%);
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.08);
+}
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--ak-brand-soft); border-color: transparent; box-shadow: none; }
+.btn-danger:hover, .btn.danger:hover { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.btn-sm, .btn.small { border-radius: 8px; }
+.btn[disabled], .btn:disabled { transform: none; filter: none; box-shadow: none; }
+
+/* --------------------------------------------------------- badges and chips */
+.badge, .chip, .pill, .status-pill, [class*="role-badge"] {
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 11px;
+  padding: 3px 9px;
+  line-height: 1.35;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
+}
+.chip {
+  background: linear-gradient(135deg, var(--ak-brand-soft) 0%, var(--ak-brand-soft-2) 100%);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-brand-strong);
+}
+/* Vibrant status gradients for chips and badges */
+:is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #b45309;
+  border: 1px solid #fde68a;
+  box-shadow: 0 1px 2px rgba(245, 158, 11, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  box-shadow: 0 1px 2px rgba(239, 68, 68, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 1px 2px rgba(59, 130, 246, .12);
+}
+:is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.good, .success, .badge-success, .badge-emerald, [class*="completed"], .badge-confirmed, .badge-paid) {
+  background: linear-gradient(135deg, rgba(5, 150, 105, .28) 0%, rgba(5, 150, 105, .14) 100%);
+  color: #6ee7b7;
+  border-color: rgba(5, 150, 105, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.warn, .warning, .badge-warning, .badge-amber, .badge-gold, [class*="checked-in"], .badge-tasting) {
+  background: linear-gradient(135deg, rgba(217, 119, 6, .28) 0%, rgba(217, 119, 6, .14) 100%);
+  color: #fde68a;
+  border-color: rgba(217, 119, 6, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.danger, .badge-danger, .badge-rose, [class*="cancelled"], .badge-overdue) {
+  background: linear-gradient(135deg, rgba(220, 38, 38, .28) 0%, rgba(220, 38, 38, .14) 100%);
+  color: #fca5a5;
+  border-color: rgba(220, 38, 38, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.info, .badge-info, .badge-blue, .badge-sky, [class*="scheduled"], [class*="in-consultation"], .badge-primary) {
+  background: linear-gradient(135deg, rgba(37, 99, 235, .28) 0%, rgba(37, 99, 235, .14) 100%);
+  color: #93c5fd;
+  border-color: rgba(37, 99, 235, .45);
+}
+:root[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate),
+body[data-theme="dark"] :is(.badge, .chip, .pill, .status-pill):is(.neutral, .badge-neutral, .badge-slate) {
+  background: linear-gradient(135deg, rgba(148, 163, 184, .2) 0%, rgba(148, 163, 184, .08) 100%);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, .3);
+}
+
+/* -------------------------------------------------------------------- tabs */
+.tab-btn { border-radius: 10px 10px 0 0; font-weight: 600; transition: color .15s ease, background-color .15s ease; }
+.tab-btn:hover { background: var(--ak-surface-2); }
+.tab-btn.active {
+  color: var(--ak-brand-strong);
+  background: linear-gradient(180deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 100%);
+  border-bottom-color: var(--ak-brand-strong);
+}
+.tabs .tab {
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--ak-surface);
+  border: 1px solid var(--ak-line);
+  padding: 6px 14px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tabs .tab:hover { border-color: var(--ak-brand-line); background: var(--ak-brand-soft); }
+.tabs .tab.active {
+  background-color: var(--ak-brand-strong);
+  background-image: var(--ak-grad-brand);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+
+/* ------------------------------------------------------------------ tables */
+table, .data-table { font-variant-numeric: tabular-nums; }
+th, .table th, .data-table th {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 9%, var(--ak-surface-2)) 0%, color-mix(in oklab, var(--ak-brand) 4%, var(--ak-surface-2)) 100%);
+  color: var(--ak-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid color-mix(in oklab, var(--ak-brand) 16%, var(--ak-line));
+  padding: 13px 18px;
+}
+:root[data-theme="dark"] :is(th, .table th, .data-table th),
+body[data-theme="dark"] :is(th, .table th, .data-table th) {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ak-brand) 18%, var(--ak-surface-2)) 0%, var(--ak-surface-2) 100%);
+  border-bottom-color: color-mix(in oklab, var(--ak-brand) 24%, var(--ak-line));
+}
+td, .table td, .data-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ak-line) 75%, transparent);
+}
+tbody tr { transition: background-color .14s ease; }
+tbody tr:hover > td, .table tr:hover td, .data-table tr:hover td, tr.clickable:hover td {
+  background: color-mix(in oklab, var(--ak-brand) 6%, var(--ak-surface));
+}
+
+/* ------------------------------------------------------------------- forms */
+.input, .select, .textarea, .search, .form-control,
+.field input, .field select, .field textarea,
+.toolbar input, .toolbar select, .item-row input, .item-row select {
+  border: 1px solid var(--ak-line-strong);
+  border-radius: var(--ak-radius-sm);
+  background-color: var(--ak-surface);
+  color: var(--ak-ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:hover, .select:hover, .textarea:hover, .search:hover, .form-control:hover,
+.field input:hover, .field select:hover, .field textarea:hover,
+.toolbar input:hover, .toolbar select:hover {
+  border-color: color-mix(in oklab, var(--ak-brand) 42%, var(--ak-line-strong));
+}
+.input:focus, .select:focus, .textarea:focus, .search:focus, .form-control:focus,
+.field input:focus, .field select:focus, .field textarea:focus,
+.toolbar input:focus, .toolbar select:focus, .item-row input:focus, .item-row select:focus {
+  outline: none;
+  border-color: var(--ak-brand-strong);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ak-brand) 18%, transparent);
+}
+.field input[type="checkbox"], .field input[type="radio"] { box-shadow: none; }
+
+/* ------------------------------------------------------- modals and drawers */
+.modal-overlay, .modal-backdrop, .modal-shade, .drawer-overlay {
+  background: rgba(9, 13, 26, .58);
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+  backdrop-filter: blur(7px) saturate(120%);
+}
+.modal, .modal-box, .modal-card {
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  box-shadow: var(--ak-shadow-3);
+}
+.drawer-panel { box-shadow: var(--ak-shadow-3); border-left: 1px solid var(--ak-line); }
+.modal-head, .modal-header, .modal-box-header, .drawer-header {
+  background: linear-gradient(135deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  border-bottom: 1px solid var(--ak-line);
+}
+.modal-head, .modal-header, .modal-box-header { border-radius: 20px 20px 0 0; }
+.modal-title, .modal-head h2, .modal-header h2 { font-weight: 750; letter-spacing: -.01em; }
+.modal-foot, .modal-footer, .modal-box-footer, .drawer-footer { background: var(--ak-surface-2); border-top: 1px solid var(--ak-line); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 20px 20px; }
+
+/* ------------------------------------------------------------- hero banner */
+.hero-banner {
+  background-color: var(--ak-brand-strong);
+  background-image:
+    radial-gradient(60% 130% at 100% 0%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(55% 100% at 0% 100%, rgba(0, 0, 0, .26) 0%, rgba(0, 0, 0, 0) 60%),
+    var(--ak-grad-brand);
+  color: #fff;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 26px 48px -26px var(--ak-brand-glow);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+}
+.hero-banner h1, .hero-banner h2, .hero-banner h3, .hero-banner p { color: #fff; }
+/* On the banner: the first (or primary) button is solid white, the others are glass. */
+.hero-banner .btn {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .4);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hero-banner .btn:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .6); color: #fff; filter: none; }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: #fff;
+  border-color: transparent;
+  color: var(--ak-brand-deep);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .45);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: #fff;
+  color: var(--ak-brand-strong);
+}
+
+/* ----------------------------------------------- notices, toasts and empties */
+.notice {
+  border-radius: 14px;
+  border: 1px solid var(--ak-brand-line);
+  border-left: 4px solid var(--ak-brand-strong);
+  background: linear-gradient(90deg, var(--ak-brand-soft-2) 0%, var(--ak-brand-soft) 45%, var(--ak-surface) 100%);
+  color: var(--ak-ink-2);
+  box-shadow: var(--ak-shadow-1);
+}
+.notice-info { border-color: #bfdbfe; border-left-color: #2563eb; background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 45%, var(--ak-surface) 100%); color: #1e3a8a; }
+.notice-warn { border-color: #fde68a; border-left-color: #d97706; background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 45%, var(--ak-surface) 100%); color: #78350f; }
+.notice.danger, .notice-danger { border-color: #fecaca; border-left-color: #dc2626; background: linear-gradient(90deg, #fee2e2 0%, #fef2f2 45%, var(--ak-surface) 100%); color: #7f1d1d; }
+:root[data-theme="dark"] .notice { color: var(--ak-ink-2); }
+:root[data-theme="dark"] .notice-info { border-color: rgba(59, 130, 246, .38); border-left-color: #3b82f6; background: linear-gradient(90deg, rgba(37, 99, 235, .24) 0%, rgba(37, 99, 235, .08) 55%, transparent 100%); color: #bfdbfe; }
+:root[data-theme="dark"] .notice-warn { border-color: rgba(217, 119, 6, .42); border-left-color: #f59e0b; background: linear-gradient(90deg, rgba(217, 119, 6, .24) 0%, rgba(217, 119, 6, .08) 55%, transparent 100%); color: #fde68a; }
+:root[data-theme="dark"] :is(.notice.danger, .notice-danger) { border-color: rgba(244, 63, 94, .42); border-left-color: #f43f5e; background: linear-gradient(90deg, rgba(225, 29, 72, .24) 0%, rgba(225, 29, 72, .08) 55%, transparent 100%); color: #fecdd3; }
+:root[data-theme="dark"] .notice a { color: inherit; text-decoration: underline; }
+.toast, .toast-msg { border-radius: 12px; box-shadow: var(--ak-shadow-3); }
+.empty { color: var(--ak-muted); }
+
+/* ------------------------------------------------------------------ motion */
+@keyframes ak-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop.open > .modal, .modal-shade.open > .modal, .modal-overlay > .modal-box, .modal-overlay > .modal-card { animation: ak-pop .2s var(--ak-ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .kpi-card, .btn, .nav-item { transition: none; }
+  .kpi:hover, .kpi-card:hover, .btn:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------------- print */
+@media print {
+  body { background: #fff; }
+  .app-sidebar, .layout > .sidebar { background: #fff; color: #000; box-shadow: none; }
+}
+</style>
+<!-- /SHARED: ui/theme.css -->
+<!-- SHARED: ui/skins/clinic.css (edit shared/ui/skins/clinic.css, then run: npm run shared:sync) -->
+<style id="akc-clinic">
+/* ==========================================================================
+   Identity: CLINIC (clinics, OPD practices, appointment desks)
+
+   Calm and clean: a white sidebar with pill-shaped items, soft pastel "vitals"
+   tiles with a small medical cross, pill buttons, plain table headers and a
+   light banner. Nothing shouts; the numbers do the talking.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary.
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", var(--ak-font);
+  --ak-radius: 20px;
+  --ak-radius-sm: 12px;
+  --ak-tile-radius: 22px;
+  --ak-bg: #f2f8fa;
+  --ak-side-fg: #12303a;
+  --ak-grad-sidebar: linear-gradient(180deg, #ffffff 0%, color-mix(in oklab, var(--ak-brand) 7%, #ffffff) 100%);
+  --ak-nav-on: var(--ak-brand-strong);
+  --ak-tile-label: #3d5560;
+  --ak-tile-foot: #4f6570;
+  --ak-tile-mix: #0b1220;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #0a1418;
+  --ak-side-fg: #e6f4f8;
+  --ak-grad-sidebar: linear-gradient(180deg, #101e24 0%, #0b161b 100%);
+  --ak-nav-on: #d9f6ff;
+  --ak-tile-label: #b9d2da;
+  --ak-tile-foot: #a9c3cc;
+  --ak-tile-mix: #ffffff;
+}
+body {
+  background-image: radial-gradient(900px 420px at 100% -10%, color-mix(in oklab, var(--ak-brand) 11%, transparent) 0%, transparent 65%);
+}
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background-color: var(--ak-surface);
+  box-shadow: inset -1px 0 0 var(--ak-line), 8px 0 30px -26px rgba(16, 24, 40, .4);
+}
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 999px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active {
+  background-image: none;
+  background-color: var(--ak-brand-soft-2);
+  color: var(--ak-nav-on);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--ak-brand-line);
+}
+.app-sidebar .nav-item > .nav-icon,
+.app-sidebar .nav-item > span:first-child:not(:only-child) { border-radius: 50%; background: var(--ak-brand-soft); box-shadow: none; }
+.app-sidebar .nav-item.active > .nav-icon,
+.app-sidebar .nav-item.active > span:first-child:not(:only-child) { background: var(--ak-brand-strong); color: #fff; }
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top { border-image: none; border-bottom: 1px solid var(--ak-line); box-shadow: none; }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card {
+  background-image: none;
+  border-color: var(--ak-line);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 18px 30px -26px rgba(16, 24, 40, .35);
+}
+.card-header, .card-head { background: transparent; border-bottom: 1px solid var(--ak-line); }
+
+/* ---------------------------------------------------------- vitals tiles */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-tint: var(--ak-brand);
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(160deg, color-mix(in oklab, var(--ak-tint) 14%, var(--ak-surface)) 0%, color-mix(in oklab, var(--ak-tint) 4%, var(--ak-surface)) 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 24%, var(--ak-line)), 0 16px 26px -24px color-mix(in oklab, var(--ak-tint) 80%, transparent);
+}
+/* Soft neighbours of the brand colour, one per tile. */
+@supports (color: oklch(from red l c h)) {
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+2) { --ak-tint: oklch(from var(--ak-brand) l c calc(h - 50)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+3) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 55)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+4) { --ak-tint: oklch(from var(--ak-brand) l c calc(h - 100)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+5) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 110)); }
+  :is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(6n+6) { --ak-tint: oklch(from var(--ak-brand) l c calc(h + 165)); }
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-tint: #e11d48; }
+/* A small medical cross in the corner of each tile. */
+.kpi::after, .kpi-card::after {
+  right: 14px; top: 14px;
+  width: 22px; height: 22px;
+  z-index: 0;
+  border-radius: 0;
+  box-shadow: none;
+  opacity: .3;
+  background:
+    linear-gradient(var(--ak-tint), var(--ak-tint)) center / 100% 6px no-repeat,
+    linear-gradient(var(--ak-tint), var(--ak-tint)) center / 6px 100% no-repeat;
+}
+.kpi:hover, .kpi-card:hover {
+  filter: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 40%, var(--ak-line)), 0 22px 30px -22px color-mix(in oklab, var(--ak-tint) 80%, transparent);
+}
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) {
+  color: color-mix(in oklab, var(--ak-tint) 58%, var(--ak-tile-mix)) !important;
+  font-weight: 700;
+  text-shadow: none;
+}
+:is(.kpi, .kpi-card) :is(.kpi-label, .kpi-title, .eyebrow)::before {
+  content: "";
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--ak-tint);
+  vertical-align: baseline;
+}
+:is(.kpi, .kpi-card) :is(.badge, .chip) {
+  background: color-mix(in oklab, var(--ak-tint) 16%, var(--ak-surface));
+  color: color-mix(in oklab, var(--ak-tint) 62%, var(--ak-tile-mix));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ak-tint) 30%, transparent);
+}
+
+/* ------------------------------------------------ buttons, tables, banner */
+.btn, .btn-sm, .btn.small { border-radius: 999px; }
+.btn-primary, .btn.primary {
+  background-image: none;
+  background-color: var(--ak-brand-strong);
+  text-shadow: none;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+.btn-primary:hover, .btn.primary:hover { background-image: none; background-color: var(--ak-brand-deep); filter: none; }
+th, .table th { background: transparent; border-bottom: 2px solid var(--ak-line); }
+.tabs .tab.active { background-image: none; background-color: var(--ak-brand-strong); }
+.hero-banner {
+  background-color: var(--ak-surface);
+  background-image: linear-gradient(120deg, var(--ak-brand-soft-2) 0%, var(--ak-surface) 72%);
+  color: var(--ak-ink);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 1px var(--ak-brand-line), 0 18px 30px -28px var(--ak-brand-glow);
+}
+.hero-banner::before { display: none; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { color: var(--ak-nav-on); font-family: var(--ak-font-display); }
+.hero-banner p { color: var(--ak-ink-2); }
+.hero-banner .btn {
+  background: var(--ak-surface);
+  border-color: var(--ak-brand-line);
+  color: var(--ak-nav-on);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hero-banner .btn:hover { background: var(--ak-brand-soft); border-color: var(--ak-brand-strong); color: var(--ak-nav-on); }
+.hero-banner .hero-actions .btn:first-child, .hero-banner > .btn, .hero-banner .btn.primary, .hero-banner .btn-primary {
+  background: var(--ak-brand-strong);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 18px -12px var(--ak-brand-glow);
+}
+.hero-banner .hero-actions .btn:first-child:hover, .hero-banner > .btn:hover, .hero-banner .btn.primary:hover, .hero-banner .btn-primary:hover {
+  background: var(--ak-brand-deep);
+  color: #fff;
+}
+.modal, .modal-box, .modal-card { border-radius: 24px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 24px 24px 0 0; }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 24px 24px; }
+</style>
+<!-- /SHARED: ui/skins/clinic.css -->
+</head>
+<body data-boot="<?= bootJson ?>">
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="app-sidebar">
+    <div class="app-brand">
+      <div class="brand-badge">AB</div>
+      <div>
+        <div class="brand-title">Appointment Booking</div>
+        <div class="brand-sub">by AKcelerateHQ</div>
+      </div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-section-title">Workspaces</div>
+      <button type="button" class="nav-item active" data-view="calendar">
+        <span class="nav-icon">📅</span>
+        <span>Calendar & Booking</span>
+      </button>
+      <button type="button" class="nav-item" data-view="appointments">
+        <span class="nav-icon">📋</span>
+        <span>Appointments</span>
+      </button>
+      <button type="button" class="nav-item" data-view="customers">
+        <span class="nav-icon">👥</span>
+        <span>Customers</span>
+      </button>
+    </div>
+    <div style="padding: 16px; border-top: 1px solid var(--border);">
+      <div class="small muted" id="tz">Project Timezone</div>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <main class="app-main">
+    <header class="top-header">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="page-title" id="top-title">Calendar & Booking</div>
+        <span style="font-size: 11px; font-weight: 600; background: #e0f2fe; color: #0284c7; padding: 2px 8px; border-radius: 12px; letter-spacing: 0.02em;">Appointments & Calendar Sync</span>
+      </div>
+      <div class="top-right" style="display: flex; align-items: center; gap: 8px;">
+        <button type="button" class="btn btn-sm btn-ghost" id="seed-demo-btn" title="Load realistic sample appointments for checking">🌱 Load Sample Data</button>
+        <span class="user-pill" id="user-display">Staff Session</span>
+      </div>
+    </header>
+
+    <div class="content-wrap">
+
+      <!-- VIEW 1: CALENDAR & BOOKING -->
+      <section id="view-calendar" class="view-panel active">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Calendar & Scheduling</h2>
+              <p class="small muted">Appointments from sheet plus live busy times from Google Calendar.</p>
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-icon" id="prev" aria-label="Previous month">‹</button>
+              <h3 id="month-label" style="margin:0;min-width:160px;text-align:center" aria-live="polite"></h3>
+              <button type="button" class="btn btn-icon" id="next" aria-label="Next month">›</button>
+              <button type="button" class="btn" id="today">Today</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="cal-layout">
+              <section class="card" aria-label="Month" style="box-shadow:none;border-color:var(--border);">
+                <div class="month" id="month" role="grid" aria-labelledby="month-label"></div>
+              </section>
+
+              <aside class="stack-sm">
+                <section class="card">
+                  <div class="card-header"><h3 id="day-title" class="card-title">Day Agenda</h3></div>
+                  <div class="card-body" style="padding:12px;">
+                    <ul class="agenda" id="agenda"></ul>
+                  </div>
+                </section>
+
+                <section class="card">
+                  <div class="card-header"><h3 class="card-title">Book a Session</h3></div>
+                  <div class="card-body stack-sm">
+                    <div class="field">
+                      <label class="label" for="service">Service</label>
+                      <select class="select" id="service">
+                        <option value="Consultation">Consultation</option>
+                        <option value="Follow-up" selected>Follow-up</option>
+                        <option value="Group session">Group session</option>
+                        <option value="Assessment">Assessment</option>
+                      </select>
+                    </div>
+                    <div class="muted small" id="slot-help">Pick a day in the calendar, then a time.</div>
+                    <div class="slots" id="slots" role="group" aria-label="Available times"></div>
+
+                    <form id="book-form" class="stack-sm" hidden novalidate>
+                      <div class="field">
+                        <label class="label" for="b-name">Client name</label>
+                        <input class="input" id="b-name" name="customerName" required autocomplete="name">
+                      </div>
+                      <div class="field">
+                        <label class="label" for="b-email">Client email</label>
+                        <input class="input" id="b-email" name="customerEmail" type="email" required autocomplete="email">
+                      </div>
+                      <div class="field">
+                        <label class="label" for="b-notes">Notes</label>
+                        <textarea class="textarea" id="b-notes" name="notes" rows="2"></textarea>
+                      </div>
+                      <button type="submit" class="btn btn-primary" id="book" style="width:100%;">Confirm booking</button>
+                    </form>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: APPOINTMENTS DIRECTORY -->
+      <section id="view-appointments" class="view-panel">
+        <div id="conflict-alert" style="display:none;padding:12px 16px;border-radius:var(--radius);border:1px solid var(--warning);background:var(--warning-bg);color:var(--text);margin-bottom:16px;font-size:14px;font-weight:500;"></div>
+        <div class="grid-4" id="appt-kpis">
+          <div class="card card-body">
+            <span class="small muted">Total Bookings</span>
+            <strong style="font-size:22px;" id="kpi-total">0</strong>
+          </div>
+          <div class="card card-body">
+            <span class="small muted">Confirmed</span>
+            <strong style="font-size:22px;color:var(--success);" id="kpi-confirmed">0</strong>
+          </div>
+          <div class="card card-body">
+            <span class="small muted">Booked (Pending)</span>
+            <strong style="font-size:22px;color:var(--info);" id="kpi-booked">0</strong>
+          </div>
+          <div class="card card-body">
+            <span class="small muted">Cancelled</span>
+            <strong style="font-size:22px;color:var(--danger);" id="kpi-cancelled">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tab-bar">
+            <button type="button" class="tab-btn active" data-filter="all">All</button>
+            <button type="button" class="tab-btn" data-filter="Booked">Booked</button>
+            <button type="button" class="tab-btn" data-filter="Confirmed">Confirmed</button>
+            <button type="button" class="tab-btn" data-filter="Completed">Completed</button>
+            <button type="button" class="tab-btn" data-filter="No-show">No-show</button>
+            <button type="button" class="tab-btn" data-filter="Cancelled">Cancelled</button>
+          </div>
+          <div class="card-header">
+            <input class="input" id="appt-search" placeholder="Search client name, email, service…" style="max-width:320px;">
+            <button type="button" class="btn btn-primary" id="btn-jump-book">+ Book Session</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Service</th>
+                  <th>Date & Time</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="appt-tbody">
+                <tr><td colspan="5" class="muted" style="text-align:center;padding:24px;">Loading appointments…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: CUSTOMERS DIRECTORY -->
+      <section id="view-customers" class="view-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Customers</h2>
+              <p class="small muted">Client directory with contact and status tracking.</p>
+            </div>
+            <div class="row">
+              <input class="input" id="cust-search" placeholder="Search customers…" style="max-width:240px;">
+              <button type="button" class="btn btn-primary" id="btn-new-cust">+ New Customer</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>City</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="cust-tbody">
+                <tr><td colspan="6" class="muted" style="text-align:center;padding:24px;">Loading customers…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Modal: Reschedule -->
+<div class="modal-overlay" id="modal-reschedule">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Reschedule Appointment</h3>
+      <button type="button" class="btn btn-ghost btn-sm" id="close-reschedule-modal">✕</button>
+    </div>
+    <div class="modal-body stack-sm">
+      <p id="reschedule-info" class="small muted">Rescheduling appointment.</p>
+      <div class="field">
+        <label class="label" for="reschedule-date">New Date</label>
+        <input class="input" type="date" id="reschedule-date">
+      </div>
+      <div class="small muted" id="reschedule-slot-help">Select a time slot:</div>
+      <div class="slots" id="reschedule-slots"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" id="cancel-reschedule-btn">Keep current</button>
+      <button type="button" class="btn btn-primary" id="confirm-reschedule-btn">Confirm reschedule</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: New Customer -->
+<div class="modal-overlay" id="modal-new-cust">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Add New Customer</h3>
+      <button type="button" class="btn btn-ghost btn-sm" id="close-cust-modal">✕</button>
+    </div>
+    <form id="new-cust-form">
+      <div class="modal-body stack-sm">
+        <div class="field">
+          <label class="label" for="c-name">Full Name *</label>
+          <input class="input" id="c-name" name="name" required placeholder="Full Name">
+        </div>
+        <div class="field">
+          <label class="label" for="c-email">Email Address *</label>
+          <input class="input" id="c-email" name="email" type="email" required placeholder="user@example.com">
+        </div>
+        <div class="field">
+          <label class="label" for="c-phone">Phone</label>
+          <input class="input" id="c-phone" name="phone" placeholder="+91 9876543210">
+        </div>
+        <div class="field">
+          <label class="label" for="c-city">City</label>
+          <input class="input" id="c-city" name="city" placeholder="e.g. Mumbai, Bangalore">
+        </div>
+        <div class="field">
+          <label class="label" for="c-status">Status</label>
+          <select class="select" id="c-status" name="status">
+            <option value="Lead">Lead</option>
+            <option value="Active" selected>Active</option>
+            <option value="Paused">Paused</option>
+            <option value="Churned">Churned</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cancel-cust-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-cust-btn">Save Customer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Confirm Dialog -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal-card" style="max-width:400px;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="confirm-title">Confirm Action</h3>
+      <button type="button" class="btn btn-ghost btn-sm" id="close-confirm-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-msg" class="muted">Are you sure you want to proceed?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" id="confirm-no-btn">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirm-yes-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-shelf"></div>
+
+<script>
+    /** Text for HTML: every value from the server goes through this before it is joined into page markup. */
+    function escHtml_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    /** A value for an inline handler (onclick="f(…)"): a JS string literal, escaped for the attribute. */
+    function jsArg_(v) { return escHtml_(JSON.stringify(v == null ? '' : v)); }
+
+(function() {
+  // --- GasRun Bridge ---
+  // Opened as a plain file, outside Apps Script: there is no server to call. Say so once,
+  // clearly, instead of failing with a cryptic error or showing made-up data.
+  function notConnected() {
+    if (!document.getElementById('gas-not-connected')) {
+      const bar = document.createElement('div');
+      bar.id = 'gas-not-connected';
+      bar.setAttribute('role', 'alert');
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;background:#7c2d12;color:#fff;' +
+        'padding:10px 16px;font:13px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+      bar.textContent = 'Not connected to Google Apps Script: this is the app template opened as a plain file. ' +
+        'To try the app with sample data, open localindex.html in this project folder. ' +
+        'To use it for real, deploy it to Apps Script (see README).';
+      (document.body || document.documentElement).appendChild(bar);
+    }
+    const err = new Error('Not connected to Google Apps Script. Open localindex.html for the local preview, or use the deployed web app URL.');
+    err.code = 'NOT_CONNECTED';
+    return err;
+  }
+  function gasRun(action, payload) {
+    payload = payload || {};
+    return new Promise(function(resolve, reject) {
+      if (typeof window.__gasCall === 'function') {
+        window.__gasCall({ fn: 'api', args: [action, payload] }).then(function(res) {
+          if (res && res.ok) resolve(res.data);
+          else reject(new Error((res && res.error && res.error.message) || (res && res.error) || 'Server error'));
+        }, reject);
+        return;
+      }
+      if (window.google && window.google.script && window.google.script.run) {
+        window.google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.ok) resolve(res.data);
+            else reject(new Error((res && res.error && res.error.message) || (res && res.error) || 'Server error'));
+          })
+          .withFailureHandler(reject)
+          .api(action, payload);
+        return;
+      }
+      reject(notConnected());
+    });
+  }
+
+  // --- UI Toast & Helpers ---
+  function showToast(msg, type) {
+    type = type || 'info';
+    const shelf = document.getElementById('toast-shelf');
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-' + (type === 'danger' ? 'danger' : (type === 'warning' ? 'warning' : 'success'));
+    toast.textContent = msg;
+    shelf.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+  }
+
+  function showConfirm(title, message) {
+    return new Promise(function(resolve) {
+      const modal = document.getElementById('modal-confirm');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = message;
+      modal.classList.add('open');
+
+      function cleanup(res) {
+        modal.classList.remove('open');
+        document.getElementById('confirm-yes-btn').removeEventListener('click', onYes);
+        document.getElementById('confirm-no-btn').removeEventListener('click', onNo);
+        document.getElementById('close-confirm-modal').removeEventListener('click', onNo);
+        resolve(res);
+      }
+      function onYes() { cleanup(true); }
+      function onNo() { cleanup(false); }
+
+      document.getElementById('confirm-yes-btn').addEventListener('click', onYes);
+      document.getElementById('confirm-no-btn').addEventListener('click', onNo);
+      document.getElementById('close-confirm-modal').addEventListener('click', onNo);
+    });
+  }
+
+  function ymd(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function sameDay(a, b) { return ymd(a) === ymd(b); }
+  // "Today" is the business's date (the script's time zone, sent in the page's boot data), not the visitor's:
+  // the server checks dates in its own zone, so a visitor behind it (e.g. UTC at 20:00 while India is on the
+  // next day) would otherwise ask for a date the server calls the past. Without a time zone, the browser's date.
+  const BUSINESS_TZ = (function() {
+    try { return JSON.parse(document.body.getAttribute('data-boot') || '{}').timeZone || ''; } catch (_) { return ''; }
+  })();
+  function businessToday() {
+    const now = new Date();
+    if (BUSINESS_TZ) {
+      try {
+        const p = {};
+        new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_TZ, year: 'numeric', month: 'numeric', day: 'numeric' })
+          .formatToParts(now).forEach(function(x) { p[x.type] = x.value; });
+        return new Date(Number(p.year), Number(p.month) - 1, Number(p.day));
+      } catch (_) { /* unknown zone: fall back to the browser's date */ }
+    }
+    now.setHours(0, 0, 0, 0);
+    return now;
+  }
+  // The business's day ('yyyy-mm-dd', the script's time zone) of an appointment's start, as the server reads it.
+  function businessDayOf(value) {
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return '';
+    if (BUSINESS_TZ) {
+      try {
+        const p = {};
+        new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_TZ, year: 'numeric', month: 'numeric', day: 'numeric' })
+          .formatToParts(d).forEach(function(x) { p[x.type] = x.value; });
+        return p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0');
+      } catch (_) { /* unknown zone: the browser's date */ }
+    }
+    return ymd(d);
+  }
+  // The server's rules (setAppointmentStatus_): done from the day of the visit, a no-show once its time has started.
+  function canMarkDone(a) { const day = businessDayOf(a.start); return !!day && day <= ymd(businessToday()); }
+  function canMarkNoShow(a) { const t = new Date(a.start).getTime(); return isFinite(t) && t <= Date.now(); }
+  function formatTime(iso) {
+    try {
+      return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    } catch (_) { return iso; }
+  }
+
+  // --- Router & State ---
+  let cursor = businessToday(); cursor.setDate(1);
+  let selected = businessToday();
+  let calData = { appointments: [], busy: [] };
+  let chosenSlot = null, seq = 0;
+  let allAppointments = [];
+  let allCustomers = [];
+  let currentApptFilter = 'all';
+
+  function switchView(viewName) {
+    document.querySelectorAll('.view-panel').forEach(function(p) { p.classList.remove('active'); });
+    document.querySelectorAll('.nav-item').forEach(function(b) { b.classList.remove('active'); });
+
+    const targetPanel = document.getElementById('view-' + viewName);
+    const targetNav = document.querySelector('.nav-item[data-view="' + viewName + '"]');
+    if (targetPanel) targetPanel.classList.add('active');
+    if (targetNav) targetNav.classList.add('active');
+
+    const titles = {
+      calendar: 'Calendar & Booking',
+      appointments: 'Appointments Management',
+      customers: 'Customers Directory'
+    };
+    document.getElementById('top-title').textContent = titles[viewName] || 'Appointment Booking';
+
+    if (viewName === 'calendar') {
+      loadMonth();
+    } else if (viewName === 'appointments') {
+      loadAppointmentsList();
+    } else if (viewName === 'customers') {
+      loadCustomersList();
+    }
+  }
+
+  document.querySelectorAll('.nav-item').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const v = btn.getAttribute('data-view');
+      window.location.hash = v;
+      switchView(v);
+    });
+  });
+
+  document.getElementById('btn-jump-book').addEventListener('click', function() {
+    window.location.hash = 'calendar';
+    switchView('calendar');
+  });
+
+  // --- Calendar View Logic ---
+  function gridStart() {
+    const d = new Date(cursor);
+    d.setDate(1 - ((d.getDay() + 6) % 7)); // weeks start Monday
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+
+  function eventsOn(day) {
+    const appts = (calData.appointments || []).filter(function(a) { return sameDay(new Date(a.start), day); }).map(function(a) { return Object.assign({ kind: 'appt' }, a); });
+    const busy = (calData.busy || []).filter(function(b) { return sameDay(new Date(b.start), day); }).map(function(b) { return Object.assign({ kind: 'busy' }, b); });
+    return appts.concat(busy).sort(function(a, b) { return new Date(a.start) - new Date(b.start); });
+  }
+
+  function renderMonth() {
+    document.getElementById('month-label').textContent = cursor.toLocaleDateString([], { month: 'long', year: 'numeric' });
+    const grid = document.getElementById('month');
+    grid.innerHTML = '';
+    ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function(d) {
+      const dow = document.createElement('div');
+      dow.className = 'dow';
+      dow.setAttribute('role', 'columnheader');
+      dow.textContent = d;
+      grid.appendChild(dow);
+    });
+
+    const start = gridStart();
+    const today = businessToday();
+
+    for (let i = 0; i < 42; i++) {
+      const day = new Date(start); day.setDate(start.getDate() + i);
+      const evs = eventsOn(day);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'gridcell');
+      const isOther = day.getMonth() !== cursor.getMonth();
+      const isToday = sameDay(day, today);
+      const isPast = day < today;
+      const isSelected = sameDay(day, selected);
+
+      let cls = ['day'];
+      if (isOther) cls.push('other');
+      if (isToday) cls.push('today');
+      if (isPast) cls.push('past');
+      if (evs.length) cls.push('has-ev');
+      btn.className = cls.join(' ');
+      btn.setAttribute('aria-selected', String(isSelected));
+      btn.setAttribute('data-date', ymd(day));
+      btn.tabIndex = isSelected ? 0 : -1;
+
+      const num = document.createElement('span');
+      num.className = 'num-d';
+      num.textContent = day.getDate();
+      btn.appendChild(num);
+
+      evs.slice(0, 3).forEach(function(e) {
+        const evSpan = document.createElement('span');
+        evSpan.className = 'ev' + (e.kind === 'busy' ? ' busy' : '');
+        evSpan.textContent = formatTime(e.start) + ' ' + (e.kind === 'busy' ? 'Busy' : (e.customerName || 'Client').split(' ')[0]);
+        btn.appendChild(evSpan);
+      });
+      if (evs.length > 3) {
+        const more = document.createElement('span');
+        more.className = 'more';
+        more.textContent = '+' + (evs.length - 3) + ' more';
+        btn.appendChild(more);
+      }
+
+      btn.addEventListener('click', function() { selectDate(day); });
+      grid.appendChild(btn);
+    }
+  }
+
+  function selectDate(day) {
+    selected = new Date(day); selected.setHours(0, 0, 0, 0);
+    document.querySelectorAll('#month .day').forEach(function(b) {
+      const on = b.getAttribute('data-date') === ymd(selected);
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    renderAgenda();
+    loadSlots();
+  }
+
+  function loadMonth() {
+    const from = gridStart(), to = new Date(from); to.setDate(to.getDate() + 42);
+    const my = ++seq;
+    return gasRun('appointments.range', { from: from.toISOString(), to: to.toISOString() }).then(function(res) {
+      if (my !== seq) return;
+      calData = res || { appointments: [], busy: [] };
+      renderMonth();
+      renderAgenda();
+    }).catch(function(err) {
+      showToast(err.message, 'danger');
+    });
+  }
+
+  function renderAgenda() {
+    document.getElementById('day-title').textContent = selected.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+    const evs = eventsOn(selected);
+    const list = document.getElementById('agenda');
+    list.innerHTML = '';
+    if (!evs.length) {
+      list.innerHTML = '<li class="muted" style="justify-content:center;">Nothing scheduled for this day.</li>';
+      return;
+    }
+    evs.forEach(function(e) {
+      const isAppt = e.kind !== 'busy';
+      const canManage = isAppt && e.status !== 'Cancelled';
+      const li = document.createElement('li');
+
+      const left = document.createElement('div');
+      left.style.display = 'flex';
+      left.style.alignItems = 'flex-start';
+      left.style.gap = '8px';
+      left.style.minWidth = '0';
+      // Time and name keep 180px; on a narrow day panel the buttons wrap below them instead of covering the name.
+      left.style.flex = '1 1 180px';
+
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'time';
+      timeSpan.textContent = formatTime(e.start);
+
+      const infoDiv = document.createElement('div');
+      const titleDiv = document.createElement('div');
+      titleDiv.style.fontWeight = '600';
+      titleDiv.textContent = e.kind === 'busy' ? 'Busy (from Calendar)' : (e.customerName || 'Appointment');
+      const subDiv = document.createElement('div');
+      subDiv.className = 'muted small';
+      subDiv.textContent = e.kind === 'busy' ? 'Details hidden' : (e.service + ' · ' + (e.status || 'Booked'));
+
+      infoDiv.appendChild(titleDiv);
+      infoDiv.appendChild(subDiv);
+      left.appendChild(timeSpan);
+      left.appendChild(infoDiv);
+      li.appendChild(left);
+
+      if (canManage) {
+        const right = document.createElement('div');
+        right.className = 'row';
+        right.style.gap = '4px';
+        right.style.flexWrap = 'wrap';
+        right.style.justifyContent = 'flex-end';
+        right.style.marginLeft = 'auto';
+
+        if (e.status !== 'Completed' && canMarkDone(e)) {
+          const completeBtn = document.createElement('button');
+          completeBtn.type = 'button';
+          completeBtn.className = 'btn btn-ghost btn-sm';
+          completeBtn.style.color = 'var(--success)';
+          completeBtn.textContent = '✓ Done';
+          completeBtn.title = 'Mark appointment completed';
+          completeBtn.addEventListener('click', function() {
+            gasRun('appointments.setStatus', { id: e.id, status: 'Completed' }).then(function() {
+              showToast('Marked completed', 'success');
+              refreshData();
+            }).catch(function(err) { showToast(err.message, 'danger'); });
+          });
+          right.appendChild(completeBtn);
+        }
+
+        const waAgendaBtn = document.createElement('button');
+        waAgendaBtn.type = 'button';
+        waAgendaBtn.className = 'btn btn-ghost btn-sm';
+        waAgendaBtn.style.color = 'var(--success)';
+        waAgendaBtn.style.fontWeight = '600';
+        waAgendaBtn.textContent = '💬 WhatsApp';
+        waAgendaBtn.title = 'Send WhatsApp reminder / update';
+        waAgendaBtn.addEventListener('click', function() { openWhatsappAppointmentModal(e); });
+        right.appendChild(waAgendaBtn);
+
+        const reschedBtn = document.createElement('button');
+        reschedBtn.type = 'button';
+        reschedBtn.className = 'btn btn-ghost btn-sm';
+        reschedBtn.textContent = 'Reschedule';
+        reschedBtn.addEventListener('click', function() { openRescheduleModal(e); });
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn btn-ghost btn-sm';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', function() { triggerCancel(e); });
+
+        right.appendChild(reschedBtn);
+        right.appendChild(cancelBtn);
+        li.appendChild(right);
+      }
+      list.appendChild(li);
+    });
+  }
+
+  function loadSlots() {
+    chosenSlot = null;
+    document.getElementById('book-form').hidden = true;
+    const today = businessToday();
+    const slotsWrap = document.getElementById('slots');
+    const help = document.getElementById('slot-help');
+
+    if (selected < today) {
+      slotsWrap.innerHTML = '';
+      help.textContent = 'Pick today or a future day to book.';
+      return;
+    }
+    help.textContent = 'Loading times…';
+    slotsWrap.innerHTML = '<span class="muted small">Checking calendar…</span>';
+
+    gasRun('appointments.availability', { date: ymd(selected), service: document.getElementById('service').value }).then(function(res) {
+      const free = (res.slots || []).filter(function(s) { return s.available; }).length;
+      help.textContent = free ? free + ' times available · ' + res.duration + ' min' : 'No free times on this day. Try another day.';
+      slotsWrap.innerHTML = '';
+      (res.slots || []).forEach(function(s) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot';
+        btn.disabled = !s.available;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('aria-label', s.label + (s.available ? '' : ' (taken)'));
+        btn.textContent = s.label;
+        btn.addEventListener('click', function() {
+          document.querySelectorAll('#slots .slot').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
+          btn.setAttribute('aria-pressed', 'true');
+          chosenSlot = s;
+          document.getElementById('book-form').hidden = false;
+          document.getElementById('b-name').focus();
+        });
+        slotsWrap.appendChild(btn);
+      });
+    }).catch(function(err) {
+      help.textContent = err.message;
+      slotsWrap.innerHTML = '';
+    });
+  }
+
+  document.getElementById('book-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    if (!chosenSlot) return;
+    const btn = document.getElementById('book');
+    btn.disabled = true;
+    btn.textContent = 'Booking…';
+
+    const payload = {
+      customerName: document.getElementById('b-name').value.trim(),
+      customerEmail: document.getElementById('b-email').value.trim(),
+      notes: document.getElementById('b-notes').value.trim(),
+      date: ymd(selected),
+      service: document.getElementById('service').value,
+      start: chosenSlot.start
+    };
+
+    gasRun('appointments.book', payload).then(function(appt) {
+      showToast('Booked ' + appt.customerName + ' at ' + formatTime(appt.start), 'success');
+      document.getElementById('book-form').reset();
+      loadMonth().then(loadSlots);
+    }).catch(function(err) {
+      showToast(err.message, 'danger');
+    }).finally(function() {
+      btn.disabled = false;
+      btn.textContent = 'Confirm booking';
+    });
+  });
+
+  // Services dropdown
+  function loadServices() {
+    return gasRun('appointments.services').then(function(srvs) {
+      if (!srvs || !Object.keys(srvs).length) return;
+      const sel = document.getElementById('service');
+      const cur = sel.value;
+      sel.innerHTML = '';
+      Object.keys(srvs).forEach(function(name) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        if (name === cur || (!cur && name === 'Follow-up')) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }).catch(function() {});
+  }
+
+  // --- 1-Click WhatsApp Appointment Dispatch Modal ---
+  function openWhatsappAppointmentModal(appt) {
+    let currentType = (appt.status === 'No-show') ? 'noshow' : ((appt.status === 'Cancelled') ? 'cancelled' : 'reminder');
+
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay open';
+    overlay.id = 'modal-whatsapp-dynamic';
+
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    card.style.maxWidth = '520px';
+
+    const head = document.createElement('div');
+    head.className = 'modal-header';
+    head.innerHTML = '<h3 class="modal-title">💬 WhatsApp Appointment Dispatch</h3><button type="button" class="btn btn-ghost btn-sm btn-close-wa">✕</button>';
+
+    const body = document.createElement('div');
+    body.className = 'modal-body stack-sm';
+
+    const clientSummary = document.createElement('div');
+    clientSummary.style.fontSize = '13px';
+    clientSummary.style.color = 'var(--muted, #64748b)';
+    clientSummary.style.marginBottom = '6px';
+    clientSummary.innerHTML = 'Client: <strong>' + (escHtml_(appt.customerName || 'Client')) + '</strong> · Service: <strong>' + (escHtml_(appt.service || 'Consultation')) + '</strong>';
+    body.appendChild(clientSummary);
+
+    const typeLabel = document.createElement('label');
+    typeLabel.className = 'label';
+    typeLabel.textContent = 'Message Purpose / Template:';
+    body.appendChild(typeLabel);
+
+    const tabRow = document.createElement('div');
+    tabRow.style.display = 'flex';
+    tabRow.style.gap = '6px';
+    tabRow.style.marginBottom = '12px';
+    tabRow.style.flexWrap = 'wrap';
+
+    const types = [
+      { key: 'reminder', label: '📅 Booking Reminder' },
+      { key: 'noshow', label: '✗ No-show Follow-up' },
+      { key: 'thankyou', label: '🙏 Thank You / Feedback' },
+      { key: 'cancelled', label: '🚫 Cancellation Notice' }
+    ];
+
+    function renderTabs() {
+      tabRow.innerHTML = '';
+      types.forEach(function(t) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = currentType === t.key;
+        btn.className = 'btn btn-xs ' + (isActive ? 'btn-primary' : 'btn-ghost');
+        btn.style.fontWeight = isActive ? '600' : '400';
+        btn.style.padding = '4px 8px';
+        btn.style.borderRadius = '4px';
+        btn.style.border = '1px solid ' + (isActive ? 'var(--primary, #0284c7)' : 'var(--border, #cbd5e1)');
+        btn.textContent = t.label;
+        btn.addEventListener('click', function() {
+          currentType = t.key;
+          renderTabs();
+          fetchDraft();
+        });
+        tabRow.appendChild(btn);
+      });
+    }
+    renderTabs();
+    body.appendChild(tabRow);
+
+    const phoneLabel = document.createElement('label');
+    phoneLabel.className = 'label';
+    phoneLabel.textContent = 'Client WhatsApp Phone (with country code):';
+    body.appendChild(phoneLabel);
+
+    const phoneInput = document.createElement('input');
+    phoneInput.type = 'text';
+    phoneInput.className = 'input';
+    phoneInput.placeholder = 'e.g. 919876543210';
+    phoneInput.style.marginBottom = '12px';
+    body.appendChild(phoneInput);
+
+    const previewLabel = document.createElement('label');
+    previewLabel.className = 'label';
+    previewLabel.textContent = 'Message Preview:';
+    body.appendChild(previewLabel);
+
+    const previewBox = document.createElement('div');
+    previewBox.style.background = 'var(--surface-sunken, #f8fafc)';
+    previewBox.style.border = '1px solid var(--border, #cbd5e1)';
+    previewBox.style.borderRadius = '6px';
+    previewBox.style.padding = '12px';
+    previewBox.style.fontSize = '13px';
+    previewBox.style.lineHeight = '1.5';
+    previewBox.style.whiteSpace = 'pre-wrap';
+    previewBox.style.marginBottom = '14px';
+    previewBox.style.minHeight = '70px';
+    previewBox.textContent = 'Generating message preview…';
+    body.appendChild(previewBox);
+
+    const foot = document.createElement('div');
+    foot.className = 'modal-footer';
+    foot.style.display = 'flex';
+    foot.style.justifyContent = 'flex-end';
+    foot.style.gap = '8px';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn btn-ghost btn-sm';
+    copyBtn.textContent = '📋 Copy Text';
+
+    const sendBtn = document.createElement('button');
+    sendBtn.type = 'button';
+    sendBtn.className = 'btn btn-primary btn-sm';
+    sendBtn.style.background = '#25D366';
+    sendBtn.style.borderColor = '#25D366';
+    sendBtn.textContent = '🚀 Open WhatsApp';
+
+    foot.appendChild(copyBtn);
+    foot.appendChild(sendBtn);
+
+    card.appendChild(head);
+    card.appendChild(body);
+    card.appendChild(foot);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    let currentData = null;
+
+    function closeModal() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    }
+
+    head.querySelector('.btn-close-wa').addEventListener('click', closeModal);
+    overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+
+    function fetchDraft() {
+      previewBox.textContent = 'Generating message preview…';
+      const enteredPhone = phoneInput.value.trim();
+      gasRun('appointments.whatsapp', { id: appt.id, type: currentType, phone: enteredPhone }).then(function(res) {
+        currentData = res;
+        if (res.phone && !phoneInput.value) phoneInput.value = res.phone;
+        previewBox.textContent = res.text || '';
+      }).catch(function(err) {
+        previewBox.textContent = 'Error: ' + err.message;
+      });
+    }
+
+    phoneInput.addEventListener('change', fetchDraft);
+
+    copyBtn.addEventListener('click', function() {
+      if (currentData && currentData.text) {
+        navigator.clipboard.writeText(currentData.text).then(function() {
+          showToast('Message copied to clipboard!', 'success');
+        }).catch(function() {
+          showToast('Unable to auto-copy. Please copy manually.', 'warning');
+        });
+      } else {
+        showToast('No message text to copy.', 'warning');
+      }
+    });
+
+    sendBtn.addEventListener('click', function() {
+      const enteredPhone = phoneInput.value.trim();
+      gasRun('appointments.whatsapp', { id: appt.id, type: currentType, phone: enteredPhone }).then(function(res) {
+        if (res && res.url) {
+          window.open(res.url, '_blank');
+          closeModal();
+          showToast('WhatsApp opened in new tab!', 'success');
+        }
+      }).catch(function(err) {
+        showToast(err.message, 'danger');
+      });
+    });
+
+    fetchDraft();
+  }
+
+  // --- Reschedule & Cancel Modal Actions ---
+  let activeRescheduleAppt = null;
+  let rescheduleTargetSlot = null;
+
+  function openRescheduleModal(appt) {
+    activeRescheduleAppt = appt;
+    rescheduleTargetSlot = null;
+    const modal = document.getElementById('modal-reschedule');
+    document.getElementById('reschedule-info').textContent = 'Reschedule ' + appt.customerName + ' (' + appt.service + '):';
+    const dateInput = document.getElementById('reschedule-date');
+    const today = businessToday();
+    dateInput.min = ymd(today);
+    dateInput.value = ymd(selected);
+    modal.classList.add('open');
+    refreshRescheduleSlots();
+  }
+
+  function refreshRescheduleSlots() {
+    rescheduleTargetSlot = null;
+    const date = document.getElementById('reschedule-date').value;
+    const container = document.getElementById('reschedule-slots');
+    const help = document.getElementById('reschedule-slot-help');
+    container.innerHTML = '';
+    help.textContent = 'Loading times…';
+
+    gasRun('appointments.availability', { date: date, service: activeRescheduleAppt.service }).then(function(res) {
+      const free = (res.slots || []).filter(function(s) { return s.available; });
+      help.textContent = free.length ? free.length + ' times available (' + res.duration + ' min)' : 'No available slots on this date.';
+      (res.slots || []).forEach(function(s) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot';
+        btn.disabled = !s.available;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.textContent = s.label;
+        btn.addEventListener('click', function() {
+          container.querySelectorAll('.slot').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
+          btn.setAttribute('aria-pressed', 'true');
+          rescheduleTargetSlot = s;
+        });
+        container.appendChild(btn);
+      });
+    }).catch(function(err) {
+      help.textContent = err.message;
+    });
+  }
+
+  document.getElementById('reschedule-date').addEventListener('change', refreshRescheduleSlots);
+  document.getElementById('close-reschedule-modal').addEventListener('click', function() {
+    document.getElementById('modal-reschedule').classList.remove('open');
+  });
+  document.getElementById('cancel-reschedule-btn').addEventListener('click', function() {
+    document.getElementById('modal-reschedule').classList.remove('open');
+  });
+  document.getElementById('confirm-reschedule-btn').addEventListener('click', function() {
+    if (!rescheduleTargetSlot) {
+      showToast('Please select a new time slot.', 'warning');
+      return;
+    }
+    const btn = document.getElementById('confirm-reschedule-btn');
+    btn.disabled = true;
+    btn.textContent = 'Rescheduling…';
+
+    gasRun('appointments.reschedule', {
+      id: activeRescheduleAppt.id,
+      date: document.getElementById('reschedule-date').value,
+      start: rescheduleTargetSlot.start
+    }).then(function() {
+      document.getElementById('modal-reschedule').classList.remove('open');
+      showToast('Appointment rescheduled', 'success');
+      loadMonth().then(loadSlots);
+      if (document.getElementById('view-appointments').classList.contains('active')) {
+        loadAppointmentsList();
+      }
+    }).catch(function(err) {
+      showToast(err.message, 'danger');
+    }).finally(function() {
+      btn.disabled = false;
+      btn.textContent = 'Confirm reschedule';
+    });
+  });
+
+  function triggerCancel(appt) {
+    showConfirm('Cancel Appointment', 'Cancel the ' + appt.service + ' appointment for ' + appt.customerName + '?').then(function(yes) {
+      if (!yes) return;
+      gasRun('appointments.cancel', { id: appt.id }).then(function() {
+        showToast('Appointment cancelled', 'success');
+        loadMonth().then(loadSlots);
+        if (document.getElementById('view-appointments').classList.contains('active')) {
+          loadAppointmentsList();
+        }
+      }).catch(function(err) {
+        showToast(err.message, 'danger');
+      });
+    });
+  }
+
+  // --- Appointments View Logic ---
+  function loadAppointmentsList() {
+    const tbody = document.getElementById('appt-tbody');
+    tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center;padding:24px;">Loading appointments…</td></tr>';
+    gasRun('records.list', { table: 'Appointments', limit: 200, sort: 'start', desc: true }).then(function(res) {
+      allAppointments = Array.isArray(res) ? res : ((res && res.rows) || []);
+      updateApptKpis();
+      renderApptTable();
+    }).catch(function(err) {
+      tbody.innerHTML = '<tr><td colspan="5" style="color:var(--danger);padding:24px;">' + escHtml_(err.message) + '</td></tr>';
+    });
+  }
+
+  function updateApptKpis() {
+    const total = allAppointments.length;
+    const confirmed = allAppointments.filter(function(a) { return a.status === 'Confirmed'; }).length;
+    const booked = allAppointments.filter(function(a) { return a.status === 'Booked'; }).length;
+    const cancelled = allAppointments.filter(function(a) { return a.status === 'Cancelled'; }).length;
+    document.getElementById('kpi-total').textContent = total;
+    document.getElementById('kpi-confirmed').textContent = confirmed;
+    document.getElementById('kpi-booked').textContent = booked;
+    document.getElementById('kpi-cancelled').textContent = cancelled;
+
+    gasRun('appointments.conflicts', {}).then(function(res) {
+      const banner = document.getElementById('conflict-alert');
+      if (!banner) return;
+      if (res && res.conflictCount > 0) {
+        const names = res.conflicts.map(function(c) { return c.clientA + ' & ' + c.clientB; }).slice(0, 3).join(', ');
+        banner.innerHTML = '⚠️ <strong>Double-Booking Alert:</strong> ' + escHtml_(res.conflictCount) + ' scheduling conflict(s) detected (' + escHtml_(names) + (res.conflictCount > 3 ? '…' : '') + '). Review overlapping slots to prevent room/coach clashes.';
+        banner.style.display = 'block';
+      } else {
+        banner.style.display = 'none';
+      }
+    }).catch(function() {});
+  }
+
+  function renderApptTable() {
+    const tbody = document.getElementById('appt-tbody');
+    const q = (document.getElementById('appt-search').value || '').toLowerCase().trim();
+    let rows = allAppointments.slice();
+
+    if (currentApptFilter !== 'all') {
+      rows = rows.filter(function(a) { return (a.status || 'Booked') === currentApptFilter; });
+    }
+    if (q) {
+      rows = rows.filter(function(a) {
+        return (a.customerName || '').toLowerCase().includes(q) ||
+               (a.customerEmail || '').toLowerCase().includes(q) ||
+               (a.service || '').toLowerCase().includes(q);
+      });
+    }
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center;padding:24px;">No appointments found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    rows.forEach(function(a) {
+      const tr = document.createElement('tr');
+      const startStr = a.start ? new Date(a.start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+      const statusBadge = a.status === 'Confirmed' ? '<span class="badge badge-success">Confirmed</span>' :
+                          (a.status === 'Cancelled' ? '<span class="badge badge-danger">Cancelled</span>' :
+                          (a.status === 'Completed' ? '<span class="badge badge-info">Completed</span>' :
+                          (a.status === 'No-show' ? '<span class="badge badge-danger" style="background:var(--danger-bg);color:var(--danger);">No-show</span>' :
+                          '<span class="badge badge-warning">' + (escHtml_(a.status || 'Booked')) + '</span>')));
+
+      const canManage = a.status !== 'Cancelled' && a.status !== 'Completed';
+      const isBookedOrConfirmed = a.status === 'Booked' || a.status === 'Confirmed';
+      const actionsHtml =
+        '<button type="button" class="btn btn-ghost btn-sm btn-table-wa" style="color:var(--success);font-weight:600;" title="Send WhatsApp Confirmation / Reminder">💬 WhatsApp</button> ' +
+        (canManage
+          ? '<button type="button" class="btn btn-ghost btn-sm btn-table-resched">Reschedule</button> ' +
+            (isBookedOrConfirmed && canMarkDone(a) ? '<button type="button" class="btn btn-ghost btn-sm btn-table-complete" title="Mark session completed">✓ Done</button> ' : '') +
+            (isBookedOrConfirmed && canMarkNoShow(a) ? '<button type="button" class="btn btn-ghost btn-sm btn-table-noshow" style="color:var(--warning);" title="Mark client did not attend">✗ No-show</button> ' : '') +
+            '<button type="button" class="btn btn-ghost btn-sm btn-table-cancel">Cancel</button> '
+          : '<span class="muted small">—</span> ') +
+        '<button type="button" class="btn btn-ghost btn-sm btn-table-ics" title="Export .ics calendar file">📅 .ICS</button>';
+
+      tr.innerHTML = '<td><strong>' + (escHtml_(a.customerName || 'Client')) + '</strong><br><span class="muted small">' + (escHtml_(a.customerEmail || '')) + '</span></td>' +
+                     '<td>' + (escHtml_(a.service || 'Consultation')) + '</td>' +
+                     '<td>' + escHtml_(startStr) + '</td>' +
+                     '<td>' + statusBadge + '</td>' +
+                     '<td style="text-align:right;">' + actionsHtml + '</td>';
+
+      const waBtn = tr.querySelector('.btn-table-wa');
+      if (waBtn) {
+        waBtn.addEventListener('click', function() {
+          openWhatsappAppointmentModal(a);
+        });
+      }
+
+      const reschedBtn = tr.querySelector('.btn-table-resched');
+      if (reschedBtn) reschedBtn.addEventListener('click', function() { openRescheduleModal(a); });
+
+      const doneBtn = tr.querySelector('.btn-table-complete');
+      if (doneBtn) {
+        doneBtn.addEventListener('click', function() {
+          gasRun('appointments.setStatus', { id: a.id, status: 'Completed' }).then(function() {
+            showToast('Marked ' + (a.customerName || 'appointment') + ' as Completed.', 'success');
+            loadAppointmentsList();
+          }).catch(function(err) { showToast(err.message, 'danger'); });
+        });
+      }
+
+      const noshowBtn = tr.querySelector('.btn-table-noshow');
+      if (noshowBtn) {
+        noshowBtn.addEventListener('click', function() {
+          if (!confirm('Mark ' + (a.customerName || 'this client') + ' as No-show?')) return;
+          gasRun('appointments.setStatus', { id: a.id, status: 'No-show' }).then(function() {
+            showToast('Marked as No-show.', 'warning');
+            loadAppointmentsList();
+          }).catch(function(err) { showToast(err.message, 'danger'); });
+        });
+      }
+
+      const cancelBtn = tr.querySelector('.btn-table-cancel');
+      if (cancelBtn) cancelBtn.addEventListener('click', function() { triggerCancel(a); });
+      const icsBtn = tr.querySelector('.btn-table-ics');
+      if (icsBtn) {
+        icsBtn.addEventListener('click', function () {
+          gasRun('appointments.calendarExport', { id: a.id }).then(function (res) {
+            const blob = new Blob([res.icsContent], { type: 'text/calendar;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = res.fileName || 'appointment.ics';
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('Downloaded .ics calendar invite', 'success');
+          }).catch(function (err) { showToast(err.message, 'danger'); });
+        });
+      }
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.querySelectorAll('#view-appointments .tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#view-appointments .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      currentApptFilter = btn.getAttribute('data-filter');
+      renderApptTable();
+    });
+  });
+  document.getElementById('appt-search').addEventListener('input', renderApptTable);
+
+  // --- Customers View Logic ---
+  function loadCustomersList() {
+    const tbody = document.getElementById('cust-tbody');
+    tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px;">Loading customers…</td></tr>';
+    gasRun('records.list', { table: 'Customers', limit: 200 }).then(function(res) {
+      allCustomers = Array.isArray(res) ? res : ((res && res.rows) || []);
+      renderCustTable();
+    }).catch(function(err) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--danger);padding:24px;">' + escHtml_(err.message) + '</td></tr>';
+    });
+  }
+
+  function renderCustTable() {
+    const tbody = document.getElementById('cust-tbody');
+    const q = (document.getElementById('cust-search').value || '').toLowerCase().trim();
+    let rows = allCustomers.slice();
+    if (q) {
+      rows = rows.filter(function(c) {
+        return (c.name || '').toLowerCase().includes(q) ||
+               (c.email || '').toLowerCase().includes(q) ||
+               (c.phone || '').toLowerCase().includes(q) ||
+               (c.city || '').toLowerCase().includes(q);
+      });
+    }
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px;">No customer records found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    rows.forEach(function(c) {
+      const tr = document.createElement('tr');
+      const badge = c.status === 'Active' ? '<span class="badge badge-success">Active</span>' :
+                    (c.status === 'Lead' ? '<span class="badge badge-info">Lead</span>' :
+                    '<span class="badge badge-neutral">' + (escHtml_(c.status || 'Active')) + '</span>');
+      const dt = c.createdAt ? new Date(c.createdAt).toLocaleDateString([], { dateStyle: 'medium' }) : '—';
+      tr.innerHTML = '<td><strong>' + (escHtml_(c.name || '')) + '</strong></td>' +
+                     '<td>' + (escHtml_(c.email || '—')) + '</td>' +
+                     '<td>' + (escHtml_(c.phone || '—')) + '</td>' +
+                     '<td>' + (escHtml_(c.city || '—')) + '</td>' +
+                     '<td>' + badge + '</td>' +
+                     '<td class="small muted">' + escHtml_(dt) + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('cust-search').addEventListener('input', renderCustTable);
+
+  // New Customer Modal
+  document.getElementById('btn-new-cust').addEventListener('click', function() {
+    document.getElementById('new-cust-form').reset();
+    document.getElementById('modal-new-cust').classList.add('open');
+  });
+  document.getElementById('close-cust-modal').addEventListener('click', function() {
+    document.getElementById('modal-new-cust').classList.remove('open');
+  });
+  document.getElementById('cancel-cust-btn').addEventListener('click', function() {
+    document.getElementById('modal-new-cust').classList.remove('open');
+  });
+
+  document.getElementById('new-cust-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('save-cust-btn');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    const payload = {
+      table: 'Customers',
+      record: {
+        name: document.getElementById('c-name').value.trim(),
+        email: document.getElementById('c-email').value.trim(),
+        phone: document.getElementById('c-phone').value.trim(),
+        city: document.getElementById('c-city').value.trim(),
+        status: document.getElementById('c-status').value
+      }
+    };
+
+    gasRun('records.create', payload).then(function() {
+      document.getElementById('modal-new-cust').classList.remove('open');
+      showToast('Customer created', 'success');
+      loadCustomersList();
+    }).catch(function(err) {
+      showToast(err.message, 'danger');
+    }).finally(function() {
+      btn.disabled = false;
+      btn.textContent = 'Save Customer';
+    });
+  });
+
+  // Calendar prev / next / today
+  document.getElementById('prev').addEventListener('click', function() { cursor.setMonth(cursor.getMonth() - 1); loadMonth(); });
+  document.getElementById('next').addEventListener('click', function() { cursor.setMonth(cursor.getMonth() + 1); loadMonth(); });
+  document.getElementById('today').addEventListener('click', function() {
+    cursor = businessToday(); cursor.setDate(1);
+    selectDate(businessToday());
+    loadMonth();
+  });
+  document.getElementById('service').addEventListener('change', loadSlots);
+
+  // Hash route listener
+  window.addEventListener('hashchange', function() {
+    const h = window.location.hash.replace('#', '') || 'calendar';
+    switchView(h);
+  });
+
+  const seedDemoBtn = document.getElementById('seed-demo-btn');
+  if (seedDemoBtn) {
+    seedDemoBtn.addEventListener('click', function() {
+      if (!confirm('Load realistic sample demo appointments and client records for checking?')) return;
+      toast('Loading sample appointments…', 'info');
+      gasRun('demo.seed', {}).then(function(res) {
+        toast((res && res.message) || 'Sample appointments loaded successfully!', 'success');
+        const h = window.location.hash.replace('#', '') || 'calendar';
+        switchView(h);
+        loadMonth().then(loadSlots);
+      }).catch(function(err) {
+        toast(err.message || 'Failed to seed sample appointments.', 'danger');
+      });
+    });
+  }
+
+  // Init Boot
+  const initHash = window.location.hash.replace('#', '') || 'calendar';
+  switchView(initHash);
+  loadServices().then(function() {
+    return loadMonth();
+  }).then(loadSlots);
+
+})();
+</script>
+<!-- SHARED: ui/inbox.js (edit shared/ui/inbox.js, then run: npm run shared:sync) -->
+<script id="akc-inbox">
+/* AKcelerateHQ in-app inbox: a bell in the page header with the signed-in person's notifications.
+   Shared by every kit app. Edit it only here (shared/ui/inbox.js), then run: npm run shared:sync.
+
+   Server side: the shared Notifications module. Routes notifications.list and notifications.markRead (role
+   "customer" and up; everyone only ever sees their own rows). Daily digests, follow-up reminders and every
+   NotificationsModule.notify() call land here, as well as in e-mail.
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in with textContent only, never as markup.
+   - It mounts itself (a page needs no markup for it) and stays hidden for a visitor without a role. */
+(function () {
+  'use strict';
+  if (window.AKC_INBOX) return; // one inbox per page
+
+  var POLL_MS = 5 * 60 * 1000;
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var state = { show: 'unread', items: [], unread: 0, open: false, mounted: false, loading: false, view: 'list', prefs: null };
+  var el = {};
+  /** The events a person can choose channels for (NotificationsModule.EVENTS on the server). WhatsApp is not offered:
+      the server stores that preference but does not send by WhatsApp. */
+  var EVENT_LABELS = {
+    followup: 'Follow-ups and daily digests', approval: 'Approvals needed', booking: 'New bookings',
+    payment: 'Payments received', lowStock: 'Low stock', jobFailed: 'Background job failures'
+  };
+  var CHANNELS = [['inapp', 'In app'], ['email', 'E-mail']];
+
+  var CSS = [
+    '.akc-inbox{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-inbox.akc-floating{position:fixed;top:12px;right:16px;z-index:1000;margin:0}',
+    '.akc-inbox-btn{position:relative;width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);' +
+      'background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;' +
+      'display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-inbox-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-inbox-btn:focus-visible,.akc-inbox-panel button:focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-inbox-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;' +
+      'background:#e11d48;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}',
+    '.akc-inbox-badge[hidden]{display:none}',
+    // Fixed and attached to the body (not the header): a header's stacking context would let later page content
+    // (KPI tiles with their own stacking) paint over the panel. open() places it under the bell.
+    '.akc-inbox-panel{position:fixed;top:64px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);' +
+      'display:flex;flex-direction:column;background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);' +
+      'border:1px solid var(--ak-line,#e3e8f2);border-radius:var(--ak-radius,16px);overflow:hidden;z-index:10000;text-align:left;' +
+      'box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));font-size:14px}',
+    '.akc-inbox-panel[hidden]{display:none}',
+    '.akc-inbox-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-inbox-head strong{flex:1;font-size:15px}',
+    '.akc-inbox-seg{display:inline-flex;border:1px solid var(--ak-line,#e3e8f2);border-radius:999px;overflow:hidden}',
+    '.akc-inbox-seg button{border:0;background:transparent;color:inherit;padding:4px 10px;font-size:12px;cursor:pointer}',
+    '.akc-inbox-seg button[aria-pressed="true"]{background:var(--ak-brand-soft,#eef2ff);color:var(--ak-brand-strong,#4338ca);font-weight:600}',
+    '.akc-inbox-all{border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);font-size:12px;cursor:pointer;padding:4px 2px}',
+    '.akc-inbox-all[disabled]{opacity:.45;cursor:default}',
+    '.akc-inbox-list{overflow:auto;flex:1}',
+    '.akc-inbox-item{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;width:100%;padding:12px 14px;border:0;' +
+      'border-bottom:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}',
+    '.akc-inbox-item:hover{background:var(--ak-surface-2,#f7f8fc)}',
+    '.akc-inbox-item.akc-unread{background:var(--ak-brand-soft,#eef2ff)}',
+    '.akc-inbox-dot{width:8px;height:8px;margin-top:6px;border-radius:999px;background:var(--ak-brand,#4f46e5)}',
+    '.akc-inbox-item:not(.akc-unread) .akc-inbox-dot{visibility:hidden}',
+    '.akc-inbox-title{font-weight:600}',
+    '.akc-inbox-body{margin-top:2px;color:var(--ak-ink-2,#334155);white-space:pre-line;max-height:12em;overflow:auto;font-size:13px}',
+    '.akc-inbox-time{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-note{padding:22px 16px;text-align:center;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-note button{margin-left:6px;border:0;background:transparent;color:var(--ak-brand-strong,#4338ca);cursor:pointer;font:inherit;text-decoration:underline}',
+    '.akc-inbox-gear{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:16px;cursor:pointer;padding:2px 4px;line-height:1}',
+    '.akc-inbox-gear[aria-pressed="true"]{color:var(--ak-brand-strong,#4338ca)}',
+    '.akc-inbox-prefs{padding:10px 14px 14px}',
+    '.akc-inbox-prefs table{width:100%;border-collapse:collapse;font-size:13px}',
+    '.akc-inbox-prefs th,.akc-inbox-prefs td{padding:7px 4px;border-bottom:1px solid var(--ak-line,#e3e8f2);text-align:left}',
+    '.akc-inbox-prefs th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ak-muted,#64748b)}',
+    '.akc-inbox-prefs .akc-c{text-align:center;width:64px}',
+    '.akc-inbox-prefs input{width:16px;height:16px;accent-color:var(--ak-brand,#4f46e5);cursor:pointer}',
+    '.akc-inbox-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:12px}',
+    '.akc-inbox-actions span{flex:1;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-inbox-back{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-inbox-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}',
+    '.akc-inbox-save[disabled]{opacity:.6;cursor:default}',
+    '@media (prefers-reduced-motion:no-preference){.akc-inbox-panel{animation:akcInboxIn .14s ease-out}}',
+    '@keyframes akcInboxIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) resolve(res.data);
+        else reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  /** The page's boot data (body data-boot), or null when the page has none. */
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function ago(at) {
+    var t = new Date(at).getTime();
+    if (!isFinite(t)) return '';
+    var s = Math.round((Date.now() - t) / 1000);
+    if (60 > s) return 'just now';
+    var m = Math.round(s / 60);
+    if (60 > m) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (24 > h) return h + ' h ago';
+    var d = Math.round(h / 24);
+    if (2 > d) return 'yesterday';
+    if (7 > d) return d + ' days ago';
+    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function setUnread(n) {
+    state.unread = Math.max(0, n || 0);
+    if (!el.badge) return;
+    el.badge.textContent = state.unread > 99 ? '99+' : String(state.unread);
+    el.badge.hidden = state.unread === 0;
+    el.btn.setAttribute('aria-label', state.unread ? 'Notifications, ' + state.unread + ' unread' : 'Notifications');
+    if (el.all) el.all.disabled = state.unread === 0;
+  }
+
+  /** Follows a stored link: '#view' opens that view through the page's own navigation, https:// a new tab. */
+  function follow(link) {
+    var s = String(link || '');
+    if (!s) return;
+    if (s.charAt(0) === '#') {
+      var name = s.slice(1);
+      var safe = window.CSS && window.CSS.escape ? window.CSS.escape(name) : name.replace(/[^A-Za-z0-9_-]/g, '');
+      var nav = safe && document.querySelector('[data-view="' + safe + '"], [data-page="' + safe + '"], [data-tab="' + safe + '"]');
+      if (nav && typeof nav.click === 'function') nav.click();
+      else window.location.hash = s;
+      return;
+    }
+    if (/^https:\/\//i.test(s)) { window.open(s, '_blank', 'noopener'); return; }
+    var b = boot();
+    if (s.charAt(0) === '?' && b && b.baseUrl) window.open(b.baseUrl + s, '_top');
+  }
+
+  function note(text, retry) {
+    var n = node('div', 'akc-inbox-note', text);
+    if (retry) {
+      var again = node('button', '', 'Try again');
+      again.type = 'button';
+      again.addEventListener('click', retry);
+      n.appendChild(again);
+    }
+    el.list.replaceChildren(n);
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setView(view) {
+    state.view = view;
+    if (el.gear) el.gear.setAttribute('aria-pressed', String(view === 'prefs'));
+  }
+
+  /** Delivery preferences: which events reach this person in the app and by e-mail. */
+  function showPrefs() {
+    setView('prefs');
+    note('Loading…');
+    run('notifications.prefs.get').then(function (prefs) {
+      if (state.view !== 'prefs') return;
+      state.prefs = prefs || {};
+      renderPrefs('');
+    }, function (err) {
+      if (state.view === 'prefs') note('Could not load your preferences. ' + message(err), showPrefs);
+    });
+  }
+
+  function renderPrefs(status) {
+    var box = node('div', 'akc-inbox-prefs');
+    var table = node('table');
+    var head = node('tr');
+    head.appendChild(node('th', '', 'Notify me about'));
+    CHANNELS.forEach(function (c) { head.appendChild(node('th', 'akc-c', c[1])); });
+    var thead = node('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var body = node('tbody');
+    Object.keys(state.prefs).forEach(function (ev) {
+      var label = EVENT_LABELS[ev] || ev;
+      var tr = node('tr');
+      tr.appendChild(node('td', '', label));
+      CHANNELS.forEach(function (c) {
+        var td = node('td', 'akc-c');
+        var cb = node('input');
+        cb.type = 'checkbox';
+        cb.checked = !!(state.prefs[ev] && state.prefs[ev][c[0]]);
+        cb.setAttribute('data-ev', ev);
+        cb.setAttribute('data-ch', c[0]);
+        cb.setAttribute('aria-label', label + ': ' + c[1]);
+        td.appendChild(cb);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+    var actions = node('div', 'akc-inbox-actions');
+    actions.appendChild(node('span', '', status || 'E-mails go to the address you sign in with.'));
+    var back = node('button', 'akc-inbox-back', 'Back');
+    back.type = 'button';
+    back.addEventListener('click', load);
+    var save = node('button', 'akc-inbox-save', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function () { savePrefs(save); });
+    actions.appendChild(back);
+    actions.appendChild(save);
+    box.appendChild(actions);
+    el.list.replaceChildren(box);
+  }
+
+  function savePrefs(button) {
+    // The server stores every event and channel from what it is sent (a missing one means "off"), so send the whole
+    // set as loaded, with only the ticked boxes changed: the WhatsApp choice is kept as it was.
+    var next = JSON.parse(JSON.stringify(state.prefs || {}));
+    el.list.querySelectorAll('input[data-ev]').forEach(function (cb) {
+      var ev = cb.getAttribute('data-ev');
+      next[ev] = next[ev] || {};
+      next[ev][cb.getAttribute('data-ch')] = cb.checked;
+    });
+    button.disabled = true;
+    run('notifications.prefs.save', { prefs: next }).then(function (saved) {
+      state.prefs = saved || next;
+      if (state.view === 'prefs') renderPrefs('Saved.');
+    }, function (err) {
+      button.disabled = false;
+      if (state.view === 'prefs') renderPrefs('Not saved: ' + message(err));
+    });
+  }
+
+  function render() {
+    var shown = state.show === 'unread' ? state.items.filter(function (n) { return !n.readAt; }) : state.items;
+    if (!shown.length) {
+      note(state.show === 'unread' ? 'You are all caught up.' : 'No notifications yet.');
+      return;
+    }
+    el.list.replaceChildren.apply(el.list, shown.map(function (n) {
+      var item = node('button', 'akc-inbox-item' + (n.readAt ? '' : ' akc-unread'));
+      item.type = 'button';
+      var text = node('div');
+      text.appendChild(node('div', 'akc-inbox-title', n.title || 'Notification'));
+      if (n.body) text.appendChild(node('div', 'akc-inbox-body', n.body));
+      text.appendChild(node('div', 'akc-inbox-time', ago(n.at)));
+      item.appendChild(node('span', 'akc-inbox-dot'));
+      item.appendChild(text);
+      item.addEventListener('click', function () { openItem(n); });
+      return item;
+    }));
+  }
+
+  function load() {
+    setView('list');
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length) note('Loading…');
+    run('notifications.list', { show: state.show }).then(function (list) {
+      state.loading = false;
+      state.items = list || [];
+      if (state.show === 'unread') setUnread(state.items.length);
+      if (state.view === 'list') render();
+    }, function (err) {
+      state.loading = false;
+      if (state.view === 'list') note('Could not load notifications. ' + message(err), load);
+    });
+  }
+
+  function openItem(n) {
+    var unread = !n.readAt;
+    if (unread) {
+      n.readAt = new Date().toISOString();
+      setUnread(state.unread - 1);
+      render();
+      run('notifications.markRead', { ids: [n.id] }).then(function (res) {
+        if (res && typeof res.unread === 'number') setUnread(res.unread);
+      }, function () { refreshCount(); });
+    }
+    if (n.link) { close(); follow(n.link); }
+  }
+
+  function markAll() {
+    el.all.disabled = true;
+    run('notifications.markRead', { all: true }).then(function () {
+      state.items.forEach(function (n) { if (!n.readAt) n.readAt = new Date().toISOString(); });
+      setUnread(0);
+      if (state.view === 'list') render();
+    }, function (err) {
+      el.all.disabled = false;
+      setView('list');
+      note('Could not mark them as read. ' + message(err), markAll);
+    });
+  }
+
+  /** Puts the panel just under the bell, its right edge in line with the bell's, inside the window. */
+  function place() {
+    var r = el.btn.getBoundingClientRect();
+    el.panel.style.top = Math.round(r.bottom + 8) + 'px';
+    el.panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    place();
+    el.panel.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+    el.panel.focus();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.panel.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function setShow(show) {
+    state.show = show;
+    el.seg.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-show') === show)); });
+    state.items = [];
+    load();
+  }
+
+  function refreshCount() {
+    if (!state.mounted || state.open || document.visibilityState === 'hidden') return;
+    run('notifications.list', { show: 'unread' }).then(function (list) { setUnread((list || []).length); }, function () {});
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-inbox-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-inbox-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-inbox' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-inbox-ui'; // not 'akc-inbox': that is the id of this script's own block in the page
+
+    el.btn = node('button', 'akc-inbox-btn', '🔔');
+    el.btn.type = 'button';
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.setAttribute('aria-controls', 'akc-inbox-panel');
+    el.badge = node('span', 'akc-inbox-badge');
+    el.badge.setAttribute('aria-hidden', 'true');
+    el.btn.appendChild(el.badge);
+
+    el.panel = node('div', 'akc-inbox-panel');
+    el.panel.id = 'akc-inbox-panel';
+    el.panel.hidden = true;
+    el.panel.tabIndex = -1;
+    el.panel.setAttribute('role', 'dialog');
+    el.panel.setAttribute('aria-label', 'Notifications');
+    var head = node('div', 'akc-inbox-head');
+    head.appendChild(node('strong', '', 'Notifications'));
+    var seg = node('div', 'akc-inbox-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Show');
+    el.seg = [['unread', 'Unread'], ['all', 'All']].map(function (pair) {
+      var b = node('button', '', pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-show', pair[0]);
+      b.setAttribute('aria-pressed', String(pair[0] === state.show));
+      b.addEventListener('click', function () { setShow(pair[0]); });
+      seg.appendChild(b);
+      return b;
+    });
+    head.appendChild(seg);
+    el.all = node('button', 'akc-inbox-all', 'Mark all read');
+    el.all.type = 'button';
+    el.all.addEventListener('click', markAll);
+    head.appendChild(el.all);
+    el.gear = node('button', 'akc-inbox-gear', '⚙');
+    el.gear.type = 'button';
+    el.gear.setAttribute('aria-label', 'Notification preferences');
+    el.gear.setAttribute('aria-pressed', 'false');
+    el.gear.addEventListener('click', function () { if (state.view === 'prefs') load(); else showPrefs(); });
+    head.appendChild(el.gear);
+    el.list = node('div', 'akc-inbox-list');
+    el.list.setAttribute('aria-live', 'polite');
+    el.panel.appendChild(head);
+    el.panel.appendChild(el.list);
+
+    wrap.appendChild(el.btn);
+    (host ? (host.querySelector(ACTIONS) || host) : document.body).appendChild(wrap);
+    document.body.appendChild(el.panel);
+
+    el.btn.addEventListener('click', function () { if (state.open) close(); else open(); });
+    document.addEventListener('mousedown', function (e) {
+      if (state.open && !wrap.contains(e.target) && !el.panel.contains(e.target)) close();
+    });
+    window.addEventListener('resize', function () { if (state.open) place(); });
+    window.addEventListener('scroll', function () { if (state.open) place(); }, true);
+    document.addEventListener('keydown', function (e) {
+      if (state.open && e.key === 'Escape') { close(); el.btn.focus(); }
+    });
+    document.addEventListener('visibilitychange', refreshCount);
+    setInterval(refreshCount, POLL_MS);
+    state.mounted = true;
+  }
+
+  function start() {
+    var b = boot();
+    // Who is signed in: the boot data, or session.get on a page without it (that route never fails, so a visitor
+    // without a role costs one quiet call instead of a refused one).
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) {
+      if (!user || !user.role || user.role === 'none') return; // not signed in with a role
+      run('notifications.list', { show: 'unread' }).then(function (list) {
+        mount();
+        state.items = list || [];
+        setUnread(state.items.length);
+      }, function () { /* no inbox for this visitor: the app has no Notifications module */ });
+    });
+  }
+
+  window.AKC_INBOX = {
+    open: open,
+    close: close,
+    refresh: refreshCount,
+    status: function () { return { mounted: state.mounted, open: state.open, unread: state.unread }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/inbox.js -->
+<!-- SHARED: ui/settings.js (edit shared/ui/settings.js, then run: npm run shared:sync) -->
+<script id="akc-settings">
+/* AKcelerateHQ business settings: a header button, for admins only, that opens the business's own details: the name
+   its customers see, address, tax ID, e-mail sender and brand colour. Shared by every kit app. Edit it only here
+   (shared/ui/settings.js), then run: npm run shared:sync.
+
+   Server side: the shared Settings module (routes settings.get and settings.save, admin only). It validates every
+   value and keeps it in Script Properties; Branding, Messaging and businessName_() read them, so messages, e-mails
+   and documents use the new details at once. A page with its own screen for these settings turns the button off
+   with the body attribute data-akc-settings="off".
+   Other shared panels may add a button to the dialog's header: window.AKC_SETTINGS_LINKS.push({ label, title,
+   onClick }) (automations.js does, for phones, where the page header has no room for another button).
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text or as an input's value, never as markup.
+   - Only the fields the admin changed are sent: an untouched default (the app's name from its code, the brand
+     colour) is never frozen into a Script Property. */
+(function () {
+  'use strict';
+  if (window.AKC_SETTINGS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var FIELDS = [
+    { key: 'businessName', label: 'Business name', hint: 'What your customers see in messages, e-mails and documents.', type: 'text', max: 120, required: true },
+    { key: 'appName', label: 'App name', hint: 'The title of these pages and of the spreadsheet menu.', type: 'text', max: 60 },
+    { key: 'companyAddress', label: 'Address', type: 'textarea', max: 300 },
+    { key: 'taxId', label: 'GSTIN / tax ID', type: 'text', max: 40 },
+    { key: 'supportEmail', label: 'Support e-mail', hint: 'Where customers can write to you.', type: 'email' },
+    { key: 'senderName', label: 'E-mail sender name', hint: 'The name your e-mails come from.', type: 'text', max: 80 },
+    { key: 'replyTo', label: 'Reply-to e-mail', hint: 'Where replies to your e-mails go.', type: 'email' },
+    { key: 'brandColor', label: 'Brand colour', hint: 'Reload the page after saving to see it.', type: 'color' }
+  ];
+  var state = { mounted: false, open: false, loaded: {}, appName: '' };
+  var el = {};
+
+  var CSS = [
+    '.akc-settings{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-settings.akc-floating{position:fixed;top:12px;right:64px;z-index:1000;margin:0}',
+    '.akc-settings-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-settings-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-settings-btn:focus-visible,.akc-settings-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-settings-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-settings-backdrop[hidden]{display:none}',
+    '.akc-settings-dialog{width:min(560px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-settings-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-settings-links{display:flex;gap:6px;flex-wrap:wrap}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-settings-backdrop{justify-content:flex-start}}',
+    '.akc-settings-link{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-settings-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-settings-body{padding:14px 20px 4px}',
+    '.akc-settings-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-settings-field{margin-bottom:12px}',
+    '.akc-settings-field label{display:block;font-weight:600;margin-bottom:4px}',
+    '.akc-settings-field label b{color:#e11d48;font-weight:700}',
+    '.akc-settings-field input,.akc-settings-field textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--ak-line-strong,#cbd3e3);' +
+      'border-radius:10px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-settings-field textarea{min-height:64px;resize:vertical}',
+    '.akc-settings-field input[type="color"]{width:72px;height:38px;padding:3px;cursor:pointer}',
+    '.akc-settings-field .akc-hint{margin-top:3px;color:var(--ak-muted,#64748b);font-size:12px}',
+    '.akc-settings-field .akc-error{margin-top:3px;color:#e11d48;font-size:12px}',
+    '.akc-settings-field .akc-error:empty{display:none}',
+    '.akc-settings-field.akc-invalid input,.akc-settings-field.akc-invalid textarea{border-color:#e11d48}',
+    '.akc-settings-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-settings-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}',
+    '.akc-settings-cancel{border:1px solid var(--ak-line,#e3e8f2);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}',
+    '.akc-settings-save{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit;font-weight:600}',
+    '.akc-settings-save[disabled]{opacity:.6;cursor:default}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data (errors keep their details). */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        var e = new Error((res && res.error && res.error.message) || 'Something went wrong.');
+        e.details = res && res.error && res.error.details;
+        reject(e);
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function message(err) {
+    return err && err.message ? err.message : '';
+  }
+
+  function setStatus(text) {
+    el.status.textContent = text || '';
+  }
+
+  function setBusy(busy) {
+    el.save.disabled = !!busy;
+  }
+
+  function clearErrors() {
+    FIELDS.forEach(function (f) {
+      f.error.textContent = '';
+      f.box.classList.remove('akc-invalid');
+    });
+  }
+
+  function showError(key, text) {
+    var f = FIELDS.filter(function (x) { return x.key === key; })[0];
+    if (!f) return;
+    f.error.textContent = String(text || 'Check this value.');
+    f.box.classList.add('akc-invalid');
+  }
+
+  /** The values as the form shows them. Until a business name is saved the server answers with the app's own name:
+      that is never offered as the business's name. */
+  function fill(values, appName) {
+    state.loaded = {};
+    FIELDS.forEach(function (f) {
+      var v = values && values[f.key];
+      v = v === null || v === undefined ? '' : String(v);
+      if (f.key === 'businessName' && v === appName) v = '';
+      if (f.type === 'color') v = /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '#4f46e5';
+      f.input.value = v;
+      state.loaded[f.key] = v;
+    });
+  }
+
+  /** The buttons other shared panels registered (window.AKC_SETTINGS_LINKS), read at each open. */
+  function renderLinks() {
+    el.links.replaceChildren();
+    (window.AKC_SETTINGS_LINKS || []).forEach(function (l) {
+      if (!l || typeof l.onClick !== 'function') return;
+      var b = node('button', 'akc-settings-link', l.label);
+      b.type = 'button';
+      if (l.title) b.title = l.title;
+      b.addEventListener('click', function () { close(); l.onClick(); });
+      el.links.appendChild(b);
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    renderLinks();
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    clearErrors();
+    setBusy(true);
+    setStatus('Loading…');
+    run('settings.get').then(function (res) {
+      if (!state.open) return;
+      state.appName = (res && res.brand && res.brand.appName) || '';
+      fill(res && res.values, state.appName);
+      setBusy(false);
+      setStatus('');
+      FIELDS[0].input.focus();
+    }, function (err) {
+      setStatus('Could not load the settings. ' + message(err));
+    });
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function save() {
+    clearErrors();
+    var values = {};
+    FIELDS.forEach(function (f) {
+      var v = f.type === 'color' ? f.input.value.toLowerCase() : f.input.value.trim();
+      if (v !== state.loaded[f.key]) values[f.key] = v;
+    });
+    var changed = Object.keys(values);
+    if (!changed.length) { setStatus('Nothing changed.'); return; }
+    if (Object.prototype.hasOwnProperty.call(values, 'businessName') && !values.businessName) {
+      showError('businessName', 'Required.');
+      setStatus('Please fix the highlighted field.');
+      return;
+    }
+    setBusy(true);
+    setStatus('Saving…');
+    run('settings.save', { values: values }).then(function (saved) {
+      if (values.appName) state.appName = values.appName;
+      fill(saved, state.appName || '');
+      // The server's answer gives back defaults for empty fields; what the admin typed is what the form keeps.
+      changed.forEach(function (k) {
+        var f = FIELDS.filter(function (x) { return x.key === k; })[0];
+        if (f && f.type !== 'color') { f.input.value = values[k]; state.loaded[k] = values[k]; }
+      });
+      setBusy(false);
+      setStatus(values.brandColor ? 'Saved. Reload the page to see the new colour.' : 'Saved. Messages, e-mails and documents use these details now.');
+    }, function (err) {
+      setBusy(false);
+      if (err && err.details && typeof err.details === 'object') Object.keys(err.details).forEach(function (k) { showError(k, err.details[k]); });
+      setStatus(message(err) || 'Not saved.');
+    });
+  }
+
+  function field(f) {
+    var box = node('div', 'akc-settings-field');
+    var id = 'akc-settings-' + f.key;
+    var label = node('label', '', f.label);
+    label.setAttribute('for', id);
+    if (f.required) { label.appendChild(document.createTextNode(' ')); label.appendChild(node('b', '', '*')); }
+    var input = node(f.type === 'textarea' ? 'textarea' : 'input');
+    input.id = id;
+    input.name = f.key;
+    if (f.type !== 'textarea') input.type = f.type === 'color' ? 'color' : f.type === 'email' ? 'email' : 'text';
+    if (f.max) input.maxLength = f.max;
+    if (f.required) input.setAttribute('aria-required', 'true');
+    if (f.key === 'businessName') input.placeholder = 'Your business name';
+    var error = node('div', 'akc-error');
+    error.id = id + '-error';
+    error.setAttribute('aria-live', 'polite');
+    var described = [error.id];
+    box.appendChild(label);
+    box.appendChild(input);
+    if (f.hint) {
+      var hint = node('div', 'akc-hint', f.hint);
+      hint.id = id + '-hint';
+      described.unshift(hint.id);
+      box.appendChild(hint);
+    }
+    box.appendChild(error);
+    input.setAttribute('aria-describedby', described.join(' '));
+    f.box = box;
+    f.input = input;
+    f.error = error;
+    return box;
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-settings-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-settings-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    var wrap = node('div', 'akc-settings' + (host ? '' : ' akc-floating'));
+    wrap.id = 'akc-settings-ui'; // not 'akc-settings': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-settings-btn', '⚙');
+    el.btn.type = 'button';
+    el.btn.title = 'Business settings';
+    el.btn.setAttribute('aria-label', 'Business settings');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var bell = document.getElementById('akc-inbox-ui');
+    if (bell && bell.parentNode === parent) parent.insertBefore(wrap, bell);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-settings-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('form', 'akc-settings-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-settings-title');
+    dialog.noValidate = true;
+    var head = node('div', 'akc-settings-head');
+    var title = node('h2', '', 'Business settings');
+    title.id = 'akc-settings-title';
+    var x = node('button', 'akc-settings-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    el.links = node('div', 'akc-settings-links');
+    head.appendChild(title);
+    head.appendChild(el.links);
+    head.appendChild(x);
+    var body = node('div', 'akc-settings-body');
+    body.appendChild(node('p', 'akc-settings-intro', 'Your own details: your customers see these in messages, e-mails and documents.'));
+    FIELDS.forEach(function (f) { body.appendChild(field(f)); });
+    var foot = node('div', 'akc-settings-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var cancel = node('button', 'akc-settings-cancel', 'Close');
+    cancel.type = 'button';
+    cancel.addEventListener('click', close);
+    el.save = node('button', 'akc-settings-save', 'Save');
+    el.save.type = 'submit';
+    foot.appendChild(el.status);
+    foot.appendChild(cancel);
+    foot.appendChild(el.save);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    dialog.addEventListener('submit', function (e) { e.preventDefault(); save(); });
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-settings') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_SETTINGS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/settings.js -->
+<!-- SHARED: ui/automations.js (edit shared/ui/automations.js, then run: npm run shared:sync) -->
+<script id="akc-automations">
+/* AKcelerateHQ automations: a header button (⚡), for admins only, that shows the jobs the app does by itself
+   (briefings, reminders, monthly routines) and lets the admin turn each one on or off, choose its time, run it now
+   and see what happened last time; with Google's limits for the account and how the app stays within them.
+   Shared by every kit app. Edit it only here (shared/ui/automations.js), then run: npm run shared:sync.
+
+   Server side: Automations in shared/kit/core/Triggers.gs (routes automations.list, .save, .run, .scheduler; admin
+   only). Every automation runs inside one hourly trigger (runAutomations), so turning more on never uses more of
+   Google's 20 triggers per person per app. A page with its own automations screen turns the button off with the
+   body attribute data-akc-automations="off".
+
+   Rules for this file:
+   - Never write the less-than character, not even in a comment. The page is an Apps Script template (where it
+     opens a scriptlet) and the preview builder looks for tags in the page. Compare with the operands swapped.
+   - Text from the server goes in as text, never as markup.
+   - Nothing is asked of the server until the admin opens the panel. */
+(function () {
+  'use strict';
+  if (window.AKC_AUTOMATIONS) return; // one per page
+
+  var HEADERS = ['.top-header', '.app-header', '.topbar', 'header.top', '.top', 'header'];
+  var ACTIONS = '.top-right, .header-actions, .top-actions, .header-right';
+  var WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var AUDIENCE = { team: 'For your team', customers: 'Reaches your customers', data: 'Updates your records' };
+  var state = { mounted: false, open: false, data: null, busy: false };
+  var el = {};
+
+  var CSS = [
+    '.akc-auto{position:relative;display:inline-flex;align-items:center;margin-left:8px;flex:0 0 auto}',
+    '.akc-auto.akc-floating{position:fixed;top:12px;right:116px;z-index:1000;margin:0}',
+    '@media (max-width:640px){.akc-auto.akc-auto-compact{display:none}}', // on a phone: ⚡ Automations in the settings dialog
+    '.akc-auto-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);' +
+      'color:var(--ak-ink,#0b1220);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+      'padding:0;box-shadow:var(--ak-shadow-1,0 1px 2px rgba(16,24,40,.06))}',
+    '.akc-auto-btn:hover{border-color:var(--ak-brand-line,#c7d2fe)}',
+    '.akc-auto-btn:focus-visible,.akc-auto-dialog :focus-visible{outline:2px solid var(--ak-brand,#4f46e5);outline-offset:2px}',
+    '.akc-auto-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(8,12,28,.48);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}',
+    '.akc-auto-backdrop[hidden]{display:none}',
+    // A page wider than the phone widens this fixed backdrop too: on a phone the dialog keeps to the screen's left edge.
+    '@media (max-width:640px){.akc-auto-backdrop{justify-content:flex-start}}',
+    '.akc-auto-dialog{width:min(720px,100%,calc(100vw - 24px));background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border:1px solid var(--ak-line,#e3e8f2);' +
+      'border-radius:var(--ak-radius,16px);box-shadow:var(--ak-shadow-3,0 28px 70px -18px rgba(8,12,28,.45));text-align:left;font-size:14px}',
+    '.akc-auto-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-head h2{flex:1;margin:0;font-size:17px}',
+    '.akc-auto-x{border:0;background:transparent;color:var(--ak-muted,#64748b);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.akc-auto-body{padding:14px 20px 6px}',
+    '.akc-auto-intro{margin:0 0 12px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-sched{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:12px;' +
+      'background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-sched.akc-on{border-color:#86efac;background:#f0fdf4;color:#14532d}',
+    '.akc-auto-sched span{flex:1;min-width:220px}',
+    '.akc-auto-item{border:1px solid var(--ak-line,#e3e8f2);border-radius:12px;padding:10px 12px;margin-bottom:10px}',
+    '.akc-auto-item.akc-off{opacity:.72}',
+    '.akc-auto-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.akc-auto-top label{font-weight:650;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:200px}',
+    '.akc-auto-top input[type="checkbox"]{width:18px;height:18px;cursor:pointer}',
+    '.akc-auto-chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--ak-surface-2,#eef2ff);color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-chip.akc-customers{background:#fff1f2;color:#be123c}',
+    '.akc-auto-desc{margin:6px 0;color:var(--ak-ink-2,#334155);font-size:13px}',
+    '.akc-auto-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}',
+    '.akc-auto-ctl select{padding:5px 8px;border:1px solid var(--ak-line-strong,#cbd3e3);border-radius:8px;background:var(--ak-surface,#fff);color:inherit;font:inherit}',
+    '.akc-auto-last{flex:1;min-width:180px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-last.akc-failed{color:#be123c}',
+    '.akc-auto-next{margin-top:4px;color:var(--ak-muted,#64748b);font-size:12.5px}',
+    '.akc-auto-run,.akc-auto-sched button,.akc-auto-close{border:1px solid var(--ak-line,#e3e8f2);background:var(--ak-surface,#fff);color:var(--ak-ink,#0b1220);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}',
+    '.akc-auto-sched button.akc-primary{border:0;background:var(--ak-brand-strong,#4338ca);color:#fff;font-weight:600}',
+    '.akc-auto-run[disabled],.akc-auto-sched button[disabled]{opacity:.6;cursor:default}',
+    '.akc-auto-limits{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--ak-surface-2,#f6f8fc);border:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-limits h3{margin:0 0 8px;font-size:14px}',
+    '.akc-auto-limits ul{margin:0;padding-left:18px}',
+    '.akc-auto-limits li{margin-bottom:7px;font-size:13px;color:var(--ak-ink-2,#334155)}',
+    '.akc-auto-meter{height:6px;border-radius:999px;background:var(--ak-line,#e3e8f2);overflow:hidden;margin-top:4px;max-width:320px}',
+    '.akc-auto-meter i{display:block;height:100%;background:var(--ak-brand,#4f46e5)}',
+    '.akc-auto-meter.akc-high i{background:#e11d48}',
+    '.akc-auto-foot{display:flex;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--ak-line,#e3e8f2)}',
+    '.akc-auto-foot span{flex:1;color:var(--ak-muted,#64748b);font-size:13px}'
+  ].join('\n');
+
+  /** One server route through the page's google.script.run, as a promise of its data. */
+  function run(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var r = window.google && window.google.script && window.google.script.run;
+      if (!r) { reject(new Error('Not connected to the server.')); return; }
+      r.withSuccessHandler(function (res) {
+        if (res && res.ok) { resolve(res.data); return; }
+        reject(new Error((res && res.error && res.error.message) || 'Something went wrong.'));
+      }).withFailureHandler(function (err) {
+        reject(err instanceof Error ? err : new Error(String(err && err.message || err)));
+      }).api(action, payload || {});
+    });
+  }
+
+  function boot() {
+    try {
+      var raw = document.body && document.body.getAttribute('data-boot');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function two(n) { return (n > 9 ? '' : '0') + n; }
+
+  function setStatus(text) { el.status.textContent = text || ''; }
+
+  function minutes(ms) { return Math.round((Number(ms) || 0) / 60000); }
+
+  /** "19 Nov, 08:03" from an ISO time, on the viewer's clock (the server records instants). */
+  function when(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  function lastLine(a) {
+    var l = a.last;
+    var m = a.lastManual;
+    var newest = l && m ? (m.at > l.at ? m : l) : (l || m);
+    if (!newest) return { text: 'Not run yet.', failed: false };
+    return { text: 'Last run ' + when(newest.at) + (newest.by === 'manual' ? ' (by hand)' : '') + ': ' + (newest.summary || 'Done'), failed: newest.ok === false };
+  }
+
+  function select(options, value, label) {
+    var s = node('select');
+    s.setAttribute('aria-label', label);
+    options.forEach(function (o) {
+      var opt = node('option', '', o[1]);
+      opt.value = String(o[0]);
+      if (String(o[0]) === String(value)) opt.selected = true;
+      s.appendChild(opt);
+    });
+    return s;
+  }
+
+  function save(id, change) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus('Saving…');
+    var payload = { id: id };
+    Object.keys(change).forEach(function (k) { payload[k] = change[k]; });
+    run('automations.save', payload).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(data && data.scheduler && data.scheduler.on ? 'Saved.' : 'Saved. Automations are off: turn them on above to let them run by themselves.');
+    }, function (err) {
+      state.busy = false;
+      setStatus('Not saved. ' + (err && err.message || ''));
+      load();
+    });
+  }
+
+  function runNow(a, button) {
+    if (state.busy) return;
+    if (a.audience === 'customers' && !window.confirm('Run "' + a.title + '" now? It sends messages to your customers.')) return;
+    state.busy = true;
+    button.disabled = true;
+    setStatus('Running "' + a.title + '"…');
+    run('automations.run', { id: a.id }).then(function (res) {
+      state.busy = false;
+      render(res.list);
+      setStatus(a.title + ': ' + ((res.result && res.result.summary) || 'Done'));
+    }, function (err) {
+      state.busy = false;
+      button.disabled = false;
+      setStatus('Did not run. ' + (err && err.message || ''));
+    });
+  }
+
+  function setScheduler(on) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus(on ? 'Turning automations on…' : 'Pausing automations…');
+    run('automations.scheduler', { on: on }).then(function (data) {
+      state.busy = false;
+      render(data);
+      setStatus(on ? 'Automations are on: the app checks every hour for what is due.' : 'Automations are paused.');
+    }, function (err) {
+      state.busy = false;
+      setStatus((err && err.message) || 'That did not work.');
+    });
+  }
+
+  function timeControls(a, ctl) {
+    if (a.schedule === 'weekly') {
+      ctl.appendChild(node('span', '', 'Every'));
+      var wd = select([1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, WEEKDAYS[d]]; }), a.day, 'Day of the week');
+      wd.addEventListener('change', function () { save(a.id, { day: Number(wd.value) }); });
+      ctl.appendChild(wd);
+    } else if (a.schedule === 'monthly') {
+      ctl.appendChild(node('span', '', 'On day'));
+      var days = [];
+      for (var d = 1; 28 >= d; d++) days.push([d, String(d)]);
+      var md = select(days, a.day, 'Day of the month');
+      md.addEventListener('change', function () { save(a.id, { day: Number(md.value) }); });
+      ctl.appendChild(md);
+    } else {
+      ctl.appendChild(node('span', '', 'Every day'));
+    }
+    ctl.appendChild(node('span', '', 'at'));
+    var hours = [];
+    for (var h = 0; 23 >= h; h++) hours.push([h, two(h) + ':00']);
+    var hs = select(hours, a.hour, 'Hour');
+    hs.addEventListener('change', function () { save(a.id, { hour: Number(hs.value) }); });
+    ctl.appendChild(hs);
+  }
+
+  function item(a) {
+    var box = node('div', 'akc-auto-item' + (a.on ? '' : ' akc-off'));
+    box.setAttribute('data-automation', a.id);
+    var top = node('div', 'akc-auto-top');
+    var label = node('label');
+    var check = node('input');
+    check.type = 'checkbox';
+    check.checked = !!a.on;
+    check.disabled = !!a.system;
+    check.setAttribute('aria-label', 'Run "' + a.title + '" by itself');
+    check.addEventListener('change', function () { save(a.id, { on: check.checked }); });
+    label.appendChild(check);
+    label.appendChild(document.createTextNode(a.title));
+    top.appendChild(label);
+    top.appendChild(node('span', 'akc-auto-chip' + (a.audience === 'customers' ? ' akc-customers' : ''), AUDIENCE[a.audience] || AUDIENCE.team));
+    box.appendChild(top);
+    if (a.description) box.appendChild(node('p', 'akc-auto-desc', a.description));
+
+    var ctl = node('div', 'akc-auto-ctl');
+    if (a.system || a.schedule === 'hourly') ctl.appendChild(node('span', '', a.when));
+    else timeControls(a, ctl);
+    var last = lastLine(a);
+    ctl.appendChild(node('span', 'akc-auto-last' + (last.failed ? ' akc-failed' : ''), last.text));
+    var go = node('button', 'akc-auto-run', 'Run now');
+    go.type = 'button';
+    go.addEventListener('click', function () { runNow(a, go); });
+    ctl.appendChild(go);
+    box.appendChild(ctl);
+    if (a.next) box.appendChild(node('div', 'akc-auto-next', a.next));
+    return box;
+  }
+
+  function meter(used, max) {
+    var m = node('div', 'akc-auto-meter' + (max && used / max * 100 >= 80 ? ' akc-high' : ''));
+    var fill = node('i');
+    fill.style.width = Math.min(100, max ? Math.round(used / max * 100) : 0) + '%';
+    m.appendChild(fill);
+    return m;
+  }
+
+  function limits(l) {
+    var box = node('div', 'akc-auto-limits');
+    box.appendChild(node('h3', '', 'Google\'s limits, and how this app stays within them'));
+    var ul = node('ul');
+    function li(text, used, max) {
+      var x = node('li', '', text);
+      if (max) x.appendChild(meter(used, max));
+      ul.appendChild(x);
+    }
+    li('Triggers: ' + l.triggersUsed + ' of ' + l.triggersMax + ' used by this app on your account. Every automation above runs inside one hourly check, so turning more of them on uses no more triggers.', l.triggersUsed, l.triggersMax);
+    li('Run time today: this app\'s automations ran ' + minutes(l.runtimeUsedMs) + ' minutes. Google allows ' + (l.gmail ? 'your Gmail account' : 'a free Google account') + ' 90 minutes a day' +
+      (l.gmail ? '' : ' (6 hours on Google Workspace)') + ' for all its apps and scripts together. If this app nears 90, automations wait until tomorrow; housekeeping still runs.', minutes(l.runtimeUsedMs), minutes(l.runtimeLimitMs));
+    if (l.emailsLeft !== null && l.emailsLeft !== undefined) {
+      li('E-mails left today: ' + l.emailsLeft + ' (Google allows about 100 a day on a free account, 1,500 on Google Workspace, for all your apps together). Briefings and reminders sent by e-mail count; notifications inside the app do not. Each person can keep these in the app only: bell, then preferences, "Follow-ups and daily digests".');
+    }
+    li('One run stops after ' + l.runMaxMinutes + ' minutes. Automations that do not fit run at the next hourly check.');
+    li('Times are a window, not a minute: Google runs the hourly check at a minute of its choosing, so an automation set for 08:00 runs between 08:00 and 09:00.');
+    li('Good habits: turn on what your team reads; keep monthly jobs at a quiet hour; several AKcelerateHQ apps on one Gmail account share these limits (a Google Workspace account has larger ones).');
+    box.appendChild(ul);
+    return box;
+  }
+
+  function schedulerBanner(data) {
+    var s = data.scheduler || {};
+    var box = node('div', 'akc-auto-sched' + (s.on ? ' akc-on' : ''));
+    var text;
+    if (s.on) {
+      text = 'Automations are on. The app checks every hour (' + (data.timeZone || 'your time zone') + ' time) for what is due.' +
+        (s.lastCheck ? ' Last check: ' + when(s.lastCheck) + '.' : ' The first check runs within the hour.');
+    } else if (s.installed) {
+      text = 'Automations are paused: nothing below runs by itself (housekeeping still does).';
+    } else {
+      text = 'Automations are not running yet: the hourly check is not set up for this app. Turning them on sets it up (it uses 1 of Google\'s 20 triggers).';
+    }
+    box.appendChild(node('span', '', text));
+    var toggle = node('button', s.on ? '' : 'akc-primary', s.on ? 'Pause all' : 'Turn on');
+    toggle.type = 'button';
+    toggle.addEventListener('click', function () { setScheduler(!s.on); });
+    box.appendChild(toggle);
+    return box;
+  }
+
+  function render(data) {
+    if (!data) return;
+    state.data = data;
+    el.list.replaceChildren();
+    el.list.appendChild(schedulerBanner(data));
+    (data.automations || []).forEach(function (a) { el.list.appendChild(item(a)); });
+    if (data.limits) el.list.appendChild(limits(data.limits));
+  }
+
+  function load() {
+    setStatus('Loading…');
+    return run('automations.list').then(function (data) {
+      if (!state.open) return;
+      render(data);
+      setStatus('');
+    }, function (err) {
+      setStatus('Could not load the automations. ' + (err && err.message || ''));
+    });
+  }
+
+  function open() {
+    if (!state.mounted || state.open) return;
+    state.open = true;
+    el.backdrop.hidden = false;
+    el.btn.setAttribute('aria-expanded', 'true');
+    load();
+  }
+
+  function close() {
+    if (!state.open) return;
+    state.open = false;
+    el.backdrop.hidden = true;
+    el.btn.setAttribute('aria-expanded', 'false');
+    el.btn.focus();
+  }
+
+  function mount() {
+    if (state.mounted) return;
+    if (!document.getElementById('akc-automations-style')) {
+      var style = node('style', '', CSS);
+      style.id = 'akc-automations-style';
+      document.head.appendChild(style);
+    }
+    var host = null;
+    for (var i = 0; HEADERS.length > i && !host; i++) host = document.querySelector(HEADERS[i]);
+    // On a phone the header has no room for another button: with the shared settings on this page, ⚡ moves into
+    // the settings dialog (shared/ui/settings.js reads window.AKC_SETTINGS_LINKS when it opens).
+    var viaSettings = document.body.getAttribute('data-akc-settings') !== 'off';
+    if (viaSettings) {
+      window.AKC_SETTINGS_LINKS = window.AKC_SETTINGS_LINKS || [];
+      window.AKC_SETTINGS_LINKS.push({ label: '⚡ Automations', title: 'What the app does by itself', onClick: open });
+    }
+    var wrap = node('div', 'akc-auto' + (host ? '' : ' akc-floating') + (viaSettings ? ' akc-auto-compact' : ''));
+    wrap.id = 'akc-automations-ui'; // not 'akc-automations': that is the id of this script's own block in the page
+    el.btn = node('button', 'akc-auto-btn', '⚡');
+    el.btn.type = 'button';
+    el.btn.title = 'Automations';
+    el.btn.setAttribute('aria-label', 'Automations');
+    el.btn.setAttribute('aria-haspopup', 'dialog');
+    el.btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(el.btn);
+    var parent = host ? (host.querySelector(ACTIONS) || host) : document.body;
+    var before = document.getElementById('akc-settings-ui') || document.getElementById('akc-inbox-ui');
+    if (before && before.parentNode === parent) parent.insertBefore(wrap, before);
+    else parent.appendChild(wrap);
+
+    el.backdrop = node('div', 'akc-auto-backdrop');
+    el.backdrop.hidden = true;
+    var dialog = node('div', 'akc-auto-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'akc-automations-title');
+    var head = node('div', 'akc-auto-head');
+    var title = node('h2', '', 'Automations');
+    title.id = 'akc-automations-title';
+    var x = node('button', 'akc-auto-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    head.appendChild(title);
+    head.appendChild(x);
+    var body = node('div', 'akc-auto-body');
+    body.appendChild(node('p', 'akc-auto-intro', 'What this app does by itself: briefings for your team, reminders, monthly routines. Choose which ones run, and when. Ones that reach your customers stay off until you turn them on.'));
+    el.list = node('div');
+    body.appendChild(el.list);
+    var foot = node('div', 'akc-auto-foot');
+    el.status = node('span');
+    el.status.setAttribute('aria-live', 'polite');
+    var done = node('button', 'akc-auto-close', 'Close');
+    done.type = 'button';
+    done.addEventListener('click', close);
+    foot.appendChild(el.status);
+    foot.appendChild(done);
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(foot);
+    el.backdrop.appendChild(dialog);
+    document.body.appendChild(el.backdrop);
+
+    el.btn.addEventListener('click', open);
+    el.backdrop.addEventListener('mousedown', function (e) { if (e.target === el.backdrop) close(); });
+    document.addEventListener('keydown', function (e) { if (state.open && e.key === 'Escape') close(); });
+    state.mounted = true;
+  }
+
+  function start() {
+    if (document.body && document.body.getAttribute('data-akc-automations') === 'off') return; // the page has its own screen
+    var b = boot();
+    var who = b ? Promise.resolve(b.user || null) : run('session.get').then(null, function () { return null; });
+    who.then(function (user) { if (user && user.role === 'admin') mount(); });
+  }
+
+  window.AKC_AUTOMATIONS = {
+    open: open,
+    close: close,
+    status: function () { return { mounted: state.mounted, open: state.open, loaded: !!state.data }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<!-- /SHARED: ui/automations.js -->
+</body>
+</html>
+

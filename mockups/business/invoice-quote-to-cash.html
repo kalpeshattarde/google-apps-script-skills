@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kit-root" content="../../">
+  <title>Quote to cash</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <style>
+    .qtc-main { padding: 24px; max-width: 1400px; margin: auto; }
+    .qtc-heading, .qtc-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+    .qtc-heading h1 { margin-bottom: 4px; }
+    .qtc-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+    .qtc-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .qtc-card h2 { font-size: 18px; margin: 0 0 14px; }
+    .qtc-value { font-size: 25px; font-weight: 700; letter-spacing: -0.03em; margin-top: 8px; overflow-wrap: anywhere; }
+    .qtc-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; margin: 20px 0; }
+    .qtc-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+    .qtc-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
+    .qtc-main input:not([type=checkbox]), .qtc-main select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+    .qtc-line { display: grid; grid-template-columns: 2fr 1fr .7fr 1fr 1fr auto; gap: 10px; align-items: end; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .qtc-line label { display: grid; gap: 5px; font-size: 12px; min-width: 0; }
+    .qtc-line button { align-self: end; }
+    .qtc-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--border); padding: 14px 0; }
+    .qtc-row > div { min-width: 0; overflow-wrap: anywhere; }
+    .qtc-row .qtc-actions { justify-content: flex-end; }
+    .qtc-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .qtc-status { padding: 3px 8px; background: var(--surface-2); border-radius: 5px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .qtc-section { margin-top: 20px; }
+    .qtc-notice { padding: 12px 16px; border-left: 3px solid var(--primary); background: var(--surface-2); border-radius: 4px; }
+    #qtc-message { margin: 12px 0; min-height: 20px; overflow-wrap: anywhere; }
+    #qtc-message[data-error=true] { color: var(--danger); }
+    .qtc-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+    .qtc-main summary { cursor: pointer; font-weight: 650; }
+    .qtc-main :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+    .qtc-aging { width: 100%; border-collapse: collapse; }
+    .qtc-aging th, .qtc-aging td { padding: 10px 4px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; }
+    @media (max-width: 700px) { .qtc-main { padding: 14px; } .qtc-grid, .qtc-kpis, .qtc-fields { grid-template-columns: 1fr; } .qtc-line { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qtc-row { align-items: flex-start; flex-direction: column; } .qtc-row .qtc-actions { justify-content: flex-start; } }
+  </style>
+</head>
+<body>
+<main id="main" class="qtc-main">
+  <header class="qtc-heading"><div><p class="qtc-meta">DAY 06 / BUSINESS OPERATIONS</p><h1>Quote to cash</h1><p class="muted">From a reviewed quote to a clear payment ledger.</p></div><button type="button" class="btn" id="qtc-refresh">Refresh</button></header>
+  <p id="qtc-message" role="status" aria-live="polite">Loading workspace…</p>
+  <div class="qtc-kpis" id="qtc-kpis"></div>
+  <p class="qtc-notice">Choose the tax treatment and rates for this supply. Review the invoice particulars before sending; GST filing and e-invoice registration are separate.</p>
+  <details class="qtc-card qtc-section" id="qtc-composer">
+    <summary>Create a quote</summary>
+    <form id="qtc-quote-form">
+      <div class="qtc-fields">
+        <label>Customer name<input name="customerName" required maxlength="120"></label>
+        <label>Customer address<input name="customerAddress" required maxlength="400"></label>
+        <label>Customer tax ID (optional)<input name="customerTaxId" maxlength="30"></label>
+        <label>Place of supply<input name="placeOfSupply" required maxlength="100" placeholder="Reviewed state / union territory"></label>
+        <label>Reference (optional)<input name="reference" maxlength="120"></label>
+        <label>Tax treatment<select name="taxMode" required><option value="">Choose treatment</option><option value="INTRA_SGST">CGST + SGST</option><option value="INTRA_UTGST">CGST + UTGST</option><option value="INTER">IGST</option><option value="NONE">No GST (0% input)</option></select></label>
+      </div>
+      <div id="qtc-lines"></div>
+      <div class="qtc-actions qtc-section"><button type="button" class="btn" id="qtc-add-line">Add line</button><div class="qtc-actions"><button type="button" class="btn" id="qtc-preview">Calculate</button><button type="submit" class="btn btn-primary" id="qtc-save">Save draft quote</button></div></div>
+      <p id="qtc-calculation" aria-live="polite" class="qtc-meta">Enter unit prices in INR. Quantities are whole units.</p>
+    </form>
+  </details>
+  <div class="qtc-grid">
+    <section class="qtc-card" aria-labelledby="qtc-quotes-title"><h2 id="qtc-quotes-title">Quotes</h2><div class="qtc-fields"><label>Invoice due date<input type="date" id="qtc-due-date" required></label></div><label class="qtc-check"><input type="checkbox" id="qtc-reviewed">I have reviewed tax treatment, rates and invoice details.</label><div id="qtc-quotes" aria-live="polite"></div></section>
+    <section class="qtc-card" aria-labelledby="qtc-aging-title"><h2 id="qtc-aging-title">Outstanding by age</h2><p class="qtc-meta">Calendar days after due date. Paid invoices are excluded.</p><div id="qtc-aging"></div></section>
+  </div>
+  <section class="qtc-card qtc-section" aria-labelledby="qtc-invoices-title"><div class="qtc-heading"><h2 id="qtc-invoices-title">Invoices &amp; collections</h2><label>Show <select id="qtc-status-filter"><option value="ALL">All invoices</option><option value="OPEN">Outstanding</option><option value="PAID">Paid</option></select></label></div><div id="qtc-invoices" aria-live="polite"></div></section>
+  <section class="qtc-card qtc-section" aria-labelledby="qtc-receipts-title"><h2 id="qtc-receipts-title">Record a payment</h2><form id="qtc-receipt-form"><div class="qtc-fields"><label>Invoice<select name="id" id="qtc-receipt-invoice" required></select></label><label>Amount received (INR)<input name="amount" inputmode="decimal" required pattern="[0-9]+(\.[0-9]{1,2})?"></label><label>Payment date<input name="date" type="date" required></label><label>Reference / note<input name="note" maxlength="160"></label></div><button type="submit" class="btn btn-primary" id="qtc-receive">Record payment</button></form></section>
+  <details class="qtc-card qtc-section"><summary>Company details</summary><p class="qtc-meta">Only the spreadsheet owner can save these. Issued invoices retain their original details.</p><form id="qtc-company-form"><div class="qtc-fields"><label>Company name<input name="name" required maxlength="120"></label><label>Company address<input name="address" required maxlength="400"></label><label>Tax ID<input name="taxId" maxlength="30"></label></div><button type="submit" class="btn" id="qtc-company-save">Save company</button></form></details>
+</main>
+<script type="application/json" id="gas-notes">
+{"title":"Quote to cash","catalogId":"invoice-quote-to-cash","summary":"Quote approval, immutable invoice snapshots, partial payments and calendar-day aging. Static mock data; the matching Day 6 template persists to Sheets.","contexts":["dialog","webapp"],"services":["SpreadsheetApp","LockService","HtmlService","PropertiesService"],"server":["api qtc.list / preview / create / approve / issue / receipt / company / pdf","Active-user owner/editor/viewer checks; locked mutations and retry tokens"],"client":["gasRun for every action","Integer paise calculations shared with the template","Loading, empty, success and retry states"],"files":["Code.gs","Math.gs (generated)","Index.html (generated)","UiKit.html (generated)"],"production":["Use sharable-app-templates/examples/day-06-gst-invoicing-quote-to-cash","Setup from the bound spreadsheet; configure company and access","Review statutory particulars and rates before use"],"limits":["Domestic INR starter; no tax classification or compliance guarantee","No LUT, TDS, reverse charge, GST filing, IRN, payment gateway or messaging","Mock PDF action displays a notice; real template converts HTML to PDF"]}
+</script>
+<script src="../shared/ui.js"></script>
+<script src="../shared/mock.js"></script>
+<script src="../shared/shell.js"></script>
+<script src="../shared/quote-cash.js"></script>
+<script>
+/* ----- MOCK ROUTES ----- */
+(function () {
+  var today = new Date().toISOString().slice(0, 10), sequence = 4;
+  function date(offset) { return new Date(Date.parse(today + 'T00:00:00Z') + offset * 86400000).toISOString().slice(0, 10); }
+  var company = { name: 'Example Studio', address: '12 Sample Road, Sample City', taxId: 'SAMPLE TAX ID — not valid' };
+  function quote(name, price, taxMode) { return Object.assign({ customerName: name, customerAddress: 'Sample address', customerTaxId: '', placeOfSupply: 'Reviewed sample place', reference: 'Demo only' }, QtcMath.calculate({ taxMode: taxMode, lines: [{ description: 'Project services', hsn: 'SAMPLE', quantity: 1, rate: price, taxRate: taxMode === 'NONE' ? '0' : '18' }] })); }
+  var quotes = [{ id: 'Q-DEMO-1', status: 'DRAFT', data: quote('Banyan Labs', '24000', 'INTRA_SGST') }, { id: 'Q-DEMO-2', status: 'APPROVED', data: quote('Lotus Studio', '12500', 'INTER') }];
+  var invoices = [0, 1, 2, 3].map(function (i) { var q = quote(['Orbit Retail', 'Cedar Dental', 'Peak Fitness', 'Indigo Learning'][i], String([9000, 18000, 7500, 6000][i]), 'INTER'); var paid = i === 3 ? q.totals.total : i === 1 ? 100000 : 0; return { id: 'I-DEMO-' + i, quoteId: 'Q-ARCHIVE-' + i, number: 'INV-' + QtcMath.fiscalYear(today) + '-0000' + (i + 1), issueDate: date(-100), dueDate: date([10, -15, -65, -95][i]), snapshot: { company: company, quote: q, currency: 'INR' }, total: q.totals.total, paid: paid, balance: q.totals.total - paid, status: i === 3 ? 'PAID' : paid ? 'PARTIAL' : 'ISSUED' }; });
+  var tokens = {};
+  MockServer.routes({
+    'qtc.list': function (p, flags) { return { today: today, role: 'owner', company: company, quotes: flags.empty ? [] : quotes, invoices: flags.empty ? [] : invoices, aging: QtcMath.aging(flags.empty ? [] : invoices, today) }; },
+    'qtc.preview': function (p) { return QtcMath.calculate(p); },
+    'qtc.create': function (p) { if (tokens[p.requestId]) return tokens[p.requestId]; var q = { id: 'Q-' + Date.now(), status: 'DRAFT', data: Object.assign({}, p, QtcMath.calculate(p)) }; quotes.push(q); return (tokens[p.requestId] = { id: q.id }); },
+    'qtc.approve': function (p) { var q = quotes.find(function (r) { return r.id === p.id; }); if (!q) throw new Error('Quote not found.'); q.status = 'APPROVED'; return { id: q.id }; },
+    'qtc.issue': function (p) { var found = invoices.find(function (i) { return i.quoteId === p.id; }); if (found) return found; var q = quotes.find(function (r) { return r.id === p.id; }); if (!q || q.status !== 'APPROVED' || !p.taxReviewed) throw new Error('Approve and review the quote first.'); QtcMath.day(p.dueDate); if (p.dueDate < today) throw new Error('Due date cannot precede today.'); sequence++; var inv = { id: 'I-' + q.id, quoteId: q.id, number: 'INV-' + QtcMath.fiscalYear(today) + '-' + String(sequence).padStart(5, '0'), issueDate: today, dueDate: p.dueDate, snapshot: { company: Object.assign({}, company), quote: q.data, currency: 'INR' }, total: q.data.totals.total, paid: 0, balance: q.data.totals.total, status: q.data.totals.total ? 'ISSUED' : 'PAID' }; invoices.push(inv); q.status = 'INVOICED'; return inv; },
+    'qtc.receipt': function (p) { if (tokens[p.requestId]) return tokens[p.requestId]; var inv = invoices.find(function (i) { return i.id === p.id; }), amount = QtcMath.money(p.amount); QtcMath.day(p.date); if (!inv || amount <= 0 || amount > inv.balance || p.date < inv.issueDate || p.date > today) throw new Error('Check the payment amount and date.'); inv.paid += amount; inv.balance -= amount; inv.status = inv.balance ? 'PARTIAL' : 'PAID'; return (tokens[p.requestId] = { id: 'R-' + Date.now() }); },
+    'qtc.company': function (p) { company = { name: p.name, address: p.address, taxId: p.taxId }; return company; },
+    'qtc.pdf': function () { return { demo: true }; }
+  });
+  KitShell.mount({ active: 'invoice-quote-to-cash', title: 'Quote to cash' });
+})();
+/* ----- PAGE LOGIC ----- */
+(function () {
+  'use strict';
+  var h = UI.h, state = null, loadSequence = 0, lineSequence = 0, pending = {};
+  var quoteForm = document.getElementById('qtc-quote-form'), receiptForm = document.getElementById('qtc-receipt-form'), companyForm = document.getElementById('qtc-company-form');
+  var money = function (n) { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(n / 100); };
+  function message(text, error) { var el = document.getElementById('qtc-message'); el.textContent = text; el.dataset.error = error ? 'true' : 'false'; }
+  function fail(e) { message(e.message || String(e), true); }
+  function fields(form) { return Object.fromEntries(new FormData(form).entries()); }
+  function token(kind, payload) { var signature = JSON.stringify(payload); if (!pending[kind] || pending[kind].signature !== signature) pending[kind] = { signature: signature, id: 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2) }; return pending[kind].id; }
+  function button(label, onClick, disabled) { return h('button', { type: 'button', class: 'btn', disabled: disabled, on: { click: onClick } }, label); }
+  function mutate(btn, action, payload, success) { return UI.busy(btn, gasRun(action, payload), 'Saving…').then(function (r) { if (success) success(r); return refresh(btn, 'Saved.'); }).catch(fail); }
+  function addLine() {
+    var root = document.getElementById('qtc-lines'); if (root.children.length >= 20) return message('Use at most 20 line items.', true);
+    var row = h('div', { class: 'qtc-line' }), n = ++lineSequence;
+    [['description', 'Description', 'text', ''], ['hsn', 'HSN / SAC', 'text', ''], ['quantity', 'Qty', 'number', '1'], ['rate', 'Unit price INR', 'text', ''], ['taxRate', 'GST %', 'text', '']].forEach(function (f) {
+      row.appendChild(h('label', {}, f[1], h('input', { 'data-field': f[0], id: 'line-' + n + '-' + f[0], type: f[2], value: f[3], required: f[0] !== 'hsn', min: f[0] === 'quantity' ? '1' : null, max: f[0] === 'quantity' ? '10000' : null, inputmode: f[0] === 'rate' || f[0] === 'taxRate' ? 'decimal' : null, maxlength: f[0] === 'description' ? '200' : '16' })));
+    });
+    row.appendChild(button('Remove', function () { if (root.children.length > 1) row.remove(); else message('Keep at least one line item.', true); })); root.appendChild(row);
+  }
+  function draft() { var p = fields(quoteForm); p.lines = Array.from(document.querySelectorAll('.qtc-line')).map(function (row) { var line = {}; row.querySelectorAll('[data-field]').forEach(function (input) { line[input.dataset.field] = input.value; }); return line; }); return p; }
+  function render() {
+    var invoices = state.invoices, outstanding = invoices.reduce(function (n, i) { return n + i.balance; }, 0), received = invoices.reduce(function (n, i) { return n + i.paid; }, 0);
+    UI.mount(document.getElementById('qtc-kpis'), [['Outstanding', money(outstanding)], ['Payments received', money(received)], ['Quotes awaiting approval', String(state.quotes.filter(function (q) { return q.status === 'DRAFT'; }).length)]].map(function (k) { return h('div', { class: 'qtc-card' }, h('div', { class: 'qtc-meta' }, k[0]), h('div', { class: 'qtc-value' }, k[1])); }));
+    var readOnly = state.role === 'viewer';
+    document.getElementById('qtc-save').disabled = readOnly; document.getElementById('qtc-receive').disabled = readOnly; document.getElementById('qtc-company-save').disabled = state.role !== 'owner';
+    UI.mount(document.getElementById('qtc-quotes'), state.quotes.length ? state.quotes.map(function (q) { var actions = [];
+      if (q.status === 'DRAFT') actions.push(button('Approve', function (e) { mutate(e.currentTarget, 'qtc.approve', { id: q.id }); }, readOnly));
+      if (q.status === 'APPROVED') actions.push(button('Issue invoice', function (e) { mutate(e.currentTarget, 'qtc.issue', { id: q.id, dueDate: document.getElementById('qtc-due-date').value, taxReviewed: document.getElementById('qtc-reviewed').checked }); }, readOnly));
+      return h('div', { class: 'qtc-row', 'data-quote': q.id }, h('div', {}, h('strong', {}, q.data.customerName), h('div', { class: 'qtc-meta' }, money(q.data.totals.total) + ' · ' + q.data.taxMode), h('span', { class: 'qtc-status' }, q.status)), h('div', { class: 'qtc-actions' }, actions));
+    }) : h('p', { class: 'muted' }, 'No quotes yet. Create your first draft above.'));
+    UI.mount(document.getElementById('qtc-aging'), h('table', { class: 'qtc-aging' }, h('thead', {}, h('tr', {}, ['Age', 'Count', 'Balance'].map(function (x) { return h('th', { scope: 'col' }, x); }))), h('tbody', {}, state.aging.map(function (b) { return h('tr', {}, h('td', {}, b.label), h('td', {}, b.count), h('td', {}, money(b.amount))); }))));
+    var filter = document.getElementById('qtc-status-filter').value;
+    var shown = invoices.filter(function (i) { return filter === 'ALL' || (filter === 'OPEN' ? i.balance > 0 : i.balance === 0); });
+    UI.mount(document.getElementById('qtc-invoices'), shown.length ? shown.map(function (i) { return h('div', { class: 'qtc-row', 'data-invoice': i.id }, h('div', {}, h('strong', {}, i.number + ' · ' + i.snapshot.quote.customerName), h('div', { class: 'qtc-meta' }, 'Due ' + i.dueDate + ' · Total ' + money(i.total) + ' · Balance ' + money(i.balance)), h('span', { class: 'qtc-status' }, i.status)), h('div', { class: 'qtc-actions' }, button('PDF', function (e) { UI.busy(e.currentTarget, gasRun('qtc.pdf', { id: i.id }), 'Preparing…').then(function (r) { if (r.demo) return message('Mock preview only. PDF download runs in the deployed Day 6 template.'); var bytes = Uint8Array.from(atob(r.base64), function (c) { return c.charCodeAt(0); }); var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); var link = h('a', { href: url, download: r.filename }, 'Download invoice'); document.body.appendChild(link); link.click(); link.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 30000); message('PDF prepared. Review it before sending.'); }).catch(fail); }), button('Record payment', function () { receiptForm.elements.id.value = i.id; receiptForm.elements.amount.value = (i.balance / 100).toFixed(2); receiptForm.scrollIntoView({ block: 'center', behavior: 'smooth' }); receiptForm.elements.amount.focus(); }, readOnly || !i.balance))); }) : h('p', { class: 'muted' }, 'No invoices match this view.'));
+    var selected = receiptForm.elements.id.value;
+    UI.mount(document.getElementById('qtc-receipt-invoice'), h('option', { value: '' }, 'Choose an invoice'), invoices.filter(function (i) { return i.balance > 0; }).map(function (i) { return h('option', { value: i.id }, i.number + ' · ' + money(i.balance)); }));
+    receiptForm.elements.id.value = selected;
+  }
+  function refresh(btn, success) { var seq = ++loadSequence; message('Loading workspace…'); var promise = gasRun('qtc.list', {}).then(function (r) { if (seq !== loadSequence) return; state = r; render(); if (!document.getElementById('qtc-due-date').value) document.getElementById('qtc-due-date').value = new Date(Date.parse(r.today + 'T00:00:00Z') + 30 * 86400000).toISOString().slice(0, 10); receiptForm.elements.date.value = receiptForm.elements.date.value || r.today; ['name', 'address', 'taxId'].forEach(function (k) { if (document.activeElement !== companyForm.elements[k]) companyForm.elements[k].value = r.company[k]; }); message(success || 'Workspace is up to date.'); }).catch(function (e) { if (seq === loadSequence) fail(e); }); return btn ? UI.busy(btn, promise, 'Loading…') : promise; }
+  quoteForm.addEventListener('submit', function (e) { e.preventDefault(); var p = draft(); p.requestId = token('quote', p); mutate(document.getElementById('qtc-save'), 'qtc.create', p, function () { delete pending.quote; quoteForm.reset(); UI.clear(document.getElementById('qtc-lines')); addLine(); document.getElementById('qtc-composer').open = false; }); });
+  receiptForm.addEventListener('submit', function (e) { e.preventDefault(); var p = fields(receiptForm); p.requestId = token('receipt', p); mutate(document.getElementById('qtc-receive'), 'qtc.receipt', p, function () { delete pending.receipt; receiptForm.elements.amount.value = ''; receiptForm.elements.note.value = ''; }); });
+  companyForm.addEventListener('submit', function (e) { e.preventDefault(); mutate(document.getElementById('qtc-company-save'), 'qtc.company', fields(companyForm)); });
+  document.getElementById('qtc-preview').addEventListener('click', function (e) { UI.busy(e.currentTarget, gasRun('qtc.preview', draft()), 'Calculating…').then(function (r) { document.getElementById('qtc-calculation').textContent = 'Subtotal ' + money(r.totals.subtotal) + ' · Tax ' + money(r.totals.tax) + ' · Total ' + money(r.totals.total); }).catch(fail); });
+  document.getElementById('qtc-add-line').addEventListener('click', addLine);
+  document.getElementById('qtc-refresh').addEventListener('click', function (e) { refresh(e.currentTarget); });
+  document.getElementById('qtc-status-filter').addEventListener('change', function () { if (state) render(); });
+  addLine(); refresh();
+})();
+</script>
+</body>
+</html>

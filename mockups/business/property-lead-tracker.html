@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kit-root" content="../../">
+  <title>Property Site-Visit &amp; Lead Tracker</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <style>
+    .prop-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .p-tab-btn {
+      padding: 0.5rem 1rem;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .p-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+    }
+    .kpi-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 0.25rem;
+    }
+    .kpi-lbl {
+      font-size: 0.8rem;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .lead-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .lead-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .lead-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+    .unit-badge {
+      font-family: monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.2rem 0.5rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+    }
+  </style>
+</head>
+<body>
+  <main id="main">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+      <div>
+        <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem 0;">Property Site-Visit &amp; Lead Tracker</h1>
+        <p style="margin: 0; color: var(--text-2); font-size: 0.9rem;">Real estate buyer pipeline, site visit scheduling, unit availability inventory, and earnest token locking.</p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <span class="badge" style="background: var(--primary-soft); color: var(--primary);">Anti-Double-Token Lock</span>
+        <span class="badge" style="background: var(--surface-2); color: var(--text);">Broker Commission Math</span>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-lbl">Active Inventory</div>
+        <div class="kpi-val" id="kpi-inventory">28 Units</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Buyer Pipeline Value</div>
+        <div class="kpi-val" id="kpi-pipeline" style="color: var(--primary);">₹34.5 Cr</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Visits This Week</div>
+        <div class="kpi-val" id="kpi-visits" style="color: var(--success);">12 Tours</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Tokens Secured</div>
+        <div class="kpi-val">4 Units</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="prop-tabs" role="tablist">
+      <button class="p-tab-btn active" role="tab" data-tab="pipeline">Buyer Pipeline</button>
+      <button class="p-tab-btn" role="tab" data-tab="inventory">Property Inventory</button>
+      <button class="p-tab-btn" role="tab" data-tab="visits">Site Visits Calendar</button>
+      <button class="p-tab-btn" role="tab" data-tab="tokens">Token Deposits</button>
+    </div>
+
+    <div id="tab-content"></div>
+  </main>
+
+  <script type="application/json" id="gas-notes">
+  {
+    "title": "Property Site-Visit & Lead Tracker",
+    "catalogId": "property-lead-tracker",
+    "summary": "Real estate broker CRM managing buyer lead pipelines, physical site visit tours, tower/unit inventory, and concurrency-locked token reservations.",
+    "contexts": { "sidebar": "limited", "dialog": "yes", "webapp": "yes", "external": "yes" },
+    "services": ["SpreadsheetApp", "LockService", "Utilities"],
+    "server": [
+      "Concurrency-locked token deposit processing under LockService(10000) prevents double-booking",
+      "Dynamic broker commission calculation from property sales values",
+      "Lead stage lifecycle progression tracking from initial inquiry to closed sale",
+      "Real-time unit inventory availability verification"
+    ],
+    "client": [
+      "Pure DOM buyer pipeline directory with budget and stage filter chips",
+      "Site-visit coordination scheduler mapping buyers to available units",
+      "Inventory cards with carpet area and pricing in Indian numbering notation",
+      "Token reservation summary with remaining payable balance calculator"
+    ],
+    "files": ["Code.gs", "PropertyService.gs", "Index.html", "usersetup.html"],
+    "production": [
+      "Wrap earnest money token reservation in LockService(10000) to prevent selling same unit twice",
+      "Verify unit status is strictly 'Available' inside the lock immediately prior to updating",
+      "Store monetary values in integer paise to eliminate floating-point currency discrepancies"
+    ],
+    "limits": [
+      "Google Sheets 10M cell limit supports 50,000+ site visit records"
+    ]
+  }
+  </script>
+
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/mock.js"></script>
+  <script src="../shared/shell.js"></script>
+
+  <script>
+  /* ---------------- MOCK ROUTES ---------------- */
+  (function () {
+    const properties = [
+      { id: 'PROP-01', title: 'Skyline Residency 3BHK', type: '3BHK', pricePaise: 1200000000, carpetAreaSqFt: 1450, towerUnit: 'Tower A - 1204', status: 'Available' },
+      { id: 'PROP-02', title: 'Grand Emerald 2BHK', type: '2BHK', pricePaise: 750000000, carpetAreaSqFt: 980, towerUnit: 'Tower B - 0802', status: 'Available' },
+      { id: 'PROP-03', title: 'Palm Meadows Luxury Villa', type: 'Villa', pricePaise: 2800000000, carpetAreaSqFt: 3200, towerUnit: 'Villa 14', status: 'Tokened' }
+    ];
+
+    const leads = [
+      { id: 'LEAD-001', name: 'Vikram Malhotra', phone: '+91 98765 43210', email: 'vikram@example.com', budgetPaise: 1300000000, preferredType: '3BHK', stage: 'Site Visit Scheduled', assignedAgent: 'Rohit Sharma' },
+      { id: 'LEAD-002', name: 'Ananya Roy', phone: '+91 98111 22334', email: 'ananya@example.com', budgetPaise: 800000000, preferredType: '2BHK', stage: 'New Inquiry', assignedAgent: 'Rohit Sharma' },
+      { id: 'LEAD-003', name: 'Siddharth Varma', phone: '+91 99222 33445', email: 'siddharth@example.com', budgetPaise: 3000000000, preferredType: 'Villa', stage: 'Token Received', assignedAgent: 'Pooja Iyer' }
+    ];
+
+    const visits = [
+      { id: 'VIS-001', leadId: 'LEAD-001', propertyId: 'PROP-01', scheduledDate: '2026-11-15', timeSlot: '11:00 AM', agentName: 'Rohit Sharma', status: 'Scheduled', feedback: 'Looking for morning sunlight' }
+    ];
+
+    MockServer.routes({
+      'property.properties': function () {
+        return { status: 'success', data: properties };
+      },
+      'property.leads': function () {
+        return { status: 'success', data: leads };
+      },
+      'property.scheduleVisit': function (payload) {
+        const id = 'VIS-MOCK-' + Math.floor(Math.random() * 1000);
+        visits.push(Object.assign({ id: id, status: 'Scheduled' }, payload));
+        return { status: 'success', message: 'Site visit scheduled.', visitId: id };
+      },
+      'property.recordToken': function (payload) {
+        const p = properties.find(function (x) { return x.id === payload.propertyId; });
+        if (p) {
+          p.status = 'Tokened';
+          return { status: 'success', message: 'Token recorded. Unit locked.', tokenId: 'TOK-MOCK-01' };
+        }
+        return { status: 'error', message: 'Property not available.' };
+      },
+      'property.kpis': function () {
+        return { status: 'success', data: { totalUnits: 28, totalLeads: 42, totalVisits: 12 } };
+      }
+    });
+  })();
+
+  /* ---------------- PAGE LOGIC ---------------- */
+  (function () {
+    const h = UI.h;
+    let currentTab = 'pipeline';
+    let leadsList = [];
+    let propertiesList = [];
+
+    function render() {
+      const container = document.getElementById('tab-content');
+      while (container.firstChild) container.removeChild(container.firstChild);
+
+      if (currentTab === 'pipeline') {
+        renderPipeline(container);
+      } else if (currentTab === 'inventory') {
+        renderInventory(container);
+      } else if (currentTab === 'visits') {
+        renderVisits(container);
+      } else if (currentTab === 'tokens') {
+        renderTokens(container);
+      }
+    }
+
+    function renderPipeline(container) {
+      const card = h('div', { class: 'card' });
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, 'Buyer Leads Pipeline (' + leadsList.length + ')'));
+
+      const grid = h('div', { class: 'lead-grid' });
+      leadsList.forEach(function (ld) {
+        grid.appendChild(h('div', { class: 'lead-card' }, [
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' } }, [
+            h('span', { class: 'unit-badge' }, ld.id),
+            h('span', { class: 'badge', style: { background: 'var(--primary-soft)', color: 'var(--primary)' } }, ld.stage)
+          ]),
+          h('h3', { style: { margin: '0 0 0.25rem 0', fontSize: '1rem' } }, ld.name),
+          h('p', { style: { margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: 'var(--text-2)' } }, '📞 ' + ld.phone + ' • Agent: ' + ld.assignedAgent),
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', borderTop: '1px solid var(--border)', paddingTop: '0.5rem' } }, [
+            h('span', { class: 'badge', style: { background: 'var(--surface-2)' } }, ld.preferredType),
+            h('strong', { style: { color: 'var(--primary)', fontSize: '0.95rem' } }, '₹' + (ld.budgetPaise / 10000000).toFixed(2) + ' Cr')
+          ])
+        ]));
+      });
+      card.appendChild(grid);
+      container.appendChild(card);
+    }
+
+    function renderInventory(container) {
+      const card = h('div', { class: 'card' });
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, 'Property Units Inventory'));
+
+      const grid = h('div', { class: 'lead-grid' });
+      propertiesList.forEach(function (p) {
+        const isAvail = p.status === 'Available';
+        grid.appendChild(h('div', { class: 'lead-card' }, [
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' } }, [
+            h('span', { class: 'unit-badge' }, p.towerUnit),
+            h('span', { class: 'badge', style: { background: isAvail ? 'var(--success-soft)' : 'var(--danger-soft)', color: isAvail ? 'var(--success)' : 'var(--danger)' } }, p.status)
+          ]),
+          h('h3', { style: { margin: '0 0 0.25rem 0', fontSize: '1rem' } }, p.title),
+          h('p', { style: { margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: 'var(--text-2)' } }, p.carpetAreaSqFt + ' sq.ft carpet • ' + p.type),
+          h('strong', { style: { fontSize: '1.1rem', color: 'var(--primary)' } }, '₹' + (p.pricePaise / 10000000).toFixed(2) + ' Cr')
+        ]));
+      });
+      card.appendChild(grid);
+      container.appendChild(card);
+    }
+
+    function renderVisits(container) {
+      const card = h('div', { class: 'card' });
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, 'Scheduled Site Visits'));
+
+      const list = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '0.75rem' } });
+      list.appendChild(h('div', { style: { background: 'var(--surface-2)', padding: '1rem', borderRadius: 'var(--radius)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
+        h('div', null, [
+          h('strong', null, 'Vikram Malhotra → Skyline Residency (Tower A - 1204)'),
+          h('div', { style: { fontSize: '0.85rem', color: 'var(--text-2)', marginTop: '0.25rem' } }, 'Date: 2026-11-15 at 11:00 AM • Escort: Rohit Sharma')
+        ]),
+        h('span', { class: 'badge', style: { background: 'var(--success-soft)', color: 'var(--success)' } }, 'Confirmed')
+      ]));
+      card.appendChild(list);
+      container.appendChild(card);
+    }
+
+    function renderTokens(container) {
+      const card = h('div', { class: 'card' });
+      card.appendChild(h('h2', { style: { fontSize: '1.15rem', margin: '0 0 1rem 0' } }, 'Token Bookings & Brokerage Commissions'));
+      card.appendChild(h('p', { style: { color: 'var(--text-2)' } }, 'Earnest token deposits lock property units and compute agent sales commissions under transactional lock protection.'));
+      container.appendChild(card);
+    }
+
+    // Tabs
+    document.querySelectorAll('.p-tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.p-tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentTab = btn.getAttribute('data-tab');
+        render();
+      });
+    });
+
+    // Boot
+    gasRun('property.leads').then(function (res) {
+      leadsList = (res && res.data) || [];
+      return gasRun('property.properties');
+    }).then(function (resP) {
+      propertiesList = (resP && resP.data) || [];
+      render();
+    });
+
+    KitShell.mount({ active: 'property-lead-tracker', title: 'Property Site-Visit & Lead Tracker' });
+  })();
+  </script>
+</body>
+</html>

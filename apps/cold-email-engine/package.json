@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node tests/ui-check.js",
+    "build:sheet": "node scripts/build_sheet_import.js",
+    "upload:sheet": "node scripts/upload_sheet.js default",
+    "make:seed": "node scripts/make_seed.js",
+    "finder": "node lead-finder/server.js",
+    "gas:push": "clasp push --force",
+    "gas:open": "clasp open-script",
+    "gas:release": "node scripts/gas-release.js"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.4.1",
+    "puppeteer-core": "^23.11.1"
+  }
+}

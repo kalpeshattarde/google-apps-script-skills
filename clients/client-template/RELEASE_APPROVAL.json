@@ -1,0 +1,8 @@
+{
+  "$comment": "The client's written approval for ONE version to go to production. The production workflow refuses to run unless 'version' equals core_version in project.config.json. Change it in a pull request to main, after the client has tested that version on TEST. Name the person or role; no e-mail addresses. See DEPLOYMENT_GUIDE.md, step 4.",
+  "version": "",
+  "approved_by": "",
+  "approved_on": "",
+  "evidence": "",
+  "recorded_by": ""
+}

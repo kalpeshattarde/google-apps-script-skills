@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinic Patient &amp; Prescription Manager</title>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-soft: #f0f9ff;
+      --primary-soft-ink: #0369a1;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1);
+      --font: system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; padding: 0; font-family: var(--font); background-color: var(--bg); color: var(--text); line-height: 1.5; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 24px 16px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+    .header h1 { margin: 0 0 4px 0; font-size: 24px; font-weight: 700; }
+    .header p { margin: 0; font-size: 14px; color: var(--text-muted); }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 24px; overflow-x: auto; }
+    .tab-btn { padding: 10px 16px; background: none; border: none; border-bottom: 2px solid transparent; font-weight: 600; font-size: 14px; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; }
+    .card-title { font-size: 16px; font-weight: 600; margin: 0 0 16px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .patient-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all 0.2s ease; text-align: left; font: inherit; color: inherit; width: 100%; }
+    .patient-card:hover, .patient-card:focus-visible { border-color: var(--primary); box-shadow: var(--shadow); outline: none; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--surface-2); color: var(--text); }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .field { margin-bottom: 14px; min-width: 0; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    .hint { font-size: 12px; color: var(--text-muted); margin: 4px 0 0; }
+    .input, .select, .textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-family: inherit; font-size: 13px; background: var(--surface); color: var(--text); }
+    .input:focus, .select:focus, .textarea:focus, .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .vitals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; background: var(--surface-2); padding: 14px; border-radius: var(--radius); margin-bottom: 16px; }
+    .rx-line { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
+    .rx-line .form-grid .field { margin-bottom: 0; }
+    .rx-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    .rx-table th, .rx-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    .rx-table th { background: var(--surface-2); }
+    .table-wrap { overflow-x: auto; }
+    .btn { padding: 8px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:disabled { opacity: .6; cursor: progress; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+    .btn-row { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .notice { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 16px; overflow-wrap: anywhere; }
+    .notice-ok { background: var(--success-bg); color: var(--success); border: 1px solid #bbf7d0; }
+    .notice-error { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .notice-info { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+    .visit { border-left: 3px solid var(--primary); padding: 8px 12px; margin-bottom: 14px; background: var(--surface-2); border-radius: 0 var(--radius) var(--radius) 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>🩺 Clinic Patient &amp; Prescription Manager</h1>
+        <p>Patient records, consultations with vitals, and prescriptions. Screening categories support, never replace, clinical judgement.</p>
+      </div>
+      <div>
+        <button type="button" class="btn btn-primary" id="btn-new-patient">+ Register New Patient</button>
+      </div>
+    </div>
+
+    <div id="preview-note"></div>
+    <div id="notice" role="status" aria-live="polite"></div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="patients">Patient Registry</button>
+      <button type="button" class="tab-btn" data-tab="rxpad">Consultation &amp; Rx Pad</button>
+      <button type="button" class="tab-btn" data-tab="history">Medical History</button>
+      <button type="button" class="tab-btn" data-tab="medicines">Formulary</button>
+    </div>
+
+    <div id="content-area"></div>
+    <datalist id="med-list"></datalist>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var CONNECTED = typeof google !== 'undefined' && google.script && google.script.run;
+      var state = {
+        activeTab: 'patients',
+        patients: [],
+        medicines: [],
+        selectedPatient: null,
+        showNewPatient: false,
+        rxLines: [{ medicine: '', dosage: '', days: '', totalQty: '', instructions: '' }],
+        consult: { bp: '', pulse: '', temp: '', weight: '', height: '', complaint: '', doctor: '', diagnosis: '', advice: '', followup: '' },
+        history: null
+      };
+      var CONSULT_FIELDS = { bp: 'v-bp', pulse: 'v-pulse', temp: 'v-temp', weight: 'v-weight', height: 'v-height', complaint: 'c-complaint', doctor: 'c-doctor', diagnosis: 'c-diagnosis', advice: 'c-advice', followup: 'c-followup' };
+      /** Copies what is typed in the consultation form into state, so a re-render keeps it. */
+      function readConsult() {
+        Object.keys(CONSULT_FIELDS).forEach(function (k) { var el = document.getElementById(CONSULT_FIELDS[k]); if (el) state.consult[k] = el.value; });
+      }
+
+      function h(tag, attrs, children) {
+        var el = document.createElement(tag);
+        if (attrs) {
+          for (var k in attrs) {
+            if (attrs.hasOwnProperty(k)) {
+              if (k === 'class') el.className = attrs[k];
+              else if (k === 'style' && typeof attrs[k] === 'object') {
+                for (var sk in attrs[k]) {
+                  if (attrs[k].hasOwnProperty(sk)) el.style[sk] = attrs[k][sk];
+                }
+              } else if (k.indexOf('on') === 0 && typeof attrs[k] === 'function') {
+                el.addEventListener(k.substring(2).toLowerCase(), attrs[k]);
+              } else if (k === 'value') {
+                el.value = attrs[k];
+              } else {
+                el.setAttribute(k, attrs[k]);
+              }
+            }
+          }
+        }
+        if (children) {
+          if (!Array.isArray(children)) children = [children];
+          for (var i = 0; i < children.length; i++) {
+            var c = children[i];
+            if (c === null || c === undefined) continue;
+            if (typeof c === 'string' || typeof c === 'number') {
+              el.appendChild(document.createTextNode(String(c)));
+            } else if (c.nodeType) {
+              el.appendChild(c);
+            }
+          }
+        }
+        return el;
+      }
+      function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+      var seq = 0;
+      function field(label, control, hint) {
+        var id = control.id || ('f' + (++seq));
+        control.id = id;
+        return h('div', { class: 'field' }, [h('label', { for: id }, label), control, hint ? h('p', { class: 'hint' }, hint) : null]);
+      }
+      function notice(kind, text) {
+        var box = document.getElementById('notice');
+        clear(box);
+        if (text) box.appendChild(h('div', { class: 'notice notice-' + kind }, text));
+      }
+      function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+      function callBackend(action, payload, cb) {
+        if (CONNECTED) {
+          google.script.run
+            .withSuccessHandler(function (res) { cb(null, res); })
+            .withFailureHandler(function (err) { cb(err, null); })
+            .api(action, payload);
+        } else {
+          // Opened outside Apps Script: nothing can be read or saved.
+          setTimeout(function () { cb(new Error('Not connected to Google Apps Script: open the clinic from the spreadsheet menu or the deployed web app.'), null); }, 0);
+        }
+      }
+      function failed(err, res) { return err ? err.message : (res && res.message) || 'Something went wrong.'; }
+
+      function render() {
+        readConsult();
+        if (document.querySelector('.rx-line')) readRxLines();
+        if (!state.rxLines.length) state.rxLines.push({ medicine: '', dosage: '', days: '', totalQty: '', instructions: '' });
+        var container = document.getElementById('content-area');
+        clear(container);
+        if (state.activeTab === 'patients') renderPatients(container);
+        else if (state.activeTab === 'rxpad') renderRxPad(container);
+        else if (state.activeTab === 'history') renderHistory(container);
+        else if (state.activeTab === 'medicines') renderMedicines(container);
+      }
+
+      function openTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(function (t) {
+          t.classList.toggle('active', t.getAttribute('data-tab') === tab);
+        });
+        if (tab === 'history' && state.selectedPatient) loadHistory(); else render();
+      }
+
+      // ------------------------------------------------------------ patients
+      function loadPatients(cb) {
+        callBackend('clinic.patients', {}, function (err, res) {
+          if (err || !res || res.status !== 'success') notice('error', failed(err, res));
+          else state.patients = res.data || [];
+          if (cb) cb();
+        });
+      }
+
+      function renderPatients(container) {
+        if (state.showNewPatient) container.appendChild(renderNewPatientForm());
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Registered Patients (' + state.patients.length + ')'));
+        if (!state.patients.length) card.appendChild(h('p', { class: 'hint' }, 'No patients yet. Use “Register New Patient”.'));
+        var grid = h('div', { class: 'grid' });
+        state.patients.forEach(function (pt) {
+          var allergy = pt.allergies && !/^(none|none known)$/i.test(pt.allergies);
+          grid.appendChild(h('button', {
+            type: 'button',
+            class: 'patient-card',
+            onclick: function () { if (!state.selectedPatient || state.selectedPatient.id !== pt.id) { state.rxLines = [{ medicine: '', dosage: '', days: '', totalQty: '', instructions: '' }]; state.consult = { bp: '', pulse: '', temp: '', weight: '', height: '', complaint: '', doctor: '', diagnosis: '', advice: '', followup: '' }; } state.selectedPatient = pt; notice('', ''); openTab('rxpad'); }
+          }, [
+            h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '8px', gap: '8px' } }, [
+              h('span', { class: 'badge', style: { fontFamily: 'monospace' } }, pt.id),
+              h('span', { class: 'badge' }, pt.gender + (pt.age === '' ? '' : ' • ' + pt.age + 'y'))
+            ]),
+            h('div', { style: { fontWeight: '700', fontSize: '16px', marginBottom: '4px' } }, pt.name),
+            h('div', { style: { fontSize: '13px', color: 'var(--text-muted)' } }, '📞 ' + pt.phone),
+            h('div', { style: { fontSize: '12px', marginTop: '6px' } }, [
+              h('span', { class: 'badge ' + (allergy ? 'badge-danger' : 'badge-success') }, 'Allergy: ' + (pt.allergies || 'not recorded'))
+            ])
+          ]));
+        });
+        card.appendChild(grid);
+        container.appendChild(card);
+      }
+
+      function renderNewPatientForm() {
+        var gender = h('select', { class: 'select', id: 'np-gender' }, ['Prefer not to say', 'Female', 'Male', 'Other'].map(function (g) { return h('option', { value: g }, g); }));
+        var save = h('button', { type: 'button', class: 'btn btn-primary' }, 'Save patient');
+        save.addEventListener('click', function () {
+          save.disabled = true;
+          callBackend('clinic.savePatient', {
+            name: val('np-name'), age: val('np-age'), gender: document.getElementById('np-gender').value, phone: val('np-phone'),
+            email: val('np-email'), bloodGroup: val('np-blood'), allergies: val('np-allergies'), medicalHistory: val('np-history')
+          }, function (err, res) {
+            save.disabled = false;
+            if (err || !res || res.status !== 'success') return notice('error', failed(err, res));
+            notice('ok', 'Patient ' + res.patientId + ' registered.');
+            state.showNewPatient = false;
+            loadPatients(render);
+          });
+        });
+        return h('div', { class: 'card' }, [
+          h('h2', { class: 'card-title' }, 'Register a new patient'),
+          h('div', { class: 'form-grid' }, [
+            field('Full name *', h('input', { class: 'input', id: 'np-name', maxlength: '120', autocomplete: 'off' })),
+            field('Age (years)', h('input', { class: 'input', id: 'np-age', type: 'number', min: '0', max: '130', step: '1' })),
+            field('Gender', gender),
+            field('Phone *', h('input', { class: 'input', id: 'np-phone', type: 'tel', maxlength: '30' })),
+            field('Email', h('input', { class: 'input', id: 'np-email', type: 'email', maxlength: '254' })),
+            field('Blood group', h('input', { class: 'input', id: 'np-blood', maxlength: '10', placeholder: 'e.g. O+' }))
+          ]),
+          field('Allergies', h('input', { class: 'input', id: 'np-allergies', maxlength: '500', placeholder: 'e.g. Penicillin, or None known' })),
+          field('Medical history', h('textarea', { class: 'textarea', id: 'np-history', rows: '2', maxlength: '2000' })),
+          h('div', { class: 'btn-row' }, [
+            h('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { state.showNewPatient = false; render(); } }, 'Cancel'),
+            save
+          ])
+        ]);
+      }
+
+      // ------------------------------------------------------------ consultation & prescription
+      function readRxLines() {
+        state.rxLines = Array.prototype.map.call(document.querySelectorAll('.rx-line'), function (line) {
+          var get = function (name) { return line.querySelector('[data-k="' + name + '"]').value.trim(); };
+          return { medicine: get('medicine'), dosage: get('dosage'), days: get('days'), totalQty: get('totalQty'), instructions: get('instructions') };
+        }).filter(function (l) { return l.medicine || l.dosage || l.days || l.totalQty || l.instructions; });
+        return state.rxLines;
+      }
+
+      function medicineDefault(name) {
+        var m = state.medicines.filter(function (x) { return medLabel(x) === name; })[0];
+        return m ? m.defaultDosage : '';
+      }
+      function medLabel(m) { return m.genericName + ' ' + m.strength + (m.brandName ? ' (' + m.brandName + ')' : ''); }
+
+      function rxLineEl(line, index) {
+        var med = h('input', { class: 'input', 'data-k': 'medicine', list: 'med-list', value: line.medicine, maxlength: '120', placeholder: 'Choose or type' });
+        var dosage = h('input', { class: 'input', 'data-k': 'dosage', value: line.dosage, maxlength: '20', placeholder: '1-0-1, BD, TDS…' });
+        med.addEventListener('change', function () { if (!dosage.value) dosage.value = medicineDefault(med.value); });
+        return h('div', { class: 'rx-line' }, [
+          h('div', { class: 'form-grid' }, [
+            field('Medicine', med),
+            field('How often', dosage),
+            field('Days', h('input', { class: 'input', 'data-k': 'days', type: 'number', min: '1', max: '365', step: '1', value: line.days })),
+            field('Quantity', h('input', { class: 'input', 'data-k': 'totalQty', type: 'number', min: '1', step: '1', value: line.totalQty, placeholder: 'auto' })),
+            field('Instructions', h('input', { class: 'input', 'data-k': 'instructions', value: line.instructions, maxlength: '300' }))
+          ]),
+          h('div', { class: 'btn-row', style: { marginTop: '8px' } }, [
+            h('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { readRxLines(); state.rxLines.splice(index, 1); if (!state.rxLines.length) state.rxLines.push({ medicine: '', dosage: '', days: '', totalQty: '', instructions: '' }); render(); } }, 'Remove line')
+          ])
+        ]);
+      }
+
+      function renderRxPad(container) {
+        var pt = state.selectedPatient;
+        var card = h('div', { class: 'card' });
+        if (!pt) {
+          card.appendChild(h('p', null, 'Choose a patient in the Patient Registry first.'));
+          container.appendChild(card);
+          return;
+        }
+        var allergy = pt.allergies && !/^(none|none known)$/i.test(pt.allergies);
+        card.appendChild(h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' } }, [
+          h('div', null, [
+            h('span', { class: 'badge', style: { marginRight: '8px' } }, pt.id),
+            h('strong', { style: { fontSize: '18px' } }, pt.name),
+            h('span', { style: { marginLeft: '8px', color: 'var(--text-muted)', fontSize: '14px' } }, '(' + pt.gender + (pt.age === '' ? ', age not recorded' : ', ' + pt.age + 'y') + ')')
+          ]),
+          h('span', { class: 'badge ' + (allergy ? 'badge-danger' : 'badge-success') }, 'Allergies: ' + (pt.allergies || 'not recorded'))
+        ]));
+
+        card.appendChild(h('h3', { style: { fontSize: '14px', margin: '0 0 8px' } }, 'Vitals (leave empty what you did not measure)'));
+        card.appendChild(h('div', { class: 'vitals-grid' }, [
+          field('BP (mmHg)', h('input', { class: 'input', id: 'v-bp', placeholder: '128/84', maxlength: '7', value: state.consult.bp })),
+          field('Pulse (bpm)', h('input', { class: 'input', id: 'v-pulse', type: 'number', min: '20', max: '250', value: state.consult.pulse })),
+          field('Temp (°F)', h('input', { class: 'input', id: 'v-temp', type: 'number', step: '0.1', min: '86', max: '113', value: state.consult.temp })),
+          field('Weight (kg)', h('input', { class: 'input', id: 'v-weight', type: 'number', step: '0.1', min: '1', max: '500', value: state.consult.weight })),
+          field('Height (cm)', h('input', { class: 'input', id: 'v-height', type: 'number', step: '0.1', min: '30', max: '280', value: state.consult.height }))
+        ]));
+
+        card.appendChild(h('div', { class: 'form-grid' }, [
+          field('Chief complaint', h('input', { class: 'input', id: 'c-complaint', maxlength: '500', value: state.consult.complaint })),
+          field('Doctor', h('input', { class: 'input', id: 'c-doctor', maxlength: '120', value: state.consult.doctor }))
+        ]));
+        card.appendChild(field('Clinical diagnosis *', h('input', { class: 'input', id: 'c-diagnosis', maxlength: '500', value: state.consult.diagnosis })));
+
+        card.appendChild(h('h3', { style: { fontSize: '14px', margin: '16px 0 8px' } }, 'Prescription'));
+        card.appendChild(h('p', { class: 'hint', style: { marginBottom: '8px' } }, 'Quantity is calculated for OD/QD, BD/BID, TDS/TID, QDS/QID, HS and patterns like 1-0-1 or 1/2-0-1/2. For anything else (SOS, every 8 hours…) enter the quantity yourself. Leave the prescription empty to save the visit only.'));
+        var lines = h('div', { id: 'rx-lines' });
+        state.rxLines.forEach(function (line, i) { lines.appendChild(rxLineEl(line, i)); });
+        card.appendChild(lines);
+
+        var checkBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, 'Check quantities');
+        checkBtn.addEventListener('click', function () {
+          var items = readRxLines();
+          checkBtn.disabled = true;
+          callBackend('clinic.previewRx', { items: items }, function (err, res) {
+            checkBtn.disabled = false;
+            if (res && res.items) {
+              // Show the server's quantities in the form; lines it refused keep what was typed.
+              Array.prototype.forEach.call(document.querySelectorAll('.rx-line'), function (line) {
+                var get = function (k) { return line.querySelector('[data-k="' + k + '"]'); };
+                res.items.forEach(function (it) {
+                  if (get('medicine').value.trim() === it.medicine && get('dosage').value.trim() === it.dosage && String(get('days').value.trim()) === String(it.days)) get('totalQty').value = String(it.totalQty);
+                });
+              });
+              readRxLines();
+            }
+            if (err || !res || res.status !== 'success') notice('error', failed(err, res));
+            else notice('ok', 'Quantities checked: ' + res.items.map(function (it) { return it.medicine + ' ' + it.totalQty + ' units (' + it.quantitySource + ')'; }).join('; ') + '.');
+          });
+        });
+        card.appendChild(h('div', { class: 'btn-row', style: { justifyContent: 'space-between' } }, [
+          h('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { readRxLines(); state.rxLines.push({ medicine: '', dosage: '', days: '', totalQty: '', instructions: '' }); render(); } }, '+ Add medicine'),
+          checkBtn
+        ]));
+
+        card.appendChild(h('div', { class: 'form-grid', style: { marginTop: '16px' } }, [
+          field('Advice', h('textarea', { class: 'textarea', id: 'c-advice', rows: '2', maxlength: '1000', value: state.consult.advice })),
+          field('Follow-up date', h('input', { class: 'input', id: 'c-followup', type: 'date', value: state.consult.followup }))
+        ]));
+
+        var saveBtn = h('button', { type: 'button', class: 'btn btn-primary' }, 'Save consultation');
+        saveBtn.addEventListener('click', function () {
+          var items = readRxLines();
+          saveBtn.disabled = true;
+          callBackend('clinic.saveVisitAndRx', {
+            patientId: pt.id, bp: val('v-bp'), pulse: val('v-pulse'), tempF: val('v-temp'), weightKg: val('v-weight'), heightCm: val('v-height'),
+            chiefComplaint: val('c-complaint'), doctorName: val('c-doctor'), diagnosis: val('c-diagnosis'), advice: val('c-advice'),
+            followUpDate: val('c-followup'), items: items
+          }, function (err, res) {
+            saveBtn.disabled = false;
+            if (err || !res || res.status !== 'success') return notice('error', failed(err, res));
+            var parts = ['Saved visit ' + res.visitId + (res.prescriptionId ? ' and prescription ' + res.prescriptionId : '') + '.'];
+            if (res.bmi) parts.push('BMI ' + res.bmi + (res.bmiCategory ? ' (' + res.bmiCategory + ')' : '') + '.');
+            if (res.bpCategory) parts.push('Blood pressure: ' + res.bpCategory + '.');
+            if (res.bmiCategory || res.bpCategory || res.bmi) parts.push(res.categoriesNote);
+            notice('ok', parts.join(' '));
+            // Start the next consultation empty (render() would otherwise copy the old values back).
+            Array.prototype.forEach.call(document.querySelectorAll('#content-area input, #content-area textarea'), function (el) { el.value = ''; });
+            state.rxLines = [{ medicine: '', dosage: '', days: '', totalQty: '', instructions: '' }];
+            state.consult = { bp: '', pulse: '', temp: '', weight: '', height: '', complaint: '', doctor: '', diagnosis: '', advice: '', followup: '' };
+            render();
+          });
+        });
+        card.appendChild(h('div', { class: 'btn-row', style: { marginTop: '20px' } }, [saveBtn]));
+        container.appendChild(card);
+      }
+
+      // ------------------------------------------------------------ history
+      function loadHistory() {
+        var pt = state.selectedPatient;
+        callBackend('clinic.patientHistory', { patientId: pt.id }, function (err, res) {
+          if (err || !res || res.status !== 'success') { state.history = null; notice('error', failed(err, res)); }
+          else state.history = res.data;
+          render();
+        });
+      }
+
+      function renderHistory(container) {
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Consultation history' + (state.selectedPatient ? ': ' + state.selectedPatient.name : '')));
+        var hist = state.history;
+        if (!state.selectedPatient) card.appendChild(h('p', { class: 'hint' }, 'Choose a patient in the Patient Registry first.'));
+        else if (!hist || hist.patient.id !== state.selectedPatient.id) card.appendChild(h('p', { class: 'hint' }, 'Loading…'));
+        else if (!hist.visits.length) card.appendChild(h('p', { class: 'hint' }, 'No visits recorded yet.'));
+        else {
+          hist.visits.forEach(function (v) {
+            var vitals = [];
+            if (v.bp) vitals.push('BP ' + v.bp);
+            if (v.pulse !== '') vitals.push('pulse ' + v.pulse);
+            if (v.tempF !== '') vitals.push(v.tempF + ' °F');
+            if (v.weightKg !== '') vitals.push(v.weightKg + ' kg');
+            if (v.bmi !== '') vitals.push('BMI ' + v.bmi);
+            var rx = hist.prescriptions.filter(function (p) { return p.visitId === v.id; })[0];
+            var box = h('div', { class: 'visit' }, [
+              h('div', { style: { fontWeight: '700' } }, v.visitDate + ' · ' + v.diagnosis),
+              h('div', { class: 'hint' }, (v.chiefComplaint ? v.chiefComplaint + ' · ' : '') + (vitals.length ? vitals.join(', ') : 'no vitals recorded') + (v.doctorName ? ' · ' + v.doctorName : ''))
+            ]);
+            if (rx && rx.items.length) {
+              var table = h('table', { class: 'rx-table' }, [
+                h('thead', null, h('tr', null, ['Medicine', 'How often', 'Days', 'Quantity', 'Instructions'].map(function (t) { return h('th', null, t); }))),
+                h('tbody', null, rx.items.map(function (it) {
+                  return h('tr', null, [h('td', null, it.medicine), h('td', null, it.dosage), h('td', null, String(it.days)), h('td', null, it.totalQty + (it.quantitySource === 'entered' ? ' (entered)' : '')), h('td', null, it.instructions || '')]);
+                }))
+              ]);
+              box.appendChild(h('div', { class: 'table-wrap' }, table));
+            }
+            card.appendChild(box);
+          });
+        }
+        container.appendChild(card);
+      }
+
+      // ------------------------------------------------------------ formulary
+      function renderMedicines(container) {
+        var card = h('div', { class: 'card' });
+        card.appendChild(h('h2', { class: 'card-title' }, 'Clinic Formulary & Drug Directory'));
+        var mList = h('div', { class: 'grid' });
+        state.medicines.forEach(function (m) {
+          mList.appendChild(h('div', { class: 'patient-card', style: { cursor: 'default' } }, [
+            h('div', { style: { fontWeight: '700', marginBottom: '4px' } }, m.genericName + ' (' + m.strength + ')'),
+            h('div', { style: { fontSize: '13px', color: 'var(--text-muted)' } }, 'Brand: ' + (m.brandName || m.genericName)),
+            h('div', { style: { marginTop: '8px' } }, [
+              h('span', { class: 'badge badge-success' }, 'Stock: ' + m.stock + ' units'),
+              h('span', { class: 'badge', style: { marginLeft: '6px' } }, 'Default: ' + m.defaultDosage)
+            ])
+          ]));
+        });
+        card.appendChild(mList);
+        container.appendChild(card);
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { openTab(btn.getAttribute('data-tab')); });
+      });
+      document.getElementById('btn-new-patient').addEventListener('click', function () {
+        state.showNewPatient = true;
+        openTab('patients');
+      });
+
+      if (!CONNECTED) {
+        document.getElementById('preview-note').appendChild(h('div', { class: 'notice notice-info' }, 'Not connected to Google Apps Script: open the clinic from the spreadsheet menu or the deployed web app. Nothing can be read or saved here.'));
+      }
+
+      // Boot
+      loadPatients(function () {
+        callBackend('clinic.medicines', {}, function (errM, resM) {
+          if (!errM && resM && resM.status === 'success') {
+            state.medicines = resM.data || [];
+            var dl = document.getElementById('med-list');
+            state.medicines.forEach(function (m) { dl.appendChild(h('option', { value: medLabel(m) })); });
+          }
+          render();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

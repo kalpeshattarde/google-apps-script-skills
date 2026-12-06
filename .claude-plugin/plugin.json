@@ -1,0 +1,18 @@
+{
+  "name": "gas",
+  "version": "1.7.0",
+  "description": "Open-source Google Apps Script development kit: 71 gas-* skills across nine categories (SKILL-CATEGORIES.md), a visual component catalog, tested templates and recipes, an in-sheet Skills Command Center, and 32 business applications under apps/. The same skills install in Codex, Antigravity, Gemini CLI, Cursor and Copilot with tools/install-skills.mjs.",
+  "author": {
+    "name": "Google Apps Script Visual Skills Kit Contributors"
+  },
+  "repository": "https://github.com/kalpeshattarde/google-apps-script-skills",
+  "keywords": [
+    "google-apps-script",
+    "apps-script",
+    "google-sheets",
+    "htmlservice",
+    "clasp",
+    "workspace",
+    "agent-skills"
+  ]
+}

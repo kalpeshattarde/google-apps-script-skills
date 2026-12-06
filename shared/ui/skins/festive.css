@@ -1,0 +1,120 @@
+/* ==========================================================================
+   Identity: FESTIVE (caterers, banquet halls, wedding and event kitchens)
+
+   A wedding pandal: warm cream paper with a fine dotted pattern, a deep
+   maroon sidebar with a marigold garland down its edge, KPI tiles under a
+   scalloped awning, serif figures, pill buttons in saffron.
+
+   Comes after shared/ui/theme.css. Colours still follow the app's --primary;
+   every second awning uses the app's --accent (leaf green when it has none).
+   Edit only here, then run: npm run shared:sync
+   ========================================================================== */
+:root {
+  --ak-font-display: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", "Cambria", Georgia, serif;
+  --ak-leaf: var(--accent, #059669);
+  --ak-maroon: color-mix(in oklab, var(--ak-brand) 30%, #3d0c10);
+  --ak-radius: 16px;
+  --ak-radius-sm: 12px;
+  --ak-tile-radius: 16px;
+  --ak-bg: #fff6e8;
+  --ak-surface: #fffdf8;
+  --ak-surface-2: #fff6e6;
+  --ak-surface-3: #fdebcd;
+  --ak-line: #f3dfbd;
+  --ak-line-strong: #e6c78f;
+  --ak-grad-sidebar:
+    radial-gradient(circle at center, #fcd34d 0 3.5px, #ea580c 3.5px 6px, transparent 6.6px) right 2px top / 14px 15px repeat-y,
+    linear-gradient(180deg, var(--ak-maroon) 0%, #23060a 100%);
+  --ak-tile-ink: var(--ak-maroon);
+  --ak-tile-label: #6b3a1e;
+  --ak-tile-foot: #7a4a2c;
+}
+:root[data-theme="dark"], body[data-theme="dark"] {
+  --ak-bg: #140a07;
+  --ak-surface: #1f120d;
+  --ak-surface-2: #190e0a;
+  --ak-surface-3: #2b1911;
+  --ak-line: #3d251a;
+  --ak-line-strong: #573627;
+  --ak-tile-ink: #ffe8c7;
+  --ak-tile-label: #f1c99a;
+  --ak-tile-foot: #d6ab7e;
+}
+body {
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--ak-brand) 17%, transparent) 1.4px, transparent 1.9px);
+  background-size: 22px 22px;
+  background-attachment: scroll;
+}
+
+/* --------------------------------------------------------------- sidebar */
+.app-sidebar, .layout > .sidebar {
+  background: var(--ak-grad-sidebar);
+  background-color: var(--ak-maroon);
+  box-shadow: 10px 0 30px -22px rgba(60, 10, 0, .7);
+}
+.app-sidebar :is(.brand-title, .brand-text, .sidebar-brand), .layout > .sidebar .brand b { font-family: var(--ak-font-display); font-size: 17px; }
+.app-sidebar .nav-item, .layout > .sidebar .nav-item { border-radius: 999px; margin-right: 18px; }
+.app-sidebar .nav-item.active, .layout > .sidebar .nav-item.active { border-radius: 999px; }
+
+/* ---------------------------------------------------------------- header */
+.top-header, .main > .top {
+  background: var(--ak-surface);
+  border-bottom: 4px solid var(--ak-brand-strong);
+  border-image: repeating-linear-gradient(90deg, var(--ak-brand-strong) 0 12px, var(--ak-leaf) 12px 24px) 4;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.page-title, .main > .top h1, .top-header .header-title, .top-header :is(h1, h2) { font-family: var(--ak-font-display); font-weight: 700; color: var(--ak-tile-ink); }
+
+/* ----------------------------------------------------------------- cards */
+.card, .table-card, .data-card { background-image: none; border: 1px solid var(--ak-line-strong); box-shadow: 0 18px 28px -24px rgba(120, 50, 0, .55); }
+.card-header, .card-head { background: transparent; border-bottom: 2px dotted var(--ak-brand-strong); }
+.card-title { font-size: 19px; font-weight: 700; color: var(--ak-tile-ink); }
+
+/* ------------------------------------------------- tiles under an awning */
+.kpi, .kpi-card, .card.kpi-card {
+  --ak-awn: var(--ak-brand-strong);
+  background-color: var(--ak-surface);
+  background-image: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--ak-line-strong), 0 16px 24px -20px rgba(120, 50, 0, .6);
+  padding-top: 36px;
+}
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):nth-child(even) { --ak-awn: var(--ak-leaf); }
+:is(.kpis, .kpi-grid, .grid-2, .grid-3, .grid-4) > :is(.kpi, .kpi-card):is(.alert, .is-alert),
+:is(.kpi, .kpi-card):is(.alert, .is-alert), .kpi:has(.value.danger) { --ak-awn: #be123c; }
+/* The awning: a band with a row of scallops hanging from it. */
+.kpi[class]::before, .kpi-card[class]::before {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 0;
+  left: 0; right: 0; top: 0; bottom: auto;
+  width: auto;
+  height: 24px;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 50% 0, var(--ak-awn) 0 9px, transparent 9.6px) 0 12px / 20px 12px repeat-x,
+    linear-gradient(var(--ak-awn), var(--ak-awn)) 0 0 / 100% 12px no-repeat;
+}
+.kpi[class]::after, .kpi-card[class]::after { display: none; }
+.kpi:hover, .kpi-card:hover { filter: none; box-shadow: inset 0 0 0 1px var(--ak-brand-line), 0 22px 28px -20px rgba(120, 50, 0, .65); }
+:is(.kpi, .kpi-card) :is(.kpi-value, .kpi-val, .value) { font-size: 30px; font-weight: 700; letter-spacing: 0; text-shadow: none; }
+:is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #be123c !important; }
+:root[data-theme="dark"] :is(.kpi, .kpi-card):is(.alert, .is-alert) :is(.kpi-value, .kpi-val, .value) { color: #fda4af !important; }
+:is(.kpi, .kpi-card) :is(.badge, .chip) { background: var(--ak-surface-3); color: var(--ak-tile-label); box-shadow: none; }
+
+/* ------------------------------------------------ tables, buttons, banner */
+th, .table th { background: var(--ak-surface-3); color: var(--ak-tile-label); border-bottom: 2px solid var(--ak-brand-strong); }
+.btn, .btn-sm, .btn.small { border-radius: 999px; }
+.tabs .tab.active { box-shadow: none; }
+.modal, .modal-box, .modal-card, .modal-dialog { border-radius: 20px; }
+.modal-head, .modal-header, .modal-box-header { border-radius: 20px 20px 0 0; }
+.modal-title, .modal-head h2, .modal-header h2, .modal-header h3 { font-family: var(--ak-font-display); color: var(--ak-tile-ink); }
+.modal-foot, .modal-footer, .modal-box-footer { border-radius: 0 0 20px 20px; }
+.hero-banner { border-radius: 20px; }
+.hero-banner h1, .hero-banner h2, .hero-banner h3 { font-family: var(--ak-font-display); }
+@media print {
+  body { background-image: none; }
+}

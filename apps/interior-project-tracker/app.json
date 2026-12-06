@@ -1,0 +1,47 @@
+{
+  "generatedBy": "google-apps-script-skills tools/create-app.mjs",
+  "date": "2026-11-13",
+  "blueprint": "services",
+  "name": "AKcelerateHQ Interior Project & Payment Tracker",
+  "company": "",
+  "color": "#0f766e",
+  "logo": "",
+  "locale": "en-IN",
+  "currency": "INR",
+  "timeZone": "Asia/Kolkata",
+  "auth": "google",
+  "executeAs": "USER_DEPLOYING",
+  "access": "DOMAIN",
+  "home": "Projects",
+  "pages": [
+    "Projects",
+    "Milestones",
+    "Boq",
+    "VendorOrders",
+    "SiteLogs",
+    "Snags",
+    "Analytics",
+    "Users",
+    "Settings",
+    "Logs"
+  ],
+  "standalone": false,
+  "modules": [
+    "Accounts.gs",
+    "Analytics.gs",
+    "Notifications.gs",
+    "People.gs",
+    "Settings.gs"
+  ],
+  "integrations": [
+    "Messaging.gs"
+  ],
+  "tables": [
+    "Projects",
+    "BoqItems",
+    "Milestones",
+    "VendorOrders",
+    "SiteLogs",
+    "SnagItems"
+  ]
+}
