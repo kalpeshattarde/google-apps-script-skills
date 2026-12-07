@@ -87,6 +87,6 @@ From the services you call; `userinfo.email` for identity.
 - "No content is sent to the client until the processing is complete" for templates — keep scriptlets trivial.
 - **Pure, instant `doGet(e)` (<50ms):** Never run synchronous database writes, schema syncs, or heavy Drive calls in `doGet`. Return HTML immediately and fetch dynamic records asynchronously via `gasRun()` after render.
 - Any public top-level function is callable from the page: keep helpers `private_`, route everything through `api()`.
-- `XFrameOptionsMode.ALLOWALL` only when embedding elsewhere, then defend against clickjacking yourself.
+- `XFrameOptionsMode.ALLOWALL` only when embedding in Google Sites or elsewhere (`APP.ALLOW_EMBED` / Script Property `ALLOW_EMBED=true` in kit `Config.gs`/`WebApp.gs`), then defend against clickjacking yourself — see [gas-google-sites](../skills/gas-google-sites/SKILL.md).
 
-Docs: [Web apps](https://developers.google.com/apps-script/guides/web) · [Templates](https://developers.google.com/apps-script/guides/html/templates) · [HtmlOutput.addMetaTag](https://developers.google.com/apps-script/guides/html/best-practices)
+Docs: [Web apps](https://developers.google.com/apps-script/guides/web) · [XFrameOptionsMode](https://developers.google.com/apps-script/reference/html/x-frame-options-mode) · [Templates](https://developers.google.com/apps-script/guides/html/templates) · [HtmlOutput.addMetaTag](https://developers.google.com/apps-script/guides/html/best-practices)

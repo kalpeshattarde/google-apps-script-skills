@@ -57,7 +57,7 @@ google.script.run
 - Downloads work (`allow-downloads`; `UI.download`). Clipboard writes may be refused in the frame: use `UI.copy(text)`, which falls back and says honestly when copying failed.
 - Meta tags in the HTML file are ignored — use `addMetaTag` (viewport, mobile-web-app-capable, apple-mobile-web-app-capable, google-site-verification).
 - Load external JS/CSS over HTTPS with pinned versions; prefer inline kit files (`UiKit.html`).
-- Embedding a web app in another site: `setXFrameOptionsMode(ALLOWALL)` and add your own clickjacking protection.
+- Embedding a web app in Google Sites or another site: enable `ALLOW_EMBED` in `templates/backend/Config.gs` (or Script Property `ALLOW_EMBED=true` for `setXFrameOptionsMode(ALLOWALL)`) and add your own clickjacking protection; see skill `gas-google-sites`.
 - `localStorage` works but is per-origin and per-user-browser; never store secrets or authoritative data there.
 
 ## UI quality bar

@@ -28,18 +28,39 @@ When you stop, tell me what was done, test results, and what is next.
 
 | | |
 |---|---|
-| Last checkpoint | 2026-12-06: Merged `apps/` portfolio (32 apps), `shared/`, `clients/`, `deployment/`, `docs/`, and root tools into `google-apps-script-skills` as one open-source repository; scrubbed personal info, private paths, and live IDs; updated docs and CI workflows. |
-| Tests | `node tests/run-all.mjs`, `npm run validate`, `npm run test:tools`, `npm run test:apps` (run after final edits). |
-| Builds | All three `--check` clean (107 components, 71 skills, 45 mockups, 50 recipes, 48 standalone files, 16 UI themes, 18 generated ui-options artifacts). |
-| Other sessions | Branch `main` (clean open-source repository state). |
+| Last checkpoint | 2026-12-07, GS done on aligned open-source `main`: Added `gas-google-sites` skill, opt-in `ALLOW_EMBED` / `xFrameOptionsMode_()` in `Config.gs` + `WebApp.gs`, verified 5 official doc links (`docs.mjs`, `research/sources.md`), unit/emulator tests, and cross-links; synced skill counts (`72` specialized / `73` total), updated `CHANGES.md` & `MEMORY.md`, and rebuilt catalog & standalones. |
+| Tests | `node tests/run-all.mjs` **473/473 pass** (0 failures, 0 skipped); `node tools/validate/cli.mjs all` **0 errors, 0 warnings**; `node tools/sync-shared.mjs --check` **ok**; `node --test "tools/tests/*.test.mjs"` **100/101** (`automations.browser.test.mjs:50` pre-existing date/hour assertion mismatch `'Next: at the next hourly check'`). |
+| Builds | Catalog (`107` components, `51` mappings, `31` capabilities, `42` integrations, `72` specialized skills + `1` master / `73` total, `16` UI themes, `202` doc links), standalone mockups (`48` files), and standalone bundle (`dist/gas-kit-standalone.html`, `dist/gas-app-maker.html`) rebuilt and `--check` clean. |
+| Other sessions | Branch `main` aligned to `origin/main` (`70fe68c`), local pre-release `main` preserved on `backup/local-main-2026-12-07`. |
 
-## Current task — Open-source unification of kit + apps portfolio (2026-12-06)
+## Current task — GS: Google Sites web app deployment & embedding skill (`gas-google-sites`) (2026-12-07)
+
+User request:
+- `https://developers.google.com/workspace/sites/docs/developers_guide` — "add this ito skill so people can deploy thier web appp on the google site"
+
+Plan (batches; each ends with tests passing and builds rebuilt):
+
+| # | Work | Status |
+|---|---|---|
+| GS-0 | Record official Google Sites & HtmlService embedding docs (`catalog/src/docs.mjs`, `research/sources.md`) after reading live source pages (Classic Sites API deprecation notice vs active Google Sites embed flow) | done |
+| GS-1 | Add opt-in `ALLOW_EMBED` (`false` default) support in `Config.gs` + `WebApp.gs` (`xFrameOptionsMode_()`) so web apps can enable `XFrameOptionsMode.ALLOWALL` for Google Sites via `APP.ALLOW_EMBED` or Script Property `ALLOW_EMBED=true`; test in `backend.test.mjs` and `gas-local.test.mjs` | done |
+| GS-2 | Create `skills/gas-google-sites/SKILL.md`, register in `catalog/src/skills.mjs`, update `SKILL.md`, `README.md`, `SKILL-AND-RECIPE-GUIDE.md`, `AGENT-SETUP.md`, `CONTEXT.md`, and cross-link from `gas-web-app-access`, `gas-deployment-maintenance`, `gas-html-service`, and recipes 05 & 21 | done |
+| GS-3 | Rebuild catalog, standalone bundle, and standalone mockups; run targeted suites and `install-skills --dry-run` | done |
+| GS-4 | Update `CHANGES.md`, `MEMORY.md`, and `CONTINUATION.md`, apply cleanly on aligned `origin/main`, rebuild standalone bundle, and verify `--check`s and test suites | done |
+
+Decisions:
+- Honest official status: `developers.google.com/workspace/sites/docs/developers_guide` documents the **deprecated Google Sites Data API**, which Google states can only access Classic Google Sites and cannot access modern/rebuilt Google Sites (launched Nov 2016); Apps Script's old `SitesApp` reference now redirects to the reference root. Deploying a web app on modern Google Sites works by deploying `/exec` + `HtmlService.XFrameOptionsMode.ALLOWALL` + embedding via Google Sites UI (**Insert > Embed > By URL** or **Pages > Full page embed**). Both are documented clearly with sources and status labels.
+- Keep `HtmlService.XFrameOptionsMode.DEFAULT` as the kit's default (`ALLOW_EMBED: false` in `Config.gs`) so apps are protected against clickjacking unless embedding is explicitly enabled.
+
+Next step: Complete — GS-0..GS-4 verified on aligned `main` and ready for commit/push to `origin/main`.
+
+## Previous task (done) — Open-source unification of kit + apps portfolio (2026-12-06)
 
 - Merged the 32-app portfolio (`apps/`, `shared/`, `clients/`, `deployment/`, `docs/`) with the visual skills kit (`skills/`, `templates/`, `mockups/`, `catalog/`, `previews/`, `recipes/`, `research/`).
 - Removed personal names, personal phone numbers, personal/live email addresses, local machine paths, live Script/Sheet IDs, and stale sibling-repo references across docs, code, and tests.
 - Updated root documentation (`README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/`) and `.github/workflows/validate.yml`.
 
-Next step: Verify all catalog/standalone rebuilds (`--check`), run `npm run validate` and full test suites (`node tests/run-all.mjs`, `npm run test:tools`, `npm run test:apps`), create clean orphan history, and push to GitHub once approved.
+Next step: Done and pushed in `e1f82ea`..`70fe68c` (`origin/main`).
 
 ## Previous task (done) — UX8: Slide-over Activity Drawer, Orders Card Grid, Stacked Distribution Bar & GAS Config Export (2026-11-15)
 
@@ -988,5 +1009,7 @@ Still open for the user: verify the Studio steps, the Chat app (in a real space)
 | 2026-11-14 | Session RV: Hardened Day 7–10 templates (access control, collision-checked IDs, formula sanitization, transactional locks), isolated core theme preset defaults, synced docs/recipes 46–50, 472/472 tests pass, builds clean |
 | 2026-11-14 | Session UX7: Added Pipeline Kanban Board View (4 operational stages + card advance), Attachment KYC Dropzone widget with file chips, Header Notification Popover with badge & real-time alerts, and Studio Theme JSON Export; Rebuilt starters and synchronized both repos; 472/472 tests pass; builds clean |
 | 2026-11-15 | Session UX8: Added Slide-over Activity & Audit Drawer, Orders Card Grid View Switcher, Multi-Segment Stacked Portfolio Distribution Bar, and Studio GAS Config Exporter; Rebuilt all 16 starters and synchronized both repos; 472/472 tests pass; builds clean |
+| 2026-12-06 | Open-source unification (`e1f82ea`..`70fe68c`): Merged 32-app portfolio (`apps/`, `shared/`, `clients/`, `deployment/`), added MIT `LICENSE` and `npm`/`npx` CLI (`package.json`, `bin/gas-skills.mjs`), scrubbed private info, published to `origin/main` |
+| 2026-12-07 | GS-0..GS-4 done on aligned `main`: Added `gas-google-sites` skill, opt-in `ALLOW_EMBED` in `Config.gs` + `WebApp.gs`, verified 5 official doc links (`docs.mjs`, `research/sources.md`), tests in `backend.test.mjs` & `gas-local.test.mjs`, cross-links, synced skill counts (`72` specialized / `73` total), updated docs, rebuilt catalog & standalones |
 
 > Follow-up noted by the previous session (user, 2026-10-21): "build the enviorment or skills to test the app scripts to test the real world deployments an dpossibilities simmilar to google app script deployemnets of web app, api, webhook and all possible functions" — covered by `gas-local` (1.6.0) plus the spreadsheet/trigger additions above.

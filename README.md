@@ -16,7 +16,7 @@ You pick a screen you want from a visual browser (or a whole app type, or start 
 - **Company branding** (name, logo, colours, address, tax id, locale, currency) changed by admins in the app — no code changes
 - **Users and sign-in**: Google accounts by default, optional app accounts with login ID + password for people without Google accounts
 - **51 UI → Apps Script mappings**, **31 capability references**, **42 libraries/services/alternatives**
-- **71 specialized skills** + a master skill that routes to them — segregated by use into [9 use-wise categories](SKILL-CATEGORIES.md) (generated from one source, which also drives the in-sheet button panel, the Skills Command Center), standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
+- **72 specialized skills** + a master skill that routes to them — segregated by use into [9 use-wise categories](SKILL-CATEGORIES.md) (generated from one source, which also drives the in-sheet button panel, the Skills Command Center), standard [Agent Skills](https://agentskills.io/specification), installable in Claude Code, Codex, Antigravity, Gemini CLI, Cursor and Copilot with one command ([AGENT-SETUP.md](AGENT-SETUP.md))
 - **Every kind of app and its build flow** — frontend, server code and skills, step by step: [APP-FLOWS.md](APP-FLOWS.md)
 - **Tested templates** (backend, data, feature modules, integrations, frontend) and **50 recipes**
 - Facts checked against official documentation ([research/sources.md](research/sources.md)); every claim carries a status label (Documented / Kit convention / Community pattern / Unverified)
@@ -72,7 +72,7 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 | Folder / file | Contents |
 |---|---|
 | [SKILL.md](SKILL.md) | Master skill `google-apps-script`: routing table, 11 platform rules, resource map |
-| [skills/](skills/) | 71 specialized skills (see the table below; by use in [SKILL-CATEGORIES.md](SKILL-CATEGORIES.md)) |
+| [skills/](skills/) | 72 specialized skills (see the table below; by use in [SKILL-CATEGORIES.md](SKILL-CATEGORIES.md)) |
 | [previews/](previews/) | Visual catalog: search, filters, detail pages with live demos, prompt generator |
 | [mockups/](mockups/) | 45 standalone mockups; shared design system in [mockups/shared/](mockups/shared/) |
 | [templates/](templates/README.md) | `backend/` (Config, Utils, Branding, Validate, Auth, Log, Db, Http, Api, Jobs, Triggers, Webhook, WebApp, Migrations, EventBus, WebhooksOut, DbSharding, SheetsPower, I18n), `data/` (Schemas, AppRoutes), `modules/` (the server side of the mockups: Ops, Payments, People, Settings, Notifications, Portal, Inventory, Analytics, Campaigns, Forms, Accounts, Helpdesk, HR, Events, Images, WaPanel), `integrations/` (WhatsApp, OpenWA, Razorpay, Stripe, Shopify, Slack, Twilio, Messaging, Reports, PdfEngine, DriveFiles, GmailSync, CalendarSync, FormsBridge, ExcelBridge, OAuth2Client, AiClient, AiTools, AgentApi, MCP bridge), `edge/` (worker.js, sse-relay.js), `frontend/` (Index, App, Sidebar, AppShell, generated UiKit, 27 generated pages) |
@@ -91,7 +91,7 @@ The generator works out the modules, tables, integrations and OAuth scopes from 
 
 ## Install for your AI agent
 
-One command installs all 72 skills (the master `google-apps-script` + 71 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
+One command installs all 73 skills (the master `google-apps-script` + 72 `gas-*`) where each agent looks for them — links by default, so kit updates apply at once. Works on Windows (directory junctions, no admin rights), macOS and Linux.
 
 ```powershell
 node tools/install-skills.mjs --agent all --dry-run   # show what would change
@@ -113,13 +113,13 @@ Run from npm, the installer makes copies instead of links (npx keeps packages in
 
 ### Option A — personal skill (Claude Code)
 
-`node tools/install-skills.mjs --agent claude` links the master skill and the 71 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
+`node tools/install-skills.mjs --agent claude` links the master skill and the 72 skills into `~/.claude/skills/`, so each is a command: `/google-apps-script`, `/gas-project-audit`, `/gas-app-blueprints`, … — or just ask an Apps Script question and the master skill routes it.
 
 An older manual install (a junction named `google-apps-script` in `~/.claude/skills` pointing at the kit) still works and is recognised by the installer.
 
 ### Option B — plugin
 
-All 71 skills as `/gas:<skill-name>`.
+All 72 skills as `/gas:<skill-name>`.
 
 The kit contains a plugin manifest at `.claude-plugin/plugin.json` with the name `gas`. Start Claude Code with the kit as a plugin directory:
 
@@ -176,6 +176,7 @@ Skills are then available as `/gas:gas-project-audit`, `/gas:gas-app-blueprints`
 | `gas-performance-quotas` | Slow scripts, timeouts, quota errors |
 | `gas-testing-debugging` | Local tests on fakes, the staging sandbox, browser checks, common errors |
 | `gas-deployment-maintenance` | clasp, versions, deployments, rollback, ownership |
+| `gas-google-sites` | Deploy and embed web apps on modern Google Sites (`ALLOW_EMBED`, `/exec` Embed URL / Full page embed, custom domains, access matching, clickjacking safety) |
 | `gas-web-app-access` | One deployment for many people: who has access, "Sorry, unable to open the file", `/dev` links, several Google accounts in one browser, copied projects, the app's ids pinned in Script Properties |
 | `gas-clasp` | clasp 3: sign-in, create/clone without overwriting a project, push/pull, logs, run-function, MCP and Claude Code plugin, 2.x names, errors |
 | `gas-workspace-addons` | Build a Card Service add-on/side panel inside Gmail, Calendar, Drive, Docs, Sheets or Slides |

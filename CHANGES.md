@@ -12,6 +12,11 @@ All notable changes to the kit. Dates are ISO (YYYY-MM-DD). The format follows "
 
 ### Added
 
+- **Google Sites Web App Deployment & Embedding Skill (`gas-google-sites`)** (2026-12-07):
+  - Added portable skill `skills/gas-google-sites/SKILL.md` (registered in `catalog/src/skills.mjs`, `SKILL.md`, `README.md`, `SKILL-AND-RECIPE-GUIDE.md`, `AGENT-SETUP.md`, and `CONTEXT.md`; counts updated to `72` specialized skills / `73` total; cross-linked from `gas-web-app-access`, `gas-deployment-maintenance`, `gas-html-service`, and recipes 05 & 21). Documents both the active Apps Script `/exec` + Google Sites **Insert > Embed > By URL** / **Full page embed** workflow and the deprecation status of `developers.google.com/workspace/sites/docs/developers_guide` (Google Sites Data API for Classic Sites only) and `SitesApp`.
+  - Added opt-in embedding support in `templates/backend/Config.gs` (`ALLOW_EMBED: false` default) and `templates/backend/WebApp.gs` (`xFrameOptionsMode_()` returning `HtmlService.XFrameOptionsMode.ALLOWALL` only when `APP.ALLOW_EMBED` or Script Property `ALLOW_EMBED=true`), preserving `XFrameOptionsMode.DEFAULT` clickjacking protection by default, with tests in `tests/backend.test.mjs` and `tests/gas-local.test.mjs`.
+  - Added verified official documentation links (`xFrameOptionsMode`, `sitesDevelopersGuide`, `sitesEmbedHelp`, `sitesPublishHelp`, `sitesCustomDomain`) in `catalog/src/docs.mjs` and recorded sourced platform facts in `research/sources.md`.
+
 - **Slide-over Activity & Audit Drawer, Orders Card Grid View Switcher, Multi-Segment Stacked Distribution Bar, and GAS Config Exporter (Session UX8)** (2026-11-15):
   - **Slide-over Activity & Audit Drawer (`.drawer-backdrop`, `.drawer-panel`, `.drawer-head`, `.drawer-body`):**
     - Right slide-in panel with smooth spring entry triggered by header "Activity" button (`#btnOpenDrawer`).

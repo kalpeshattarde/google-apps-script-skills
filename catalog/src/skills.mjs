@@ -791,6 +791,27 @@ export default [
     prompt: 'Plan and execute the release with gas-deployment-maintenance: clasp push, new version on the existing deployment, properties and triggers per environment, rollback path, live-check.'
   },
   {
+    id: 'gas-google-sites',
+    title: 'Deploy & Embed on Google Sites', badge: 'Google Sites',
+    categories: ['production', 'development'],
+    summary: 'Deploy and embed Apps Script web apps on modern Google Sites (/exec, ALLOW_EMBED / XFrameOptionsMode.ALLOWALL, Insert > Embed & Full page embed, custom domains, access matching, clickjacking safety).',
+    whenToUse: [
+      'Hosting or embedding an Apps Script web app inside a Google Site or custom domain',
+      'Fixing blank or refused-to-connect iframes in Google Sites (XFrameOptionsMode.ALLOWALL)',
+      'Checking why Classic Sites Data API or SitesApp cannot edit modern Google Sites'
+    ],
+    howToUse: [
+      '1. Enable ALLOW_EMBED (APP.ALLOW_EMBED in Config.gs or Script Property ALLOW_EMBED=true) and keep doGet read-only',
+      '2. Deploy as a Web App (same /exec URL across versions) matching Site visibility (Public vs Restricted)',
+      '3. In Google Sites use Insert > Embed > By URL or Pages > Full page embed with the /exec URL, then Publish',
+      '4. Optionally set WEB_APP_URL to the Google Site URL and add clickjacking confirmations on api() routes'
+    ],
+    inputs: ['Canonical /exec URL', 'Google Site URL / visibility (Public or Restricted)', 'Required access mode'],
+    keyFiles: ['templates/backend/WebApp.gs', 'templates/backend/Config.gs', 'tools/live-check.mjs', 'research/sources.md'],
+    quickAction: null,
+    prompt: 'Prepare and deploy this Apps Script web app for embedding on a Google Site using gas-google-sites: enable ALLOW_EMBED safely, match deployment access to Google Sites visibility, avoid google.script.history and _top traps, and provide embed and verification steps.'
+  },
+  {
     id: 'gas-performance-quotas',
     title: 'Performance & Quotas', badge: 'Performance',
     categories: ['production', 'edit_existing'],

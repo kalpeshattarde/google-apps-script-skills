@@ -12,7 +12,7 @@
 
 ## Executive Overview
 
-This kit provides **71 specialized skills** and **50 task recipes**. Choosing the exact right combination prevents over-engineering, avoids Apps Script runtime pitfalls (such as the 6-minute execution limit or multi-account 404 clashes), and ensures enterprise-grade reliability.
+This kit provides **72 specialized skills** and **50 task recipes**. Choosing the exact right combination prevents over-engineering, avoids Apps Script runtime pitfalls (such as the 6-minute execution limit or multi-account 404 clashes), and ensures enterprise-grade reliability.
 
 ### The Core Rule of Thumb
 
@@ -150,6 +150,7 @@ When you need to add a specific capability to an application or template, consul
 | **CSV Import & Large Batches** | `skills/gas-sheets-database/SKILL.md` | [Recipe 22](recipes/22-file-uploads-csv-import.md) | `Db.importRows`, `Utils.toCsv_` |
 | **Dynamic Google Forms Generation** | `skills/gas-template-forms/SKILL.md` | [Recipe 27](recipes/27-forms-workflows.md) | `FormsBridge.gs` |
 | **Festival & Calendar Greetings** | `skills/gas-festival-greetings/SKILL.md` | [Recipe 10](recipes/10-checkpointed-batch-jobs.md) | `AutomateChats.gs` |
+| **Google Sites Web App Embed** | `skills/gas-google-sites/SKILL.md` | [Recipe 05](recipes/05-templated-web-app.md), [21](recipes/21-deploy-version-maintain.md) | `WebApp.gs` (`ALLOW_EMBED`), `Config.gs` |
 | **Image & Photo Uploads** | `skills/gas-image-urls/SKILL.md` | [Recipe 36](recipes/36-images-and-photo-urls.md) | `Images.gs`, `UI.prepareImage`, `UI.image` |
 | **Legacy Sheet Data Intake** | `skills/gas-sheet-to-app/SKILL.md` | [Recipe 39](recipes/39-sheet-to-app-and-legacy-migration.md) | `tools/sheet-intake.mjs`, `LegacyMigration.gs` |
 | **Looker Studio Connector** | `skills/gas-dashboard-builder/SKILL.md` | [Recipe 23](recipes/23-charts-dashboards.md) | `templates/integrations/LookerConnector.gs` |
@@ -186,7 +187,7 @@ SYMPTOM DETECTED ➔ LOOKUP SYMPTOM BELOW ➔ LOAD TARGET SKILL ➔ APPLY RECIPE
 
 ## 5. Skills-to-Recipes Master Cross-Reference
 
-Complete mapping of all **71 specialized skills** to their direct companion recipes and kit assets:
+Complete mapping of all **72 specialized skills** to their direct companion recipes and kit assets:
 
 | # | Skill Name | Primary Recipe(s) | Main Template Files | Tools & Mockups |
 |---|---|---|---|---|
@@ -261,6 +262,7 @@ Complete mapping of all **71 specialized skills** to their direct companion reci
 | 69 | `gas-saas-billing-and-subscriptions` | [Recipe 13](recipes/13-webhook-ingestion.md), [18](recipes/18-job-status-tracking.md) | SaaS subscription lifecycle state machine (TRIAL → ACTIVE → PAST_DUE → SUSPENDED), seat limits, feature entitlements, 7-day grace periods, and payment gateway webhook sync | `skills/gas-saas-billing-and-subscriptions/` |
 | 70 | `gas-multitenant-sharding` | [Recipe 02](recipes/02-schema-driven-crud.md), [03](recipes/03-server-side-pagination-filtering.md) | Multi-tenant architecture for Google Apps Script: row-level tenant partitioning, physical spreadsheet-per-tenant sharding via DbSharding.gs, automated template provisioning, and cross-tenant rollups | `templates/backend/DbSharding.gs` |
 | 71 | `gas-marketing-content-planner` | [Recipe 23](recipes/23-charts-dashboards.md), [26](recipes/26-calendar-booking.md), [27](recipes/27-forms-workflows.md) | Marketing content planner: content calendar Idea → Draft → Approved → Published, leads-by-source rollup, campaign budget with cost per lead (tracking, not publishing or attribution) | `templates/modules/Campaigns.gs`, `templates/modules/Analytics.gs`, `mockups/calendars/calendar-scheduler.html` |
+| 72 | `gas-google-sites` | [Recipe 05](recipes/05-templated-web-app.md), [21](recipes/21-deploy-version-maintain.md) | Deploy and embed Apps Script web apps on modern Google Sites (`ALLOW_EMBED` / `XFrameOptionsMode.ALLOWALL`, Embed URL vs Full page embed, custom domains, access matching, clickjacking safety) | `templates/backend/WebApp.gs`, `templates/backend/Config.gs`, `tools/live-check.mjs` |
 
 ---
 

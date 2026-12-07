@@ -319,9 +319,16 @@ test('a generated kit app: pages, routes, webhooks into _Inbox, triggers; a doma
 
   const page = await get(exec + '?page=Customers', 'owner@example.com');
   assert.equal(page.status, 200);
+  assert.equal(page.headers.get('x-frame-options'), 'SAMEORIGIN', 'default blocks cross-origin iframe embedding');
   const html = await page.text();
   assert.ok(html.includes('data-boot="{&quot;') && html.includes('window.google.script') && !/<\?[=!]?/.test(html));
   assert.match(html, /<title>Customers · Studio Local<\/title>/);
+
+  p.state.scriptProps.set('ALLOW_EMBED', 'true');
+  const embedded = await get(exec + '?page=Customers', 'owner@example.com');
+  assert.equal(embedded.status, 200);
+  assert.equal(embedded.headers.get('x-frame-options'), null, 'ALLOW_EMBED emits ALLOWALL (no X-Frame-Options header) for Google Sites');
+  p.state.scriptProps.delete('ALLOW_EMBED');
 
   const listed = await (await fetch(base + '/__gas/run', { method: 'POST', headers: { 'Content-Type': 'application/json', ...as('owner@example.com') }, body: JSON.stringify({ deployment: dep, mode: 'exec', fn: 'api', args: ['records.list', { table: 'Customers' }] }) })).json();
   assert.equal(listed.ok, true);

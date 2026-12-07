@@ -495,6 +495,32 @@ test('app ids: getSpreadsheet_ auto-pins bound container and syncAppIds / autoSe
   assert.ok(state.spreadsheet.getSheetByName('Customers'), 'database sheets created');
 });
 
+test('WebApp framing: XFrameOptionsMode defaults to DEFAULT and honours ALLOW_EMBED for Google Sites', () => {
+  const { run, state } = fresh({ scriptId: 'sites-embed-1' });
+  const denied = loadGs(BACKEND_FILES, { scriptId: 'sites-embed-2', activeUser: () => 'stranger@example.com' });
+  // Default: safe DEFAULT mode blocks framing on both rendered pages and access-denied responses.
+  assert.equal(run(`doGet({ parameter: {} }).xfo`), 'DEFAULT');
+  state.htmlFiles = new Set([]); // missing page fallback
+  assert.equal(run(`doGet({ parameter: {} }).xfo`), 'DEFAULT');
+  assert.equal(denied.run(`doGet({ parameter: { page: 'Users' } }).xfo`), 'DEFAULT');
+
+  // Script Property ALLOW_EMBED=true switches pages (and Google Site URL in WEB_APP_URL stays intact) to ALLOWALL.
+  state.htmlFiles = null;
+  run("PropertiesService.getScriptProperties().setProperty('ALLOW_EMBED', 'true')");
+  run("PropertiesService.getScriptProperties().setProperty('WEB_APP_URL', 'https://sites.google.com/view/acme-portal')");
+  state.webAppUrl = 'https://script.google.com/macros/s/SITE1/exec';
+  assert.equal(run(`doGet({ parameter: {} }).xfo`), 'ALLOWALL');
+  assert.equal(run('publicAppUrl_()'), 'https://sites.google.com/view/acme-portal', 'hand-set Google Site URL is kept for outbound links');
+  assert.equal(JSON.parse(state.lastTemplate.bootJson).baseUrl, 'https://script.google.com/macros/s/SITE1/exec');
+  state.htmlFiles = new Set([]);
+  assert.equal(run(`doGet({ parameter: {} }).xfo`), 'ALLOWALL');
+
+  // Explicit false overrides even when APP.ALLOW_EMBED is false/true.
+  run("PropertiesService.getScriptProperties().setProperty('ALLOW_EMBED', 'false')");
+  state.htmlFiles = null;
+  assert.equal(run(`doGet({ parameter: {} }).xfo`), 'DEFAULT');
+});
+
 // ------------------------------------------------------------ Db
 test('create validates, stores untrusted text safely and returns client-safe values', () => {
   const { run, state } = fresh();

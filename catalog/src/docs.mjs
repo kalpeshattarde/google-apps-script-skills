@@ -214,6 +214,12 @@ export const DOC = {
   openwa: { title: 'OpenWA: unofficial self-hosted WhatsApp API gateway (GitHub, MIT)', url: 'https://github.com/rmyndharis/OpenWA' },
   openwaApi: { title: 'OpenWA API specification (sessions, messages, webhooks)', url: 'https://github.com/rmyndharis/OpenWA/blob/main/docs/06-api-specification.md' },
   openwaRisk: { title: 'OpenWA risk management (account bans, R002)', url: 'https://github.com/rmyndharis/OpenWA/blob/main/docs/16-risk-management.md' },
+  // Added 2026-12-07 for skills/gas-google-sites (each checked that day)
+  xFrameOptionsMode: { title: 'HtmlService.XFrameOptionsMode (DEFAULT, ALLOWALL)', url: `${GAS}/reference/html/x-frame-options-mode` },
+  sitesDevelopersGuide: { title: 'Google Sites Data API overview (deprecated, classic Sites only)', url: 'https://developers.google.com/workspace/sites/docs/developers_guide' },
+  sitesEmbedHelp: { title: 'Google Sites help: add files, videos & website content (Embed URL / Full page embed)', url: 'https://support.google.com/sites/answer/90569' },
+  sitesPublishHelp: { title: 'Google Sites help: publish & share your site', url: 'https://support.google.com/sites/answer/6372880' },
+  sitesCustomDomain: { title: 'Google Sites help: use a custom domain for your site', url: 'https://support.google.com/sites/answer/9068867' },
   whoBmi: { title: 'WHO Global Health Observatory: body mass index (adult underweight, overweight, obesity cut-offs)', url: 'https://www.who.int/data/gho/data/themes/topics/topic-details/GHO/body-mass-index' },
   whoObesity: { title: 'WHO fact sheet: obesity and overweight (adults 18+; children use growth references)', url: 'https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight' },
   cdcBloodPressure: { title: 'CDC: high blood pressure facts (ACC/AHA blood pressure categories)', url: 'https://www.cdc.gov/high-blood-pressure/about/index.html' }

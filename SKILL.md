@@ -57,6 +57,7 @@ Kit root: this skill's own folder — the `google-apps-script-skills` repo, or `
 | People cannot open the web app ("Sorry, unable to open the file"), one deployment for many people, several Google accounts in one browser, /exec vs /dev links, copied projects | `skills/gas-web-app-access/SKILL.md` | recipe 21, `tools/live-check.mjs` |
 | clasp 3 itself: install and sign-in, create/clone safely, push/pull, logs, run-function, MCP and the Claude Code plugin, 2.x names, errors | `skills/gas-clasp/SKILL.md` | `DOC.clasp`, recipe 21 |
 | Try the app like a real deployment without Google (/exec vs /dev, webhooks and redirects, access rules, Execution API, triggers), or check a live deployment | `skills/gas-deployment-emulator/SKILL.md` | `tools/gas-local.mjs`, `tools/live-check.mjs`, recipe 33 |
+| Deploy and embed an Apps Script web app on Google Sites (`ALLOW_EMBED` / `XFrameOptionsMode.ALLOWALL`, Embed URL vs Full page embed, custom domains, deprecated Sites API note) | `skills/gas-google-sites/SKILL.md` | `WebApp.gs`, `Config.gs`, `tools/live-check.mjs`, recipe 21 |
 | A side panel/add-on inside Gmail, Calendar, Drive, Docs, Sheets or Slides (Card Service) | `skills/gas-workspace-addons/SKILL.md` | `DOC.addonsOverview`, `DOC.cardService` |
 | Generate Docs/Slides, mail-merge, export PDF, organize Drive files and sharing | `skills/gas-docs-drive-automation/SKILL.md` | recipes 15, 22 |
 | Send/process email, search threads, labels, drafts, attachments | `skills/gas-gmail-automation/SKILL.md` | recipe 16 |

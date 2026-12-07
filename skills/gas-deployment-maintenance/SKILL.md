@@ -25,6 +25,7 @@ git commit → clasp push (updates HEAD = /dev) → test /dev + smoke test
 ```
 - **Never create a new deployment for a release** of a web app or webhook receiver — a new deployment has a new URL; providers and bookmarks break.
 - Deployment settings: see decision table in recipe 21 (Me + Domain for internal tools; User accessing for per-user identity; Me + Anyone for public forms/webhooks). One deployment for many people, a personal @gmail.com owner, or people who see "Sorry, unable to open the file": skill `gas-web-app-access`.
+- Embedding on Google Sites (`ALLOW_EMBED` / `XFrameOptionsMode.ALLOWALL`, **Insert > Embed** or **Full page embed**, custom domains, iframe restrictions): skill `gas-google-sites`.
 - Libraries: consumers pin a version; publish a new library version for changes; avoid HEAD/dev mode for production consumers.
 
 ## Environments

@@ -20,6 +20,8 @@
  *                    "Open app" dialog). Pinned from page requests through /exec; never /dev,
  *                    which only editors can open. A URL set by hand that is not an Apps Script
  *                    /exec URL (a site that embeds the app) is kept.
+ *  - ALLOW_EMBED     optional ('true'/'false'). Overrides APP.ALLOW_EMBED so a web app can
+ *                    allow iframe embedding (e.g. Google Sites) without editing WebApp.gs.
  */
 const APP = Object.freeze({
   NAME: 'My Apps Script App',
@@ -44,6 +46,11 @@ const APP = Object.freeze({
   // The page the web app opens without ?page= (a PAGES or KIT_PAGES name). 'Index' is the
   // single-page App.html; a generated app sets its main screen here, e.g. 'Dashboard'.
   HOME_PAGE: 'Index',
+
+  // Allow framing inside external pages such as Google Sites (Insert > Embed / Full page embed).
+  // Keep false unless embedding is required: ALLOWALL removes X-Frame-Options so any site may
+  // iframe /exec (add clickjacking / confirmation protections). Script Property ALLOW_EMBED wins.
+  ALLOW_EMBED: false,
 
   // '' = the Script Property SPREADSHEET_ID, which a bound script fills in itself (pinAppIds_).
   // An id written here wins, but it is copied with the code: a copy of this project in

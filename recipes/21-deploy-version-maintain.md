@@ -39,7 +39,7 @@ Manage deployments → Edit → choose the previous version → Deploy (or `clas
 | Public form or webhook receiver | Me | Anyone |
 | Many people with personal Google accounts (one @gmail.com owner) | Me | Anyone, with app accounts ([recipe 31](31-password-sign-in.md)) — "Anyone within domain" does not exist for a personal account |
 
-One deployment for many people, and every "cannot open it" case: skill [gas-web-app-access](../skills/gas-web-app-access/SKILL.md). Share the `/exec` URL, never `/dev`.
+One deployment for many people, and every "cannot open it" case: skill [gas-web-app-access](../skills/gas-web-app-access/SKILL.md). Deploying or embedding a web app inside Google Sites (`ALLOW_EMBED`, **Insert > Embed** or **Full page embed**, custom domains): skill [gas-google-sites](../skills/gas-google-sites/SKILL.md). Share the `/exec` URL, never `/dev`.
 
 "Execute as me": the owner's quotas and 30 simultaneous executions apply to everyone; `Session.getActiveUser()` is blank for most outside visitors. "User accessing": each user authorizes the app (granular consent: they may grant only some scopes).
 
@@ -61,4 +61,4 @@ One deployment for many people, and every "cannot open it" case: skill [gas-web-
 | Google page "Sorry, unable to open the file at this time" ("…at present") | Several Google accounts in browser (Drive checks container ACL against Account 0 instead of Account 1); "Who has access" excludes person; `/dev` link; archived deployment | Set container Sheet/folder to `ANYONE_WITH_LINK, VIEW`, append `?authuser=0`, or launch via In-Sheet Panel (`showModalDialog`); see [gas-web-app-access](../skills/gas-web-app-access/SKILL.md); `node tools/live-check.mjs --url …` |
 | Google page "Sorry, the file you have requested does not exist" | Wrong or deleted deployment id; parameter `c` or `sid` | Copy the URL from Manage deployments; rename the parameter |
 
-Docs: [Web apps & deployments](https://developers.google.com/apps-script/guides/web) · [Troubleshooting (multiple accounts)](https://developers.google.com/apps-script/guides/support/troubleshooting) · [clasp](https://github.com/google/clasp) · [Release notes](https://developers.google.com/apps-script/release-notes) · [Quotas (versions)](https://developers.google.com/apps-script/guides/services/quotas)
+Docs: [Web apps & deployments](https://developers.google.com/apps-script/guides/web) · [XFrameOptionsMode](https://developers.google.com/apps-script/reference/html/x-frame-options-mode) · [Google Sites embed help](https://support.google.com/sites/answer/90569) · [Troubleshooting (multiple accounts)](https://developers.google.com/apps-script/guides/support/troubleshooting) · [clasp](https://github.com/google/clasp) · [Release notes](https://developers.google.com/apps-script/release-notes) · [Quotas (versions)](https://developers.google.com/apps-script/guides/services/quotas)

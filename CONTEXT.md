@@ -81,8 +81,8 @@ Agents ─► mcp-bridge/server.mjs (stdio MCP) ─► doPost ?source=agent ─�
 
 Built and checked locally:
 
-- Master skill + 71 specialized skills in the Agent Skills format, segregated by use into [9 use-wise categories](SKILL-CATEGORIES.md) (generated from `catalog/src/skills.mjs`, which also feeds the in-sheet Skills Command Center), installable for six agents ([AGENT-SETUP.md](AGENT-SETUP.md)); plugin manifest (`gas`) and a marketplace file.
-- Catalog: 107 components, 51 mappings, 31 capabilities, 42 integrations, 16 UI themes; 197 doc links; build validation passes and `--check` is deterministic.
+- Master skill + 72 specialized skills in the Agent Skills format, segregated by use into [9 use-wise categories](SKILL-CATEGORIES.md) (generated from `catalog/src/skills.mjs`, which also feeds the in-sheet Skills Command Center), installable for six agents ([AGENT-SETUP.md](AGENT-SETUP.md)); plugin manifest (`gas`) and a marketplace file.
+- Catalog: 107 components, 51 mappings, 31 capabilities, 42 integrations, 16 UI themes; 202 doc links; build validation passes and `--check` is deterministic.
 - 45 mockups (27 of them generate the production pages; 4 run the hand-written templates' own code); visual browser; two standalone builds.
 - Templates: backend, data, modules, integrations, edge relays, frontend; 50 recipes; research docs including the [Google ecosystem review](research/google-ecosystem-review.md); [APP-FLOWS.md](APP-FLOWS.md).
 - Tools: app generator (10 blueprints), skill installer, local deployment emulator, live check, staging sandbox, security scanner, builds.

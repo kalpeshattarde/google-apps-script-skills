@@ -292,6 +292,21 @@ Used by `sharable-app-templates/examples/day-08-clinic-patient-manager/ClinicSer
 | Blood pressure (adults): normal < 120 and < 80; elevated 120–129 and < 80; stage 1 130–139 or 80–89; stage 2 ≥ 140 or ≥ 90; above 180 and/or above 120 is "severe hypertension", and with symptoms a hypertensive emergency (page dated 2026-10-13; it credits ACC/AHA guidelines without naming a year) | Documented | [CDC: high blood pressure facts](https://www.cdc.gov/high-blood-pressure/about/index.html) |
 | Prescription frequency abbreviations (OD/QD once, BD/BID twice, TDS/TID three times, QDS/QID four times, HS at bedtime) are common clinical usage; the template calculates quantities only for these and for x-y-z patterns and asks the clinician for anything else | Kit convention | — |
 
+### Added 2026-12-07: embedding and deploying Apps Script web apps on Google Sites
+
+Used by [skills/gas-google-sites](../skills/gas-google-sites/SKILL.md), `templates/backend/Config.gs`, and `templates/backend/WebApp.gs`. Read directly on 2026-12-07.
+
+| Fact | Status | Source |
+|---|---|---|
+| Google Sites Data API (`developers.google.com/workspace/sites/docs/developers_guide`) is **deprecated** ("might stop working at any time"), can only access Classic Sites, and **cannot access** the rebuilt version of Google Sites launched on November 22, 2016 (page updated 2026-10-06) | Documented | [Google Sites Data API overview](https://developers.google.com/workspace/sites/docs/developers_guide) |
+| Classic Apps Script `SitesApp` reference URLs (`/apps-script/reference/sites/sites-app`) redirect to `/apps-script/reference` (no rebuilt-Sites API is listed) | Observed (HTTP redirect, 2026-12-07) | [Apps Script reference](https://developers.google.com/apps-script/reference) |
+| Embedding an Apps Script web app into modern Google Sites requires deploying it first and copying the deployed `/exec` URL, then in Google Sites selecting **Insert > Embed** (by URL) or **Pages > Add > Full page embed** and publishing the site | Documented | [Web apps: Embed your web app in Google Sites](https://developers.google.com/apps-script/guides/web), [Sites Help: Add Google files & website content](https://support.google.com/sites/answer/90569) |
+| `HtmlOutput.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)` omits the `X-Frame-Options` header so any site can iframe the page; `DEFAULT` is used if unset. Google warns developers using `ALLOWALL` to implement their own clickjacking protection | Documented | [XFrameOptionsMode](https://developers.google.com/apps-script/reference/html/x-frame-options-mode) |
+| `google.script.history` and `google.script.url` are **not recommended** for web apps embedded in Google Sites | Documented | [Web apps: Web Apps and Browser History](https://developers.google.com/apps-script/guides/web) |
+| Google Sites **Embed code** accepts static HTML, CSS (`<style>`), and JavaScript (`<script>`) blocks; **Publish & share** sets **Published site** to **Restricted** or **Public**; **Settings > Custom domains** connects up to 5 custom domains (with Search Console verification and registrar DNS mapping; up to 48 hours to become visible) | Documented | [Sites Help: Add website content](https://support.google.com/sites/answer/90569), [Publish & share](https://support.google.com/sites/answer/6372880), [Custom domain](https://support.google.com/sites/answer/9068867) |
+| `HtmlOutput` exposes `addMetaTag`, `setFaviconUrl`, `setTitle`, `setWidth`, `setHeight`, `setXFrameOptionsMode` (and no method to emit custom `Content-Security-Policy: frame-ancestors` headers) | Documented | [HtmlOutput](https://developers.google.com/apps-script/reference/html/html-output) |
+| Embedded Google Apps Script interactive prompts (`Execute as: User accessing` OAuth/login) may fail inside cross-site iframes when browsers block third-party cookies or `accounts.google.com` blocks framing; providing a `target="_blank"` launch link or using `Execute as: Me` + `ANYONE_ANONYMOUS` + kit app accounts avoids iframe auth walls | Documented ("your site viewers may need to authorize the web app") / Community pattern (browser cookie & frame blocking) | [Web apps](https://developers.google.com/apps-script/guides/web) |
+
 ## Where each kind of fact is recorded
 
 - Quotas and limits that shape design: `SKILL.md` (rule 10), `skills/gas-performance-quotas/SKILL.md`, `research/limitations.md`.
@@ -317,6 +332,7 @@ Used by `sharable-app-templates/examples/day-08-clinic-patient-manager/ClinicSer
 | [Dialogs and sidebars](https://developers.google.com/apps-script/guides/dialogs) | dialogs |
 | [Custom menus](https://developers.google.com/apps-script/guides/menus) | menus |
 | [HtmlOutput (title, favicon, meta tags)](https://developers.google.com/apps-script/reference/html/html-output) | htmlOutput |
+| [HtmlService.XFrameOptionsMode (DEFAULT, ALLOWALL)](https://developers.google.com/apps-script/reference/html/x-frame-options-mode) | xFrameOptionsMode |
 
 ### Web apps, triggers and platform
 
@@ -542,3 +558,12 @@ Used by `sharable-app-templates/examples/day-08-clinic-patient-manager/ClinicSer
 | [WHO Global Health Observatory: body mass index](https://www.who.int/data/gho/data/themes/topics/topic-details/GHO/body-mass-index) | whoBmi |
 | [WHO fact sheet: obesity and overweight](https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight) | whoObesity |
 | [CDC: high blood pressure facts (ACC/AHA categories)](https://www.cdc.gov/high-blood-pressure/about/index.html) | cdcBloodPressure |
+
+### Google Sites embedding and domains
+
+| Source | Key in docs.mjs |
+|---|---|
+| [Google Sites Data API overview (deprecated, classic Sites only)](https://developers.google.com/workspace/sites/docs/developers_guide) | sitesDevelopersGuide |
+| [Google Sites help: add files, videos & website content (Embed URL / Full page embed)](https://support.google.com/sites/answer/90569) | sitesEmbedHelp |
+| [Google Sites help: publish & share your site](https://support.google.com/sites/answer/6372880) | sitesPublishHelp |
+| [Google Sites help: use a custom domain for your site](https://support.google.com/sites/answer/9068867) | sitesCustomDomain |

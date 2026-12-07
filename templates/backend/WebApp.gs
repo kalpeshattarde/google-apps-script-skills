@@ -17,6 +17,8 @@
  *    the file" comes from the deployment's "Who has access", a /dev link, or a browser
  *    signed in to several Google accounts — no code here can change it (skill
  *    gas-web-app-access). Page requests pin the app's ids (pinAppIds_, Config.gs).
+ *  - Embedding on Google Sites: set APP.ALLOW_EMBED = true or Script Property ALLOW_EMBED=true
+ *    so xFrameOptionsMode_() returns XFrameOptionsMode.ALLOWALL (skill gas-google-sites).
  */
 // Top-level constants must not read other files' constants (load order is not
 // guaranteed across files), so titles come from appName_() (Branding.gs) at request time.
@@ -52,7 +54,9 @@ function doGet(e) {
   }
   const page = pageSpec_(name);
   if (!mayOpen(page)) {
-    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">You do not have access to this page.</p>').setTitle(appName_());
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">You do not have access to this page.</p>')
+      .setTitle(appName_())
+      .setXFrameOptionsMode(xFrameOptionsMode_());
   }
   // A page over one table (RecordsPage.html for an own table) learns which one, and its layout, from its registry entry.
   return renderPage_(page.file, page.title, Object.assign({ page: name, minRole: page.minRole || 'none' },
@@ -125,7 +129,9 @@ function renderPage_(file, title, boot, ctx) {
     t = HtmlService.createTemplateFromFile(file);
   } catch (err) {
     // Listed in PAGES/KIT_PAGES, but the HTML file was not copied into this project.
-    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">This page is not installed in this project.</p>').setTitle(brand.appName);
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">This page is not installed in this project.</p>')
+      .setTitle(brand.appName)
+      .setXFrameOptionsMode(xFrameOptionsMode_());
   }
   const data = pageBoot_(boot, ctx, brand);
   t.baseUrl = data.baseUrl;
@@ -133,7 +139,7 @@ function renderPage_(file, title, boot, ctx) {
   const out = t.evaluate()
     .setTitle(title ? title + ' · ' + brand.appName : brand.appName)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT); // ALLOWALL only if you embed on another site, then add your own clickjacking protection
+    .setXFrameOptionsMode(xFrameOptionsMode_()); // DEFAULT unless APP.ALLOW_EMBED / ALLOW_EMBED enables ALLOWALL for Google Sites etc.
   // Favicon link tags inside HTML files are ignored; setFaviconUrl needs a URL whose
   // extension names the image type (HtmlOutput reference). An uploaded logo has no URL.
   if (/\.(png|ico|gif|jpe?g)(\?\S*)?$/i.test(brand.logoUrl)) out.setFaviconUrl(brand.logoUrl);
@@ -158,6 +164,20 @@ function pageBoot_(extra, ctx, brand) {
     pages: navPages_(ctx),
     user: ctx ? { email: ctx.email, role: ctx.role } : null
   }, extra || {});
+}
+
+/**
+ * Frame option for HtmlOutput: DEFAULT blocks cross-origin iframes (clickjacking protection).
+ * Set APP.ALLOW_EMBED (Config.gs) or Script Property ALLOW_EMBED=true to emit ALLOWALL for
+ * embedding in Google Sites or external portals (XFrameOptionsMode reference).
+ * @return {GoogleAppsScript.HTML.XFrameOptionsMode}
+ */
+function xFrameOptionsMode_() {
+  const raw = typeof getSetting_ === 'function' ? String(getSetting_('ALLOW_EMBED', '')).trim().toLowerCase() : '';
+  const allow = raw
+    ? (raw === 'true' || raw === '1' || raw === 'yes' || raw === 'allowall')
+    : !!(typeof APP !== 'undefined' && APP.ALLOW_EMBED);
+  return allow ? HtmlService.XFrameOptionsMode.ALLOWALL : HtmlService.XFrameOptionsMode.DEFAULT;
 }
 
 /** Template partial include: <?!= include('Styles'); ?> (static project files only). */
